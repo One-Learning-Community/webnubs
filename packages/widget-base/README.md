@@ -1,0 +1,376 @@
+# @webnubs/widget-base
+
+The widget's half of the host-services channel: host discovery, the protocol
+revision check, `connect()`, and the capability grant that `connect()` returns.
+The main entry is plain JavaScript with no runtime dependency and no import of
+any framework. A widget written as a bare `HTMLElement` gets the entire channel
+from it — that is the project's thesis expressed as a package boundary rather
+than as a paragraph, and it is checkable: import the main entry and assert that
+nothing pulled a framework in.
+
+This package is a convenience, never a requirement. A widget that imports
+nothing from here and speaks the published protocol directly is graded by the
+identical code path in the conformance suite and reaches the identical verdict.
+If passing the suite ever needed this package, the boundary the suite exists to
+measure would have leaked.
+
+## Exports
+
+| Subpath         | Contents                                                                       |
+| --------------- | ------------------------------------------------------------------------------ |
+| `.`             | The channel: zero runtime dependencies, no framework import                    |
+| `./lit`         | `WebNubsElement`, the Lit base class, for widgets that want one                |
+| `./state`       | The per-nub state plumbing: bounded calls, the record envelope, discard, gates |
+| `./keys-single` | The single-answer keyboard pattern: one tab stop, wrapping arrows, Home, End   |
+| `./text`        | Catalog text by the pushed language, placeholders, plurals, and direction      |
+| `./slots`       | A slot-and-bank activity: the seeded bank order, move-on-choose, select sync   |
+| `./attempts`    | A multi-item scored attempt: limits, scoring, telemetry, retry, its payload    |
+| `./drag`        | Pointer dragging (mouse, touch, pen) that writes slot selects                  |
+
+Every subpath is host-provided. A widget build externalises it, a host serves it,
+and each subpath costs a host one import-map entry, mapped by its exact name. The
+conformance harness (`packages/conformance/src/server.js`) and the nub kit's
+allowed-import check (`packages/nub-kit/src/checks.mjs`) both read this package's
+exports map, so adding a subpath edits no list in either. grout-host's
+`runtime_modules` table and the viewer harness keep their own tables, and tests
+check those against this map.
+
+Every subpath except `./lit` is Lit-free: its reachable graph names no bare
+specifier at all and never reaches `src/lit.js`, so a host with no bundler serves
+`src/` verbatim and a plain `HTMLElement` nub uses it without inheriting a
+framework. `test/subpaths-import-nothing.test.js` asserts that for every subpath
+the exports map carries, and `test/no-lit-in-main.test.js` for the main entry.
+
+## `./state`
+
+The state plumbing every nub that stores work needs, written once so a fix lands
+once. It needs no Lit and no DOM beyond an `EventTarget` for the discard report.
+
+- `readStateBounded(services, scope, lifetime, deadlineMs)` and
+  `writeStateBounded(services, scope, value, lifetime, deadlineMs)` settle every
+  state call within a deadline the widget owns, composed with its lifetime signal
+  (CHANNEL-013, CHANNEL-014, LIFECYCLE-014). They settle as the host's object
+  answer, or as `{ok: false, code}` with `timeout`, `aborted` (the lifetime
+  aborted before or during the call) or `transport` (a throw, a rejection, or an
+  answer that is not an object; CHANNEL-015). They never reject. The host is
+  handed a signal that aborts on expiry or on the lifetime's abort. The deadline
+  is a plain timer, not a timeout signal, for the reason `src/channel.js` records.
+  An undefined lifetime is one that never aborts.
+- `STATE_DEADLINE_MS` is the default deadline, 5 000 ms: the channel's own
+  `DEFAULT_TIMEOUT_MS`, so the package has one five-second number. A deadline that
+  is not a finite number above zero falls back to it.
+- `encodeStateRecord(version, payload)` returns `{stateVersion, payload}`
+  (STATE-001, STATE-020); a version that is not a positive integer throws.
+  `decodeStateRecord(value, version, decodePayload)` decodes strictly, whole or
+  discarded whole (STATE-002 to STATE-005): `{discarded: false, model}`, or
+  `{discarded: true, reason}` with `unknown-version` for another integer version
+  and `uninterpretable` for anything else, including a payload the nub's
+  `decodePayload` answers `undefined` for or throws on. It never throws and never
+  runs a getter.
+- `STATE_DISCARDED_EVENT` and `reportStateDiscard(target, reason, diagnostic)`
+  report a discarded record (STATE-006): one composed, bubbling event carrying only
+  `{reason}`, and the nub's own console line. The event name is this reference
+  implementation's convention, not the protocol's (F-10); it lives here so
+  resolving F-10 is one edit.
+- `createConfigGate(validate)` returns `isValidConfig(config, schema)`, false
+  before any config and otherwise the validator's verdict, memoised on the config's
+  identity (LIFECYCLE-010, FORM-026). It imports no validator: each nub passes its
+  own widget-bundled `validate` from `@webnubs/content-validate`.
+- `beginAttempt(target, services, logPrefix?)` records `attempt.started` with an
+  empty payload once per attempt, guarded by `target.attemptUnderway`
+  (TELEMETRY-006, TELEMETRY-007). The nub resets the flag on retry and derives it
+  on restore. The flag is set before the call, and the call is guarded (below).
+- `recordEventOrWarn(services, event, logPrefix?)` and
+  `announceOrWarn(services, text, logPrefix?)` make one host call and survive a
+  throw (a CHANNEL-015 defect) with one `console.warn` naming the dropped event or
+  announcement. Nothing is called without services. The prefix defaults to
+  `[@webnubs/widget-base]`.
+- `createRestore(element, {ready, apply})` reads the stored record once when
+  `ready()`, re-reads after a read the lifetime aborted (a move), and drops a read
+  issued before `reset()` (F-87). It returns `{request, reset, hostConnected,
+  hostUpdated}`, the shape of Lit's `ReactiveController`, so a Lit element calls
+  `addController`; a plain element calls `request()`. It reads `services`,
+  `stateScope`, `calls.signal` and `constructor.stateDeadlineMs` off the element,
+  and hands `apply` only a found value. It reads nothing while `calls` is aborted,
+  so renew the lifetime before `hostConnected` runs (before
+  `super.connectedCallback()` in Lit).
+- `readOwn`, `isPlainObject` and `hasExactKeys` read untrusted data without
+  running a getter or reaching through a prototype.
+
+**The MCQ does not use the envelope.** Its record is `{v, s, a, d, h}`, stored
+inline, decoded by its own `state.js`. That is a divergence from STATE-001 and
+STATE-020, logged as a finding rather than hidden behind this module.
+
+**A host-provided deadline.** Because this subpath is served by the host, the code
+that enforces a widget's CHANNEL-014 deadline is the host's code, as `lit` and the
+channel already are (MODULE-005). What CHANNEL-014 guards against, a host service
+that never answers, is still caught: the timer waits on the clock, not on the
+service. A widget that wants the deadline inside its own hash-covered bytes can
+carry its own race, as webnubs-estimate does.
+
+A plain `HTMLElement` nub:
+
+```js
+import { validate } from '@webnubs/content-validate'; // widget-bundled
+import formSchema from '../form-schema.json' with { type: 'json' };
+import {
+  STATE_DEADLINE_MS,
+  createConfigGate,
+  decodeStateRecord,
+  encodeStateRecord,
+  readOwn,
+  readStateBounded,
+  reportStateDiscard,
+  writeStateBounded,
+} from '@webnubs/widget-base/state';
+
+const VERSION = 1;
+const decodePayload = (payload) => (readOwn(payload, 'done') === true ? { done: true } : undefined);
+
+class MyNub extends HTMLElement {
+  #lifetime = new AbortController();
+  #isValidConfig = createConfigGate(validate);
+
+  disconnectedCallback() {
+    this.#lifetime.abort();
+  }
+
+  /** Nothing interactive before a config, and never from an invalid one. */
+  get ready() {
+    return this.#isValidConfig(this.config, formSchema);
+  }
+
+  async restore(services, scope) {
+    const answer = await readStateBounded(
+      services,
+      scope,
+      this.#lifetime.signal,
+      STATE_DEADLINE_MS,
+    );
+    if (answer.ok !== true || answer.found !== true) return;
+    const decoded = decodeStateRecord(answer.value, VERSION, decodePayload);
+    if (decoded.discarded) reportStateDiscard(this, decoded.reason, '[my-nub] record discarded');
+    else this.done = decoded.model.done;
+  }
+
+  save(services, scope) {
+    const record = encodeStateRecord(VERSION, { done: true });
+    return writeStateBounded(services, scope, record, this.#lifetime.signal, STATE_DEADLINE_MS);
+  }
+}
+```
+
+## `./keys-single`
+
+The single-answer keyboard pattern, moved here from the MCQ in 260928-tq0 so the
+MCQ and the true/false nub share one copy. It needs no Lit and no DOM query.
+
+- `attachSingleAnswerKeys(group, getOptions, {onActivate})` delegates one
+  `keydown` and one `focusin` listener to `group` and returns a detach function.
+  Exactly one option carries the tab stop (A11Y-013, UI-SPEC K-1). The four arrow
+  keys move between options and wrap in both directions (A11Y-015, K-2); Home
+  reaches the first option and End the last (A11Y-016, A11Y-017, K-3). Space calls
+  `onActivate(option, index)` for the option it came from. The stop follows focus
+  and never leads it, and nothing is focused on attach (F-3). A key held with Alt,
+  Control or Meta, and a key from outside the options, is left alone and not
+  prevented. It throws a `TypeError` for a group that is not an event target, a
+  `getOptions` that is not a function, or a missing `onActivate`.
+- `handledKeys` is the frozen set of keys it answers, read from the map the
+  listener consults, so it cannot drift from what the module does.
+
+The options are handed in through `getOptions`, read fresh per event, and never
+looked up. The module touches an option only through `tabIndex`, `focus()` and
+`contains()`, so it works against any element, Lit or not, and is unit-tested
+against bare stubs (`test/keys-single.test.js`). The behaviour is what conforms;
+the roving tab index is only how this module gets it.
+
+**It must never grow the multiple-answer mode** (UI-SPEC K-6). A11Y-018 forbids a
+multiple-answer group from intercepting the arrow and extremity keys at all, and
+A11Y-014's rationale names one implementation serving both modes as the tempting
+bug. `widgets/mcq/src/keys-multiple.js` therefore stays in the MCQ, sharing no
+code with this module (asserted by `widgets/mcq/test/keys-shape.test.js`), until
+a second nub needs it.
+
+```js
+import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
+
+// After each render that replaces the option elements:
+this.detachKeys?.();
+this.detachKeys = attachSingleAnswerKeys(group, () => group.querySelectorAll('[role="radio"]'), {
+  onActivate: (option, index) => this.choose(index),
+});
+```
+
+## `./text`
+
+A nub's display text and writing direction. It needs no Lit and no DOM.
+
+- `createTextResolver({catalogs, prefix, defaultLocale})` returns
+  `resolveText(language, key, {count, values})`. `catalogs` is the nub's own
+  bundled JSON, passed in and keyed by primary language subtag (FORM-028), for
+  example `{en}`. `prefix` is the nub's key namespace, such as `webnubs-true-false.`,
+  prepended to every key. `defaultLocale` (default `en`) is used when the host has
+  pushed no language.
+  - The pushed language (A11Y-010) is matched on its primary subtag, so `en-GB`
+    resolves against `en`. **No language falls back to English**: a language the
+    nub does not ship renders the key (FORM-033).
+  - An absent or empty entry renders the full key verbatim, never blank
+    (FORM-034).
+  - `values` fills `{name}` placeholders and nothing else; an unsupplied
+    placeholder stays as written. It is not a message-format implementation.
+  - A finite `count` tries `<key>.<category>` from `Intl.PluralRules`, then
+    `<key>.other`, then `<key>`. Plurals never come from a comparison with one.
+  - It never throws. The catalog table is a frozen null-prototype copy read
+    through own properties, so a tag such as `constructor` resolves to nothing.
+- `directionFor(language, defaultLocale)` returns `ltr` or `rtl` from
+  `Intl.Locale`'s text info for the pushed tag, never from the document, and
+  `auto` for a tag the platform cannot answer for.
+
+```js
+import { createTextResolver, directionFor } from '@webnubs/widget-base/text';
+import en from './i18n/en.json' with { type: 'json' };
+
+const resolveText = createTextResolver({ catalogs: { en }, prefix: 'my-nub.' });
+
+resolveText(this.contentLanguage, 'attempt.counter', { values: { n: 2, max: 3 } });
+// "Attempt 2 of 3", from "my-nub.attempt.counter": "Attempt {n} of {max}"
+root.dir = directionFor(this.contentLanguage);
+```
+
+## `./slots`
+
+The plumbing of a nub whose learner fills slots from a shared bank of entries,
+each slot a native `<select>` (webnubs-fill-blanks' word bank, webnubs-matching). It needs
+no Lit and no DOM beyond the root it is handed.
+
+- **Entries, not strings, are the unit.** A slot holds a bank entry's index or
+  `null`, so two identical words are two entries. A nub judges by the entry's text.
+- `seededShuffle(items, seedText)` returns a new array in an order fixed by
+  `seedText` (FNV-1a seeding mulberry32): the same on every load and in every
+  engine, so a stored entry index keeps its meaning. Seed it from what the entries
+  are, never from the learner.
+- `placeEntry(responses, slot, entry)` returns `{responses, from}`. An entry
+  already in another slot **moves**: that slot empties and `from` names it, so the
+  nub can say so through `announce`. `null` empties `slot`. Pure.
+- `syncSlotSelects(root, selector, responses)` sets each matched select's `.value`
+  after a render, because a `selected` attribute is only an option's default and
+  an engine need not re-apply it to a select the learner has changed. The slot's
+  index is read from `data-slot`, else `data-blank`. The selector is required.
+
+```js
+import { placeEntry, seededShuffle, syncSlotSelects } from '@webnubs/widget-base/slots';
+
+this.bank = seededShuffle([...answers, ...distractors], JSON.stringify([answers, distractors]));
+const { responses, from } = placeEntry(this.responses, slot, entry);
+// in updated():
+syncSlotSelects(this.renderRoot, 'select[data-slot]', this.responses);
+```
+
+## `./attempts`
+
+The scored-attempt loop of a nub that judges several items per attempt
+(webnubs-fill-blanks, webnubs-matching). The record envelope stays with `./state`; this is
+the payload inside it and the telemetry a checked attempt produces.
+
+- `attemptLimit(config)` reads `maxAttempts` as an own member: an integer of at
+  least 1, or `null` for unlimited. `attemptsRemain(attempts, max)` answers from it.
+- `scoreAttempt(judged, previousBest)` returns `{correct, total, score, best}`.
+  `best` keeps the higher: trying again cannot lower a result.
+- `recordScoredAttempt(services, items, {score, complete, summary}, logPrefix?)`
+  sends one `item.responded` per `{itemId, itemKind, response, judgement}`, then
+  one `result.scored`, then one `announce(summary)` (A11Y-007). Synchronous, and a
+  no-op without services. Each call is guarded on its own, so a host that throws
+  on one never costs the rest.
+- `retryResponses(responses, judged)` keeps what is right, clears what is wrong,
+  and returns `{responses, firstCleared}` (-1 when nothing was cleared).
+- `encodeAttemptPayload(model)` and `decodeAttemptPayload(payload, {count, key,
+  isResponse})` are the strict `{responses, attempts, checked, best, key}` rules:
+  exact keys; the nub's `key` must match (it names what the responses were made
+  against); exactly `count` responses, each `null` or accepted by `isResponse`;
+  `attempts` an integer of at least 1; `checked` a boolean that implies a `best`;
+  `best` in [0, 1] or `null`. Anything else decodes to `undefined`: discard.
+
+```js
+import { decodeAttemptPayload, encodeAttemptPayload } from '@webnubs/widget-base/attempts';
+import { decodeStateRecord, encodeStateRecord } from '@webnubs/widget-base/state';
+
+const encode = (model) => encodeStateRecord(1, encodeAttemptPayload(model));
+const decode = (value, count, key) =>
+  decodeStateRecord(value, 1, (payload) =>
+    decodeAttemptPayload(payload, { count, key, isResponse: Number.isSafeInteger }),
+  );
+```
+
+## `./drag`
+
+A second interface over slot selects: dragging a bank entry onto a slot, a placed
+entry to another slot, or a placed entry back to the bank. Mouse, touch and pen all
+go through Pointer Events.
+
+- `attachSlotDrag(root, {sources, slots, grips, bank, reducedMotion, onAnnounce})`
+  delegates its listeners on the nub's shadow root and returns `detach()`. Attach
+  once the root exists; detach on disconnection.
+  - `sources` matches the bank's entries. Each carries `data-entry` (its index),
+    `data-word` (its text), and `data-used` once placed; a used entry does not drag.
+  - `slots` matches slot wrappers, each holding exactly one `<select>` whose index
+    is `data-slot` (or `data-blank`). A wrapper may be a whole row, which gives a
+    bigger drop target.
+  - `grips` matches the grip a filled, unchecked slot renders inside its wrapper.
+  - `bank` matches the bank, which is a drop zone for placed entries.
+  - `reducedMotion()` reads the nub's pushed property (A11Y-012).
+  - `onAnnounce({type, entry, label, slot})` reports `pickup`, `cancel` and
+    `cleared`. The module holds no text: the nub says them through `announce`.
+- **A drop writes the select, and only the select:** `.value`, then a bubbling
+  `change` that, like a native one, does not leave the shadow root. `resolveDrop`
+  is the pure rule for what a drop does. The nub's own change handler does the rest, so content, stored state,
+  telemetry and the "placed/moved" announcement are the keyboard's code path. A
+  drop on the bank sets `''` and reports `cleared`.
+- **A drag from a slot starts on its grip, never on the select**, because a
+  pointerdown on a select opens its native picker. Render the grip as CSS
+  `content` with empty alternative text, `aria-hidden="true"`, not focusable.
+- A press becomes a drag only after 4 px (`DRAG_THRESHOLD_PX`, `pastThreshold`),
+  so a click does nothing. Escape, `pointercancel`, a drop outside every target, a
+  drop on the slot it came from and a drop on a disabled select all cancel.
+- It sets `data-dragging` on the source, `data-drop-target` on the slot or bank
+  under the pointer, and renders a `[data-drag-ghost]` element (aria-hidden,
+  positioned through CSSOM, never a parsed style attribute) for the nub to style.
+- The ghost follows the pointer either way. A cancel returns it over
+  `--wn-motion-duration`, skipped under `reducedMotion()`; a drop does not animate.
+- Held within 40 px of the top or bottom of the viewport, a drag scrolls the page
+  (`edgeScrollStep`), because a touch drag cannot scroll it any other way. Only the
+  page scrolls, not an inner scroll container. Losing pointer capture cancels.
+- The selects stay the complete keyboard and assistive-technology path. Nothing
+  here is focusable, nothing changes the tab order, and there is no live region.
+
+```js
+import { attachSlotDrag } from '@webnubs/widget-base/drag';
+
+// Attach once rendered, detach on disconnection, and attach again on reconnection: Lit
+// reuses the render root, so firstUpdated does not run a second time.
+firstUpdated() {
+  this.attachDrag();
+}
+connectedCallback() {
+  super.connectedCallback();
+  if (this.hasUpdated) this.attachDrag();
+}
+disconnectedCallback() {
+  this.detachDrag?.();
+  this.detachDrag = undefined;
+  super.disconnectedCallback();
+}
+attachDrag() {
+  if (this.detachDrag !== undefined) return;
+  this.detachDrag = attachSlotDrag(this.renderRoot, {
+    sources: '.bank li[data-entry]', slots: '.slot', grips: '.grip', bank: '.bank',
+    reducedMotion: () => this.reducedMotion === true,
+    onAnnounce: ({ type, label, slot }) => this.services?.announce(/* catalog text */),
+  });
+}
+```
+
+`lit` is a `peerDependency` because a consumer of `./lit` supplies it, and a
+`devDependency` because the test that proves the main entry never imports it
+needs it resolvable. It is never a `dependency`: that would put a framework in
+the main entry's install graph even though nothing there imports it, which
+weakens the one claim this package exists to make checkable.

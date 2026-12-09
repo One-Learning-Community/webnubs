@@ -1,0 +1,843 @@
+# 11 — The form schema
+
+**Specification:** Grout Interactive Content Protocol
+**Version:** `0.4.0-draft` — **Draft**
+**Requirement ID section prefix:** `FORM`
+
+A widget that can be edited has to describe its own configuration to an
+authoring tool: which fields exist, what each one accepts, what to call it, and
+in what order to show it. This document specifies that description — the file it
+lives in, the schema language it is written in, the presentation vocabulary it
+carries, the constraints it may express, and how its human-readable strings are
+translated. A widget author who reads this document and nothing else can write a
+conformant form schema, and an implementer in another language can consume one
+with a JSON Schema library they already have. Both properties are deliberate,
+and every choice below was made to keep them.
+
+This document does not specify the authoring services a custom field calls,
+which are `12-authoring-channel.md`, and it does not specify migration records
+or the runner that applies them, which are `13-migrations.md`. It does not
+reopen the runtime host service surface: that surface is closed at six by
+LIFECYCLE-016 in [`01-element-contract.md`](./01-element-contract.md) §3, and
+nothing in this document, in `12-authoring-channel.md`, or in `13-migrations.md`
+adds to it. The requirement-block conventions are defined in
+[`00-conformance.md`](./00-conformance.md).
+
+The `FORM` prefix belongs to this document alone, and a `FORM` identifier is
+permanent from the moment it is published. CONFORM-003 forbids reusing,
+renumbering, or silently removing one, and §4.1 of `00-conformance.md` requires
+new identifiers to be appended rather than inserted — so the numbers below are
+not in outline order and are not expected to be.
+
+## 1. The artifact
+
+The form schema is a file. That is the first decision in this document and the
+one the rest of it rests on, so it is stated as a requirement rather than
+assumed.
+
+#### FORM-001
+
+> A widget distribution that offers an editor **MUST** publish a
+> `form-schema.json` build output alongside its `custom-elements.json`.
+
+**Target:** widget
+
+Rationale (non-normative): three reasons, and each one independently settles it.
+The install-time validator reads a file without executing anything, so the
+artefact that decides whether a widget may be installed is never itself a reason
+to run widget-supplied code. A translator opens a file rather than JavaScript,
+which is the whole of the field-level i18n story in §12 — a translation pipeline
+that has to parse a module to find its strings is a pipeline nobody will build.
+And the editor schema is then treated as data on exactly the terms content is
+treated as data, which is this specification's governing distinction between
+code and content applied to one more artefact rather than suspended for it.
+
+A widget with no editor publishes nothing here and is fully conformant. Not
+every widget is authored through a form; a widget whose configuration is fixed,
+generated, or supplied by another tool has no form schema to publish, and this
+document places no obligation on it.
+
+#### FORM-002
+
+> A `form-schema.json` published under FORM-001 **MUST** be covered by a content
+> hash in the install manifest, verified before install on the terms
+> INTEGRITY-001 and INTEGRITY-002 establish for a widget module.
+
+**Target:** host
+
+Rationale (non-normative): the form schema decides which fields an author sees,
+what values are accepted into stored content, and — through `asset-ref` in §10 —
+which URLs a host will admit. An unhashed artefact with those powers is a hole
+straight through the install-time guarantee, because the reviewed bytes and the
+installed bytes would then be the same only for the module. INTEGRITY-006
+already forbids describing a hash nothing verifies as verification; this
+requirement is the other half of that discipline, extending the hashed set to
+cover a non-module artefact that carries security-relevant meaning. The manifest
+still pins hashes rather than origins, per INTEGRITY-009 — nothing here changes
+where the file may be served from.
+
+#### FORM-003
+
+> A widget's form schema **MUST NOT** be distributed as an export of a
+> JavaScript module.
+
+**Target:** widget
+
+Rationale (non-normative): an exported schema has to be evaluated to be read,
+which drags module resolution, a JavaScript runtime, and the widget's own
+top-level code into the install-time gate — the one step in this protocol that
+is meant to happen before anybody has decided to trust those bytes. It also
+makes the schema unreadable to every tool that is not a JavaScript runtime,
+starting with the translation tooling §12 depends on. A widget may of course
+*also* import its own schema at runtime; what it may not do is make that the only
+way to obtain it.
+
+## 2. The version stamp
+
+#### FORM-004
+
+> A `form-schema.json` document **MUST** carry a top-level `configVersion`
+> property whose value is an integer greater than zero, identifying the revision
+> of the widget's config schema that this document describes.
+
+**Target:** widget
+
+Rationale (non-normative): this is the number a migration chain converges on. The
+content envelope carries the other end of the comparison — ENVELOPE-029 requires
+each entry of `widgets` to carry a `configVersion` naming the revision that
+entry's `config` was authored against — and the two integers are the same kind of
+fact on two sides of one comparison: what the stored content claims, and what the
+installed widget currently understands. A runner that finds them equal has
+nothing to do; a runner that finds the stored value lower resolves a chain
+between them.
+
+Putting the number inside the schema file, rather than deriving it from a package
+version or recording it somewhere adjacent, is what stops the schema and its
+version drifting apart. A version recorded in a second place is a version that
+can be bumped without the schema changing, or a schema that can change without
+the version moving, and neither failure is visible until content is already
+being migrated against the wrong target.
+
+`schemaVersion` on the content envelope is a different fact and must not be
+conflated with either of them. ENVELOPE-002 and ENVELOPE-003 make it the revision
+of the **envelope format** — the shape of the document that holds widget
+references — where `configVersion` is the revision of one widget's own
+configuration schema. They move for different reasons, on different schedules,
+under different authority.
+
+## 3. The schema language
+
+#### FORM-005
+
+> A `form-schema.json` document **MUST** be a valid JSON Schema 2020-12 document.
+
+**Target:** widget
+
+Rationale (non-normative): this is the paragraph a third-party implementer should
+read first, because it explains why the format looks the way it does.
+
+Standard JSON Schema keywords carry validation. A Grout UI vocabulary — one
+object, specified in §4 — carries presentation. Both live in the same document,
+attached to the same subschema, so a field's constraint and a field's label
+cannot be separated by an edit. And a conformant JSON Schema validator **ignores
+keywords it does not recognise**, which means the presentation vocabulary is
+inert to validation *by construction* rather than by a stripping step. That
+distinction is the whole argument: a stripping step is something a host can
+forget, implement inconsistently, or skip in one of two code paths, and the
+failure would be silent. Ignoring unknown keywords is a property of the schema
+language itself, and no host can fail to have it.
+
+The practical consequence for an implementer outside this project: a form schema
+validates content correctly under any conformant 2020-12 validator, with no
+knowledge of Grout at all. The UI vocabulary is additional information for a
+tool that wants to render a form, never a precondition for checking a value.
+
+Two alternatives were considered and rejected, and they are recorded here because
+a future editor will otherwise propose them again.
+
+**A field-list DSL** — a list of field descriptors, in the manner of H5P's
+`semantics.json` — was rejected because it would force a bespoke validator. Every
+constraint a widget could express would then be a constraint this project had to
+implement, at both author time and render time, in a validator nobody outside
+this project has reviewed. This specification refuses hand-rolled validation
+everywhere else it appears; there is no reason the editor schema should be the
+exception.
+
+**A DSL authored by hand with JSON Schema derived from it at build time** was
+rejected because it makes a Grout-proprietary format the source of truth. An
+implementer in another language would then have to implement our DSL, rather than
+reach for a JSON Schema library that already exists in their ecosystem — which
+directly contradicts the property this specification exists to provide.
+
+## 4. The presentation vocabulary
+
+#### FORM-006
+
+> Every presentation annotation this specification defines for a subschema
+> **MUST** be carried as a member of a single object under the key `x-grout`
+> on that subschema.
+
+**Target:** widget
+
+Rationale (non-normative): one name to reserve, one place to look, and one thing
+to remove if a pure validation schema is ever wanted. A translator opening the
+file sees every human-readable string for a field grouped in one object rather
+than scattered across sibling keywords, and a host implementer has exactly one
+key to read.
+
+Rejected: a sibling ui-schema keyed by JSON Pointer. Pointers into a schema rot
+silently the moment the schema is restructured — a field moved into a group, an
+`allOf` factored out, a `$ref` introduced — and the rot produces a form that
+renders with a missing label rather than an error. It also separates a label from
+the constraint it describes, so the two can be edited independently and drift.
+Co-location is what makes them one edit.
+
+#### FORM-007
+
+> A host **MUST NOT** derive presentation meaning from any keyword of a form
+> schema other than `x-grout`.
+
+**Target:** host
+
+Rationale (non-normative): the prohibition is what makes FORM-006 checkable. A
+host that infers a field type from `type` and `format`, or a label from
+`title`, has invented a second vocabulary that no widget author was told about
+and no meta-schema validates — and a widget that renders correctly against that
+host renders wrong against a conformant one. `title` and `description` are
+standard JSON Schema annotations with standard meanings, and a widget author is
+free to write them; they are documentation, not presentation instructions.
+
+#### FORM-008
+
+> A subschema that renders as a field **MUST** carry a string
+> `x-grout.label`.
+
+**Target:** widget
+
+Rationale (non-normative): a field with no label is an accessibility failure, not
+a stylistic one, and it is the failure a form generator produces by default. The
+value is a catalog key rather than a display string — §12 specifies what a host
+does with it — and requiring it here, rather than treating it as optional with a
+fallback to the property name, is what keeps a machine-generated identifier out
+of a form an author has to read.
+
+#### FORM-009
+
+> A subschema's `x-grout.description` **MUST** be a string wherever it is
+> present.
+
+**Target:** widget
+
+Rationale (non-normative): optional, because most fields do not need one and a
+required description produces filler. Like `label`, it is a catalog key.
+
+#### FORM-010
+
+> A subschema that renders as a field **MUST** carry an `x-grout.field`.
+
+**Target:** widget
+
+Rationale (non-normative): the field type is what a host renders and what §7
+makes the sole carrier of a declarative constraint. Leaving it inferable would
+put the inference in every host, and two hosts would infer differently for
+exactly the schemas that are interesting — a string with an `enum`, an array of
+objects, an object with no properties.
+
+#### FORM-011
+
+> A subschema's `x-grout.order` **MUST** be an integer wherever it is present.
+
+**Target:** widget
+
+Rationale (non-normative): an ordering key, not a position index. Widget authors
+should expect to leave gaps between values, so that inserting a field later does
+not renumber the ones after it.
+
+#### FORM-012
+
+> Fields carrying equal `x-grout.order` values, and fields carrying no
+> `x-grout.order`, **MUST** be presented in the order their subschemas are
+> declared.
+
+**Target:** host
+
+Rationale (non-normative): a stable order is the difference between a form that
+reads the same twice and one that does not. Without a stated tie-break, ordering
+falls through to whatever iteration order a host's JSON parser and its own data
+structures happen to produce, which is stable enough to look correct in testing
+and not stable enough to be relied on. Declaration order is the tie-break because
+it is the only one already present in the document, visible to the author, and
+identical for every implementation that reads the file in order.
+
+## 5. Field types
+
+#### FORM-013
+
+> A subschema's `x-grout.field` **MUST** be one of `string`, `text`,
+> `markdown`, `markdown-inline`, `number`, `boolean`, `enum`, `url`,
+> `asset-ref`, `group`, `repeat`, or `custom`.
+
+**Target:** widget
+
+#### FORM-014
+
+> A name added to the set of FORM-013 **MUST** be added by a minor revision of
+> this specification.
+
+**Target:** specification
+
+Rationale (non-normative): the set is closed, and the interesting part is which
+absences are deliberate.
+
+Twelve names, and they divide into four groups. Four are scalars a form has
+always needed — `string`, `number`, `boolean`, `enum`. Two are longer text with
+no markup — `text` is the multi-line counterpart of `string`. Two are the rich
+text tiers TEXT-005 already fixed: `markdown` admits the full subset and
+`markdown-inline` admits no block-level node, and they are named here with
+exactly those names so that a field type and a parser configuration cannot drift
+apart. Two are constrained references — `url` and `asset-ref` — whose semantics
+are §9 and §10. Two are structure: `group` for an object and `repeat` for an
+array of them. One, `custom`, is the escape hatch, and it is the only one that
+requires a widget to ship code.
+
+The absences are the argument. **`date` and `color` are absent** because each is
+a `string` with a `format`, and both formats are in the closed set of §8 — a host
+that wants a date picker for a `string` whose `format` is `date` may render one,
+and nothing here prevents that. Adding them as field types would create two ways
+to say one thing, and the two ways would then be validated differently.
+**`richtext` is absent** because it is what `markdown` is. This specification
+admits Markdown and no other rich-text representation; a second name for the same
+constraint would invite an implementer to look for a difference that is not
+there. **`file` and `image` are absent** because both are `asset-ref` — the
+constraint is that the value names an attributed asset, and narrowing it by media
+type is a job for the standard keywords beside it.
+
+The real floor for this set is not hypothetical. A flashcard widget needs
+`repeat`, both Markdown tiers, and `asset-ref`; an image-hotspot widget needs
+`custom`. Everything above that floor was included because leaving it out would
+force `custom` — that is, would force a widget to ship code for a field a host
+could have rendered — and everything below it was left out because a widget can
+express it with what is already here.
+
+Closing the set is what makes a widget's form schema portable. An open set means
+a host may recognise a name another host does not, so a widget renders correctly
+in one editor and not in another, and the widget author has no way to tell in
+advance. Requiring a specification minor to add a name means the addition is
+reviewed once, published once, and available to every host at a version they can
+state.
+
+## 6. Who renders field chrome
+
+#### FORM-015
+
+> A host **MUST** render a field's label, its description, and any validation
+> error against that field, from the field's `x-grout` annotations and the
+> validation verdict.
+
+**Target:** host
+
+Rationale (non-normative): one presentation, and therefore one accessible
+presentation. The association between a label and its control, the wiring of a
+description as an accessible description, the announcement of an error when it
+appears — these are the parts of a form that are most often got wrong, and they
+are got wrong once per implementation rather than once per field only if a single
+implementation owns them. A host that owns them can be audited once. A form whose
+chrome is contributed by every widget on the page cannot be audited at all.
+
+#### FORM-016
+
+> A widget **MUST NOT** render its own label, description, or validation error
+> for a field of its form schema.
+
+**Target:** widget
+
+Rationale (non-normative): the obligation FORM-015 creates on the other side.
+Without it, a widget supplying a custom field renders a label that looks almost
+like the host's, sits in a different place, is styled differently, is announced
+differently, and is not translated through the same catalog — and an author sees
+a form that is subtly inconsistent with itself for reasons nobody can point at.
+A custom field emits a value; the chrome around it is the host's.
+
+The shadow-boundary mechanics that make this work for a custom field — how a
+host associates its own label with a control inside a widget's shadow root
+without a cross-root IDREF — are specified in `12-authoring-channel.md` rather
+than duplicated here.
+
+## 7. Where a constraint lives
+
+#### FORM-017
+
+> A declarative constraint on a field's value that this specification defines
+> **MUST** be expressed through `x-grout.field`.
+
+**Target:** widget
+
+#### FORM-018
+
+> A declarative constraint on a field's value that this specification defines
+> **MUST NOT** be expressed as a `format` value.
+
+**Target:** widget
+
+Rationale (non-normative): this is the load-bearing paragraph of the document,
+and it is the one an implementer is most likely to disagree with before reading
+it, because `format` is the keyword JSON Schema appears to provide for exactly
+this purpose.
+
+The render-time validator's `format` table is closed and it **fails open**: a
+`format` value it does not recognise is skipped rather than rejected, and the
+value validates clean. So a widget that expresses "this is an asset reference"
+as `"format": "asset-ref"` gets a schema that passes in the browser and — under
+an install-time validator with strict schema checking on, which is where the
+hard gate belongs — fails at install. That is precisely the author-time /
+render-time divergence this specification requires the two tiers not to have,
+arriving through the mechanism that looks most like the standard one. Worse, if
+the install-time gate were relaxed to accept it, the divergence would invert:
+the constraint would be enforced nowhere at all, in a schema that reads as though
+it were enforced everywhere.
+
+`x-grout.field` has neither failure mode. It is a name from a closed set
+(FORM-013), refused at install if it is not a member, and it is read by the same
+constraint dispatch on both sides.
+
+The prohibition is scoped to constraints this specification defines. A widget
+author writing `"format": "email"` on a `string` field, for a value this
+specification says nothing about, is using a standard keyword for its standard
+meaning within the set §8 permits, and FORM-018 does not reach that.
+
+## 8. Three prohibitions, and one closed set
+
+#### FORM-019
+
+> A form schema **MUST NOT** use `$dynamicRef` or `$dynamicAnchor`.
+
+**Target:** widget
+
+#### FORM-020
+
+> A form schema **MUST NOT** declare a `format` value outside the set in §8.1.
+
+**Target:** widget
+
+#### FORM-021
+
+> A host **MUST** reject at install time a form schema that violates FORM-019
+> or FORM-020.
+
+**Target:** host
+
+#### FORM-041
+
+> A form schema **MUST NOT** use `pattern` or `patternProperties`, and a host
+> **MUST** reject at install time a form schema that does.
+
+**Target:** widget
+
+### 8.1 The permitted `format` values
+
+| | | |
+|---|---|---|
+| `date` | `time` | `date-time` |
+| `duration` | `uri` | `uri-reference` |
+| `uri-template` | `url` | `email` |
+| `hostname` | `ipv4` | `ipv6` |
+| `regex` | `uuid` | `json-pointer` |
+| `json-pointer-uri-fragment` | `relative-json-pointer` | |
+
+Rationale (non-normative): a keyword that one tier enforces and the other
+silently ignores is the divergence of §7 with extra steps, and both of these are
+that keyword.
+
+`$dynamicRef` and `$dynamicAnchor` are 2020-12's runtime-resolved reference
+mechanism, and the render-time validator implements neither — it does not error
+on them, it does not resolve them, and the subschema they point at is simply not
+applied. A widget author who needs a dynamically resolved reference in a *form*
+schema is, in any case, describing a form nobody can render: the fields that
+appear would depend on a resolution the renderer performed, which is the opposite
+of a static description of a form. Forbidding them costs nothing anyone wanted.
+
+The `format` set is enumerated rather than described because "the formats the
+render-time validator implements" is not a sentence an implementer in another
+language can act on. Seventeen names, listed, is. The list is the closed
+intersection: every name a conformant host is required to enforce, and no name
+outside it.
+
+FORM-041 is refused for a different reason, and the difference matters to the
+administrator who reads the refusal. A regular expression is a program. The
+render-time validator evaluates `pattern` by constructing a regular expression
+from the widget's string and running it against the author's value — on every
+keystroke, because a field already carrying an error is revalidated as the author
+types and the publish gate revalidates every mounted field at once. A pattern
+whose backtracking is catastrophic therefore does not merely reject a value; it
+stops the authoring tool. That is a denial of service carried by data, from an
+artifact this specification classifies as inert, and it is the one evaluator over
+widget-supplied input that survives an environment with no dynamic code
+evaluation at all.
+
+The prohibition is total rather than bounded, and the alternative is worth
+naming. A host could instead admit `pattern` and refuse only the shapes known to
+backtrack catastrophically — a quantified group inside a quantifier, and its
+relatives. That check is static and cheap, and it is also a denylist over
+regular-expression shapes: catastrophic backtracking has forms outside the
+enumerated ones, so the check would refuse some hazardous patterns, admit others,
+and advertise a bound it does not hold. A partial check presented as a guarantee
+is worse than no check, because it is relied upon. This specification takes the
+same position here that it takes on raw HTML in `08-rich-text.md`, where the
+construct is disabled in the tokenizer rather than filtered afterwards: a
+provable property, not a list somebody maintains.
+
+The compatibility consequence, stated plainly: a widget may no longer constrain a
+string field with a regular expression. The precedent is FORM-020, which narrows
+`format` to the seventeen names of §8.1 for the same class of reason, and that
+set — `email`, `uri`, `uuid`, `date`, `date-time`, `hostname`, `ipv4`, `ipv6`,
+and the rest — covers what a form field ordinarily needs to say about a string.
+A constraint outside it belongs in the widget's own code, where it is code and is
+reviewed as code, rather than in a document the model classifies as inert data.
+Note that `regex` remains a permitted `format` value: it asserts that the
+author's value *is* a well-formed regular expression, which compiles that value
+once and never executes it against a subject. Compiling is linear. Matching is
+what backtracks.
+
+Note where these fail and where they do not. All three prohibitions fail
+**closed**, in Node, at install — which is a deliberate, auditable administrative
+action and therefore the right place for a hard gate, on the same reasoning
+INTEGRITY-001 places module hash verification there. An administrator sees a
+refused install naming the offending keyword and the requirement it violates.
+Nobody sees a form that renders and validates differently in two places.
+
+The render tier does **not** re-refuse, and that is a decision rather than an
+omission. A second refusal in the browser would be a second opinion about the
+same schema, evaluated by a different validator against a different reading — the
+divergence §7 and §11 exist to prevent, reintroduced by the mechanism meant to
+close it. The residual exposure is therefore precise and is named here: a host
+that embeds an authoring tool but never runs the install gate can still hand its
+render-time validator a widget-supplied `pattern`. Such a host has already
+declined the gate that FORM-021 and FORM-041 require of it, and it is not
+conformant. The obligation is to run the gate, not to compensate for skipping it.
+
+## 9. What is rejected, and what is not
+
+#### FORM-022
+
+> A host **MUST** reject a `url` or `asset-ref` field value whose scheme is
+> outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.
+
+**Target:** host
+
+Rationale (non-normative): the allowlist, the requirement that it be applied to
+the fully decoded and normalised URL, and the requirement that the check be a
+membership test rather than a pattern match against a scheme literal are all
+already normative in [`08-rich-text.md`](./08-rich-text.md) §2, and this
+requirement cites them rather than restating them. Restating a security rule in a
+second document is how the two copies come to disagree.
+
+The decoded-value rule is the part worth reading twice here, because a form field
+is exactly where an author-supplied URL enters the system. Character references
+remain enabled in both Markdown tiers, so an entity-encoded or percent-encoded
+scheme is a legal thing for an author to write — which means a check that
+inspects the characters as authored is inspecting the wrong string. Decode fully,
+normalise, then test the scheme for membership.
+
+#### FORM-023
+
+> A value in a `markdown-inline` field that contains block-level Markdown syntax
+> **MUST NOT** be treated as invalid.
+
+**Target:** host
+
+Rationale (non-normative): rejection is scoped to what the parser cannot already
+neutralise, and this is the clearest case of something it can. TEXT-005 and
+TEXT-007 make the two tiers one tokenizer with two disable lists, and TEXT-006
+requires the inline tier to produce no block-level node. So a `#` at the start of
+an inline-tier value never became a heading — the tokenizer produced text. There
+is no block node to reject, and a validator that rejected the input anyway would
+be asserting a property the parser already guarantees, while telling an author
+their content is broken when it is not.
+
+A host may nonetheless want to show an author what the inline tier dropped
+relative to the block tier — that a line they typed as a heading is going to
+appear as ordinary text with a `#` in front of it. **This paragraph is
+non-normative and describes an authoring affordance, not a verdict.** Parsing a
+value under both tiers and showing the difference is permitted and is a good
+thing to build: it closes the silent-loss failure this project objects to
+elsewhere. What it must never become is a validity outcome. An authoring
+affordance that could fail would make the two sides of the SCHEMA parity
+guarantee disagree — the studio refusing what the renderer accepts — and it would
+blame an author for a tier the *widget* chose. The tier is a property of the
+field, not a mistake the author made.
+
+## 10. Asset references
+
+#### FORM-024
+
+> An `asset-ref` field value **MUST** be an absolute URL with the `https`
+> scheme.
+
+**Target:** host
+
+#### FORM-025
+
+> A host **MUST** reject an `asset-ref` field value for which the content
+> envelope's `metadata.assets` carries no entry whose `source`, as required by
+> ENVELOPE-030, equals that URL.
+
+**Target:** host
+
+Rationale (non-normative): ENVELOPE-030 requires every entry of
+`metadata.assets` to carry a `source` holding the absolute `https` URL of the
+asset it attributes, and this requirement is what that join key was added for. It
+turns §9 of [`02-content-envelope.md`](./02-content-envelope.md) from a reserved
+slot into an enforceable one: an asset referenced by a field is an asset with an
+attribution record, checked, rather than an asset somebody was supposed to
+attribute.
+
+The match is exact, and that matters more than it looks. ENVELOPE-030 already
+pins `source` to an absolute `https` URL, so an attribution entry cannot be used
+to legitimise a reference to a `data:` or `javascript:` URL by matching it — the
+entry could not have held such a URL in the first place. Exactness is also what
+keeps the check from becoming a prefix or origin comparison, which would
+attribute one asset by pointing at another on the same host.
+
+Rejected: an opaque key resolved through `metadata.assets` at render time.
+A widget would then need that key resolved before it could render, and the
+runtime host service surface is closed at six by LIFECYCLE-016 — so the path
+forces either a seventh service, added by specification minor for the benefit of
+one field type, or a viewer that rewrites inert content on the way in, which
+gives up the property that stored content is exactly what a widget receives.
+An absolute URL in the field keeps a widget's configuration self-sufficient at
+render time, and costs only that the same URL appears twice in one envelope.
+
+## 11. One validator, both sides
+
+#### FORM-026
+
+> A host **MUST** produce the same validity verdict for a given value,
+> subschema, and content envelope at author time and at render time.
+
+**Target:** host
+
+Rationale (non-normative): every requirement in §7 through §10 exists to make
+this one satisfiable, and it is stated in its own right because the individual
+prohibitions cannot be exhaustive. A mechanism nobody has thought of yet will be
+proposed, and the question to ask of it is whether it can make these two verdicts
+differ.
+
+TEXT-012 already requires a URL to be checked at both times and explains why
+neither check replaces the other: content reaches a renderer without passing
+through the authoring tool that produced it — imported, migrated, or written by
+hand. This requirement generalises that to every constraint a form schema can
+express.
+
+The reference implementation satisfies it with one shared validation module
+imported by both the authoring tool and the renderer, so "the same verdict" is
+produced by the same bytes rather than by two configurations that happen to agree
+today. That is an implementation choice and is not required here. What is
+required is the property: a conformant host may reach it however it likes, and a
+host that reaches it with two independent validators has taken on the obligation
+of keeping them identical forever.
+
+## 12. Catalogs
+
+#### FORM-027
+
+> A subschema's `x-grout.label` and `x-grout.description` **MUST** hold
+> catalog keys rather than display strings.
+
+**Target:** widget
+
+#### FORM-028
+
+> A widget distribution that offers an editor **MUST** publish one flat
+> key-to-string JSON catalog per locale it supports, alongside its
+> `form-schema.json`.
+
+**Target:** widget
+
+#### FORM-029
+
+> A catalog published under FORM-028 **MUST** be covered by a content hash in
+> the install manifest on the same terms FORM-002 requires of the schema.
+
+**Target:** host
+
+#### FORM-030
+
+> A host **MUST** select the catalog it resolves keys against using the content
+> language and user preferences it already delivers under LIFECYCLE-023.
+
+**Target:** host
+
+Rationale (non-normative): a translator gets a flat key-to-string JSON file per
+locale — the shape every translation tool already ingests — and touches nothing
+else. Not the schema, not the widget's code, not a build step. That is the whole
+of the field-level translation story, and it is why the strings are keys rather
+than values: a display string embedded in the schema can only be translated by
+editing the schema, which makes translation a code change and puts it behind the
+release cadence of the vendor.
+
+The catalogs are hashed on the same terms as the schema because they are the same
+kind of artefact from the same source, arriving in the same install, and an
+unhashed file beside a hashed one is a gap an administrator has no way to see.
+Note the contrast this sets up with §14, which is deliberate and is the reason
+this requirement is stated rather than assumed.
+
+Locale selection reuses the mechanism that already exists. LIFECYCLE-023 requires
+a host to deliver the content language and user preferences by setting properties
+on the element before the widget first renders, and that is where the active
+locale comes from. Defining a second locale source here would give a host two
+answers to one question, and the two would disagree the first time a user
+preference differed from a document's language.
+
+## 13. Resolving a key
+
+#### FORM-031
+
+> Resolution of a catalog key **MUST** proceed in exactly this order: the
+> platform override catalog for the active locale, then the widget bundle
+> catalog for the active locale, then the key itself rendered verbatim.
+
+**Target:** host
+
+#### FORM-032
+
+> Resolution **MUST** be evaluated per key, rather than selecting one catalog
+> and resolving every key against it.
+
+**Target:** host
+
+#### FORM-033
+
+> A host **MUST NOT** substitute a string from a locale other than the active
+> one for an unresolved key.
+
+**Target:** host
+
+#### FORM-034
+
+> A host **MUST NOT** render an empty string in place of an unresolved catalog
+> key.
+
+**Target:** host
+
+Rationale (non-normative): rendering the key is the loud failure. Blank is the
+silent one. This project prefers loud, and this is one of the places where the
+preference has to be written down because every instinct in the surrounding
+ecosystem points the other way.
+
+Consider what each outcome tells the person looking at it. A raw key in a form —
+`flashcard.front.label` where a label should be — tells a translator exactly what
+is missing and exactly what to add, in a string they can search their catalog
+for. A blank label tells nobody anything, and the field looks like a design
+decision. And a fallback to a string in another locale is the worst of the three,
+because it looks *finished*: a French form with three English labels reads as a
+completed translation to everyone except the three people who notice, and no
+process will ever flag it. FORM-033 exists to close exactly that door.
+
+**This is deliberately the opposite of what most internationalisation frameworks
+do by default**, and the note exists so that a future contributor reaching for
+one does not treat this as a bug to fix. A framework whose default is to fall
+back to the source locale is optimising for a shipping product with an incomplete
+translation. This specification is optimising for a translator being able to
+finish the job, which is the situation SCHEMA-04 describes.
+
+Per key rather than per catalog is a separate fact and matters just as much. A
+partially translated catalog is the normal state of a translation in progress,
+and a host that selected one catalog and resolved everything against it would
+either lose the translated keys — by falling back wholesale — or lose the missing
+ones. Resolving each key independently means a half-translated form shows every
+string that has been translated and names every string that has not, which is a
+form a translator can work from directly.
+
+## 14. The platform override catalog
+
+#### FORM-035
+
+> A host **MAY** accept a platform override catalog.
+
+**Target:** host
+
+#### FORM-036
+
+> A platform override catalog **MUST** be supplied through an administrative
+> channel.
+
+**Target:** host
+
+#### FORM-037
+
+> A platform override catalog **MUST NOT** be author-supplied.
+
+**Target:** host
+
+#### FORM-038
+
+> A platform override catalog **MUST NOT** be treated as covered by the install
+> manifest's content hashes.
+
+**Target:** host
+
+Rationale (non-normative): why it exists at all, and why its integrity bar is
+deliberately lower than everything else in this document.
+
+Without it, an institution that needs Welsh waits for a third-party vendor to cut
+a release. That is the entire justification, and it is enough: the vendor has no
+commercial reason to add a locale for one customer, the customer has no way to
+add it themselves, and the widget is unusable for the population it was bought
+for. An override catalog turns that from a procurement dead end into an
+afternoon's work by somebody who speaks the language.
+
+The trust boundary is stated rather than left to be inferred. This is an
+administrative artefact, on the same footing as the install decision itself, and
+it is explicitly not author-supplied — an author-supplied catalog would be a new
+door into host-rendered display strings, adjacent to the author-supplied-URL door
+this project keeps deliberately shut.
+
+FORM-038 is the sentence that must be written down rather than deduced, so an
+administrator is not left to assume a guarantee that is not there. A platform
+catalog is not hashed into the install manifest, because the vendor who produced
+that manifest never saw it and could not have hashed it. What makes the lower bar
+defensible is that its blast radius is bounded to text by construction: an
+override catalog can replace a display string and can do nothing else. It cannot
+introduce a field, remove one, change a constraint, alter a URL, or reach any
+part of the schema — every one of those lives in `form-schema.json`, which is
+hashed, and none of them is expressible as a key-to-string mapping. The worst
+outcome available to a malicious or careless platform catalog is a wrong label,
+supplied by the administrator's own organisation, in an artefact that
+organisation controls.
+
+This is INTEGRITY-011 applied to a new mechanism: the guarantee names where it is
+enforced — nowhere, by hash — and what happens when the mechanism is absent —
+resolution falls through to the bundle catalog under FORM-031, which is hashed.
+
+## 15. Two catalogs, never conflated
+
+#### FORM-039
+
+> A host's own chrome catalog and a widget's field catalog **MUST** be separate
+> stores.
+
+**Target:** host
+
+#### FORM-040
+
+> A translator localising a widget's editor **MUST NOT** be required to modify a
+> host's chrome catalog.
+
+**Target:** host
+
+Rationale (non-normative): these two are what make the claim in §12 true rather
+than nearly true.
+
+A host renders strings of its own around every field — the word for "required",
+the label on a control that adds an item to a repeating group, the templates its
+validation errors are phrased in. Those belong to the host, are translated once
+by whoever deploys it, and are the same for every widget on the page. A widget's
+field catalog belongs to the widget, is translated by whoever translates that
+widget, and is different for every widget. Merging them means a translator
+working on one widget is handed the host's entire interface, and means two
+widgets can collide on a key.
+
+FORM-040 is the operative half. A translation story in which a widget's
+translator must also edit a file belonging to the host is a story in which
+translating a widget requires access to the deployment — which is exactly the
+dependency §12 exists to remove, reintroduced one level down.

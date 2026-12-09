@@ -1,0 +1,17 @@
+{
+  "webnubs-true-false.option.true": "True",
+  "webnubs-true-false.option.false": "False",
+  "webnubs-true-false.action.check": "Check answer",
+  "webnubs-true-false.action.retry": "Try again",
+  "webnubs-true-false.needsAnswer": "Choose True or False before you check your answer.",
+  "webnubs-true-false.verdict.correct": "Correct.",
+  "webnubs-true-false.verdict.incorrect.true": "Not quite. The statement is true.",
+  "webnubs-true-false.verdict.incorrect.false": "Not quite. The statement is false.",
+  "webnubs-true-false.attempt.counter": "Attempt {n} of {max}",
+  "webnubs-true-false.empty.heading": "This activity has no content yet",
+  "webnubs-true-false.empty.body": "Nothing has been configured for this activity, so there is nothing to do here yet.",
+  "webnubs-true-false.error.heading": "This activity could not be loaded",
+  "webnubs-true-false.error.body": "The activity was published in a form it cannot read, so it has not been shown. This is a packaging fault, not a problem with your work. Ask an administrator to check the content.",
+  "webnubs-true-false.diagnostic.discarded": "Stored learner state was discarded ({reason}). The activity has started from a clean state.",
+  "webnubs-true-false.diagnostic.notSaved": "Learner state was not saved ({code})."
+}

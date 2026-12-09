@@ -1,0 +1,213 @@
+# The workflow that runs every gate this phase built.
+#
+# A gate that exists only as a script in the root manifest is a gate that runs
+# until the first time somebody is in a hurry. Each of the checks below was
+# written to exit non-zero on a specific violation, and each one is worth exactly
+# as much as the guarantee that it runs on every change. This file is that
+# guarantee.
+#
+# Two ordering choices are deliberate and should survive future edits.
+#
+# The toolchain assertion runs first, immediately after install. A drifted
+# toolchain does not fail cleanly — it produces confusing failures everywhere
+# downstream, and the worst case is silent: a TypeScript at or above the
+# typescript-eslint peer ceiling does not error, it quietly disables the
+# type-aware lint rules that mechanically enforce the repository's rich-text
+# security constraint. Lint would then pass having checked less than it claims.
+# Asserting the toolchain before anything else turns that into a one-line message
+# naming the version that moved.
+#
+# The boundary self-test runs alongside the dependency-graph boundary check
+# rather than instead of it, because the two answer different questions. The
+# check proves nothing currently violates the rule. The self-test manufactures a
+# violation and requires the rule to catch it, which proves the rule is capable
+# of noticing anything at all. A forbidden rule whose patterns match nothing
+# reports success forever, and only the second check can tell that apart from
+# genuine compliance.
+#
+# The determinism gate is deliberately absent. It has its own workflow in
+# `determinism.yml`, and it is the slowest job in the repository because it
+# builds everything twice on purpose. Running it here as well would double that
+# cost for no additional signal.
+#
+# No step here may be permitted to tolerate a failure. Every gate below was built
+# to exit non-zero on a violation; a step configured to keep going past a
+# non-zero exit converts each of them back into documentation that happens to be
+# executable. If a gate is too noisy to block, fix the gate or delete it — do not
+# leave it running in a state where nobody has to care what it says.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # The release workflow runs this whole file as its first job, so nothing is published
+  # that has not passed every gate.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: every gate, on the pinned toolchain
+    runs-on: ubuntu-latest
+
+    steps:
+      # Full history including tags. The identifier-stability gate diffs the
+      # current requirements against the copy committed at the most recent
+      # release tag, and finds that tag with `git describe`. Under a shallow
+      # clone there is no tag to find, so the gate takes its no-baseline path and
+      # exits 0 having verified nothing. It says so loudly, but it still exits 0
+      # — which means a shallow checkout would silently retire the gate rather
+      # than fail.
+      - name: Check out with full history and tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Corepack before setup-node, matching `determinism.yml`: the pinned
+      # package manager comes from the `packageManager` field rather than from
+      # whatever version the runner image happens to ship. A different package
+      # manager is a different resolution.
+      - name: Enable the pinned package manager
+        run: corepack enable
+
+      - name: Install the pinned Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install with a frozen lockfile
+        run: pnpm install --frozen-lockfile
+
+      # ---- first, and for the reason given at the top of this file ----------
+      - name: Assert the toolchain
+        run: pnpm gate:toolchain
+
+      # ---- cheap and broadly diagnostic ------------------------------------
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      # THE BUILD RUNS BEFORE THE TESTS, AND IT IS A PREREQUISITE RATHER THAN AN
+      # EXTRA GATE. `@webnubs/markdown` declares a `browser` export condition
+      # pointing at `dist/`, because the artefact a host serves is a build and
+      # not raw source — the package pulls 142 modules across nine dependencies,
+      # so serving source would need an import-map entry per transitive package.
+      # Every browser-mode test that reaches the parser therefore resolves
+      # `dist/parse.js`, and so does every widget build that bundles it.
+      #
+      # On a clean checkout `dist/` does not exist — it is gitignored, like every
+      # output directory in this repository. Without this step the browser
+      # projects fail with `Failed to fetch dynamically imported module`, which
+      # names the test file rather than the missing artefact and sends the reader
+      # to the wrong package. `turbo.json` already declares `test` as depending
+      # on `^build`; nothing invokes `turbo run test`, so that declaration was
+      # documenting an ordering nobody enforced. This step enforces it.
+      - name: Build every artefact the tests resolve
+        run: pnpm build
+
+      - name: Unit tests
+        run: pnpm test
+
+      # ---- the specification gates -----------------------------------------
+      # Ordered so that a failure names the smallest possible cause. A malformed
+      # requirement block fails `gate:spec` before it can present as a confusing
+      # identifier or coverage failure downstream.
+      - name: Specification structure
+        run: pnpm gate:spec
+
+      - name: Identifier uniqueness and format
+        run: pnpm gate:ids
+
+      - name: Section completeness
+        run: pnpm gate:sections
+
+      - name: Generated requirements are current
+        run: pnpm gate:requirements
+
+      - name: Identifier stability against the last release tag
+        run: pnpm gate:stability
+
+      # Last of the specification gates and deliberately not later than that. Its
+      # left side is read from source and its right side is the suite's own
+      # registry, so it needs no browser — and a gate that needs no browser must
+      # not wait behind a several-hundred-megabyte download to report a one-line
+      # mistake in a JSON file. It runs after the four above because a malformed
+      # or renumbered requirement block would otherwise present here as a
+      # confusing coverage failure rather than as the structural fault it is.
+      - name: Requirement coverage
+        run: pnpm gate:coverage
+
+      # The same argument as the step above, applied to the other half of the
+      # register: a citation's line number is a claim about where a requirement
+      # lives, and no other gate parses one. `coverage.schema.json` types a
+      # citation as a string with `minLength: 1`. It reads JSON and source and
+      # needs no browser, so it must not wait behind the engine download to
+      # report a one-line mistake — and it runs after `gate:requirements`
+      # because that file is the right half of the comparison: a renumbered
+      # requirement block would otherwise present here as a confusing citation
+      # failure rather than as the structural fault it is.
+      - name: Citation line numbers
+        run: pnpm gate:citations
+
+      # Immediately after the gate it proves, because a wired checker that has
+      # never been seen to fail reports success forever — the same argument the
+      # boundary self-test below is here for, and the same reason 57 citations
+      # were able to rot while this checker sat in the repository uninvoked.
+      - name: Citations — prove the checker fires
+        run: pnpm gate:citations-selftest
+
+      # ---- the conformance-package boundary --------------------------------
+      - name: Boundary — no implementation imports in the conformance package
+        run: pnpm gate:boundary-depcruise
+
+      - name: Boundary — prove the forbidden rule fires
+        run: pnpm gate:boundary-selftest
+
+      - name: Boundary — resolved dependency tree, not just source
+        run: pnpm gate:boundary-why
+
+      - name: Boundary — the packed tarball
+        run: pnpm gate:boundary-tarball
+
+      # ---- what may go public, and what may be published -------------------
+      - name: Public tree — nothing private, local or stale in a tracked file
+        run: pnpm gate:public-tree
+
+      - name: Public tree — prove each rule fires
+        run: pnpm gate:public-tree-selftest
+
+      - name: Publishable — every public package is fit for npm
+        run: pnpm gate:publishable
+
+      - name: Publishable — prove each check fires
+        run: pnpm gate:publishable-selftest
+
+      - name: Cold proof — prove the gate fails on a run it could not grade
+        run: pnpm gate:cold-proof-selftest
+
+      # ---- slowest last ----------------------------------------------------
+      # The browser binaries are their own step so that a download failure is
+      # reported as a download failure rather than as a suite of inscrutable
+      # test errors. All three engines, because the project's browser-support
+      # claim is all three: installing one would quietly narrow the claim to
+      # that one and the report would read "passed" either way.
+      - name: Install the browser engines
+        run: pnpm --filter @webnubs/conformance exec playwright install --with-deps chromium firefox webkit
+
+      - name: Conformance suite, three engines
+        run: pnpm conformance
+
+      # A widget built from the published spec and suite by an agent that never saw this
+      # repository, copied in unchanged (proofs/). A spec or suite change that breaks it
+      # breaks outsiders, and fails here first.
+      - name: Cold third-party proof
+        run: pnpm gate:cold-proof

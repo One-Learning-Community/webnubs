@@ -1,0 +1,19 @@
+{
+  "webnubs-fill-blanks.instructions.label": "Instructions",
+  "webnubs-fill-blanks.instructions.description": "Optional. Shown above the passage, for example \"Fill in the missing words.\" Inline Markdown.",
+  "webnubs-fill-blanks.passage.label": "Passage",
+  "webnubs-fill-blanks.passage.description": "Write the text with each blank in double braces: {{Paris}}. Separate accepted answers with a vertical bar: {{Paris|paris}}. In a word bank only the first answer is shown. Inline Markdown works between blanks.",
+  "webnubs-fill-blanks.presentation.label": "How learners fill the blanks",
+  "webnubs-fill-blanks.presentation.description": "Typed: learners type each answer. Word bank: learners choose each answer from the words in the bank.",
+  "webnubs-fill-blanks.presentation.typed": "Typed",
+  "webnubs-fill-blanks.presentation.word-bank": "Word bank",
+  "webnubs-fill-blanks.caseSensitive.label": "Capital letters must match",
+  "webnubs-fill-blanks.caseSensitive.description": "Turn this on when case matters, such as chemical symbols. Typed answers only.",
+  "webnubs-fill-blanks.distractors.label": "Extra words for the bank",
+  "webnubs-fill-blanks.distractors.description": "Optional. Wrong words added to the word bank so the answers are not simply the leftovers. Word bank only.",
+  "webnubs-fill-blanks.distractor.word.label": "Word",
+  "webnubs-fill-blanks.maxAttempts.label": "Maximum attempts",
+  "webnubs-fill-blanks.maxAttempts.description": "Optional. How many times the learner may check their answers. Leave it empty to allow unlimited attempts. The best result is kept.",
+  "webnubs-fill-blanks.showAnswers.label": "Show the answers when attempts run out",
+  "webnubs-fill-blanks.showAnswers.description": "When the learner has no attempts left, show the correct answer beside each blank they got wrong."
+}

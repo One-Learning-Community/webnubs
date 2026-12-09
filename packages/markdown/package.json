@@ -1,0 +1,58 @@
+{
+  "name": "@webnubs/markdown",
+  "version": "0.0.0",
+  "description": "The rich-text tokenizer configuration for the two Markdown field tiers, and the math entry point. Raw markup is disabled at the tokenizer, so no raw-markup node can exist in a parsed tree.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/markdown"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "browser": "./dist/parse.js",
+      "default": "./src/parse.js"
+    },
+    "./tiers": {
+      "browser": "./dist/tiers.js",
+      "default": "./src/tiers.js"
+    },
+    "./math": {
+      "browser": "./dist/math.js",
+      "default": "./src/math.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist"
+  ],
+  "sideEffects": [
+    "./src/parse.js",
+    "./dist/parse.js"
+  ],
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "katex": "catalog:",
+    "mdast-util-from-markdown": "2.0.3",
+    "mdast-util-gfm-strikethrough": "2.0.0",
+    "mdast-util-gfm-table": "2.0.0",
+    "mdast-util-gfm-task-list-item": "2.0.0",
+    "micromark": "4.0.2",
+    "micromark-extension-gfm-strikethrough": "2.1.0",
+    "micromark-extension-gfm-table": "2.1.1",
+    "micromark-extension-gfm-task-list-item": "2.1.0"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "4.1.10",
+    "playwright": "1.62.1",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

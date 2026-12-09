@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grout conformant fixture host</title>
+  </head>
+  <body>
+    <!--
+      A HOST WRITTEN FROM THE PUBLISHED SPECIFICATION, USED AS THE TIER'S POSITIVE CONTROL.
+
+      -- WHAT THIS IS, AND WHAT IT IS EXPLICITLY NOT --
+
+      It is NOT the reference viewer. `packages/viewer` mounts widgets through an install
+      record, a manifest and a content envelope, and pointing the tier at it means teaching
+      the demo application's build pipeline to serve the probe -- work this fixture
+      deliberately does not stand in for. A green run here says THE TIER'S ASSERTIONS CAN
+      RETURN `pass` FROM A REAL BROWSER against a host that behaves as the specification
+      says. It says nothing whatever about whether `packages/viewer` is conformant.
+
+      -- WHY A POSITIVE CONTROL IS NEEDED AT ALL --
+
+      `fixtures/wrong-host/` proves the assertions can FAIL. An assertion that can only fail
+      is as useless as one that can only pass: without this page, a bug that made every
+      verdict `fail` would look exactly like a working tier.
+    -->
+    <h1>Grout conformant fixture host</h1>
+    <div id="mount"></div>
+
+    <script type="module">
+      // -- THE HOST --
+      //
+      // Written from spec/protocol/10-host-channel.md and 06-learner-state.md, not copied
+      // from packages/viewer or packages/widget-base. A fixture that imported the reference
+      // host could not fail a reference host that was wrong.
+
+      /** CHANNEL-003: the revision this host implements. */
+      const REVISION = '1.0';
+
+      /**
+       * Every declarable service name -- CHANNEL-010 requires all of them to be present.
+       *
+       * FOUR. `focus` is NOT one: FOCUS-001 makes it a method the host calls ON the widget,
+       * which is the other direction entirely. This fixture carried five until the tier was
+       * pointed at a real host and the fifth turned out to be the probe's invention.
+       */
+      const DECLARABLE = ['readState', 'writeState', 'recordEvent', 'announce'];
+
+      /**
+       * The store, keyed by the tuple ENVELOPE-011 requires.
+       *
+       * The content instance comes from the query string, standing in for the enclosing
+       * attempt context a real host takes it from under ENVELOPE-013.
+       */
+      const params = new URLSearchParams(location.search);
+      const caseName = params.get('case') || 'channel';
+      const contentInstanceId = params.get('instance') || caseName;
+      const widgetId = 'grout-host-probe-widget';
+      //
+      // KEYED BY THE TUPLE, AND PERSISTED. The tier mounts one widgetId under two content
+      // instances in two page loads; an in-memory store would hand each of them a private
+      // slot and the tier would be unable to tell a correct key from a shared one.
+      // KEYED FROM THE SCOPE THE WIDGET PASSES, not from a closure variable. A host that
+      // ignored the scope and used its own idea of the tuple would pass this tier while
+      // being unable to serve two widgets, which is the shape ENVELOPE-011 exists to fix.
+      const keyFor = (scope) =>
+        'grout:' + (scope?.contentInstanceId ?? '?') + ':' + (scope?.widgetId ?? '?');
+      const store = {
+        get: (scope) => JSON.parse(localStorage.getItem(keyFor(scope)) ?? 'null') ?? undefined,
+        set: (scope, value) => localStorage.setItem(keyFor(scope), JSON.stringify(value)),
+      };
+
+      /**
+       * STATE-008: the budget is measured in ENCODED BYTES of the serialised payload, not
+       * in characters and not in the size of the value before serialisation (STATE-009).
+       * The ceiling is above STATE-010's 4096-byte floor and low enough that the tier's
+       * sweep finds it, which is what makes the measurement observable at all.
+       */
+      const BUDGET_BYTES = 12000;
+      const encoder = new TextEncoder();
+
+      /** The operator's record -- STATE-007 and STATE-018 both write here. */
+      const operatorLog = (globalThis.__groutOperatorLog = []);
+
+      function makeGrant(declared) {
+        const grant = {};
+        for (const name of DECLARABLE) {
+          if (declared.includes(name)) continue;
+          // CHANNEL-010: every declarable name is present, and the ones the widget did not
+          // declare throw in the caller's realm naming the service and the declaration that
+          // would permit the call.
+          grant[name] = () => {
+            throw new Error(
+              'The host service "' +
+                name +
+                '" was not declared by this widget. Declare it in the capability list ' +
+                'passed to connect() to be granted it.',
+            );
+          };
+        }
+
+        // CHANNEL-015: no granted service throws or rejects. Every genuine failure is a
+        // RESOLVED {ok:false, code} drawn from CHANNEL-016's closed set.
+        if (declared.includes('readState')) {
+          // THE DECLARED SHAPE: readState(scope, options). CHANNEL-013 puts the AbortSignal
+          // on a final options argument, which is the second here and the third on write.
+          grant.readState = async (scope, options) => {
+            if (options && options.signal && options.signal.aborted) {
+              return { ok: false, code: 'aborted' };
+            }
+            return { ok: true, value: store.get(scope) };
+          };
+        }
+        if (declared.includes('writeState')) {
+          grant.writeState = async (scope, value, options) => {
+            if (options && options.signal && options.signal.aborted) {
+              return { ok: false, code: 'aborted' };
+            }
+            let serialised;
+            try {
+              serialised = JSON.stringify(value);
+            } catch {
+              return { ok: false, code: 'payload' };
+            }
+            const bytes = encoder.encode(serialised).length;
+            if (bytes > BUDGET_BYTES) {
+              // STATE-016 and STATE-017: nothing is shortened and nothing partial is
+              // committed. The prior value stays exactly as it was.
+              // STATE-014: the failure is reported to the widget that attempted it.
+              // STATE-018: and surfaced where an operator can observe it.
+              operatorLog.push({ kind: 'state-write-failed', detail: bytes + ' bytes over budget' });
+              return { ok: false, code: 'budget' };
+            }
+            store.set(scope, value);
+            return { ok: true };
+          };
+        }
+        // CHANNEL-017: both return undefined.
+        if (declared.includes('recordEvent')) {
+          grant.recordEvent = async () => undefined;
+        }
+        if (declared.includes('announce')) {
+          grant.announce = async () => undefined;
+        }
+        return grant;
+      }
+
+      // CHANNEL-002: both fields are set BEFORE the dispatch returns. The listener is
+      // synchronous and assigns directly to the event's detail; nothing here is deferred to
+      // a microtask, because a widget reads the detail the instant dispatchEvent returns.
+      addEventListener(
+        'webnubs:host',
+        (event) => {
+          // `version` IS THE NAME, and the specification does not fix it. CHANNEL-002 says
+          // a host sets "the protocol revision it implements" on the detail without naming
+          // the property; `packages/viewer` and the suite's own minimal host both use
+          // `version`, and this fixture used `revision` only because the probe did.
+          event.detail.version = REVISION;
+          event.detail.connect = async (request) => {
+            const capabilities = (request && request.capabilities) || [];
+            // CHANNEL-012: every declared service is granted.
+            return makeGrant(capabilities.filter((name) => DECLARABLE.includes(name)));
+          };
+        },
+        true,
+      );
+
+      // THE HOST REGISTERS AND INSTANTIATES, WHICH IS THE HOST'S JOB (MODULE-010).
+      //
+      // The probe exports its class and a suggested tag name and registers nothing itself.
+      // A fixture that relied on a self-registering module would be lenient in exactly the
+      // way the probe used to be wrong, and the two errors would cancel — which is how the
+      // first version of this tier came to grade nothing but hosts that shared its mistake.
+      const probeModule = await import('../host-probe/grout-host-probe.js');
+      customElements.define(probeModule.suggestedTagName, probeModule.WidgetClass);
+      const probe = new probeModule.WidgetClass();
+      // THE HOST SUPPLIES THE IDENTITY, AND THE WIDGET NEVER INVENTS IT. The state services
+      // take a scope of (contentInstanceId, widgetId); a widget that made either half up
+      // would be keying its own learner state, which is the failure ENVELOPE-011 describes.
+      probe.contentInstanceId = contentInstanceId;
+      probe.widgetId = widgetId;
+      // LIFECYCLE-008: configuration is delivered by setting a PROPERTY, not an attribute.
+      probe.config = { case: caseName };
+      document.getElementById('mount').append(probe);
+    </script>
+  </body>
+</html>

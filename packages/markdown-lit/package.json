@@ -1,0 +1,34 @@
+{
+  "name": "@webnubs/markdown-lit",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "A parsed Markdown tree to Lit templates, through a closed exhaustive renderer. There is no branch for raw-markup nodes because the tokenizer makes them unrepresentable, no catch-all branch because an unrecognised type must fail loudly rather than render nothing, and no address is emitted that the caller's URL policy has not approved.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/markdown-lit"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./src/render.js",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@webnubs/markdown": "workspace:*"
+  },
+  "peerDependencies": {
+    "lit": "catalog:"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "4.1.10",
+    "lit": "catalog:"
+  }
+}

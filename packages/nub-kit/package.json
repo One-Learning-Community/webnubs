@@ -1,0 +1,35 @@
+{
+  "name": "@webnubs/nub-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The nub starter kit: a template directory and a small generator that turns it into a new widget in widgets/, which builds and passes its own tests before any widget logic is written. See README.md.",
+  "license": "Apache-2.0",
+  "bin": {
+    "install-nub": "./bin/install-nub.mjs",
+    "new-nub": "./bin/new-nub.mjs"
+  },
+  "exports": {
+    "./checks": "./src/checks.mjs",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test test/new-nub.test.mjs"
+  },
+  "dependencies": {
+    "@webnubs/conformance": "workspace:*",
+    "@webnubs/content-validate": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
+    "playwright": "1.62.1"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/build-config": "workspace:*",
+    "@webnubs/markdown": "workspace:*",
+    "@webnubs/markdown-lit": "workspace:*",
+    "@webnubs/widget-base": "workspace:*",
+    "lit": "catalog:",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

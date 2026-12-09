@@ -1,0 +1,85 @@
+# Why this gate exists, and why it is not optional.
+#
+# The distribution model is that a manifest pins content hashes rather than
+# origins: a host may fetch a widget from the CDN or from a self-hosted mirror,
+# and the hash is what says the two are the same artefact. That is only true if
+# building one commit twice produces identical bytes. If it does not, the hash
+# records one machine's output rather than the source it came from, and the
+# audit trail that install-time verification depends on is measuring the build
+# machine instead of the code.
+#
+# It lands before the first published artefact rather than after because the cost
+# is asymmetric. Found now, a determinism failure is a build setting. Found after
+# publication, it is a change to every hash already published — to content nobody
+# edited, in manifests already installed and audited. There is no cheap version of
+# that fix.
+#
+# There is also a live reason to run it rather than assume it: the bundler's
+# byte-level output stability across its own patch versions is not something
+# anyone has characterised. This job is how that gets known.
+#
+# So: before making this job optional, or `continue-on-error`, or a nightly,
+# consider what a green build would then mean. If two builds of one tag are not
+# compared, "the manifest pins content hashes" is a sentence in a document rather
+# than a property of the system.
+#
+# It is a workflow of its own rather than a job in the main pipeline for two
+# reasons. It is the slowest gate here — it builds everything twice, on purpose —
+# and its failure means something categorically different from a failing test. A
+# failing test says the code is wrong. This says the build is not a function of
+# the source.
+
+name: determinism
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-twice-and-diff:
+    name: build twice and diff
+    runs-on: ubuntu-latest
+
+    steps:
+      # Full history. The reproducible-build source date is derived from the
+      # commit timestamp, and a shallow checkout can leave that unavailable — at
+      # which point the gate would either fail for the wrong reason or, worse,
+      # fall back to the clock and start comparing two different moments.
+      - name: Check out with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Corepack before setup-node: the pinned package manager comes from the
+      # `packageManager` field, not from whatever version the runner image
+      # happens to ship. A different package manager is a different resolution,
+      # and a different resolution is a different build.
+      - name: Enable the pinned package manager
+        run: corepack enable
+
+      - name: Install the pinned Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install with a frozen lockfile
+        run: pnpm install --frozen-lockfile
+
+      # Before the gate, not after. A determinism failure caused by a drifted
+      # toolchain presents as an unexplainable byte difference in files nobody
+      # touched; asserting the toolchain first turns that into a one-line message
+      # naming the version that moved.
+      - name: Assert the toolchain
+        run: pnpm gate:toolchain
+
+      # The printed filenames are the artefact of a failure. Nothing here
+      # redirects, filters, or summarises the output.
+      - name: Build twice and diff every emitted file
+        run: pnpm gate:determinism

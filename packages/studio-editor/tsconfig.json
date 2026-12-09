@@ -1,0 +1,47 @@
+{
+  // Deliberately NOT referenced from the root `tsconfig.json`.
+  //
+  // Root `pnpm typecheck` is `tsc -b` over the solution graph. This package ships
+  // JavaScript and, shortly, single-file components — and `tsc` cannot parse a
+  // `.vue` file at all. Adding a reference here would put the wrong compiler in
+  // front of this package's sources and fail the root gate for a reason that has
+  // nothing to do with a type error.
+  //
+  // The package checks itself instead, with the compiler that understands its
+  // file types: `pnpm --filter @webnubs/studio-editor typecheck` runs vue-tsc.
+  // Two commands rather than one is the cost of the split; a root gate that
+  // cannot read half this package's files is not a cheaper alternative.
+  //
+  // `checkJs` is off because the sources carry no annotations yet. Turning it on
+  // is a later, deliberate step — flipping it now would mean every module added
+  // in this phase arrives pre-loaded with errors nobody chose to fix.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    // The DOM library, added the moment this package first imported Vue.
+    //
+    // `tsconfig.base.json` sets `lib: ["es2022"]` and nothing more, which is right
+    // for every package that came before this one: they are data transformations,
+    // and a package that never touches an element should not be handed the type of
+    // every element as ambient vocabulary. Vue's own declarations refer to `Element`
+    // and `HTMLElement`, so without this the failure is `TS2304: Cannot find name
+    // 'Element'` reported inside `node_modules` — a message that points at the
+    // framework and not at the config that is actually short.
+    //
+    // Overridden here rather than in the base config deliberately. Widening the base
+    // would hand the DOM to the viewer, the migration runner and the spec tooling as
+    // well, and `document` silently type-checking inside a Node-only module is
+    // exactly the mistake a narrow `lib` catches.
+    "lib": ["es2022", "dom", "dom.iterable"],
+    // `tsconfig.base.json` sets `declaration: true` for the packages that emit.
+    // TypeScript 6.0.3 accepts the pair without complaint — this override is not
+    // fixing an error. It is turned off because a config that describes emitting
+    // declarations while emitting nothing invites someone to go looking for the
+    // `.d.ts` files it promises. The build that produces this package's public
+    // artifact is `vite build`, and it is the thing to change if types ever ship.
+    "declaration": false
+  },
+  "include": ["src"]
+}

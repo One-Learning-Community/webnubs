@@ -1,0 +1,9 @@
+{
+    "modules": [
+        {
+            "path": "widgets/webnubs-estimate.js",
+            "integrity": "sha256-1fe97789b67ba0e0040d57c2daf77e79ebfd4a31772f4cf0b33eaa16d54decbf",
+            "title": "Numeric estimate"
+        }
+    ]
+}

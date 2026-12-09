@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webnubs.dev/schemas/requirements.schema.json",
+  "title": "Grout specification requirements",
+  "description": "The machine-readable form of every normative and non-normative requirement in the Grout Interactive Content Protocol specification. Generated from the specification Markdown by @webnubs/spec-tools; never hand-edited. Each record's `id` is the permanent join key between the specification prose, this file, and the conformance suite assertion that tests it.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/requirement" },
+  "$defs": {
+    "requirement": {
+      "type": "object",
+      "description": "One requirement block: a level-4 heading whose entire text is the identifier, and the blockquote immediately following it.",
+      "required": ["id", "section", "ordinal", "keyword", "normative", "target", "text", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Section prefix, hyphen, exactly three digits. Never reused, never renumbered.",
+          "pattern": "^[A-Z][A-Z0-9]*-[0-9]{3}$"
+        },
+        "section": {
+          "type": "string",
+          "description": "The section prefix, owned by exactly one specification document.",
+          "pattern": "^[A-Z][A-Z0-9]*$"
+        },
+        "ordinal": {
+          "type": "integer",
+          "description": "The three-digit suffix as a number. Sequential within a section, appended never inserted.",
+          "minimum": 1,
+          "maximum": 999
+        },
+        "keyword": {
+          "type": "string",
+          "description": "The single bolded RFC 2119 keyword found in the requirement blockquote.",
+          "enum": [
+            "MUST",
+            "MUST NOT",
+            "SHALL",
+            "SHALL NOT",
+            "SHOULD",
+            "SHOULD NOT",
+            "REQUIRED",
+            "RECOMMENDED",
+            "MAY",
+            "OPTIONAL"
+          ]
+        },
+        "normative": {
+          "type": "boolean",
+          "description": "False for exactly MAY and OPTIONAL, true for the other eight keywords. A non-normative requirement cannot fail a conformance run."
+        },
+        "target": {
+          "type": "string",
+          "description": "The conformance target the requirement applies to, taken from the block's Target: paragraph as CONFORM-010 requires. This is the join key between a requirement and the conformance tier that grades it: without it, which tier owes an assertion for an identifier is a guess. The set closes at three because 00-conformance.md §2 fixes exactly two conformance targets, widget and host, and §7.2 records the third disposition, for requirements binding neither — the specification itself, the parties that make claims against it, and conformance suite implementations, all verified by review rather than by the suite. Required rather than optional: a record with no target is not a partly-populated record, it is a join key with a hole in it.",
+          "enum": ["widget", "host", "specification"]
+        },
+        "text": {
+          "type": "string",
+          "description": "The blockquote text with whitespace collapsed. Contains no rationale, no example, and no diagram: only the blockquote immediately following the identifier heading is read.",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "description": "Where the requirement is written, so a failing conformance assertion can point at the prose.",
+      "required": ["file", "line"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Repository-relative POSIX path to the specification document.",
+          "minLength": 1
+        },
+        "line": {
+          "type": "integer",
+          "description": "One-based line number of the identifier heading.",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

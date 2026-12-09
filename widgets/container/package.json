@@ -1,0 +1,47 @@
+{
+  "name": "@webnubs/widget-container",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The reference container: the sixth member of the widget tier and the first that holds other widgets rather than a learner's answer. It renders one named slot per child and an aggregate it did not compute and cannot compute — CONTAINER-005 and CONTAINER-010 are satisfied here by absence, because the host instantiates every child, assigns every slot and owns every arithmetic operation on a score.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "widgets/container"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "i18n",
+    "form-schema.json",
+    "custom-elements.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "size": "size-limit"
+  },
+  "peerDependencies": {
+    "lit": "catalog:",
+    "@webnubs/widget-base": "workspace:*"
+  },
+  "devDependencies": {
+    "@size-limit/file": "13.0.3",
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/build-config": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
+    "lit": "catalog:",
+    "playwright": "1.62.1",
+    "size-limit": "13.0.3",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

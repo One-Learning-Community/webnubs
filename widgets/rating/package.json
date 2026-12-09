@@ -1,0 +1,52 @@
+{
+  "name": "@webnubs/widget-rating",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The reference rating scale: the third member of the widget tier, and the first widget in this project to report a response that has no correctness. It exercises TELEMETRY-011's ungraded path as its NORMAL case rather than as an edge, and drives the SCORM 1.2 adapter's rating-to-likert projection, which nothing in this repository had reached before it.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "widgets/rating"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "i18n",
+    "form-schema.json",
+    "custom-elements.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "size": "size-limit"
+  },
+  "peerDependencies": {
+    "lit": "catalog:",
+    "@webnubs/widget-base": "workspace:*",
+    "@webnubs/markdown": "workspace:*"
+  },
+  "dependencies": {
+    "@webnubs/content-validate": "workspace:*",
+    "@webnubs/markdown-lit": "workspace:*"
+  },
+  "devDependencies": {
+    "@size-limit/file": "13.0.3",
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/build-config": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
+    "lit": "catalog:",
+    "playwright": "1.62.1",
+    "size-limit": "13.0.3",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

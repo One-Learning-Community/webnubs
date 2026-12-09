@@ -1,0 +1,132 @@
+[
+  {
+    "id": "heading-atx-every-depth",
+    "why": "TEXT-003 CommonMark headings, one document per depth the renderer indexes",
+    "source": "# one\n\n## two\n\n### three\n\n#### four\n\n##### five\n\n###### six\n"
+  },
+  {
+    "id": "heading-setext",
+    "why": "the other CommonMark heading syntax, which produces the same node with a different depth",
+    "source": "Setext heading\n==============\n\nSecond level\n------------\n"
+  },
+  {
+    "id": "paragraph",
+    "why": "the commonest block, and the one every inline construct is carried by",
+    "source": "A paragraph of plain running text.\n\nA second paragraph.\n"
+  },
+  {
+    "id": "thematic-break",
+    "why": "a void block element — no children, so its statics are the whole of it",
+    "source": "before\n\n---\n\nafter\n"
+  },
+  {
+    "id": "blockquote-nested",
+    "why": "block nesting, which is where a renderer that reconstructs structure by hand goes wrong",
+    "source": "> a quotation\n>\n> > nested deeper\n>\n> back out\n"
+  },
+  {
+    "id": "list-unordered",
+    "why": "the list branch that must emit no start attribute",
+    "source": "- one\n- two\n- three\n"
+  },
+  {
+    "id": "list-ordered-with-start",
+    "why": "the ordered branch and its start, which is a bound value rather than markup",
+    "source": "7. seven\n8. eight\n9. nine\n"
+  },
+  {
+    "id": "list-nested-mixed",
+    "why": "a list inside a list item, so listItem children are not assumed to be inline",
+    "source": "- outer\n  - inner one\n  - inner two\n- outer again\n"
+  },
+  {
+    "id": "task-list",
+    "why": "the first of the three GFM extensions TEXT-003 admits; checked and unchecked both",
+    "source": "- [ ] not done\n- [x] done\n- plain item in the same list\n"
+  },
+  {
+    "id": "code-fenced",
+    "why": "a fenced block whose contents are the likeliest place an author types markup",
+    "source": "```js\nconst x = '<b>not bold</b>';\n```\n"
+  },
+  {
+    "id": "code-indented",
+    "why": "the other route to the same node type, four spaces rather than a fence",
+    "source": "    an indented code block\n    a second line\n"
+  },
+  {
+    "id": "inline-code",
+    "why": "the inline sibling of the above, which carries a value rather than children",
+    "source": "An `inline <code> span` inside a sentence.\n"
+  },
+  {
+    "id": "emphasis-and-strong",
+    "why": "the two commonest inline wrappers, including the nested form",
+    "source": "An *emphasised* word, a **strong** word, and a ***both*** word.\n"
+  },
+  {
+    "id": "strikethrough",
+    "why": "the second of the three GFM extensions TEXT-003 admits",
+    "source": "A ~~struck~~ word, and ~~a whole struck clause~~ after it.\n"
+  },
+  {
+    "id": "hard-line-break",
+    "why": "the break node, reachable two ways and easy to lose in a tier change",
+    "source": "line one  \nline two\\\nline three\n"
+  },
+  {
+    "id": "link-explicit",
+    "why": "the direct address path, which every URL policy check runs on",
+    "source": "An [explicit link](https://example.com/a) and [another](https://example.com/b).\n"
+  },
+  {
+    "id": "image",
+    "why": "the other address-carrying node, whose alt text is a bound value",
+    "source": "![alt text](https://example.com/i.png)\n"
+  },
+  {
+    "id": "link-reference-and-definition",
+    "why": "the reference path — the definition renders nothing and the use resolves through it",
+    "source": "A [reference use][ref] in a sentence.\n\n[ref]: https://example.com/ref\n"
+  },
+  {
+    "id": "image-reference",
+    "why": "the reference path's other half, resolved through the same collected definitions",
+    "source": "![alt for a reference][pic]\n\n[pic]: https://example.com/p.png\n"
+  },
+  {
+    "id": "table",
+    "why": "the third of the three GFM extensions TEXT-003 admits; header row and body rows differ",
+    "source": "| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |\n"
+  },
+  {
+    "id": "character-reference-encoded-raw-element",
+    "why": "the awkward case: a raw element written as character references, which puts the decoder on the path being compared",
+    "source": "&#60;script&#62;alert(1)&#60;/script&#62; and &lt;img src=x onerror=1&gt;\n"
+  },
+  {
+    "id": "character-reference-named",
+    "why": "named references, decoded by the lookup table whose browser build is why this file needs a browser",
+    "source": "&amp; &copy; &lt; &gt; &nbsp; &hellip;\n"
+  },
+  {
+    "id": "character-escapes",
+    "why": "backslash escapes, which must produce text rather than the construct they name",
+    "source": "\\*not emphasis\\* and \\`not code\\` and \\# not a heading\n"
+  },
+  {
+    "id": "empty",
+    "why": "the empty document — a genuine zero, and the case a vacuous comparison passes on",
+    "source": ""
+  },
+  {
+    "id": "whitespace-only",
+    "why": "whitespace that parses to nothing, which is not the same input as the empty document",
+    "source": "   \n\t\n  \n"
+  },
+  {
+    "id": "block-and-inline-mixed",
+    "why": "the constructs together rather than one per document, which is how real content arrives",
+    "source": "## A heading with *emphasis*\n\nA paragraph with `code`, a [link](https://example.com), ~~strike~~ and **strong**.\n\n> A quote with a **strong** word.\n\n- [x] a task with `code`\n- a plain item with an ![image](https://example.com/i.png)\n\n| head *one* | head `two` |\n| - | - |\n| body ~~a~~ | body **b** |\n\n```\nfenced\n```\n\n---\n\nA closing paragraph.\n"
+  }
+]

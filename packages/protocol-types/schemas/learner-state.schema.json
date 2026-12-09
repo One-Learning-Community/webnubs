@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grout:schemas:learner-state",
+  "title": "WebNubs learner state",
+  "description": "The executable form of the state envelope in spec/protocol/06-state.md. Every required property below traces to a STATE-NNN requirement, named in the $comment beside it.",
+  "type": "object",
+  "additionalProperties": false,
+  "$comment": "additionalProperties is false because the state envelope is exactly two things — a version stamp and an opaque payload — and a third property arriving from somewhere is a signal that a host has started storing its own bookkeeping inside a widget's record. STATE-012 makes that bookkeeping the host's own charge against the shared budget, kept in the host's own structure, not smuggled into a widget's state.",
+  "required": ["stateVersion", "payload"],
+  "properties": {
+    "stateVersion": {
+      "$comment": "STATE-001, STATE-002: the state's own monotonic integer, assigned by the widget that wrote the state and independent of the envelope's schemaVersion, of any package semver, and of the specification version. It sits outside the payload so a host can read it without parsing the payload, and so a widget can compare it before deciding whether the payload means anything (STATE-003).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "payload": {
+      "$comment": "STATE-020: the widget's stored work, opaque to everything except the widget that wrote it. Deliberately unconstrained in shape — a widget-supplied state shape is not knowable to this schema, and constraining it here would make the protocol's validator the arbiter of a widget's private data. `true` accepts any JSON value including null, which is a legitimate cleared state.",
+      "$ref": "#/$defs/jsonValue"
+    }
+  },
+  "$defs": {
+    "jsonValue": {
+      "$comment": "The closed set of JSON value kinds. Written out rather than left as `true` so that the constraint is visible: state is data. There is no branch of this definition a function, a class instance, or a Date can satisfy — which is the schema-level shadow of the rule that nothing stored may be executed.",
+      "anyOf": [
+        { "type": "null" },
+        { "type": "boolean" },
+        { "type": "number" },
+        { "type": "string" },
+        { "type": "array", "items": { "$ref": "#/$defs/jsonValue" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/jsonValue" } }
+      ]
+    }
+  }
+}

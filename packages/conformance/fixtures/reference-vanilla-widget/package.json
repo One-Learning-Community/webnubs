@@ -1,0 +1,13 @@
+{
+  "name": "@webnubs/reference-vanilla-widget-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One half of the matched reference pair: a widget written from the specification alone, on plain HTMLElement, with no import from this repository. Its twin, @webnubs/reference-lit-widget-fixture, does the same observable things on the substrate's Lit entry, and the suite grades both on every run with their verdicts required to agree.",
+  "//": "THIS MANIFEST DECLARES NO DEPENDENCY OF ANY KIND, AND THE EMPTINESS IS THE POINT RATHER THAN AN OVERSIGHT. Its twin needs `lit` from the workspace catalog and `@webnubs/widget-base` through the workspace protocol; this one needs neither, because the module it ships imports nothing at all. If a dependencies, peerDependencies or devDependencies block ever appears here, something in the widget started importing and the claim this fixture exists to make has quietly become false. This directory is not a workspace member (the workspace globs are packages/*, apps/*, widgets/*), so pnpm installs nothing from here; it ships inside @webnubs/conformance.",
+  "license": "Apache-2.0",
+  "exports": {
+    "./1.0.0": "./1.0.0/index.js",
+    "./1.0.0/register": "./1.0.0/register.js"
+  }
+}

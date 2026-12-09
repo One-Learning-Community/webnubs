@@ -1,0 +1,118 @@
+{
+  "attemptStarted": {
+    "verb": "attempt.started",
+    "payload": {}
+  },
+
+  "itemResponded": {
+    "verb": "item.responded",
+    "payload": {
+      "itemId": "q_4b18ca",
+      "itemKind": "choice",
+      "response": ["b"],
+      "judgement": "correct",
+      "weight": 2
+    }
+  },
+
+  "itemRespondedUngraded": {
+    "verb": "item.responded",
+    "payload": {
+      "itemId": "q_9de07f",
+      "itemKind": "text-entry",
+      "response": "Because the derivative measures an instantaneous rate of change.",
+      "judgement": "unjudged"
+    },
+    "extensions": {
+      "org.example.analytics": { "keystrokes": 214, "pastes": 0 }
+    }
+  },
+
+  "resultScored": {
+    "verb": "result.scored",
+    "payload": {
+      "score": 0.6,
+      "complete": false
+    }
+  },
+
+  "resultUnscored": {
+    "verb": "result.unscored",
+    "payload": {}
+  },
+
+  "unscoredWithCompleteFlag": {
+    "verb": "result.unscored",
+    "payload": {
+      "complete": true
+    }
+  },
+
+  "progressChanged": {
+    "verb": "progress.changed",
+    "payload": {
+      "progress": 0.25
+    }
+  },
+
+  "emptyAttemptScored": {
+    "verb": "result.scored",
+    "payload": {
+      "score": 0,
+      "complete": false
+    }
+  },
+
+  "unknownVerb": {
+    "verb": "question.answered",
+    "payload": {
+      "itemId": "q_4b18ca",
+      "itemKind": "choice",
+      "response": ["b"]
+    }
+  },
+
+  "scoreAboveOne": {
+    "verb": "result.scored",
+    "payload": {
+      "score": 1.4,
+      "complete": true
+    }
+  },
+
+  "learnerNameInPayload": {
+    "verb": "item.responded",
+    "payload": {
+      "itemId": "q_4b18ca",
+      "itemKind": "choice",
+      "response": ["b"],
+      "judgement": "correct",
+      "learnerName": "Ada Lovelace"
+    }
+  },
+
+  "unenumeratedItemKind": {
+    "verb": "item.responded",
+    "payload": {
+      "itemId": "q_1177af",
+      "itemKind": "hotspot",
+      "response": { "x": 41, "y": 88 }
+    }
+  },
+
+  "attemptStartedWithPayload": {
+    "verb": "attempt.started",
+    "payload": {
+      "resumed": true
+    }
+  },
+
+  "scoredWithMaximum": {
+    "verb": "result.scored",
+    "payload": {
+      "score": 0.6,
+      "complete": true,
+      "max": 10
+    }
+  }
+}

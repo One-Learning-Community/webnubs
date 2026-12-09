@@ -1,0 +1,88 @@
+// The framed page's boot: boot.js with two substitutions. The adapter is the
+// port adapter, and the viewer's live region is a stand-in whose writes cross to the outer page's
+// one region. Nothing boots until the port arrives: a widget that ran discovery before its host
+// existed would adopt the no-op host for good (CHANNEL-006).
+// IMPORTED INSIDE THE TRY, NOT AT THE TOP. A static import that fails (a fetch error, or a byte
+// that does not match the import map's integrity) fails the whole module before any of it runs,
+// so nothing would ever report it and the page would sit at "booting…". A dynamic import of the
+// same bare specifier is resolved through the same map, integrity included, and its failure lands
+// in start()'s caller, which reports it in #status.
+
+const VERSION = 1;
+const { origins, manifest, content, frame } = JSON.parse(document.getElementById('grout-data').textContent);
+const root = document.getElementById('viewer');
+const status = document.getElementById('status');
+let started = false;
+
+window.addEventListener('message', (event) => {
+  if (started || event.source !== window.parent || event.origin !== frame.hostOrigin) return;
+  const data = event.data;
+  if (data === null || typeof data !== 'object' || data.kind !== 'grout:frame-port' || data.version !== VERSION) return;
+  const port = event.ports[0];
+  if (port === undefined) return;
+  started = true;
+  start(port).catch((error) => {
+    status.textContent = `boot failed: ${error.message}`;
+    status.dataset.ok = 'false';
+  });
+});
+
+window.parent.postMessage({ kind: 'grout:frame-hello', version: VERSION }, frame.hostOrigin);
+
+async function start(port) {
+  const [{ createViewer }, { createPortTransport }, { createOperatorLogger, measureRecordFraming }, { createPortAdapter }] =
+    await Promise.all([
+      import('@webnubs/viewer'),
+      import('@webnubs/widget-base'),
+      import('grout-host/adapter'),
+      import('grout-host/port-adapter'),
+    ]);
+  const link = createPortAdapter({
+    transport: createPortTransport(port),
+    contentInstanceId: content.contentInstanceId,
+    capacityBytes: frame.capacityBytes,
+    capacityProvenance: frame.capacityProvenance,
+    hostBookkeepingBytes: (entries) => measureRecordFraming(entries.map((entry) => entry.widgetId)),
+  });
+
+  // The page's one live region is in the outer document. Every write crosses, the blank one too.
+  let spoken = '';
+  const liveRegion = {
+    get textContent() {
+      return spoken;
+    },
+    set textContent(text) {
+      spoken = String(text);
+      link.notify('announce', [spoken]);
+    },
+  };
+
+  link.onPush((name, value) => {
+    if (name !== 'focusEnter') return;
+    // Start: the page's <main>, so reading begins at the content and Tab reaches its first control.
+    // End: the end marker, so Shift+Tab reaches its last.
+    if (value === 'end') document.getElementById('grout-end')?.focus();
+    else document.querySelector('main')?.focus();
+  });
+
+  new ResizeObserver(() => {
+    requestAnimationFrame(() => link.notify('height', [Math.ceil(document.documentElement.getBoundingClientRect().height)]));
+  }).observe(document.documentElement);
+
+  const logger = createOperatorLogger({ forward: console, reportRefusal: link.adapter.reportRefusal });
+  const viewer = createViewer({ origins, manifest, root, content, adapter: link.adapter, logger, sink: link.adapter.attributeEvent, liveRegion });
+
+  // The same discard wiring boot.js has, over the port.
+  root.addEventListener('webnubs-state-discarded', (event) => {
+    const context = event.composedPath().map((node) => viewer.internals.contextTable.lookup(node)).find((found) => found !== undefined);
+    if (context === undefined) {
+      console.error('[grout-host] webnubs-state-discarded came from something that is not a mounted widget; it was not reported.');
+      return;
+    }
+    link.adapter.reportDiscard(context.widgetId, typeof event.detail?.reason === 'string' ? event.detail.reason : 'unspecified');
+  });
+
+  const stats = await viewer.boot();
+  status.textContent = `mounted ${stats.mounted} of ${stats.widgets} widget(s)`;
+  status.dataset.ok = String(stats.mounted === stats.widgets);
+}

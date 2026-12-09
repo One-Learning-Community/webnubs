@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:fill-blanks",
+  "title": "Fill in the blanks",
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["passage"],
+  "properties": {
+    "instructions": {
+      "type": "string",
+      "x-grout": {
+        "label": "webnubs-fill-blanks.instructions.label",
+        "description": "webnubs-fill-blanks.instructions.description",
+        "field": "markdown-inline",
+        "order": 10
+      }
+    },
+    "passage": {
+      "$comment": "Blank markers are `{{answer|alternative}}`. JSON Schema without `pattern` cannot check them, so a passage with no blank, an unclosed `{{` or an empty blank passes this schema and is refused by the nub's own config gate, which the studio preview shows.",
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "webnubs-fill-blanks.passage.label",
+        "description": "webnubs-fill-blanks.passage.description",
+        "field": "markdown-inline",
+        "order": 20
+      }
+    },
+    "presentation": {
+      "type": "string",
+      "enum": ["typed", "word-bank"],
+      "default": "typed",
+      "x-grout": {
+        "label": "webnubs-fill-blanks.presentation.label",
+        "description": "webnubs-fill-blanks.presentation.description",
+        "field": "enum",
+        "order": 30
+      }
+    },
+    "caseSensitive": {
+      "type": "boolean",
+      "default": false,
+      "x-grout": {
+        "label": "webnubs-fill-blanks.caseSensitive.label",
+        "description": "webnubs-fill-blanks.caseSensitive.description",
+        "field": "boolean",
+        "order": 40
+      }
+    },
+    "distractors": {
+      "$comment": "Items are objects, not strings: the studio's repeat field edits the properties of an item object and renders nothing for a scalar item.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["word"],
+        "properties": {
+          "word": {
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "webnubs-fill-blanks.distractor.word.label",
+              "field": "string",
+              "order": 10
+            }
+          }
+        }
+      },
+      "x-grout": {
+        "label": "webnubs-fill-blanks.distractors.label",
+        "description": "webnubs-fill-blanks.distractors.description",
+        "field": "repeat",
+        "order": 50
+      }
+    },
+    "maxAttempts": {
+      "$comment": "Optional, and absence means unlimited. There is no sentinel value for unlimited.",
+      "type": "integer",
+      "minimum": 1,
+      "x-grout": {
+        "label": "webnubs-fill-blanks.maxAttempts.label",
+        "description": "webnubs-fill-blanks.maxAttempts.description",
+        "field": "number",
+        "order": 60
+      }
+    },
+    "showAnswers": {
+      "type": "boolean",
+      "default": false,
+      "x-grout": {
+        "label": "webnubs-fill-blanks.showAnswers.label",
+        "description": "webnubs-fill-blanks.showAnswers.description",
+        "field": "boolean",
+        "order": 70
+      }
+    }
+  }
+}

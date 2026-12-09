@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fixtures.webnubs.invalid/prompt-card/v4.form-schema.json",
+  "title": "Prompt card — config schema, revision 4",
+  "description": "The lossy revision, and the current one. `summary` and `footnote` are gone; `hints` replaces both. The collapse loses information in the general case: the two properties occupied two distinct presentation slots and their contents are now peers in one list, so which item was the description and which was the aside is no longer recorded anywhere. Each item additionally carries `weight`, required by the item subschema with no `default` — which is MIGRATE-043's nested target, on real items rather than on an empty array that would report nothing.",
+  "configVersion": 4,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "audience"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "promptCard.title.label",
+        "field": "string",
+        "order": 10
+      }
+    },
+    "audience": {
+      "type": "string",
+      "enum": ["learner", "instructor"],
+      "x-grout": {
+        "label": "promptCard.audience.label",
+        "field": "enum",
+        "order": 15
+      }
+    },
+    "hints": {
+      "type": "array",
+      "x-grout": {
+        "label": "promptCard.hints.label",
+        "description": "promptCard.hints.description",
+        "field": "repeat",
+        "order": 20
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "weight"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "x-grout": {
+              "label": "promptCard.hint.text.label",
+              "field": "markdown-inline",
+              "order": 10
+            }
+          },
+          "weight": {
+            "type": "number",
+            "x-grout": {
+              "label": "promptCard.hint.weight.label",
+              "field": "number",
+              "order": 20
+            }
+          }
+        }
+      }
+    },
+    "shuffle": {
+      "type": "boolean",
+      "default": false,
+      "x-grout": {
+        "label": "promptCard.shuffle.label",
+        "field": "boolean",
+        "order": 40
+      }
+    }
+  }
+}

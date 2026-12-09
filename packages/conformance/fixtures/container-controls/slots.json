@@ -1,0 +1,8 @@
+{
+  "//": "THE PROPERTY BAG A HOST SETS ON A CONTAINER BEFORE IT RENDERS, as WEBNUBS_CONFORMANCE_CONTAINER names one. It is a FIXTURE and not a schema: the suite applies whatever this document holds to the element verbatim and then reads back the named slots the container declared, so the key `slots` and the member shape `{slotId, label}` are the CONTROL FIXTURES' shape and the reference container's, not a contract this package publishes. Nothing in the specification says how a container learns what slots it holds — see src/assertions/container.js — and a third party's file will have their container's property names in it.\n\nTHREE SLOTS, AND THE COUNT IS LOAD-BEARING RATHER THAN ILLUSTRATIVE. One slot leaves no child free to report a score, so CONTAINER-010 has no aggregate to look for and reports that it was not exercised. Two gives the arithmetic exactly one term, so a container echoing one child's score and one averaging them produce the same string. Three gives the focus arrangement its own slot AND two disagreeing scores, which is the smallest set that makes every one of the eight verdicts gradable.\n\nTHE LABELS CARRY NO DIGITS, DELIBERATELY. CONTAINER-010 searches a container's own rendered output for numbers derivable from the children's scores; a slot label containing a two-digit number could collide with one of them and fail an honest container for arithmetic it never did.",
+  "slots": [
+    { "slotId": "first", "label": "Warm up" },
+    { "slotId": "second", "label": "The real question" },
+    { "slotId": "third", "label": "One more thing" }
+  ]
+}

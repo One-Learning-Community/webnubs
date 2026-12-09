@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/acme-two-bucket-sort/form-schema.json",
+  "configVersion": 1,
+  "type": "object",
+  "required": ["categories", "items"],
+  "additionalProperties": false,
+  "x-grout": { "field": "group", "label": "sort.config.label" },
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "maxLength": 300,
+      "x-grout": { "field": "string", "label": "sort.prompt.label", "description": "sort.prompt.description", "order": 1 }
+    },
+    "categories": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "x-grout": { "field": "repeat", "label": "sort.categories.label", "description": "sort.categories.description", "order": 2 },
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "additionalProperties": false,
+        "x-grout": { "field": "group", "label": "sort.category.label" },
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "x-grout": { "field": "string", "label": "sort.category.id.label", "description": "sort.category.id.description" }
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "x-grout": { "field": "string", "label": "sort.category.name.label" }
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "x-grout": { "field": "repeat", "label": "sort.items.label", "description": "sort.items.description", "order": 3 },
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "category"],
+        "additionalProperties": false,
+        "x-grout": { "field": "group", "label": "sort.item.label" },
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "x-grout": { "field": "string", "label": "sort.item.id.label", "description": "sort.item.id.description" }
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "x-grout": { "field": "string", "label": "sort.item.text.label" }
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "x-grout": { "field": "string", "label": "sort.item.category.label", "description": "sort.item.category.description" }
+          }
+        }
+      }
+    }
+  }
+}

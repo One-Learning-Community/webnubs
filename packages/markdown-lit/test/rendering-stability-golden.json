@@ -1,0 +1,625 @@
+{
+  "heading-atx-every-depth|block": {
+    "statics": "<div class=></div><h1 class=></h1><h2 class=></h2><h3 class=></h3><h4 class=></h4><h5 class=></h5><h6 class=></h6>",
+    "values": [
+      "wn-md__md",
+      "wn-md__h",
+      "one",
+      "wn-md__h",
+      "two",
+      "wn-md__h",
+      "three",
+      "wn-md__h",
+      "four",
+      "wn-md__h",
+      "five",
+      "wn-md__h",
+      "six"
+    ]
+  },
+  "heading-atx-every-depth|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "# one",
+      "## two",
+      "### three",
+      "#### four",
+      "##### five",
+      "###### six"
+    ]
+  },
+  "heading-setext|block": {
+    "statics": "<div class=></div><h1 class=></h1><h2 class=></h2>",
+    "values": [
+      "wn-md__md",
+      "wn-md__h",
+      "Setext heading",
+      "wn-md__h",
+      "Second level"
+    ]
+  },
+  "heading-setext|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "Setext heading\n==============",
+      "Second level\n------------"
+    ]
+  },
+  "paragraph|block": {
+    "statics": "<div class=></div><p class=></p><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "A paragraph of plain running text.",
+      "wn-md__p",
+      "A second paragraph."
+    ]
+  },
+  "paragraph|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "A paragraph of plain running text.",
+      "A second paragraph."
+    ]
+  },
+  "thematic-break|block": {
+    "statics": "<div class=></div><p class=></p><hr class= /><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "before",
+      "wn-md__hr",
+      "wn-md__p",
+      "after"
+    ]
+  },
+  "thematic-break|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "before",
+      "---",
+      "after"
+    ]
+  },
+  "blockquote-nested|block": {
+    "statics": "<div class=></div><blockquote class=></blockquote><p class=></p><blockquote class=></blockquote><p class=></p><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__quote",
+      "wn-md__p",
+      "a quotation",
+      "wn-md__quote",
+      "wn-md__p",
+      "nested deeper",
+      "wn-md__p",
+      "back out"
+    ]
+  },
+  "blockquote-nested|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "> a quotation\n>\n> > nested deeper\n>\n> back out"
+    ]
+  },
+  "list-unordered|block": {
+    "statics": "<div class=></div><ul class=>\n    \n  </ul><li class=></li><p class=></p><li class=></li><p class=></p><li class=></li><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__list",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "one",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "two",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "three"
+    ]
+  },
+  "list-unordered|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "- one\n- two\n- three"
+    ]
+  },
+  "list-ordered-with-start|block": {
+    "statics": "<div class=></div><ol class= start=>\n    \n  </ol><li class=></li><p class=></p><li class=></li><p class=></p><li class=></li><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__list",
+      7,
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "seven",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "eight",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "nine"
+    ]
+  },
+  "list-ordered-with-start|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "7. seven\n8. eight\n9. nine"
+    ]
+  },
+  "list-nested-mixed|block": {
+    "statics": "<div class=></div><ul class=>\n    \n  </ul><li class=></li><p class=></p><ul class=>\n    \n  </ul><li class=></li><p class=></p><li class=></li><p class=></p><li class=></li><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__list",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "outer",
+      "wn-md__list",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "inner one",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "inner two",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "outer again"
+    ]
+  },
+  "list-nested-mixed|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "- outer\n- inner one\n- inner two\n- outer again"
+    ]
+  },
+  "task-list|block": {
+    "statics": "<div class=></div><ul class=>\n    \n  </ul><li class=></li><input type=\"checkbox\" .checked= disabled aria-hidden=\"true\" /><p class=></p><li class=></li><input type=\"checkbox\" .checked= disabled aria-hidden=\"true\" /><p class=></p><li class=></li><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__list",
+      "wn-md__item",
+      false,
+      "wn-md__p",
+      "not done",
+      "wn-md__item",
+      true,
+      "wn-md__p",
+      "done",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "plain item in the same list"
+    ]
+  },
+  "task-list|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "- [ ] not done\n- [x] done\n- plain item in the same list"
+    ]
+  },
+  "code-fenced|block": {
+    "statics": "<div class=></div><pre class=><code class=></code></pre>",
+    "values": [
+      "wn-md__md",
+      "wn-md__pre",
+      "wn-md__code",
+      "const x = '<b>not bold</b>';"
+    ]
+  },
+  "code-fenced|inline": {
+    "statics": "<div class=></div><code class=></code>",
+    "values": [
+      "wn-md__md",
+      "wn-md__code",
+      "js\nconst x = '<b>not bold</b>';\n"
+    ]
+  },
+  "code-indented|block": {
+    "statics": "<div class=></div><pre class=><code class=></code></pre>",
+    "values": [
+      "wn-md__md",
+      "wn-md__pre",
+      "wn-md__code",
+      "an indented code block\na second line"
+    ]
+  },
+  "code-indented|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "an indented code block\na second line"
+    ]
+  },
+  "inline-code|block": {
+    "statics": "<div class=></div><p class=></p><code class=></code>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "An ",
+      "wn-md__code",
+      "inline <code> span",
+      " inside a sentence."
+    ]
+  },
+  "inline-code|inline": {
+    "statics": "<div class=></div><code class=></code>",
+    "values": [
+      "wn-md__md",
+      "An ",
+      "wn-md__code",
+      "inline <code> span",
+      " inside a sentence."
+    ]
+  },
+  "emphasis-and-strong|block": {
+    "statics": "<div class=></div><p class=></p><em></em><strong></strong><em></em><strong></strong>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "An ",
+      "emphasised",
+      " word, a ",
+      "strong",
+      " word, and a ",
+      "both",
+      " word."
+    ]
+  },
+  "emphasis-and-strong|inline": {
+    "statics": "<div class=></div><em></em><strong></strong><em></em><strong></strong>",
+    "values": [
+      "wn-md__md",
+      "An ",
+      "emphasised",
+      " word, a ",
+      "strong",
+      " word, and a ",
+      "both",
+      " word."
+    ]
+  },
+  "strikethrough|block": {
+    "statics": "<div class=></div><p class=></p><del></del><del></del>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "A ",
+      "struck",
+      " word, and ",
+      "a whole struck clause",
+      " after it."
+    ]
+  },
+  "strikethrough|inline": {
+    "statics": "<div class=></div><del></del><del></del>",
+    "values": [
+      "wn-md__md",
+      "A ",
+      "struck",
+      " word, and ",
+      "a whole struck clause",
+      " after it."
+    ]
+  },
+  "hard-line-break|block": {
+    "statics": "<div class=></div><p class=></p><br /><br />",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "line one",
+      "line two",
+      "line three"
+    ]
+  },
+  "hard-line-break|inline": {
+    "statics": "<div class=></div><br />",
+    "values": [
+      "wn-md__md",
+      "line one",
+      "line two\\\nline three"
+    ]
+  },
+  "link-explicit|block": {
+    "statics": "<div class=></div><p class=></p><a class= href= rel=\"noopener noreferrer\"></a><a class= href= rel=\"noopener noreferrer\"></a>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "An ",
+      "wn-md__link",
+      "https://example.com/a",
+      "explicit link",
+      " and ",
+      "wn-md__link",
+      "https://example.com/b",
+      "another",
+      "."
+    ]
+  },
+  "link-explicit|inline": {
+    "statics": "<div class=></div><a class= href= rel=\"noopener noreferrer\"></a><a class= href= rel=\"noopener noreferrer\"></a>",
+    "values": [
+      "wn-md__md",
+      "An ",
+      "wn-md__link",
+      "https://example.com/a",
+      "explicit link",
+      " and ",
+      "wn-md__link",
+      "https://example.com/b",
+      "another",
+      "."
+    ]
+  },
+  "image|block": {
+    "statics": "<div class=></div><p class=></p><img class= src= alt= />",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "wn-md__image",
+      "https://example.com/i.png",
+      "alt text"
+    ]
+  },
+  "image|inline": {
+    "statics": "<div class=></div><img class= src= alt= />",
+    "values": [
+      "wn-md__md",
+      "wn-md__image",
+      "https://example.com/i.png",
+      "alt text"
+    ]
+  },
+  "link-reference-and-definition|block": {
+    "statics": "<div class=></div><p class=></p><a class= href= rel=\"noopener noreferrer\"></a>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "A ",
+      "wn-md__link",
+      "https://example.com/ref",
+      "reference use",
+      " in a sentence.",
+      "«nothing»"
+    ]
+  },
+  "link-reference-and-definition|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "A [reference use][ref] in a sentence.",
+      "[ref]: https://example.com/ref"
+    ]
+  },
+  "image-reference|block": {
+    "statics": "<div class=></div><p class=></p><img class= src= alt= />",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "wn-md__image",
+      "https://example.com/p.png",
+      "alt for a reference",
+      "«nothing»"
+    ]
+  },
+  "image-reference|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "![alt for a reference][pic]",
+      "[pic]: https://example.com/p.png"
+    ]
+  },
+  "table|block": {
+    "statics": "<div class=></div><table class=>\n        \n        <tbody>\n          \n        </tbody>\n      </table><thead>\n                \n              </thead><tr>\n        \n      </tr><th></th><th></th><tr>\n        \n      </tr><td></td><td></td><tr>\n        \n      </tr><td></td><td></td>",
+    "values": [
+      "wn-md__md",
+      "wn-md__table",
+      "a",
+      "b",
+      "1",
+      "2",
+      "3",
+      "4"
+    ]
+  },
+  "table|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |"
+    ]
+  },
+  "character-reference-encoded-raw-element|block": {
+    "statics": "<div class=></div><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "<script>alert(1)</script> and <img src=x onerror=1>"
+    ]
+  },
+  "character-reference-encoded-raw-element|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "<script>alert(1)</script> and <img src=x onerror=1>"
+    ]
+  },
+  "character-reference-named|block": {
+    "statics": "<div class=></div><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "& © < >   …"
+    ]
+  },
+  "character-reference-named|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "& © < >   …"
+    ]
+  },
+  "character-escapes|block": {
+    "statics": "<div class=></div><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__p",
+      "*not emphasis* and `not code` and # not a heading"
+    ]
+  },
+  "character-escapes|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "*not emphasis* and `not code` and # not a heading"
+    ]
+  },
+  "empty|block": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "«nothing»"
+    ]
+  },
+  "empty|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "«nothing»"
+    ]
+  },
+  "whitespace-only|block": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "«nothing»"
+    ]
+  },
+  "whitespace-only|inline": {
+    "statics": "<div class=></div>",
+    "values": [
+      "wn-md__md",
+      "«nothing»"
+    ]
+  },
+  "block-and-inline-mixed|block": {
+    "statics": "<div class=></div><h2 class=></h2><em></em><p class=></p><code class=></code><a class= href= rel=\"noopener noreferrer\"></a><del></del><strong></strong><blockquote class=></blockquote><p class=></p><strong></strong><ul class=>\n    \n  </ul><li class=></li><input type=\"checkbox\" .checked= disabled aria-hidden=\"true\" /><p class=></p><code class=></code><li class=></li><p class=></p><img class= src= alt= /><table class=>\n        \n        <tbody>\n          \n        </tbody>\n      </table><thead>\n                \n              </thead><tr>\n        \n      </tr><th></th><em></em><th></th><code class=></code><tr>\n        \n      </tr><td></td><del></del><td></td><strong></strong><pre class=><code class=></code></pre><hr class= /><p class=></p>",
+    "values": [
+      "wn-md__md",
+      "wn-md__h",
+      "A heading with ",
+      "emphasis",
+      "wn-md__p",
+      "A paragraph with ",
+      "wn-md__code",
+      "code",
+      ", a ",
+      "wn-md__link",
+      "https://example.com",
+      "link",
+      ", ",
+      "strike",
+      " and ",
+      "strong",
+      ".",
+      "wn-md__quote",
+      "wn-md__p",
+      "A quote with a ",
+      "strong",
+      " word.",
+      "wn-md__list",
+      "wn-md__item",
+      true,
+      "wn-md__p",
+      "a task with ",
+      "wn-md__code",
+      "code",
+      "wn-md__item",
+      "«nothing»",
+      "wn-md__p",
+      "a plain item with an ",
+      "wn-md__image",
+      "https://example.com/i.png",
+      "image",
+      "wn-md__table",
+      "head ",
+      "one",
+      "head ",
+      "wn-md__code",
+      "two",
+      "body ",
+      "a",
+      "body ",
+      "b",
+      "wn-md__pre",
+      "wn-md__code",
+      "fenced",
+      "wn-md__hr",
+      "wn-md__p",
+      "A closing paragraph."
+    ]
+  },
+  "block-and-inline-mixed|inline": {
+    "statics": "<div class=></div><em></em><code class=></code><a class= href= rel=\"noopener noreferrer\"></a><del></del><strong></strong><strong></strong><code class=></code><img class= src= alt= /><em></em><code class=></code><del></del><strong></strong><code class=></code>",
+    "values": [
+      "wn-md__md",
+      "## A heading with ",
+      "emphasis",
+      "A paragraph with ",
+      "wn-md__code",
+      "code",
+      ", a ",
+      "wn-md__link",
+      "https://example.com",
+      "link",
+      ", ",
+      "strike",
+      " and ",
+      "strong",
+      ".",
+      "> A quote with a ",
+      "strong",
+      " word.",
+      "- [x] a task with ",
+      "wn-md__code",
+      "code",
+      "\n- a plain item with an ",
+      "wn-md__image",
+      "https://example.com/i.png",
+      "image",
+      "| head ",
+      "one",
+      " | head ",
+      "wn-md__code",
+      "two",
+      " |\n| - | - |\n| body ",
+      "a",
+      " | body ",
+      "b",
+      " |",
+      "wn-md__code",
+      "fenced",
+      "---",
+      "A closing paragraph."
+    ]
+  }
+}

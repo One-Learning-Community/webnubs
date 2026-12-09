@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:mcq",
+  "title": "Single-item scored multiple choice — config schema, revision 1",
+  "description": "The reference widget's authoring contract, and the worked example a third-party implementer reads. Two shape decisions carry most of the weight and both are stated where they are made: feedback bands are thresholds rather than intervals, so a gap between them cannot be written down at all; and single- versus multiple-answer is an explicit flag validated AGAINST the answer key rather than derived from it. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022).",
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stem", "options", "multipleAnswer"],
+  "properties": {
+    "stem": {
+      "$comment": "TEXT-005: the block Markdown tier. Raw markup cannot appear in a parsed tree because it is disabled at the tokenizer, so this is a rich field without being an HTML field.",
+      "type": "string",
+      "x-grout": {
+        "label": "mcq.stem.label",
+        "description": "mcq.stem.description",
+        "field": "markdown",
+        "order": 10
+      }
+    },
+    "options": {
+      "$comment": "minItems 1 is what makes UI-SPEC E1/E2's stated empty state a CAUGHT AUTHORING ERROR rather than a learner discovering an empty fieldset. The widget still renders the empty state, because content reaches a renderer by routes that never passed an install gate — but an author working in the studio is stopped at the point where somebody can fix it.",
+      "type": "array",
+      "minItems": 1,
+      "x-grout": {
+        "label": "mcq.options.label",
+        "description": "mcq.options.description",
+        "field": "repeat",
+        "order": 20
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "correct"],
+        "properties": {
+          "id": {
+            "$comment": "Stable across edits and across attempts: it is what learner state stores (habit 2 — identifiers, never content), so renaming an option's text must not orphan a saved answer.",
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "mcq.option.id.label",
+              "field": "string",
+              "order": 10
+            }
+          },
+          "label": {
+            "$comment": "TEXT-006: the inline Markdown tier. An option label is a phrase rather than a document, and the inline tier is what says so structurally instead of by convention.",
+            "type": "string",
+            "x-grout": {
+              "label": "mcq.option.label.label",
+              "field": "markdown-inline",
+              "order": 20
+            }
+          },
+          "correct": {
+            "type": "boolean",
+            "x-grout": {
+              "label": "mcq.option.correct.label",
+              "field": "boolean",
+              "order": 30
+            }
+          }
+        }
+      }
+    },
+    "multipleAnswer": {
+      "$comment": "D-11: REQUIRED AND EXPLICIT, NEVER DERIVED FROM THE ANSWER KEY. Deriving it flips the interaction model, the keyboard pattern (UI-SPEC K-6 makes one shared implementation an audit finding) and the partial-credit arithmetic — all invisibly, all at the moment an author adds a second correct answer. The `allOf` at the root validates the key against this flag rather than the other way round.",
+      "type": "boolean",
+      "x-grout": {
+        "label": "mcq.multipleAnswer.label",
+        "description": "mcq.multipleAnswer.description",
+        "field": "boolean",
+        "order": 30
+      }
+    },
+    "passThreshold": {
+      "$comment": "D-04: OPTIONAL, and the omission is meaningful rather than lazy. Content is authoritative where it speaks; where it says nothing the platform's own value fills in. A default here would make content speak always, and the platform value would then never be reachable.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-grout": {
+        "label": "mcq.passThreshold.label",
+        "description": "mcq.passThreshold.description",
+        "field": "number",
+        "order": 40
+      }
+    },
+    "scorePolicy": {
+      "$comment": "D-09: two policies, `highest` retained by default. Under `highest` a retry is not destructive and there is no confirmation; under `latest` the retry control becomes the destructive-confirmation flow in UI-SPEC's Copywriting Contract. The default is the non-destructive one.",
+      "type": "string",
+      "enum": ["highest", "latest"],
+      "default": "highest",
+      "x-grout": {
+        "label": "mcq.scorePolicy.label",
+        "description": "mcq.scorePolicy.description",
+        "field": "enum",
+        "order": 50
+      }
+    },
+    "maxAttempts": {
+      "$comment": "OPTIONAL, AND ITS ABSENCE MEANS UNLIMITED. There is no sentinel — not 0, not -1 — because a sentinel is a second meaning for a number that already has one, and the first person to write `maxAttempts: 0` will mean 'none allowed'. Absence is the only spelling of unlimited, which is why the attempt counter is omitted entirely rather than rendering 'Attempt 2 of ∞'.",
+      "type": "integer",
+      "minimum": 1,
+      "x-grout": {
+        "label": "mcq.maxAttempts.label",
+        "description": "mcq.maxAttempts.description",
+        "field": "number",
+        "order": 60
+      }
+    },
+    "feedbackBands": {
+      "$comment": "THRESHOLDS, NOT INTERVALS — the shape decision D-10 rests on. A band authors only `from`; there is no `to` to author, and `additionalProperties: false` on the item is what makes writing one a refusal rather than a field nobody reads. The widget sorts by `from` and derives each band's half-open upper bound from the next band's `from`, with the last closing at 1.0 inclusive. A GAP AND AN OVERLAP ARE THEREFORE BOTH UNREPRESENTABLE rather than validated, which is what D-10 asked for and what JSON Schema 2020-12 cannot express as a cross-item coverage constraint. Adding a fifth constraint checker to @webnubs/content-validate would have been the alternative, and that package's own header states in capitals that a fifth checker is a specification minor rather than an edit to it — so changing the shape is both cheaper and stronger. `contains`/`minContains`/`maxContains` pin exactly one band at zero, so the covered range starts at 0 and starts there once. Deliberately NOT `prefixItems`: in 2020-12 `items` applies only to positions AFTER the prefix, so constraining position 0 with `prefixItems` would have left the FIRST band — the one that must exist — exempt from every constraint below, including the ban on an authored upper bound. Measured against the render-time validator, not reasoned about. THE ONE RESIDUAL CASE THIS DOES NOT REMOVE: two bands sharing the same non-zero `from`. JSON Schema has no uniqueness-by-property keyword — `uniqueItems` compares whole items, so two bands with equal `from` and different `feedback` are distinct to it. The widget reports that through its defensive path (score and verdict render, band copy does not, diagnostic logged) rather than refusing to render, because it is the failure whose consequence is benign.",
+      "type": "array",
+      "minItems": 1,
+      "contains": {
+        "type": "object",
+        "properties": { "from": { "const": 0 } },
+        "required": ["from"]
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "x-grout": {
+        "label": "mcq.feedbackBands.label",
+        "description": "mcq.feedbackBands.description",
+        "field": "repeat",
+        "order": 70
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "feedback"],
+        "properties": {
+          "from": {
+            "$comment": "`exclusiveMaximum: 1` rather than `maximum: 1`: a band starting AT 1.0 would cover only the single point 1.0 under the derivation above, which is a band no learner can land in except by scoring exactly full marks and is far more likely to be a mistake than an intention.",
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMaximum": 1,
+            "x-grout": {
+              "label": "mcq.band.from.label",
+              "field": "number",
+              "order": 10
+            }
+          },
+          "feedback": {
+            "$comment": "TEXT-005, the block tier: this is where an author says something warmer than the verdict. UI-SPEC C-4 keeps `Passed`/`Not passed` free of editorialising precisely so that this field is the place for it, in the author's words rather than the widget's.",
+            "type": "string",
+            "x-grout": {
+              "label": "mcq.band.feedback.label",
+              "field": "markdown",
+              "order": 20
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "D-11, the multiple-answer half. At least two correct entries, because a configuration declaring multiple-answer with one correct answer is a single-answer question wearing the wrong interaction model: checkboxes where radios belong, independently tabbable controls where a roving tabindex belongs (A11Y-014, A11Y-018), and partial-credit arithmetic over a set of size one. Expressed in the constraint vocabulary SCHEMA-03's machinery already provides — `contains` with `minContains` — rather than as a new checker.",
+      "if": {
+        "properties": { "multipleAnswer": { "const": true } },
+        "required": ["multipleAnswer"]
+      },
+      "then": {
+        "properties": {
+          "options": {
+            "contains": {
+              "type": "object",
+              "properties": { "correct": { "const": true } },
+              "required": ["correct"]
+            },
+            "minContains": 2
+          }
+        }
+      }
+    },
+    {
+      "$comment": "D-11, the single-answer half. EXACTLY ONE — `minContains` and `maxContains` both 1. The lower bound catches a question with no right answer, which is unanswerable; the upper bound catches the case that would otherwise render as radios while the author believed they had authored two correct answers, and silently mark one of them wrong.",
+      "if": {
+        "properties": { "multipleAnswer": { "const": false } },
+        "required": ["multipleAnswer"]
+      },
+      "then": {
+        "properties": {
+          "options": {
+            "contains": {
+              "type": "object",
+              "properties": { "correct": { "const": true } },
+              "required": ["correct"]
+            },
+            "minContains": 1,
+            "maxContains": 1
+          }
+        }
+      }
+    }
+  ]
+}

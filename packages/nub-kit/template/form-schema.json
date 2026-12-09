@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nub:__NUB_NAME__",
+  "title": "__NUB_TITLE__",
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["prompt"],
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "__NUB_NAME__.prompt.label",
+        "description": "__NUB_NAME__.prompt.description",
+        "field": "markdown-inline",
+        "order": 10
+      }
+    }
+  }
+}

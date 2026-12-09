@@ -1,0 +1,18 @@
+{
+  "name": "@webnubs/trivial-widget-fixture",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Two independently pinned builds of one deliberately boring widget. Fixture only — it exists to prove the conformance harness plumbing works end to end, not to demonstrate what a widget can do.",
+  "//": "The substrate is declared as a peer dependency through the workspace catalog protocol, so this fixture inherits the one pinned substrate version from pnpm-workspace.yaml rather than resolving a copy of its own. A second copy of the substrate on the harness page would falsify the MODULE-006 one-copy-per-page property the suite is meant to measure. This directory is not a workspace member (the workspace globs are packages/*, apps/*, widgets/*), so the declaration states the constraint rather than being something pnpm installs; it ships inside @webnubs/conformance.",
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "lit": "catalog:"
+  },
+  "exports": {
+    "./1.0.0": "./1.0.0/index.js",
+    "./1.0.0/register": "./1.0.0/register.js",
+    "./1.1.0": "./1.1.0/index.js",
+    "./1.1.0/register": "./1.1.0/register.js"
+  }
+}

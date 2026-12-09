@@ -1,0 +1,25 @@
+node_modules
+dist
+dist-a
+dist-b
+.turbo
+*.tsbuildinfo
+test-results
+playwright-report
+.vitest-attachments
+__screenshots__
+.DS_Store
+
+# Local, not shared
+.idea/
+.gsd/
+webnubs-host-conformance-results.json
+
+# The cold proofs keep their build output: the built module is what the gate grades.
+!proofs/*/dist/
+
+# Private notes repo (webnubs-notes), symlinked in
+/.notes/
+/.planning
+/docs/superpowers
+/.claude/

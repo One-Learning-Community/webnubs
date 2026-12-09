@@ -1,0 +1,5397 @@
+[
+  {
+    "id": "A11Y-001",
+    "section": "A11Y",
+    "ordinal": 1,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "An ARIA attribute whose value is an IDREF or a list of IDREFs — including aria-labelledby, aria-describedby, aria-activedescendant, aria-controls, aria-owns, aria-errormessage, aria-details, and aria-flowto — MUST NOT reference an element in a different shadow root or in the document tree outside the referencing element's root.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 40
+    }
+  },
+  {
+    "id": "A11Y-002",
+    "section": "A11Y",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host that supplies a widget with a label, a description, an error message, or any other text that originates outside the widget MUST supply it as a string-valued property on the element.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 70
+    }
+  },
+  {
+    "id": "A11Y-003",
+    "section": "A11Y",
+    "ordinal": 3,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT set an ARIA IDREF attribute whose value names an element the widget did not render into its own shadow root.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 84
+    }
+  },
+  {
+    "id": "A11Y-004",
+    "section": "A11Y",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST provide exactly one live region for announcements, in the host's own node tree.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 98
+    }
+  },
+  {
+    "id": "A11Y-005",
+    "section": "A11Y",
+    "ordinal": 5,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT create a live region, including by setting aria-live on an element or by using a role with an implicit live-region semantic.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 105
+    }
+  },
+  {
+    "id": "A11Y-006",
+    "section": "A11Y",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST write queued announcements into the live region one at a time, in the order they were enqueued.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 123
+    }
+  },
+  {
+    "id": "A11Y-007",
+    "section": "A11Y",
+    "ordinal": 7,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT write an announcement into the live region in the same task as the announcement that preceded it.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 130
+    }
+  },
+  {
+    "id": "A11Y-008",
+    "section": "A11Y",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "When a focus move and an announcement are both pending, a host MUST complete the focus move before writing the announcement into the live region.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 145
+    }
+  },
+  {
+    "id": "A11Y-009",
+    "section": "A11Y",
+    "ordinal": 9,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "A host MAY drop or coalesce queued announcements from a widget that enqueues them faster than the queue drains.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 160
+    }
+  },
+  {
+    "id": "A11Y-010",
+    "section": "A11Y",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply the content language to every widget as the property contentLanguage, carrying a BCP-47 language tag where a language has been declared to the host and the empty string where none has — never a tag the host inferred, defaulted, or otherwise guessed from an absent declaration.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 179
+    }
+  },
+  {
+    "id": "A11Y-011",
+    "section": "A11Y",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply to every widget, as properties, the learner's preferences corresponding to the prefers-reduced-motion and prefers-contrast user preference media features: reducedMotion, a boolean; and contrast, a string taking one of no-preference, more, less, or custom, which a widget treats as no-preference when it does not recognise the value.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 274
+    }
+  },
+  {
+    "id": "A11Y-012",
+    "section": "A11Y",
+    "ordinal": 12,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT determine the content language, the reduced-motion preference, or the contrast preference by reading its own environment, including by querying a user preference media feature or by reading a language attribute from the document.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 340
+    }
+  },
+  {
+    "id": "A11Y-013",
+    "section": "A11Y",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A control offering a single-answer selection among options MUST expose exactly one stop in the tab order, with the arrow keys moving between options.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 384
+    }
+  },
+  {
+    "id": "A11Y-014",
+    "section": "A11Y",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A control offering a multiple-answer selection MUST expose every option as an independently tabbable control.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 397
+    }
+  },
+  {
+    "id": "A11Y-015",
+    "section": "A11Y",
+    "ordinal": 15,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Arrow-key navigation within a single-answer selection MUST wrap in both directions: moving past the last option moves to the first, and moving before the first option moves to the last.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 412
+    }
+  },
+  {
+    "id": "A11Y-016",
+    "section": "A11Y",
+    "ordinal": 16,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Within a single-answer selection, the Home key MUST move to the first option.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 420
+    }
+  },
+  {
+    "id": "A11Y-017",
+    "section": "A11Y",
+    "ordinal": 17,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Within a single-answer selection, the End key MUST move to the last option.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 427
+    }
+  },
+  {
+    "id": "A11Y-018",
+    "section": "A11Y",
+    "ordinal": 18,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A multiple-answer selection MUST NOT intercept the arrow keys, the Home key, or the End key.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 448
+    }
+  },
+  {
+    "id": "A11Y-019",
+    "section": "A11Y",
+    "ordinal": 19,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A deployment that declares the math capability MUST, for every mathematical expression it renders, expose an accessible representation of that expression to assistive technology alongside the visual rendering.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 687
+    }
+  },
+  {
+    "id": "A11Y-020",
+    "section": "A11Y",
+    "ordinal": 20,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A conformant widget MUST pass every check in the automated accessibility tier of the conformance suite.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 704
+    }
+  },
+  {
+    "id": "A11Y-021",
+    "section": "A11Y",
+    "ordinal": 21,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "An accessibility conformance claim MUST distinguish the automated tier, which the conformance suite verified, from the manual tier, which the implementer asserts.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 711
+    }
+  },
+  {
+    "id": "A11Y-022",
+    "section": "A11Y",
+    "ordinal": 22,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A requirement in this document that carries a numeric bound MUST state, in the requirement text, the unit of that bound and its rounding or tie-breaking rule.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 728
+    }
+  },
+  {
+    "id": "A11Y-023",
+    "section": "A11Y",
+    "ordinal": 23,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "An operation that changes the order of a learner-arranged list MUST be reachable and operable without a pointer gesture.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 469
+    }
+  },
+  {
+    "id": "A11Y-024",
+    "section": "A11Y",
+    "ordinal": 24,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST expose each move operation of a learner-arranged list as an activatable control.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 496
+    }
+  },
+  {
+    "id": "A11Y-025",
+    "section": "A11Y",
+    "ordinal": 25,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "After a move operation has changed the order of a learner-arranged list, focus MUST remain within the item that moved.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 517
+    }
+  },
+  {
+    "id": "A11Y-026",
+    "section": "A11Y",
+    "ordinal": 26,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A move operation that would carry an item beyond either extremity of a learner-arranged list MUST leave the order unchanged.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 541
+    }
+  },
+  {
+    "id": "A11Y-027",
+    "section": "A11Y",
+    "ordinal": 27,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST enqueue an announcement for every move operation it performs on a learner-arranged list and for every one it refuses.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 548
+    }
+  },
+  {
+    "id": "A11Y-028",
+    "section": "A11Y",
+    "ordinal": 28,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "An announcement enqueued for a move operation MUST convey which item the operation addressed and that item's position in the list.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 587
+    }
+  },
+  {
+    "id": "A11Y-029",
+    "section": "A11Y",
+    "ordinal": 29,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The set of keyboard events a widget acts on within a learner-arranged list MUST be exactly the set of keyboard events whose default action it prevents there.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 606
+    }
+  },
+  {
+    "id": "AUTHORING-001",
+    "section": "AUTHORING",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema whose x-grout.field is custom MUST carry a string x-grout.element holding the tag name of the custom element that renders that field.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 76
+    }
+  },
+  {
+    "id": "AUTHORING-002",
+    "section": "AUTHORING",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST resolve the element rendering a custom field only against a set of tag names fixed when the widget was installed.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 103
+    }
+  },
+  {
+    "id": "AUTHORING-003",
+    "section": "AUTHORING",
+    "ordinal": 3,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT derive the element rendering a custom field from a URL, a module specifier, or any other value carried in content or in a form schema other than the tag name of AUTHORING-001.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 110
+    }
+  },
+  {
+    "id": "AUTHORING-004",
+    "section": "AUTHORING",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The set of tag names of AUTHORING-002 MUST be derived from the installed widget bundle's element manifest and covered by the install manifest's content hashes, verified on the terms INTEGRITY-001 and INTEGRITY-002 establish for a widget module.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 118
+    }
+  },
+  {
+    "id": "AUTHORING-005",
+    "section": "AUTHORING",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An element rendering a custom field MUST have been registered as a consequence of loading the installed widget bundle that the set of AUTHORING-002 was derived from, and by no other route.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 127
+    }
+  },
+  {
+    "id": "AUTHORING-006",
+    "section": "AUTHORING",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "If the element named under AUTHORING-001 is not defined within a bounded wait after the installed widget bundle has resolved, a host MUST render an error state naming both the field and the element tag.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 180
+    }
+  },
+  {
+    "id": "AUTHORING-007",
+    "section": "AUTHORING",
+    "ordinal": 7,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT render an empty region in place of a custom field whose element is not defined.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 188
+    }
+  },
+  {
+    "id": "AUTHORING-008",
+    "section": "AUTHORING",
+    "ordinal": 8,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT block the rendering of the rest of a form on a custom field whose element is not defined.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 195
+    }
+  },
+  {
+    "id": "AUTHORING-009",
+    "section": "AUTHORING",
+    "ordinal": 9,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An error state rendered under AUTHORING-006 MUST attribute the fault to the widget's packaging rather than to the content or to the person authoring it.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 202
+    }
+  },
+  {
+    "id": "AUTHORING-010",
+    "section": "AUTHORING",
+    "ordinal": 10,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT impose sizing on a custom field's element beyond making it a block-level box occupying the full inline size available to it.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 252
+    }
+  },
+  {
+    "id": "AUTHORING-011",
+    "section": "AUTHORING",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply a custom field's current value to the element as a property.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 277
+    }
+  },
+  {
+    "id": "AUTHORING-012",
+    "section": "AUTHORING",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A custom field MUST report a change to its own value by dispatching an event of type webnubs:field-change carrying the new value.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 284
+    }
+  },
+  {
+    "id": "AUTHORING-013",
+    "section": "AUTHORING",
+    "ordinal": 13,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host and a custom field MUST NOT route a custom field's own value, or a change to it, over the authoring channel.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 291
+    }
+  },
+  {
+    "id": "AUTHORING-014",
+    "section": "AUTHORING",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply the values of a custom field's sibling fields to the element as a property.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 324
+    }
+  },
+  {
+    "id": "AUTHORING-015",
+    "section": "AUTHORING",
+    "ordinal": 15,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT treat a custom field's visibility of its sibling field values as gated by that field's authoring capability declaration.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 331
+    }
+  },
+  {
+    "id": "AUTHORING-016",
+    "section": "AUTHORING",
+    "ordinal": 16,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST derive a custom field's validity from that field's own subschema, using the same validation it applies to a built-in field.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 369
+    }
+  },
+  {
+    "id": "AUTHORING-017",
+    "section": "AUTHORING",
+    "ordinal": 17,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A custom field MUST NOT be the source of a validity verdict for its own value.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 376
+    }
+  },
+  {
+    "id": "AUTHORING-018",
+    "section": "AUTHORING",
+    "ordinal": 18,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST mark its own visible chrome for a custom field as hidden from assistive technology.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 425
+    }
+  },
+  {
+    "id": "AUTHORING-019",
+    "section": "AUTHORING",
+    "ordinal": 19,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT set a label reference or description reference attribute on a custom field's element.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 432
+    }
+  },
+  {
+    "id": "AUTHORING-020",
+    "section": "AUTHORING",
+    "ordinal": 20,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST render its own indication that a custom field's value is invalid on the host's own wrapper for that field, rather than relying on the field reflecting invalidity inside its own root.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 439
+    }
+  },
+  {
+    "id": "AUTHORING-021",
+    "section": "AUTHORING",
+    "ordinal": 21,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply the active locale, the reduced-motion preference, and the contrast preference to a custom field's element as properties.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 493
+    }
+  },
+  {
+    "id": "AUTHORING-022",
+    "section": "AUTHORING",
+    "ordinal": 22,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A custom field MUST NOT determine the active locale, the reduced-motion preference, or the contrast preference by reading its own environment, including by querying a user preference media feature or by reading a language attribute from the document.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 500
+    }
+  },
+  {
+    "id": "AUTHORING-023",
+    "section": "AUTHORING",
+    "ordinal": 23,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host moving focus to a custom field MUST call the element's focus method and honour its boolean return, placing focus on the host's own wrapper for that field when the return is false.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 523
+    }
+  },
+  {
+    "id": "AUTHORING-024",
+    "section": "AUTHORING",
+    "ordinal": 24,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A custom field MUST declare the authoring services it calls through a frozen static export on its element class, readable without instantiating the element.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 552
+    }
+  },
+  {
+    "id": "AUTHORING-025",
+    "section": "AUTHORING",
+    "ordinal": 25,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "The set of authoring services a custom field may declare and call MUST have exactly one member, named pickAsset.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 577
+    }
+  },
+  {
+    "id": "AUTHORING-026",
+    "section": "AUTHORING",
+    "ordinal": 26,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST refuse a custom field's declaration that names any service other than pickAsset.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 584
+    }
+  },
+  {
+    "id": "AUTHORING-027",
+    "section": "AUTHORING",
+    "ordinal": 27,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A service added to the set of AUTHORING-025 MUST be published as a minor revision of this specification.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 591
+    }
+  },
+  {
+    "id": "AUTHORING-028",
+    "section": "AUTHORING",
+    "ordinal": 28,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host granting pickAsset MUST resolve the call with either an absolute URL with the https scheme identifying the chosen asset, or an indication that the person cancelled without choosing one.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 630
+    }
+  },
+  {
+    "id": "AUTHORING-029",
+    "section": "AUTHORING",
+    "ordinal": 29,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host resolving a pickAsset call with an asset URL MUST record an entry in the content envelope's metadata.assets whose source, as ENVELOPE-030 requires, equals that URL.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 638
+    }
+  },
+  {
+    "id": "AUTHORING-030",
+    "section": "AUTHORING",
+    "ordinal": 30,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST refuse a custom field's call naming an authoring service that field did not declare, through the refusal mechanism CHANNEL-011 and CHANNEL-016 establish.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 675
+    }
+  },
+  {
+    "id": "AUTHORING-031",
+    "section": "AUTHORING",
+    "ordinal": 31,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host's refusal under AUTHORING-030 MUST NOT be a silent no-op.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 683
+    }
+  },
+  {
+    "id": "CHANNEL-001",
+    "section": "CHANNEL",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget's host-discovery event MUST have the type webnubs:host.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 33
+    }
+  },
+  {
+    "id": "CHANNEL-002",
+    "section": "CHANNEL",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host answering a discovery event MUST set the protocol revision it implements on that event's detail.version, and a connect function on that event's detail.connect, before the dispatch of the event returns.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 46
+    }
+  },
+  {
+    "id": "CHANNEL-003",
+    "section": "CHANNEL",
+    "ordinal": 3,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The revision a host announces during discovery MUST be the revision of this specification that the host implements.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 80
+    }
+  },
+  {
+    "id": "CHANNEL-004",
+    "section": "CHANNEL",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST treat a host as compatible if and only if the two announced major revisions are equal and the host's minor revision is greater than or equal to the widget's.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 94
+    }
+  },
+  {
+    "id": "CHANNEL-005",
+    "section": "CHANNEL",
+    "ordinal": 5,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget that discovers an incompatible host MUST NOT adopt that host or substitute the default host of STANDALONE-005 for it, and instead renders a notice naming both the host's announced revision and its own inside its own shadow root.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 114
+    }
+  },
+  {
+    "id": "CHANNEL-006",
+    "section": "CHANNEL",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST attempt host discovery exactly once, when it first connects to a document, and treat the outcome of that attempt as final for the life of the element.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 139
+    }
+  },
+  {
+    "id": "CHANNEL-007",
+    "section": "CHANNEL",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget's main module MUST export a frozen array named capabilities.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 163
+    }
+  },
+  {
+    "id": "CHANNEL-008",
+    "section": "CHANNEL",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Every entry of a widget's capabilities export MUST be one of readState, writeState, recordEvent, or announce.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 178
+    }
+  },
+  {
+    "id": "CHANNEL-009",
+    "section": "CHANNEL",
+    "ordinal": 9,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT call a host service it did not declare in its capabilities export.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 201
+    }
+  },
+  {
+    "id": "CHANNEL-010",
+    "section": "CHANNEL",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The object a host's connect function resolves to MUST carry every declarable service name, with each name the widget did not declare bound to a function that throws in the caller's realm, naming the service, the widget, and the declaration that would permit the call.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 212
+    }
+  },
+  {
+    "id": "CHANNEL-011",
+    "section": "CHANNEL",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST refuse a call naming a service the widget did not declare, independently of any grant object it handed to that widget.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 251
+    }
+  },
+  {
+    "id": "CHANNEL-012",
+    "section": "CHANNEL",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST grant every declarable service that a widget declares.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 271
+    }
+  },
+  {
+    "id": "CHANNEL-013",
+    "section": "CHANNEL",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host's state-read and state-write services MUST accept a final options argument carrying an AbortSignal.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 334
+    }
+  },
+  {
+    "id": "CHANNEL-014",
+    "section": "CHANNEL",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Every state-read and state-write call MUST settle within a deadline the calling widget controls and whose expiry does not depend on the host.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 356
+    }
+  },
+  {
+    "id": "CHANNEL-015",
+    "section": "CHANNEL",
+    "ordinal": 15,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host service call MUST NOT reject or throw, except for the refusal required by CHANNEL-010.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 376
+    }
+  },
+  {
+    "id": "CHANNEL-016",
+    "section": "CHANNEL",
+    "ordinal": 16,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An unsuccessful host service call MUST resolve to an object whose ok is false and whose code is exactly one of timeout, aborted, refused, transport, payload, or budget.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 400
+    }
+  },
+  {
+    "id": "CHANNEL-017",
+    "section": "CHANNEL",
+    "ordinal": 17,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The recordEvent and announce services MUST return undefined.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 470
+    }
+  },
+  {
+    "id": "CHANNEL-018",
+    "section": "CHANNEL",
+    "ordinal": 18,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Every argument and every response crossing the channel MUST be a value the structured clone algorithm can clone.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 491
+    }
+  },
+  {
+    "id": "CHANNEL-019",
+    "section": "CHANNEL",
+    "ordinal": 19,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT require a widget to know the framing it uses to carry host services over a message port.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 514
+    }
+  },
+  {
+    "id": "CHANNEL-020",
+    "section": "CHANNEL",
+    "ordinal": 20,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget's satisfaction of any requirement of this specification MUST NOT depend on which transport carries its host services.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 536
+    }
+  },
+  {
+    "id": "CHANNEL-021",
+    "section": "CHANNEL",
+    "ordinal": 21,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget's satisfaction of any requirement of this specification MUST NOT depend on a host service call resolving quickly, or at all.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 558
+    }
+  },
+  {
+    "id": "CHANNEL-022",
+    "section": "CHANNEL",
+    "ordinal": 22,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformance run that grades one widget under both a cooperative and an uncooperative host MUST merge the two outcomes recorded for each requirement by the rule stated below, and report the random seed that run drew from as well as accepting that seed as an input to a later run.",
+    "source": {
+      "file": "spec/protocol/10-host-channel.md",
+      "line": 572
+    }
+  },
+  {
+    "id": "CONFORM-001",
+    "section": "CONFORM",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformant implementation MUST satisfy every normative requirement that this specification defines for the conformance target it claims, at the specification version it claims against.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 250
+    }
+  },
+  {
+    "id": "CONFORM-002",
+    "section": "CONFORM",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "An implementation claiming conformance MUST state the version of this specification it claims against, and the conformance target it claims as.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 263
+    }
+  },
+  {
+    "id": "CONFORM-003",
+    "section": "CONFORM",
+    "ordinal": 3,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "A requirement identifier, once published in a released version of this specification, MUST NOT be reused for a different requirement, renumbered, or removed without being recorded as deprecated.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 275
+    }
+  },
+  {
+    "id": "CONFORM-004",
+    "section": "CONFORM",
+    "ordinal": 4,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "Text that is not contained in the blockquote immediately following a requirement heading MUST NOT be treated as normative, regardless of whether it contains a keyword listed in §3.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 292
+    }
+  },
+  {
+    "id": "CONFORM-005",
+    "section": "CONFORM",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A normative requirement published in this specification MUST be covered by either an assertion in the conformance suite that reports against its identifier, or a citation to a platform behaviour that has been verified.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 307
+    }
+  },
+  {
+    "id": "CONFORM-006",
+    "section": "CONFORM",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformance suite implementation MUST produce a machine-readable result carrying an outcome for every requirement it evaluated, for every artefact it is run against, including an artefact whose code throws from any point the suite reaches.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 391
+    }
+  },
+  {
+    "id": "CONFORM-007",
+    "section": "CONFORM",
+    "ordinal": 7,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformance suite implementation MUST NOT report an outcome of pass for a requirement whose observation was disturbed by the artefact under test.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 412
+    }
+  },
+  {
+    "id": "CONFORM-008",
+    "section": "CONFORM",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformance suite implementation MUST report a requirement whose observation was disturbed by the artefact under test as fail when a violation of that requirement was observed, and as cantTell when no violation was observed.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 434
+    }
+  },
+  {
+    "id": "CONFORM-009",
+    "section": "CONFORM",
+    "ordinal": 9,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformance result MUST NOT be interpreted as evidence that the artefact it names cannot behave non-conformantly outside the conditions the suite creates.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 480
+    }
+  },
+  {
+    "id": "CONFORM-010",
+    "section": "CONFORM",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A requirement block MUST state the conformance target it applies to, as a paragraph immediately following the requirement blockquote whose bolded label is Target: and whose value is exactly one of widget, host, or specification.",
+    "source": {
+      "file": "spec/protocol/00-conformance.md",
+      "line": 167
+    }
+  },
+  {
+    "id": "CONTAINER-001",
+    "section": "CONTAINER",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A container MUST satisfy every normative requirement of this specification that applies to the widget conformance target.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 68
+    }
+  },
+  {
+    "id": "CONTAINER-002",
+    "section": "CONTAINER",
+    "ordinal": 2,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT refuse to load a widget solely because that widget appears as the child of a container, at any nesting depth.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 82
+    }
+  },
+  {
+    "id": "CONTAINER-003",
+    "section": "CONTAINER",
+    "ordinal": 3,
+    "keyword": "SHOULD",
+    "normative": true,
+    "target": "host",
+    "text": "A host SHOULD report a diagnostic when container nesting exceeds a depth of three, and render the content regardless.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 95
+    }
+  },
+  {
+    "id": "CONTAINER-004",
+    "section": "CONTAINER",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST instantiate each of a container's children, load its module, and assign it to the named slot recorded for that child in the container's content.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 122
+    }
+  },
+  {
+    "id": "CONTAINER-005",
+    "section": "CONTAINER",
+    "ordinal": 5,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A container MUST NOT construct, define, import, or otherwise instantiate a child widget element itself.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 130
+    }
+  },
+  {
+    "id": "CONTAINER-006",
+    "section": "CONTAINER",
+    "ordinal": 6,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "widget",
+    "text": "A container MAY ask the host to instantiate an additional child in response to a learner action, naming the child by an identifier its content already carries.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 145
+    }
+  },
+  {
+    "id": "CONTAINER-007",
+    "section": "CONTAINER",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A named slot MUST be identified by a stable identifier recorded in the content envelope, rather than by the child's position in the container's rendered output.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 160
+    }
+  },
+  {
+    "id": "CONTAINER-008",
+    "section": "CONTAINER",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A container's aggregation policy MUST be declared in its content envelope as one named value from a closed set that includes at least mean, weighted, all-or-nothing, and best-of.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 182
+    }
+  },
+  {
+    "id": "CONTAINER-009",
+    "section": "CONTAINER",
+    "ordinal": 9,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A container's aggregate score MUST be computed host-side, from the scores its children reported, using the policy declared in its content.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 197
+    }
+  },
+  {
+    "id": "CONTAINER-010",
+    "section": "CONTAINER",
+    "ordinal": 10,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A container MUST NOT compute, derive, or report an aggregate score of its children from within its own code.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 204
+    }
+  },
+  {
+    "id": "CONTAINER-011",
+    "section": "CONTAINER",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The treatment of an unattempted child MUST be declared in a container's content envelope as its own configuration key, separate from the aggregation policy key.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 229
+    }
+  },
+  {
+    "id": "CONTAINER-012",
+    "section": "CONTAINER",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The value of the unattempted-child policy MUST be exactly one of exclude-from-denominator or count-as-zero.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 237
+    }
+  },
+  {
+    "id": "CONTAINER-013",
+    "section": "CONTAINER",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST recompute a container's aggregate score on every result.scored and every result.unscored event emitted by one of that container's children.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 263
+    }
+  },
+  {
+    "id": "CONTAINER-014",
+    "section": "CONTAINER",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Before any child of a container has emitted a scored event, a host MUST report that container's aggregate score as absent.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 292
+    }
+  },
+  {
+    "id": "CONTAINER-015",
+    "section": "CONTAINER",
+    "ordinal": 15,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT represent an absent aggregate score as a score of zero.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 299
+    }
+  },
+  {
+    "id": "CONTAINER-016",
+    "section": "CONTAINER",
+    "ordinal": 16,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "The channels by which a widget communicates with its host or observes another widget MUST be limited to the three shapes enumerated in this section: widget-to-host request and response, host-to-widget push, and host-mediated sibling-state observation.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 405
+    }
+  },
+  {
+    "id": "CONTAINER-017",
+    "section": "CONTAINER",
+    "ordinal": 17,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A container MUST NOT reach into a child element: it may neither read a property of a child element, nor call a method on it other than the focus method, nor traverse a child's shadow root.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 420
+    }
+  },
+  {
+    "id": "CONTAINER-018",
+    "section": "CONTAINER",
+    "ordinal": 18,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Observation of one widget's state by another MUST be mediated by the host: the observing widget subscribes through the host to a named aspect of the observed widget's state, and receives updates from the host.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 437
+    }
+  },
+  {
+    "id": "CONTAINER-019",
+    "section": "CONTAINER",
+    "ordinal": 19,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT make an aspect of a widget's state available through sibling-state observation unless that aspect is one the host has explicitly published as observable.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 445
+    }
+  },
+  {
+    "id": "CONTAINER-020",
+    "section": "CONTAINER",
+    "ordinal": 20,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A gating condition MUST be declared in the container's content envelope as a condition over observed sibling state.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 602
+    }
+  },
+  {
+    "id": "CONTAINER-021",
+    "section": "CONTAINER",
+    "ordinal": 21,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST deliver a child's own availability to that child using the host-to-widget push shape.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 614
+    }
+  },
+  {
+    "id": "CONTAINER-022",
+    "section": "CONTAINER",
+    "ordinal": 22,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A container stores only its own state: a container MUST NOT store, proxy, or aggregate the learner state of any of its children.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 630
+    }
+  },
+  {
+    "id": "CONTAINER-023",
+    "section": "CONTAINER",
+    "ordinal": 23,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A child's learner state MUST be keyed by the stable authoring-time identifier specified in 02-content-envelope.md, independently of which container the child appears in.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 646
+    }
+  },
+  {
+    "id": "CONTAINER-024",
+    "section": "CONTAINER",
+    "ordinal": 24,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A container MUST NOT pass a reference to itself, its own identity, or a child's position within it into that child.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 662
+    }
+  },
+  {
+    "id": "CONTAINER-025",
+    "section": "CONTAINER",
+    "ordinal": 25,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST derive a widget's parent and its position from the origin of that widget's events, rather than from any value a widget supplies.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 669
+    }
+  },
+  {
+    "id": "CONTAINER-026",
+    "section": "CONTAINER",
+    "ordinal": 26,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A container that moves focus into a child MUST do so by calling the focus method specified in FOCUS-001, rather than by focusing an element inside the child's shadow root.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 690
+    }
+  },
+  {
+    "id": "CONTAINER-027",
+    "section": "CONTAINER",
+    "ordinal": 27,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A container whose child does not take focus MUST apply the declined-focus obligation specified in FOCUS-003, offering focus to the next candidate child in its own sequence.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 704
+    }
+  },
+  {
+    "id": "CONTAINER-028",
+    "section": "CONTAINER",
+    "ordinal": 28,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The set of aspects available through host-mediated sibling-state observation is fixed by this specification and closed: a host MUST publish as observable exactly the aspects named in this subsection — attempted, responded, and complete — and no others.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 482
+    }
+  },
+  {
+    "id": "CONTAINER-029",
+    "section": "CONTAINER",
+    "ordinal": 29,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST derive each observable aspect's value from the event stream and learner state it already holds, without a widget declaring, registering, opting into, or being asked for that value.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 502
+    }
+  },
+  {
+    "id": "CONTAINER-030",
+    "section": "CONTAINER",
+    "ordinal": 30,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where a host has no basis on which to derive an aspect's value for a widget, the host MUST report that aspect as absent rather than as a default value, and a gating condition naming an absent aspect is unsatisfied.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 521
+    }
+  },
+  {
+    "id": "CONTAINER-031",
+    "section": "CONTAINER",
+    "ordinal": 31,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A child that has emitted a result.unscored event MUST be excluded from its container's aggregate score, under every aggregation policy and under both unattempted-child policies.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 328
+    }
+  },
+  {
+    "id": "ENVELOPE-001",
+    "section": "ENVELOPE",
+    "ordinal": 1,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT evaluate, compile, or otherwise execute any value taken from a content envelope.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 48
+    }
+  },
+  {
+    "id": "ENVELOPE-002",
+    "section": "ENVELOPE",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A content envelope MUST carry a schemaVersion property whose value is an integer greater than zero.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 64
+    }
+  },
+  {
+    "id": "ENVELOPE-003",
+    "section": "ENVELOPE",
+    "ordinal": 3,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "schemaVersion MUST be a monotonically increasing integer, assigned independently of the version of any software package that reads or writes the envelope.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 71
+    }
+  },
+  {
+    "id": "ENVELOPE-004",
+    "section": "ENVELOPE",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST validate a content envelope against the content-envelope schema published with the specification version it implements, before instantiating any widget the envelope names.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 88
+    }
+  },
+  {
+    "id": "ENVELOPE-005",
+    "section": "ENVELOPE",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject an envelope that fails that validation, rather than repairing it, ignoring the offending property, or rendering the parts of it that validate.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 96
+    }
+  },
+  {
+    "id": "ENVELOPE-006",
+    "section": "ENVELOPE",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A content envelope MUST carry a contentInstanceId property whose value is a non-empty string identifying this content instance.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 118
+    }
+  },
+  {
+    "id": "ENVELOPE-007",
+    "section": "ENVELOPE",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Each entry of widgets MUST carry a widgetId property whose value is a non-empty string, unique among the widgetId values in the same envelope.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 125
+    }
+  },
+  {
+    "id": "ENVELOPE-008",
+    "section": "ENVELOPE",
+    "ordinal": 8,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A widgetId MUST NOT encode, or be derived from, the position of its entry in the widgets array.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 137
+    }
+  },
+  {
+    "id": "ENVELOPE-009",
+    "section": "ENVELOPE",
+    "ordinal": 9,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A tool that duplicates a widget entry within an envelope MUST assign the copy a fresh widgetId.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 150
+    }
+  },
+  {
+    "id": "ENVELOPE-010",
+    "section": "ENVELOPE",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A tool that duplicates a content envelope MUST assign the copy a fresh contentInstanceId.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 157
+    }
+  },
+  {
+    "id": "ENVELOPE-011",
+    "section": "ENVELOPE",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Learner state MUST be keyed by the tuple of the content instance identifier and the widget identifier.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 173
+    }
+  },
+  {
+    "id": "ENVELOPE-012",
+    "section": "ENVELOPE",
+    "ordinal": 12,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT key learner state by the widget identifier alone.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 180
+    }
+  },
+  {
+    "id": "ENVELOPE-013",
+    "section": "ENVELOPE",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where a host has an enclosing attempt, session, or placement context of its own, it MUST take the content-instance component of the state key from that context rather than from the envelope's contentInstanceId.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 194
+    }
+  },
+  {
+    "id": "ENVELOPE-014",
+    "section": "ENVELOPE",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "widgets[].module.url MUST be an absolute URL with the https scheme.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 218
+    }
+  },
+  {
+    "id": "ENVELOPE-015",
+    "section": "ENVELOPE",
+    "ordinal": 15,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "The bytes served at a widgets[].module.url MUST NOT change for the lifetime of that URL.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 230
+    }
+  },
+  {
+    "id": "ENVELOPE-016",
+    "section": "ENVELOPE",
+    "ordinal": 16,
+    "keyword": "REQUIRED",
+    "normative": true,
+    "target": "host",
+    "text": "widgets[].module.integrity is REQUIRED on every entry of widgets, and carries a hash-algorithm-prefixed digest of the bytes at that entry's module.url.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 242
+    }
+  },
+  {
+    "id": "ENVELOPE-017",
+    "section": "ENVELOPE",
+    "ordinal": 17,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT treat the origin of a module.url as evidence of the identity of the code served from it.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 256
+    }
+  },
+  {
+    "id": "ENVELOPE-018",
+    "section": "ENVELOPE",
+    "ordinal": 18,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "widgets[].config MUST be a JSON value composed only of objects, arrays, strings, numbers, booleans, and null.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 278
+    }
+  },
+  {
+    "id": "ENVELOPE-019",
+    "section": "ENVELOPE",
+    "ordinal": 19,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT interpret a value taken from its config as executable code, as a template to be compiled, or as markup to be inserted without parsing.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 285
+    }
+  },
+  {
+    "id": "ENVELOPE-020",
+    "section": "ENVELOPE",
+    "ordinal": 20,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where present, requiredCapabilities MUST be an array of strings, each naming a capability the content was published against.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 354
+    }
+  },
+  {
+    "id": "ENVELOPE-021",
+    "section": "ENVELOPE",
+    "ordinal": 21,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host that cannot satisfy every name in requiredCapabilities MUST surface a notice, legible to the reader, identifying the content as requiring a capability this deployment does not provide.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 361
+    }
+  },
+  {
+    "id": "ENVELOPE-022",
+    "section": "ENVELOPE",
+    "ordinal": 22,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host that cannot satisfy a name in requiredCapabilities MUST NOT render the affected content as though the capability were present.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 369
+    }
+  },
+  {
+    "id": "ENVELOPE-023",
+    "section": "ENVELOPE",
+    "ordinal": 23,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A validator MUST NOT reject a content envelope solely because requiredCapabilities contains a name the validator does not recognise.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 384
+    }
+  },
+  {
+    "id": "ENVELOPE-024",
+    "section": "ENVELOPE",
+    "ordinal": 24,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST treat a name in requiredCapabilities that it does not recognise as a capability it cannot satisfy.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 391
+    }
+  },
+  {
+    "id": "ENVELOPE-025",
+    "section": "ENVELOPE",
+    "ordinal": 25,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where present, a metadata object MUST use only the reserved property names title, license, author, source, and assets.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 419
+    }
+  },
+  {
+    "id": "ENVELOPE-026",
+    "section": "ENVELOPE",
+    "ordinal": 26,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "Any reserved metadata property MAY be absent.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 426
+    }
+  },
+  {
+    "id": "ENVELOPE-027",
+    "section": "ENVELOPE",
+    "ordinal": 27,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A content envelope MUST NOT carry a property, at any level, whose value encodes the DOM position, display index, or ordering of the widget whose entry carries it.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 475
+    }
+  },
+  {
+    "id": "ENVELOPE-028",
+    "section": "ENVELOPE",
+    "ordinal": 28,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A validator MUST reject a content envelope that carries a property this specification does not define, rather than ignoring it.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 483
+    }
+  },
+  {
+    "id": "ENVELOPE-029",
+    "section": "ENVELOPE",
+    "ordinal": 29,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Each entry of widgets MUST carry a configVersion property whose value is an integer greater than zero, identifying the revision of that widget's own config schema that the entry's config was authored against.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 301
+    }
+  },
+  {
+    "id": "ENVELOPE-030",
+    "section": "ENVELOPE",
+    "ordinal": 30,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Each entry of metadata.assets MUST carry a source property whose value is an absolute URL with the https scheme, identifying the asset that entry attributes.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 444
+    }
+  },
+  {
+    "id": "ENVELOPE-031",
+    "section": "ENVELOPE",
+    "ordinal": 31,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where an entry of widgets carries a slots property, that property MUST be an array whose members are given in the order the container presents them, each member carrying a slotId whose value is a non-empty string unique among the slotId values of that entry and a childWidgetId whose value is equal to the widgetId of exactly one other entry of the same envelope's widgets array, compared code unit by code unit with no Unicode normalisation, no case folding and no trimming; an entry that carries no slots property carries no container structure, and an entry whose slots array is present and empty is a container that has no children, which is a different fact.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 572
+    }
+  },
+  {
+    "id": "ENVELOPE-032",
+    "section": "ENVELOPE",
+    "ordinal": 32,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Each member of a slots array MUST carry a label property whose value is a non-empty string of plain text naming, for a reader, the child that slot holds.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 632
+    }
+  },
+  {
+    "id": "ENVELOPE-033",
+    "section": "ENVELOPE",
+    "ordinal": 33,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An entry of widgets that carries a slots property MUST also carry an aggregationPolicy property whose value is exactly one of mean, weighted, all-or-nothing, or best-of.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 669
+    }
+  },
+  {
+    "id": "ENVELOPE-034",
+    "section": "ENVELOPE",
+    "ordinal": 34,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An entry of widgets that carries a slots property MUST also carry an unattemptedChildPolicy property, distinct from aggregationPolicy, whose value is exactly one of exclude-from-denominator or count-as-zero.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 677
+    }
+  },
+  {
+    "id": "ENVELOPE-035",
+    "section": "ENVELOPE",
+    "ordinal": 35,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where an entry of widgets carries a gates property, that property MUST be an array each of whose members carries a slotId naming a slot of that entry whose child's availability the member governs, an observedSlotId naming a slot of that same entry, an aspect whose value is the name of an aspect the host publishes as observable under CONTAINER-019, and an equals property whose value is a string, a number, a boolean, or null.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 714
+    }
+  },
+  {
+    "id": "FOCUS-001",
+    "section": "FOCUS",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget element MUST expose a method named focus that takes no arguments, returns synchronously, and returns the boolean true if and only if the call moved focus into the widget.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 384
+    }
+  },
+  {
+    "id": "FOCUS-002",
+    "section": "FOCUS",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST return false from focus, without moving focus, in each of the following cases: it contains no focusable content; it is inside a collapsed or otherwise hidden region; it has not yet been hydrated; or it is not connected to the document.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 405
+    }
+  },
+  {
+    "id": "FOCUS-003",
+    "section": "FOCUS",
+    "ordinal": 3,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A caller that receives false from focus MUST move on to the next focus candidate.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 425
+    }
+  },
+  {
+    "id": "FOCUS-004",
+    "section": "FOCUS",
+    "ordinal": 4,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A caller MUST NOT call focus on the same widget more than once in response to a single focus attempt.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 439
+    }
+  },
+  {
+    "id": "FOCUS-005",
+    "section": "FOCUS",
+    "ordinal": 5,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT return true from focus unless the element that now holds focus is within the widget's own subtree, including within its shadow root.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 451
+    }
+  },
+  {
+    "id": "FOCUS-006",
+    "section": "FOCUS",
+    "ordinal": 6,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT move focus as a side effect of receiving a configuration, a language value, or a user preference.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 464
+    }
+  },
+  {
+    "id": "FORM-001",
+    "section": "FORM",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget distribution that offers an editor MUST publish a form-schema.json build output alongside its custom-elements.json.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 38
+    }
+  },
+  {
+    "id": "FORM-002",
+    "section": "FORM",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A form-schema.json published under FORM-001 MUST be covered by a content hash in the install manifest, verified before install on the terms INTEGRITY-001 and INTEGRITY-002 establish for a widget module.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 60
+    }
+  },
+  {
+    "id": "FORM-003",
+    "section": "FORM",
+    "ordinal": 3,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget's form schema MUST NOT be distributed as an export of a JavaScript module.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 79
+    }
+  },
+  {
+    "id": "FORM-004",
+    "section": "FORM",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A form-schema.json document MUST carry a top-level configVersion property whose value is an integer greater than zero, identifying the revision of the widget's config schema that this document describes.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 97
+    }
+  },
+  {
+    "id": "FORM-005",
+    "section": "FORM",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A form-schema.json document MUST be a valid JSON Schema 2020-12 document.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 130
+    }
+  },
+  {
+    "id": "FORM-006",
+    "section": "FORM",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Every presentation annotation this specification defines for a subschema MUST be carried as a member of a single object under the key x-grout on that subschema.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 174
+    }
+  },
+  {
+    "id": "FORM-007",
+    "section": "FORM",
+    "ordinal": 7,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT derive presentation meaning from any keyword of a form schema other than x-grout.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 195
+    }
+  },
+  {
+    "id": "FORM-008",
+    "section": "FORM",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema that renders as a field MUST carry a string x-grout.label.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 210
+    }
+  },
+  {
+    "id": "FORM-009",
+    "section": "FORM",
+    "ordinal": 9,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema's x-grout.description MUST be a string wherever it is present.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 224
+    }
+  },
+  {
+    "id": "FORM-010",
+    "section": "FORM",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema that renders as a field MUST carry an x-grout.field.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 234
+    }
+  },
+  {
+    "id": "FORM-011",
+    "section": "FORM",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema's x-grout.order MUST be an integer wherever it is present.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 246
+    }
+  },
+  {
+    "id": "FORM-012",
+    "section": "FORM",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Fields carrying equal x-grout.order values, and fields carrying no x-grout.order, MUST be presented in the order their subschemas are declared.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 256
+    }
+  },
+  {
+    "id": "FORM-013",
+    "section": "FORM",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema's x-grout.field MUST be one of string, text, markdown, markdown-inline, number, boolean, enum, url, asset-ref, group, repeat, or custom.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 274
+    }
+  },
+  {
+    "id": "FORM-014",
+    "section": "FORM",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A name added to the set of FORM-013 MUST be added by a minor revision of this specification.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 282
+    }
+  },
+  {
+    "id": "FORM-015",
+    "section": "FORM",
+    "ordinal": 15,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST render a field's label, its description, and any validation error against that field, from the field's x-grout annotations and the validation verdict.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 331
+    }
+  },
+  {
+    "id": "FORM-016",
+    "section": "FORM",
+    "ordinal": 16,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT render its own label, description, or validation error for a field of its form schema.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 347
+    }
+  },
+  {
+    "id": "FORM-017",
+    "section": "FORM",
+    "ordinal": 17,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A declarative constraint on a field's value that this specification defines MUST be expressed through x-grout.field.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 368
+    }
+  },
+  {
+    "id": "FORM-018",
+    "section": "FORM",
+    "ordinal": 18,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A declarative constraint on a field's value that this specification defines MUST NOT be expressed as a format value.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 375
+    }
+  },
+  {
+    "id": "FORM-019",
+    "section": "FORM",
+    "ordinal": 19,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A form schema MUST NOT use $dynamicRef or $dynamicAnchor.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 410
+    }
+  },
+  {
+    "id": "FORM-020",
+    "section": "FORM",
+    "ordinal": 20,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A form schema MUST NOT declare a format value outside the set in §8.1.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 416
+    }
+  },
+  {
+    "id": "FORM-021",
+    "section": "FORM",
+    "ordinal": 21,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject at install time a form schema that violates FORM-019 or FORM-020.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 422
+    }
+  },
+  {
+    "id": "FORM-022",
+    "section": "FORM",
+    "ordinal": 22,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject a url or asset-ref field value whose scheme is outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 520
+    }
+  },
+  {
+    "id": "FORM-023",
+    "section": "FORM",
+    "ordinal": 23,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A value in a markdown-inline field that contains block-level Markdown syntax MUST NOT be treated as invalid.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 541
+    }
+  },
+  {
+    "id": "FORM-024",
+    "section": "FORM",
+    "ordinal": 24,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An asset-ref field value MUST be an absolute URL with the https scheme.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 571
+    }
+  },
+  {
+    "id": "FORM-025",
+    "section": "FORM",
+    "ordinal": 25,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject an asset-ref field value for which the content envelope's metadata.assets carries no entry whose source, as required by ENVELOPE-030, equals that URL.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 578
+    }
+  },
+  {
+    "id": "FORM-026",
+    "section": "FORM",
+    "ordinal": 26,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST produce the same validity verdict for a given value, subschema, and content envelope at author time and at render time.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 612
+    }
+  },
+  {
+    "id": "FORM-027",
+    "section": "FORM",
+    "ordinal": 27,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema's x-grout.label and x-grout.description MUST hold catalog keys rather than display strings.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 641
+    }
+  },
+  {
+    "id": "FORM-028",
+    "section": "FORM",
+    "ordinal": 28,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget distribution that offers an editor MUST publish one flat key-to-string JSON catalog per locale it supports, alongside its form-schema.json.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 648
+    }
+  },
+  {
+    "id": "FORM-029",
+    "section": "FORM",
+    "ordinal": 29,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A catalog published under FORM-028 MUST be covered by a content hash in the install manifest on the same terms FORM-002 requires of the schema.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 656
+    }
+  },
+  {
+    "id": "FORM-030",
+    "section": "FORM",
+    "ordinal": 30,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST select the catalog it resolves keys against using the content language and user preferences it already delivers under LIFECYCLE-023.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 663
+    }
+  },
+  {
+    "id": "FORM-031",
+    "section": "FORM",
+    "ordinal": 31,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Resolution of a catalog key MUST proceed in exactly this order: the platform override catalog for the active locale, then the widget bundle catalog for the active locale, then the key itself rendered verbatim.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 693
+    }
+  },
+  {
+    "id": "FORM-032",
+    "section": "FORM",
+    "ordinal": 32,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Resolution MUST be evaluated per key, rather than selecting one catalog and resolving every key against it.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 701
+    }
+  },
+  {
+    "id": "FORM-033",
+    "section": "FORM",
+    "ordinal": 33,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT substitute a string from a locale other than the active one for an unresolved key.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 708
+    }
+  },
+  {
+    "id": "FORM-034",
+    "section": "FORM",
+    "ordinal": 34,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT render an empty string in place of an unresolved catalog key.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 715
+    }
+  },
+  {
+    "id": "FORM-035",
+    "section": "FORM",
+    "ordinal": 35,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "A host MAY accept a platform override catalog.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 753
+    }
+  },
+  {
+    "id": "FORM-036",
+    "section": "FORM",
+    "ordinal": 36,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A platform override catalog MUST be supplied through an administrative channel.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 759
+    }
+  },
+  {
+    "id": "FORM-037",
+    "section": "FORM",
+    "ordinal": 37,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A platform override catalog MUST NOT be author-supplied.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 766
+    }
+  },
+  {
+    "id": "FORM-038",
+    "section": "FORM",
+    "ordinal": 38,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A platform override catalog MUST NOT be treated as covered by the install manifest's content hashes.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 772
+    }
+  },
+  {
+    "id": "FORM-039",
+    "section": "FORM",
+    "ordinal": 39,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host's own chrome catalog and a widget's field catalog MUST be separate stores.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 814
+    }
+  },
+  {
+    "id": "FORM-040",
+    "section": "FORM",
+    "ordinal": 40,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A translator localising a widget's editor MUST NOT be required to modify a host's chrome catalog.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 821
+    }
+  },
+  {
+    "id": "FORM-041",
+    "section": "FORM",
+    "ordinal": 41,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A form schema MUST NOT use pattern or patternProperties, and a host MUST reject at install time a form schema that does.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 429
+    }
+  },
+  {
+    "id": "INTEGRITY-001",
+    "section": "INTEGRITY",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST verify the content hash of each widget module against the manifest before that module is installed.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 795
+    }
+  },
+  {
+    "id": "INTEGRITY-002",
+    "section": "INTEGRITY",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject an install in which a computed module hash does not equal the hash recorded in the manifest, and report the mismatch to the administrator.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 802
+    }
+  },
+  {
+    "id": "INTEGRITY-003",
+    "section": "INTEGRITY",
+    "ordinal": 3,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject an install whose manifest records a hash in an algorithm the host does not implement, rather than proceeding without verifying that module.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 816
+    }
+  },
+  {
+    "id": "INTEGRITY-004",
+    "section": "INTEGRITY",
+    "ordinal": 4,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "A host MAY additionally emit import-map integrity entries for the modules it supplies to the page.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 833
+    }
+  },
+  {
+    "id": "INTEGRITY-005",
+    "section": "INTEGRITY",
+    "ordinal": 5,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT describe import-map integrity as the guarantee that widget modules are verified, because a browser without support for the integrity key ignores that key silently and loads the module anyway.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 844
+    }
+  },
+  {
+    "id": "INTEGRITY-006",
+    "section": "INTEGRITY",
+    "ordinal": 6,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "An implementation MUST NOT describe a hash that no step in its pipeline verifies as either install-time verification or browser-enforced integrity.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 861
+    }
+  },
+  {
+    "id": "INTEGRITY-007",
+    "section": "INTEGRITY",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host that claims browser-enforced integrity for lazily loaded widget modules MUST emit its import map from a blocking classic script that runs before the host module loads.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 876
+    }
+  },
+  {
+    "id": "INTEGRITY-008",
+    "section": "INTEGRITY",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A widget module URL recorded in a manifest MUST be absolute, immutable, and use the https scheme.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 899
+    }
+  },
+  {
+    "id": "INTEGRITY-009",
+    "section": "INTEGRITY",
+    "ordinal": 9,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A manifest MUST NOT pin the origin from which a widget module is served.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 912
+    }
+  },
+  {
+    "id": "INTEGRITY-010",
+    "section": "INTEGRITY",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST resolve widget module origins from configuration, with no origin written into implementation code.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 925
+    }
+  },
+  {
+    "id": "INTEGRITY-011",
+    "section": "INTEGRITY",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "An integrity guarantee stated by an implementation or by this specification MUST name the point at which it is enforced and the behaviour when the mechanism is absent.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 939
+    }
+  },
+  {
+    "id": "LIFECYCLE-001",
+    "section": "LIFECYCLE",
+    "ordinal": 1,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "Constructing a widget element MUST NOT produce any effect observable outside the element other than the initialisation of the element's own fields.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 48
+    }
+  },
+  {
+    "id": "LIFECYCLE-002",
+    "section": "LIFECYCLE",
+    "ordinal": 2,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget element's constructor MUST NOT perform network access.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 63
+    }
+  },
+  {
+    "id": "LIFECYCLE-003",
+    "section": "LIFECYCLE",
+    "ordinal": 3,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget element's constructor MUST NOT read or write learner state.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 69
+    }
+  },
+  {
+    "id": "LIFECYCLE-004",
+    "section": "LIFECYCLE",
+    "ordinal": 4,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget element's constructor MUST NOT record an event or otherwise emit telemetry.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 75
+    }
+  },
+  {
+    "id": "LIFECYCLE-005",
+    "section": "LIFECYCLE",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Constructing a widget element MUST succeed when no host is present.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 88
+    }
+  },
+  {
+    "id": "LIFECYCLE-006",
+    "section": "LIFECYCLE",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST acquire its host through the host-discovery handshake before invoking any host service.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 101
+    }
+  },
+  {
+    "id": "LIFECYCLE-007",
+    "section": "LIFECYCLE",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget whose discovery handshake is not answered MUST continue to render and to function, behaving as though a host had answered and every service it provides had succeeded with no effect.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 115
+    }
+  },
+  {
+    "id": "LIFECYCLE-008",
+    "section": "LIFECYCLE",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST deliver a widget's configuration by setting the element's config property to a JSON value.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 130
+    }
+  },
+  {
+    "id": "LIFECYCLE-009",
+    "section": "LIFECYCLE",
+    "ordinal": 9,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT interpret any part of its configuration as code, including by evaluating it, by constructing a function from it, by importing a module named by it, or by inserting it into the document as markup.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 151
+    }
+  },
+  {
+    "id": "LIFECYCLE-010",
+    "section": "LIFECYCLE",
+    "ordinal": 10,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT present interactive content to the learner before its configuration has been delivered.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 168
+    }
+  },
+  {
+    "id": "LIFECYCLE-011",
+    "section": "LIFECYCLE",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST accept a replacement configuration in place, without requiring the host to remove and recreate the element.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 180
+    }
+  },
+  {
+    "id": "LIFECYCLE-012",
+    "section": "LIFECYCLE",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget that is disconnected from the document and later reconnected MUST retain its configuration across the disconnection, without the host delivering it again.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 194
+    }
+  },
+  {
+    "id": "LIFECYCLE-013",
+    "section": "LIFECYCLE",
+    "ordinal": 13,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT record an event or otherwise emit telemetry while it is disconnected from the document.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 206
+    }
+  },
+  {
+    "id": "LIFECYCLE-014",
+    "section": "LIFECYCLE",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST release every timer, observer, and event listener it registered outside its own subtree when it is disconnected from the document.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 218
+    }
+  },
+  {
+    "id": "LIFECYCLE-015",
+    "section": "LIFECYCLE",
+    "ordinal": 15,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST tolerate removal from the document at any point in its lifecycle without throwing.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 230
+    }
+  },
+  {
+    "id": "LIFECYCLE-016",
+    "section": "LIFECYCLE",
+    "ordinal": 16,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "The services a widget may obtain from a host MUST be exactly the six listed in §3, and no more.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 256
+    }
+  },
+  {
+    "id": "LIFECYCLE-017",
+    "section": "LIFECYCLE",
+    "ordinal": 17,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A service added to the surface defined in §3 MUST be published as a minor revision of this specification.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 269
+    }
+  },
+  {
+    "id": "LIFECYCLE-018",
+    "section": "LIFECYCLE",
+    "ordinal": 18,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "A service added to the surface defined in §3 after a widget's claimed specification revision MUST NOT be required of that widget.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 276
+    }
+  },
+  {
+    "id": "LIFECYCLE-019",
+    "section": "LIFECYCLE",
+    "ordinal": 19,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST treat an unsuccessful or absent response to a state-read request as meaning that no prior state exists.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 292
+    }
+  },
+  {
+    "id": "LIFECYCLE-020",
+    "section": "LIFECYCLE",
+    "ordinal": 20,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT treat a state-write request as having succeeded before the host's response reports success.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 299
+    }
+  },
+  {
+    "id": "LIFECYCLE-021",
+    "section": "LIFECYCLE",
+    "ordinal": 21,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT depend on a response to a recorded event.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 310
+    }
+  },
+  {
+    "id": "LIFECYCLE-022",
+    "section": "LIFECYCLE",
+    "ordinal": 22,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT depend on whether or when an announcement it enqueued is delivered.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 321
+    }
+  },
+  {
+    "id": "LIFECYCLE-023",
+    "section": "LIFECYCLE",
+    "ordinal": 23,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST deliver the content language and the user preferences to a widget by setting the properties contentLanguage, reducedMotion and contrast on the element, before the widget first renders.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 333
+    }
+  },
+  {
+    "id": "LIFECYCLE-024",
+    "section": "LIFECYCLE",
+    "ordinal": 24,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A conformant implementation MUST satisfy the service semantics in §3 independently of the transport used to carry them.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 363
+    }
+  },
+  {
+    "id": "LIFECYCLE-025",
+    "section": "LIFECYCLE",
+    "ordinal": 25,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "A requirement of this specification MUST NOT require a widget to use a particular framework, element base class, decorator syntax, build toolchain, or module bundler.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 478
+    }
+  },
+  {
+    "id": "LIFECYCLE-026",
+    "section": "LIFECYCLE",
+    "ordinal": 26,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "A requirement of this specification MUST NOT name a vendor-specific extension point, diagnostic code, or product.",
+    "source": {
+      "file": "spec/protocol/01-element-contract.md",
+      "line": 494
+    }
+  },
+  {
+    "id": "MATH-001",
+    "section": "MATH",
+    "ordinal": 1,
+    "keyword": "SHALL",
+    "normative": true,
+    "target": "widget",
+    "text": "A math expression SHALL be written as TeX between $ delimiters for an inline expression and between $$ delimiters for a display expression, in either field constraint of TEXT-005. A literal $ is written \\$.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 465
+    }
+  },
+  {
+    "id": "MATH-002",
+    "section": "MATH",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A conformant implementation MUST render a math expression by obtaining a DOM node from a trusted renderer and inserting that node, rather than by obtaining rendered output as a string.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 482
+    }
+  },
+  {
+    "id": "MATH-003",
+    "section": "MATH",
+    "ordinal": 3,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A conformant implementation MUST NOT call a math renderer's string-producing entry points.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 502
+    }
+  },
+  {
+    "id": "MATH-004",
+    "section": "MATH",
+    "ordinal": 4,
+    "keyword": "SHALL",
+    "normative": true,
+    "target": "specification",
+    "text": "Markup generated by a math renderer from an author's expression source SHALL be treated as renderer output and not as author-supplied markup.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 515
+    }
+  },
+  {
+    "id": "MATH-005",
+    "section": "MATH",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A rendered math expression MUST include an accessible mathematical markup representation alongside its visual presentation.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 535
+    }
+  },
+  {
+    "id": "MATH-006",
+    "section": "MATH",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A conformant implementation MUST configure its math renderer to disable the command family that emits author-controlled URLs, attributes, class names, identifiers, styles, or data attributes.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 551
+    }
+  },
+  {
+    "id": "MATH-007",
+    "section": "MATH",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A conformant implementation MUST configure its math renderer with a bounded macro expansion limit, a finite size limit, and a macro table that does not persist between expressions.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 571
+    }
+  },
+  {
+    "id": "MATH-008",
+    "section": "MATH",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A malformed math expression MUST render as an error indication built from escaped text, rather than raising an exception that interrupts rendering of the surrounding field.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 593
+    }
+  },
+  {
+    "id": "MATH-009",
+    "section": "MATH",
+    "ordinal": 9,
+    "keyword": "SHALL",
+    "normative": true,
+    "target": "host",
+    "text": "Math support SHALL be a capability of a deployment rather than a constraint of a field, declared by the deployment and recorded in a content file's required capabilities as specified in 02-content-envelope.md.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 609
+    }
+  },
+  {
+    "id": "MATH-010",
+    "section": "MATH",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A deployment declaring the math capability MUST ensure that the math renderer's styles are applied inside the shadow root of every widget that renders math.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 625
+    }
+  },
+  {
+    "id": "MATH-011",
+    "section": "MATH",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host that renders a content file requiring the math capability without providing it MUST surface a legible notice rather than rendering the expression source as literal text.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 648
+    }
+  },
+  {
+    "id": "MIGRATE-001",
+    "section": "MIGRATE",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A migration record MUST be an object carrying a version, a migrate function, a changelog string, and a lossy boolean.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 45
+    }
+  },
+  {
+    "id": "MIGRATE-002",
+    "section": "MIGRATE",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A record's version MUST be an integer of at least 2, naming the config-schema revision that applying the record produces.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 64
+    }
+  },
+  {
+    "id": "MIGRATE-003",
+    "section": "MIGRATE",
+    "ordinal": 3,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A record's migrate MUST be a function that takes one config value and returns a config value.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 84
+    }
+  },
+  {
+    "id": "MIGRATE-004",
+    "section": "MIGRATE",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A record's changelog MUST be a human-readable string describing what the step changes.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 98
+    }
+  },
+  {
+    "id": "MIGRATE-005",
+    "section": "MIGRATE",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A record's lossy MUST be a boolean stating whether applying the step can fail to carry authored data forward.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 113
+    }
+  },
+  {
+    "id": "MIGRATE-006",
+    "section": "MIGRATE",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A record's migrate function MUST return the same config value for the same input config value, in every environment in which it is evaluated.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 136
+    }
+  },
+  {
+    "id": "MIGRATE-007",
+    "section": "MIGRATE",
+    "ordinal": 7,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A record's migrate function MUST NOT perform input or output, call a host service, or read state that is not reachable from its argument.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 151
+    }
+  },
+  {
+    "id": "MIGRATE-008",
+    "section": "MIGRATE",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A migration record MUST describe both the change to the widget's config and the corresponding change to that widget's form schema for the revision the record produces.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 175
+    }
+  },
+  {
+    "id": "MIGRATE-009",
+    "section": "MIGRATE",
+    "ordinal": 9,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget distribution that offers migrations MUST publish its migration records on an entry point of the widget package that is distinct from the entry point a host imports to render the widget.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 199
+    }
+  },
+  {
+    "id": "MIGRATE-010",
+    "section": "MIGRATE",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The entry point published under MIGRATE-009 MUST be covered by a content hash in the install manifest, verified before install on the terms INTEGRITY-001 and INTEGRITY-002 establish for a widget module.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 218
+    }
+  },
+  {
+    "id": "MIGRATE-011",
+    "section": "MIGRATE",
+    "ordinal": 11,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host's render path MUST NOT resolve the entry point published under MIGRATE-009.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 236
+    }
+  },
+  {
+    "id": "MIGRATE-012",
+    "section": "MIGRATE",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget distribution that offers migrations MUST publish a record for every revision from 2 up to and including the revision its form-schema.json declares in the top-level configVersion of FORM-004, with no revision in that range unrepresented.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 252
+    }
+  },
+  {
+    "id": "MIGRATE-013",
+    "section": "MIGRATE",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "When a host resolves a migration chain for a widget entry of a content envelope, the declared revision MUST be that entry's configVersion as required by ENVELOPE-029.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 281
+    }
+  },
+  {
+    "id": "MIGRATE-014",
+    "section": "MIGRATE",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The target revision of a migration chain MUST be the configVersion the loaded widget's form schema declares under FORM-004.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 296
+    }
+  },
+  {
+    "id": "MIGRATE-015",
+    "section": "MIGRATE",
+    "ordinal": 15,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST apply exactly those records whose version is greater than the declared revision and not greater than the target revision.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 310
+    }
+  },
+  {
+    "id": "MIGRATE-016",
+    "section": "MIGRATE",
+    "ordinal": 16,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST apply the records of a chain in ascending version order, whatever order the records were supplied in.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 324
+    }
+  },
+  {
+    "id": "MIGRATE-017",
+    "section": "MIGRATE",
+    "ordinal": 17,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A migration runner MUST, for every input, return an object carrying a config value and a warnings array rather than raising.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 357
+    }
+  },
+  {
+    "id": "MIGRATE-018",
+    "section": "MIGRATE",
+    "ordinal": 18,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A migration runner MUST NOT propagate an exception raised by a record's migrate function to its caller.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 377
+    }
+  },
+  {
+    "id": "MIGRATE-019",
+    "section": "MIGRATE",
+    "ordinal": 19,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Each entry of a runner's warnings array MUST carry a kind whose value is one of exactly applied, failed, gap, duplicate-version, and ahead-of-schema.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 398
+    }
+  },
+  {
+    "id": "MIGRATE-020",
+    "section": "MIGRATE",
+    "ordinal": 20,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Each entry of a runner's warnings array MUST carry a fromVersion and a toVersion, both integers.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 420
+    }
+  },
+  {
+    "id": "MIGRATE-021",
+    "section": "MIGRATE",
+    "ordinal": 21,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A warnings entry whose kind is applied MUST carry the applied record's changelog and its lossy flag.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 434
+    }
+  },
+  {
+    "id": "MIGRATE-022",
+    "section": "MIGRATE",
+    "ordinal": 22,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A warnings entry whose kind is failed MUST carry the failing record's changelog and a reason string describing the failure.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 449
+    }
+  },
+  {
+    "id": "MIGRATE-023",
+    "section": "MIGRATE",
+    "ordinal": 23,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "Adding a member to the set of kind values fixed by MIGRATE-019 MUST be a minor revision of this specification.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 462
+    }
+  },
+  {
+    "id": "MIGRATE-024",
+    "section": "MIGRATE",
+    "ordinal": 24,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "When a record's migrate function fails, a runner MUST stop the chain and return the last config that a step produced successfully.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 478
+    }
+  },
+  {
+    "id": "MIGRATE-025",
+    "section": "MIGRATE",
+    "ordinal": 25,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A runner MUST NOT skip a failed step and apply the records after it.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 489
+    }
+  },
+  {
+    "id": "MIGRATE-026",
+    "section": "MIGRATE",
+    "ordinal": 26,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A warnings entry MUST NOT carry a stack trace, an exception object, or a path in the host's file system.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 505
+    }
+  },
+  {
+    "id": "MIGRATE-027",
+    "section": "MIGRATE",
+    "ordinal": 27,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where a warnings entry names a value that caused the condition it reports, the entry MUST carry that value as it was received, without normalising, truncating, or repairing it.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 525
+    }
+  },
+  {
+    "id": "MIGRATE-028",
+    "section": "MIGRATE",
+    "ordinal": 28,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "When the declared revision equals the target revision, a runner MUST return the config unchanged with an empty warnings array.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 547
+    }
+  },
+  {
+    "id": "MIGRATE-029",
+    "section": "MIGRATE",
+    "ordinal": 29,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "When the window fixed by MIGRATE-015 requires a revision for which the supplied records contain none, a runner MUST report an entry whose kind is gap and stop the chain.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 563
+    }
+  },
+  {
+    "id": "MIGRATE-030",
+    "section": "MIGRATE",
+    "ordinal": 30,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "When two supplied records declare the same version, a runner MUST report an entry whose kind is duplicate-version and stop the chain.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 578
+    }
+  },
+  {
+    "id": "MIGRATE-031",
+    "section": "MIGRATE",
+    "ordinal": 31,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "When the declared revision is greater than the target revision, a runner MUST report an entry whose kind is ahead-of-schema, apply no record, and return the config unchanged.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 592
+    }
+  },
+  {
+    "id": "MIGRATE-032",
+    "section": "MIGRATE",
+    "ordinal": 32,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "The applied chain MUST NOT be written into the content envelope.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 610
+    }
+  },
+  {
+    "id": "MIGRATE-033",
+    "section": "MIGRATE",
+    "ordinal": 33,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST run the migration chain for a widget entry when the content carrying that entry is opened for authoring.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 636
+    }
+  },
+  {
+    "id": "MIGRATE-034",
+    "section": "MIGRATE",
+    "ordinal": 34,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host's render path MUST NOT run the migration chain.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 648
+    }
+  },
+  {
+    "id": "MIGRATE-035",
+    "section": "MIGRATE",
+    "ordinal": 35,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host that finds, on its render path, a widget entry whose configVersion differs from the configVersion declared by the loaded widget's form schema MUST treat the content as invalid and reject it under ENVELOPE-005.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 670
+    }
+  },
+  {
+    "id": "MIGRATE-036",
+    "section": "MIGRATE",
+    "ordinal": 36,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An operation that changes the pinned module recorded for a widget entry MUST migrate that entry's config and republish the content as one transaction with the change of pin.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 699
+    }
+  },
+  {
+    "id": "MIGRATE-037",
+    "section": "MIGRATE",
+    "ordinal": 37,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "An operation that changes the pinned module recorded for a widget entry MUST NOT leave that entry's configVersion disagreeing with the configVersion declared by the newly pinned widget's form schema.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 715
+    }
+  },
+  {
+    "id": "MIGRATE-038",
+    "section": "MIGRATE",
+    "ordinal": 38,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST derive the set of fields needing attention from the post-migration config and the form schema of the target revision.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 739
+    }
+  },
+  {
+    "id": "MIGRATE-039",
+    "section": "MIGRATE",
+    "ordinal": 39,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT read the set of fields needing attention from a declaration carried in the content.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 746
+    }
+  },
+  {
+    "id": "MIGRATE-040",
+    "section": "MIGRATE",
+    "ordinal": 40,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST treat a field as needing attention when, and only when, it is required by its parent subschema, has no default in its own subschema, and is absent from the config.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 762
+    }
+  },
+  {
+    "id": "MIGRATE-041",
+    "section": "MIGRATE",
+    "ordinal": 41,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST determine absence by the key not being present on the config object, rather than by the value being falsy.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 780
+    }
+  },
+  {
+    "id": "MIGRATE-042",
+    "section": "MIGRATE",
+    "ordinal": 42,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT treat the values false, the number zero, or the empty string as absent.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 792
+    }
+  },
+  {
+    "id": "MIGRATE-043",
+    "section": "MIGRATE",
+    "ordinal": 43,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host's derivation MUST descend into the fields of object groups and into the fields of each item of a repeatable group.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 807
+    }
+  },
+  {
+    "id": "MIGRATE-044",
+    "section": "MIGRATE",
+    "ordinal": 44,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST refuse to publish content while any field of that content needs attention.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 827
+    }
+  },
+  {
+    "id": "MIGRATE-045",
+    "section": "MIGRATE",
+    "ordinal": 45,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT gate opening or rendering content on a field needing attention.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 834
+    }
+  },
+  {
+    "id": "MIGRATE-046",
+    "section": "MIGRATE",
+    "ordinal": 46,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST make the applied chain available to the person editing the content, including each applied step's changelog and its lossy flag.",
+    "source": {
+      "file": "spec/protocol/13-migrations.md",
+      "line": 864
+    }
+  },
+  {
+    "id": "MODULE-001",
+    "section": "MODULE",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget module MUST treat the widget substrate as a host-provided runtime module, so that MODULE-022 governs how the substrate reaches it.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 57
+    }
+  },
+  {
+    "id": "MODULE-002",
+    "section": "MODULE",
+    "ordinal": 2,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "widget",
+    "text": "A widget MAY declare no framework at all and implement the element contract by extending the platform's own element base class.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 77
+    }
+  },
+  {
+    "id": "MODULE-003",
+    "section": "MODULE",
+    "ordinal": 3,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST publish the version range of the widget substrate it supplies.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 91
+    }
+  },
+  {
+    "id": "MODULE-004",
+    "section": "MODULE",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformance claim for a host MUST record the substrate versions at both ends of the published range against which the conformance suite was run.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 103
+    }
+  },
+  {
+    "id": "MODULE-005",
+    "section": "MODULE",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply the widget substrate as a host-provided runtime module, so that MODULE-023 governs how it reaches the page.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 157
+    }
+  },
+  {
+    "id": "MODULE-006",
+    "section": "MODULE",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST load exactly one copy of the widget substrate per page, regardless of how many widget modules that page instantiates.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 174
+    }
+  },
+  {
+    "id": "MODULE-007",
+    "section": "MODULE",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformance assertion MUST count the widget substrate copies present on the page after every widget on it has been instantiated.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 188
+    }
+  },
+  {
+    "id": "MODULE-008",
+    "section": "MODULE",
+    "ordinal": 8,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT load a widget module from a URL scheme under which that module's own relative sub-imports cannot resolve, or load a widget module whose bytes it has not verified against the manifest before they are evaluated, whatever the URL scheme.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 526
+    }
+  },
+  {
+    "id": "MODULE-009",
+    "section": "MODULE",
+    "ordinal": 9,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget distribution MUST declare every specifier it expects the host to resolve on its behalf.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 570
+    }
+  },
+  {
+    "id": "MODULE-010",
+    "section": "MODULE",
+    "ordinal": 10,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget module MUST NOT call customElements.define() at any point during its evaluation, nor register any element in the global CustomElementRegistry as a side effect of being imported.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 585
+    }
+  },
+  {
+    "id": "MODULE-011",
+    "section": "MODULE",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget module MUST export the widget's element class under the name WidgetClass and a suggested tag name, as a string, under the name suggestedTagName.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 602
+    }
+  },
+  {
+    "id": "MODULE-012",
+    "section": "MODULE",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A suggested tag name MUST carry a vendor prefix.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 626
+    }
+  },
+  {
+    "id": "MODULE-013",
+    "section": "MODULE",
+    "ordinal": 13,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget not published by this project MUST NOT use the webnubs- prefix in its suggested tag name.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 637
+    }
+  },
+  {
+    "id": "MODULE-014",
+    "section": "MODULE",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject a widget module whose exported suggested tag name is absent, empty, or contains only whitespace, and report the rejection as a named failure.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 648
+    }
+  },
+  {
+    "id": "MODULE-015",
+    "section": "MODULE",
+    "ordinal": 15,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST compare tag names as ASCII code-point equality over the platform's valid custom element name production, applying no Unicode normalisation, case folding, or other equivalence.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 663
+    }
+  },
+  {
+    "id": "MODULE-016",
+    "section": "MODULE",
+    "ordinal": 16,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST be the only party that registers a widget's element with the global custom element registry.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 682
+    }
+  },
+  {
+    "id": "MODULE-017",
+    "section": "MODULE",
+    "ordinal": 17,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST key its element registration cache by the widget's pinned module URL rather than by tag name.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 689
+    }
+  },
+  {
+    "id": "MODULE-018",
+    "section": "MODULE",
+    "ordinal": 18,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST perform at most one dynamic import and at most one element registration per pinned module URL for the lifetime of a page.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 708
+    }
+  },
+  {
+    "id": "MODULE-019",
+    "section": "MODULE",
+    "ordinal": 19,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "Content, style selectors, and conformance assertions MUST NOT depend on the resolved tag name of a widget element.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 715
+    }
+  },
+  {
+    "id": "MODULE-020",
+    "section": "MODULE",
+    "ordinal": 20,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget element MUST attach its shadow root with attachShadow({ mode: 'open' }).",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 731
+    }
+  },
+  {
+    "id": "MODULE-021",
+    "section": "MODULE",
+    "ordinal": 21,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT depend on scoped custom element registries for the coexistence behaviour required by this section.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 749
+    }
+  },
+  {
+    "id": "MODULE-022",
+    "section": "MODULE",
+    "ordinal": 22,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget module MUST NOT include a host-provided runtime module in its own bundle, whether as the copy it uses or as a fallback for the case where the bare specifier does not resolve; it declares each host-provided runtime module as an external dependency and imports it by bare specifier.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 116
+    }
+  },
+  {
+    "id": "MODULE-023",
+    "section": "MODULE",
+    "ordinal": 23,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply every host-provided runtime module to the page through an import map that maps its bare specifier to a pinned immutable URL.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 211
+    }
+  },
+  {
+    "id": "MODULE-024",
+    "section": "MODULE",
+    "ordinal": 24,
+    "keyword": "SHALL",
+    "normative": true,
+    "target": "specification",
+    "text": "The Markdown parser specified by 08-rich-text.md SHALL be a host-provided runtime module.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 271
+    }
+  },
+  {
+    "id": "MODULE-025",
+    "section": "MODULE",
+    "ordinal": 25,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "specification",
+    "text": "A module MUST NOT be admitted to the set of host-provided runtime modules unless all four of the following hold: it carries protocol semantics, in that two widgets running different versions of it would render or validate the same content differently; the duplication it would otherwise cause is material; a plurality of widgets need it; and its interface can be frozen.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 302
+    }
+  },
+  {
+    "id": "MODULE-026",
+    "section": "MODULE",
+    "ordinal": 26,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply, for each host-provided runtime module, a major version compatible with the version of this specification that the widget targets.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 353
+    }
+  },
+  {
+    "id": "MODULE-027",
+    "section": "MODULE",
+    "ordinal": 27,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply, for each host-provided runtime module, a module that announces its own version to the page as it initialises, by appending that version as a string to an array held in a global property whose name is derived from the module's name and ends in Versions, creating that array if it is absent and never replacing an array that already exists; the Markdown parser of 08-rich-text.md announces itself as groutMarkdownVersions.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 397
+    }
+  },
+  {
+    "id": "MODULE-028",
+    "section": "MODULE",
+    "ordinal": 28,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST load exactly one copy of each host-provided runtime module per page, regardless of how many widget modules that page instantiates.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 461
+    }
+  },
+  {
+    "id": "MODULE-029",
+    "section": "MODULE",
+    "ordinal": 29,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A conformance assertion MUST count, for each host-provided runtime module that the page's widgets import, the copies present after every widget on the page has been instantiated.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 486
+    }
+  },
+  {
+    "id": "STANDALONE-001",
+    "section": "STANDALONE",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget element placed on a page where no host is present MUST render and function.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 29
+    }
+  },
+  {
+    "id": "STANDALONE-002",
+    "section": "STANDALONE",
+    "ordinal": 2,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT vary its behaviour according to whether a host or the default host answered discovery, except in the observable effects of the service calls it makes.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 42
+    }
+  },
+  {
+    "id": "STANDALONE-003",
+    "section": "STANDALONE",
+    "ordinal": 3,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST attempt host discovery by dispatching a composed, bubbling discovery event from its element.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 65
+    }
+  },
+  {
+    "id": "STANDALONE-004",
+    "section": "STANDALONE",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST answer a discovery event synchronously, during the dispatch of that event.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 78
+    }
+  },
+  {
+    "id": "STANDALONE-005",
+    "section": "STANDALONE",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A widget whose discovery event returns unanswered MUST use a default host that implements every service of the host contract as a no-op, with the single exception of the language and user preferences service, which that default host performs: it delivers the content language and the user preferences it can observe of its own environment, before the widget first renders.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 92
+    }
+  },
+  {
+    "id": "STANDALONE-006",
+    "section": "STANDALONE",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The default host MUST be distributed with the widget, in the widget base package where the widget is built on one and in the widget's own module where it is not, rather than in a host or viewer implementation.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 159
+    }
+  },
+  {
+    "id": "STANDALONE-007",
+    "section": "STANDALONE",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A default host MUST resolve every host service call successfully, without performing the effect the service names and without throwing.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 183
+    }
+  },
+  {
+    "id": "STANDALONE-008",
+    "section": "STANDALONE",
+    "ordinal": 8,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "widget",
+    "text": "A widget distribution MAY ship a registration sidecar: a second entry point whose only behaviour is to import the widget's main module and register its element under the suggested tag name that module exports.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 205
+    }
+  },
+  {
+    "id": "STANDALONE-009",
+    "section": "STANDALONE",
+    "ordinal": 9,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget distribution MUST NOT register its element from any module other than a registration sidecar, which is the only place registration is permitted.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 213
+    }
+  },
+  {
+    "id": "STANDALONE-010",
+    "section": "STANDALONE",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Content MUST reference a widget by the pinned URL of its main module and never by the URL of its registration sidecar.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 232
+    }
+  },
+  {
+    "id": "STANDALONE-011",
+    "section": "STANDALONE",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST attach its discovery event listener before it registers the widget's element and before it connects that element to the document.",
+    "source": {
+      "file": "spec/protocol/04-standalone.md",
+      "line": 255
+    }
+  },
+  {
+    "id": "STATE-001",
+    "section": "STATE",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Stored learner state MUST carry a stateVersion property whose value is an integer greater than zero, assigned by the widget that wrote the state.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 85
+    }
+  },
+  {
+    "id": "STATE-002",
+    "section": "STATE",
+    "ordinal": 2,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT derive the interpretation of stored learner state from the content envelope's schemaVersion, from its own package version, or from the version of this specification.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 92
+    }
+  },
+  {
+    "id": "STATE-003",
+    "section": "STATE",
+    "ordinal": 3,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget that reads stored learner state whose state version it does not recognise MUST discard that state and begin from its clean initial state.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 138
+    }
+  },
+  {
+    "id": "STATE-004",
+    "section": "STATE",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget that reads stored learner state at a recognised version whose structure it cannot interpret MUST discard that state and begin from its clean initial state.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 145
+    }
+  },
+  {
+    "id": "STATE-005",
+    "section": "STATE",
+    "ordinal": 5,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT partially adopt, repair, or infer the meaning of learner state it has discarded.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 153
+    }
+  },
+  {
+    "id": "STATE-006",
+    "section": "STATE",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget that discards learner state MUST report the discard to the host.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 185
+    }
+  },
+  {
+    "id": "STATE-007",
+    "section": "STATE",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST record a reported state discard in a form an operator can later retrieve.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 191
+    }
+  },
+  {
+    "id": "STATE-008",
+    "section": "STATE",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST measure learner state against the budget in encoded bytes of the serialised payload as the adapter will transmit it to the platform store.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 214
+    }
+  },
+  {
+    "id": "STATE-009",
+    "section": "STATE",
+    "ordinal": 9,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT measure learner state against the budget in characters, in unencoded string length, or in the size of the value before serialisation.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 221
+    }
+  },
+  {
+    "id": "STATE-010",
+    "section": "STATE",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST accept a whole-attempt learner state record of at least 4096 encoded bytes, measured as the host serialises it for the platform store — every widget's payload together with the host's own framing around them.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 244
+    }
+  },
+  {
+    "id": "STATE-011",
+    "section": "STATE",
+    "ordinal": 11,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT reject a learner state payload solely because it exceeds 4096 encoded bytes, where the platform store it writes to accepts more.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 281
+    }
+  },
+  {
+    "id": "STATE-012",
+    "section": "STATE",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST treat the budget as a whole-attempt total shared by every widget in the attempt together with the host's own bookkeeping.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 309
+    }
+  },
+  {
+    "id": "STATE-013",
+    "section": "STATE",
+    "ordinal": 13,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT assume that any particular share of the budget is available to it.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 316
+    }
+  },
+  {
+    "id": "STATE-014",
+    "section": "STATE",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host that cannot commit a widget's learner state within the budget MUST report the failure to the widget that attempted the write.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 336
+    }
+  },
+  {
+    "id": "STATE-015",
+    "section": "STATE",
+    "ordinal": 15,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT report success for a learner state write it did not commit in full.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 343
+    }
+  },
+  {
+    "id": "STATE-016",
+    "section": "STATE",
+    "ordinal": 16,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT truncate, trim, or otherwise shorten a learner state payload in order to make it fit within the budget.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 364
+    }
+  },
+  {
+    "id": "STATE-017",
+    "section": "STATE",
+    "ordinal": 17,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT commit a partial learner state payload; a write that cannot be committed in full is not committed at all.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 371
+    }
+  },
+  {
+    "id": "STATE-018",
+    "section": "STATE",
+    "ordinal": 18,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST surface a failed learner state write in a form an operator can observe, in addition to reporting it to the widget.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 378
+    }
+  },
+  {
+    "id": "STATE-019",
+    "section": "STATE",
+    "ordinal": 19,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT present a learner's work as saved after a state write it has been told failed.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 385
+    }
+  },
+  {
+    "id": "STATE-020",
+    "section": "STATE",
+    "ordinal": 20,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Stored learner state MUST carry a payload property holding the widget's stored work, composed only of JSON objects, arrays, strings, numbers, booleans, and null.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 116
+    }
+  },
+  {
+    "id": "STATE-021",
+    "section": "STATE",
+    "ordinal": 21,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT read or write document.cookie, Web Storage (localStorage, sessionStorage), IndexedDB or the Cache API, directly or through any module it brings with it. The host's state services are the only place a widget keeps anything between sessions.",
+    "source": {
+      "file": "spec/protocol/06-state.md",
+      "line": 47
+    }
+  },
+  {
+    "id": "TELEMETRY-001",
+    "section": "TELEMETRY",
+    "ordinal": 1,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT emit a telemetry event whose verb is not one of attempt.started, item.responded, result.scored, progress.changed, or result.unscored.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 56
+    }
+  },
+  {
+    "id": "TELEMETRY-002",
+    "section": "TELEMETRY",
+    "ordinal": 2,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "The host-service operation that records a telemetry event MUST accept a discriminated union of the five event shapes defined in this document, discriminated on the verb property.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 64
+    }
+  },
+  {
+    "id": "TELEMETRY-003",
+    "section": "TELEMETRY",
+    "ordinal": 3,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT record a telemetry event whose verb is not one of the verbs enumerated in TELEMETRY-001.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 79
+    }
+  },
+  {
+    "id": "TELEMETRY-004",
+    "section": "TELEMETRY",
+    "ordinal": 4,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "specification",
+    "text": "A verb added to the enumeration in TELEMETRY-001 MUST be introduced by a minor version increment of this specification.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 86
+    }
+  },
+  {
+    "id": "TELEMETRY-005",
+    "section": "TELEMETRY",
+    "ordinal": 5,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The payload of an attempt.started event MUST be an empty object.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 113
+    }
+  },
+  {
+    "id": "TELEMETRY-006",
+    "section": "TELEMETRY",
+    "ordinal": 6,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST emit exactly one attempt.started event when a new attempt at its content begins.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 119
+    }
+  },
+  {
+    "id": "TELEMETRY-007",
+    "section": "TELEMETRY",
+    "ordinal": 7,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT emit an attempt.started event on the grounds that its element was connected to the document.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 126
+    }
+  },
+  {
+    "id": "TELEMETRY-008",
+    "section": "TELEMETRY",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The payload of an item.responded event MUST carry itemId, a non-empty string identifying the item within the widget; itemKind; and response.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 147
+    }
+  },
+  {
+    "id": "TELEMETRY-009",
+    "section": "TELEMETRY",
+    "ordinal": 9,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "itemKind MUST be one of choice, text-entry, numeric, matching, ordering, rating, or other.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 154
+    }
+  },
+  {
+    "id": "TELEMETRY-010",
+    "section": "TELEMETRY",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Where judgement is present, its value MUST be one of correct, incorrect, partial, or unjudged.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 169
+    }
+  },
+  {
+    "id": "TELEMETRY-011",
+    "section": "TELEMETRY",
+    "ordinal": 11,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget emitting item.responded for a response it has not graded MUST either omit judgement or set it to unjudged.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 176
+    }
+  },
+  {
+    "id": "TELEMETRY-012",
+    "section": "TELEMETRY",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Where weight is present, its value MUST be a number greater than or equal to zero.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 188
+    }
+  },
+  {
+    "id": "TELEMETRY-013",
+    "section": "TELEMETRY",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The payload of a result.scored event MUST carry score, a number between 0 and 1 inclusive, and complete, a boolean.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 217
+    }
+  },
+  {
+    "id": "TELEMETRY-014",
+    "section": "TELEMETRY",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST treat score and complete as independent dimensions.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 224
+    }
+  },
+  {
+    "id": "TELEMETRY-015",
+    "section": "TELEMETRY",
+    "ordinal": 15,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT collapse score and complete into a single status value anywhere in the neutral event stream.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 230
+    }
+  },
+  {
+    "id": "TELEMETRY-016",
+    "section": "TELEMETRY",
+    "ordinal": 16,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "An adapter MAY project score and complete onto a single status value defined by the system it targets.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 246
+    }
+  },
+  {
+    "id": "TELEMETRY-017",
+    "section": "TELEMETRY",
+    "ordinal": 17,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A result.scored payload MUST NOT carry a raw score, a maximum score, a scaled score, or a success flag.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 259
+    }
+  },
+  {
+    "id": "TELEMETRY-018",
+    "section": "TELEMETRY",
+    "ordinal": 18,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The payload of a progress.changed event MUST carry progress, a number between 0 and 1 inclusive.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 274
+    }
+  },
+  {
+    "id": "TELEMETRY-019",
+    "section": "TELEMETRY",
+    "ordinal": 19,
+    "keyword": "SHOULD",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget reporting advancement through content that has no score SHOULD emit progress.changed rather than result.scored.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 281
+    }
+  },
+  {
+    "id": "TELEMETRY-020",
+    "section": "TELEMETRY",
+    "ordinal": 20,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT include its parent, its container, its ancestry, or its position in a telemetry event or in an event payload.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 388
+    }
+  },
+  {
+    "id": "TELEMETRY-021",
+    "section": "TELEMETRY",
+    "ordinal": 21,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST derive the context of a telemetry event — which content instance and which widget it came from — from the origin of the event.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 395
+    }
+  },
+  {
+    "id": "TELEMETRY-022",
+    "section": "TELEMETRY",
+    "ordinal": 22,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget-emitted telemetry event and its payload MUST NOT carry learner-identifying data, including a learner's name, an account identifier, an email address, or any free-text property intended to carry one.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 411
+    }
+  },
+  {
+    "id": "TELEMETRY-023",
+    "section": "TELEMETRY",
+    "ordinal": 23,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST join learner identity to a telemetry event on the host side, from the enclosing attempt it already knows.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 419
+    }
+  },
+  {
+    "id": "TELEMETRY-024",
+    "section": "TELEMETRY",
+    "ordinal": 24,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST record two identical telemetry events emitted in sequence by one widget as two events.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 438
+    }
+  },
+  {
+    "id": "TELEMETRY-025",
+    "section": "TELEMETRY",
+    "ordinal": 25,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT de-duplicate telemetry events.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 445
+    }
+  },
+  {
+    "id": "TELEMETRY-026",
+    "section": "TELEMETRY",
+    "ordinal": 26,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where a widget emits more than one result.scored event within one attempt, the most recently emitted such event MUST be treated as authoritative for that widget.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 459
+    }
+  },
+  {
+    "id": "TELEMETRY-027",
+    "section": "TELEMETRY",
+    "ordinal": 27,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT merge the payloads of two result.scored events emitted by one widget.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 467
+    }
+  },
+  {
+    "id": "TELEMETRY-028",
+    "section": "TELEMETRY",
+    "ordinal": 28,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget whose attempt ends with no item.responded event having been emitted MUST emit a result.scored event with score 0 and complete false.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 484
+    }
+  },
+  {
+    "id": "TELEMETRY-029",
+    "section": "TELEMETRY",
+    "ordinal": 29,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT synthesise a result.scored event for an attempt in which the widget emitted none.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 491
+    }
+  },
+  {
+    "id": "TELEMETRY-030",
+    "section": "TELEMETRY",
+    "ordinal": 30,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Telemetry events emitted by one widget MUST be delivered to an adapter in the order that widget emitted them.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 511
+    }
+  },
+  {
+    "id": "TELEMETRY-031",
+    "section": "TELEMETRY",
+    "ordinal": 31,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "An adapter MUST NOT depend on the relative ordering of telemetry events emitted by different widgets.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 518
+    }
+  },
+  {
+    "id": "TELEMETRY-032",
+    "section": "TELEMETRY",
+    "ordinal": 32,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Data not defined by this specification MUST be carried in the event's extensions property, an object whose keys are namespace identifiers owned by the party that defined the data.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 540
+    }
+  },
+  {
+    "id": "TELEMETRY-033",
+    "section": "TELEMETRY",
+    "ordinal": 33,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT place data not defined by this specification in any property of an event other than extensions.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 548
+    }
+  },
+  {
+    "id": "TELEMETRY-034",
+    "section": "TELEMETRY",
+    "ordinal": 34,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An adapter MUST drop an extensions entry whose namespace has not been registered with that adapter.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 555
+    }
+  },
+  {
+    "id": "TELEMETRY-035",
+    "section": "TELEMETRY",
+    "ordinal": 35,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "An adapter MAY forward an extensions entry whose namespace has been registered with that adapter.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 562
+    }
+  },
+  {
+    "id": "TELEMETRY-036",
+    "section": "TELEMETRY",
+    "ordinal": 36,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The payload of a result.unscored event MUST be an empty object.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 305
+    }
+  },
+  {
+    "id": "TELEMETRY-037",
+    "section": "TELEMETRY",
+    "ordinal": 37,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Except where TELEMETRY-028 applies, a widget whose result of record is final and for which no score is derivable MUST emit result.unscored rather than result.scored.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 327
+    }
+  },
+  {
+    "id": "TELEMETRY-038",
+    "section": "TELEMETRY",
+    "ordinal": 38,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget MUST NOT emit both a result.scored and a result.unscored event within one attempt.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 351
+    }
+  },
+  {
+    "id": "TELEMETRY-039",
+    "section": "TELEMETRY",
+    "ordinal": 39,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "An adapter MAY project a result.unscored event onto a status value defined by the system it targets.",
+    "source": {
+      "file": "spec/protocol/05-telemetry.md",
+      "line": 365
+    }
+  },
+  {
+    "id": "TEXT-001",
+    "section": "TEXT",
+    "ordinal": 1,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply a Markdown parser with the raw-markup constructs disabled in the tokenizer's configuration, such that no node representing raw markup can appear in the parsed tree.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 26
+    }
+  },
+  {
+    "id": "TEXT-002",
+    "section": "TEXT",
+    "ordinal": 2,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT satisfy TEXT-001 by removing, rewriting, or escaping raw-markup nodes after parsing.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 92
+    }
+  },
+  {
+    "id": "TEXT-003",
+    "section": "TEXT",
+    "ordinal": 3,
+    "keyword": "SHALL",
+    "normative": true,
+    "target": "specification",
+    "text": "The v1 Markdown subset SHALL consist of CommonMark together with exactly three GitHub Flavored Markdown extensions: tables, strikethrough, and task list items.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 122
+    }
+  },
+  {
+    "id": "TEXT-004",
+    "section": "TEXT",
+    "ordinal": 4,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT supply a parser that recognises autolinks or footnotes.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 141
+    }
+  },
+  {
+    "id": "TEXT-005",
+    "section": "TEXT",
+    "ordinal": 5,
+    "keyword": "SHALL",
+    "normative": true,
+    "target": "widget",
+    "text": "A rich-text field SHALL declare one of exactly two constraints: markdown, admitting the full subset of TEXT-003, or markdown-inline.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 171
+    }
+  },
+  {
+    "id": "TEXT-006",
+    "section": "TEXT",
+    "ordinal": 6,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host-supplied parser MUST NOT produce any block-level node for a markdown-inline field.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 184
+    }
+  },
+  {
+    "id": "TEXT-007",
+    "section": "TEXT",
+    "ordinal": 7,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply the two constraints of TEXT-005 as one tokenizer configured with two different sets of disabled constructs, producing node types drawn from a single shared vocabulary, and yielding a tree with no content nodes for input that is empty or contains only whitespace.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 214
+    }
+  },
+  {
+    "id": "TEXT-008",
+    "section": "TEXT",
+    "ordinal": 8,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A renderer handed a parsed tree containing no content nodes MUST render empty content in both constraints of TEXT-005, rather than producing an error.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 252
+    }
+  },
+  {
+    "id": "TEXT-009",
+    "section": "TEXT",
+    "ordinal": 9,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The scheme of an absolute URL appearing in a link or an image MUST be https. A URL with no scheme is a relative reference and is resolved against the content's asset base.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 285
+    }
+  },
+  {
+    "id": "TEXT-010",
+    "section": "TEXT",
+    "ordinal": 10,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The allowlist check of TEXT-009 MUST be applied to the fully decoded and normalised URL, with the scheme compared ASCII case-insensitively against the permitted set.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 305
+    }
+  },
+  {
+    "id": "TEXT-011",
+    "section": "TEXT",
+    "ordinal": 11,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "The check of TEXT-010 MUST NOT be expressed as a pattern match against a scheme literal; it is a test for membership of the decoded scheme in the permitted set.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 324
+    }
+  },
+  {
+    "id": "TEXT-012",
+    "section": "TEXT",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A URL MUST be checked against TEXT-009 both when content is authored and when it is rendered.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 339
+    }
+  },
+  {
+    "id": "TEXT-013",
+    "section": "TEXT",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The dispatch from a parsed node to rendered output MUST be exhaustive over the closed node vocabulary of TEXT-003, with no catch-all branch that renders a node's raw value or its children generically.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 358
+    }
+  },
+  {
+    "id": "TEXT-014",
+    "section": "TEXT",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "Adding a construct to the subset of TEXT-003 without adding the corresponding renderer case MUST fail the build.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 372
+    }
+  },
+  {
+    "id": "TEXT-015",
+    "section": "TEXT",
+    "ordinal": 15,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "When a renderer encounters a node type outside the closed vocabulary at runtime, it MUST do one of exactly three things — render nothing, render the node's text content as escaped literal text, or refuse to render by raising an error the host reports — and never markup.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 403
+    }
+  },
+  {
+    "id": "TEXT-016",
+    "section": "TEXT",
+    "ordinal": 16,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A conformant implementation MUST NOT construct a markup string from content at any point in the rendering path, for any node type, including math.",
+    "source": {
+      "file": "spec/protocol/08-rich-text.md",
+      "line": 438
+    }
+  }
+]

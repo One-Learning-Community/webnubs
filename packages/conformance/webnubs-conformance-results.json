@@ -1,0 +1,165 @@
+[
+  {
+    "requirementId": "MODULE-011",
+    "outcome": "pass",
+    "detail": {
+      "suggestedTagName": "webnubs-mcq"
+    }
+  },
+  {
+    "requirementId": "MODULE-010",
+    "outcome": "pass"
+  },
+  {
+    "requirementId": "MODULE-006",
+    "outcome": "pass",
+    "detail": {
+      "litHtmlVersions": 1,
+      "litElementVersions": 1,
+      "reactiveElementVersions": 1
+    }
+  },
+  {
+    "requirementId": "MODULE-017",
+    "outcome": "cantTell",
+    "detail": "only one pinned build was supplied, so coexistence was not exercised. Point the suite at a second pinned build of the same widget to check it — this is the one requirement in the module topology that a single-build run cannot reach."
+  },
+  {
+    "requirementId": "MODULE-020",
+    "outcome": "pass"
+  },
+  {
+    "requirementId": "FOCUS-001",
+    "outcome": "pass",
+    "detail": "focus returned false without moving focus, which is a conformant decline."
+  },
+  {
+    "requirementId": "FOCUS-002",
+    "outcome": "pass",
+    "detail": "Only the disconnected case is inducible from outside the widget; the other three enumerated cases were not exercised by this run."
+  },
+  {
+    "requirementId": "STANDALONE-008",
+    "outcome": "cantTell",
+    "detail": "no registration sidecar was supplied, so standalone registration was not exercised. A sidecar is optional; a distribution without one cannot be placed on a page that has no host."
+  },
+  {
+    "requirementId": "STANDALONE-009",
+    "outcome": "pass"
+  },
+  {
+    "requirementId": "CHANNEL-001",
+    "outcome": "pass",
+    "detail": {
+      "dispatched": 1,
+      "redispatchedOnReconnection": 0
+    }
+  },
+  {
+    "requirementId": "CHANNEL-004",
+    "outcome": "pass",
+    "detail": {
+      "announced": "999.0.0",
+      "adopted": false,
+      "revisionsNamedInNotice": 2
+    }
+  },
+  {
+    "requirementId": "CHANNEL-007",
+    "outcome": "pass",
+    "detail": {
+      "declared": [
+        "readState",
+        "writeState",
+        "recordEvent",
+        "announce"
+      ]
+    }
+  },
+  {
+    "requirementId": "CHANNEL-009",
+    "outcome": "pass",
+    "detail": {
+      "declared": [
+        "readState",
+        "writeState",
+        "recordEvent",
+        "announce"
+      ],
+      "carried": {
+        "hostMode": "cooperative",
+        "transport": "same-realm",
+        "hostileDraws": 0,
+        "portCalls": 0,
+        "portNotifications": 0
+      },
+      "exercised": "connected; the widget exposes no button in its shadow root, so no interaction path was exercised"
+    }
+  },
+  {
+    "requirementId": "CHANNEL-018",
+    "outcome": "cantTell",
+    "detail": "this widget called no host service on this run, so no argument crossed the channel and nothing about what it passes was observed. That is not the same as having observed that everything it passes can cross."
+  },
+  {
+    "requirementId": "A11Y-020",
+    "outcome": "pass",
+    "detail": {
+      "passedNodes": 25,
+      "contrastNodes": 2,
+      "statesReached": [
+        "initial render"
+      ]
+    }
+  },
+  {
+    "requirementId": "MODULE-012",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "MODULE-013",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "MODULE-014",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "MODULE-018",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "FOCUS-005",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "CHANNEL-006",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "CHANNEL-005",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "CHANNEL-008",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "CHANNEL-020",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  },
+  {
+    "requirementId": "CHANNEL-021",
+    "outcome": "cantTell",
+    "detail": "not separately evaluated on this run. Either the assertion that owns this requirement reported against a different identifier it also owns, so this one was never reached; or the requirement is a property over two whole runs — a comparison of this run against a second one under a different transport or a different host — and this run was not asked for that comparison, so there was nothing to compare it with. Both are \"not evaluated\" and neither is \"not applicable\": the two are different claims and a results file that omitted the identifier made them indistinguishable."
+  }
+]

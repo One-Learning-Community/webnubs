@@ -1,0 +1,19 @@
+{
+  "name": "@webnubs/spec-tools",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Build-time tooling that turns the specification Markdown into requirements.json and gates its structure. Never published, never imported by anything that builds for a browser.",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/extract.js"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "mdast-util-to-string": "4.0.0",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "unist-util-visit": "5.1.0"
+  }
+}

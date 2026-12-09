@@ -1,0 +1,52 @@
+{
+  "name": "@webnubs/widget-flashcard",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The reference two-sided flashcard deck: the second member of the widget tier, and the widget the automated conformance tier is graded against. It exercises a repeatable group, both Markdown tiers, an asset field nested inside a repeat item, and the disclosure pattern.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "widgets/flashcard"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "i18n",
+    "form-schema.json",
+    "custom-elements.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "size": "size-limit"
+  },
+  "peerDependencies": {
+    "lit": "catalog:",
+    "@webnubs/widget-base": "workspace:*",
+    "@webnubs/markdown": "workspace:*"
+  },
+  "dependencies": {
+    "@webnubs/content-validate": "workspace:*",
+    "@webnubs/markdown-lit": "workspace:*"
+  },
+  "devDependencies": {
+    "@size-limit/file": "13.0.3",
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/build-config": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
+    "lit": "catalog:",
+    "playwright": "1.62.1",
+    "size-limit": "13.0.3",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

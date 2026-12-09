@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "contentInstanceId": "01J8Z2K6QW7NPD4M3RH5V9TXEB",
+  "widgets": [
+    {
+      "widgetId": "wg_7f3a9c",
+      "module": {
+        "url": "https://cdn.example.org/@acme/flashcard/2.1.0/flashcard.js",
+        "integrity": "sha384-kUgs3R4fIWDVdA5obQFiYTuU1mXXtSa+bW7PZzk0JqwX82NxXcNsri5SJI45jP53"
+      },
+      "config": {
+        "front": "What is the derivative of $x^2$?",
+        "back": "$2x$",
+        "shuffle": false
+      },
+      "configVersion": 3
+    },
+    {
+      "widgetId": "wg_c04e18",
+      "module": {
+        "url": "https://cdn.example.org/@acme/mcq/1.4.2/mcq.js",
+        "integrity": "sha384-jMLD875SXzu4Tz/e09YeAlYDxfzi95pRYSXaoEipZbd9w2QibwZU9HKSI0AJ81nv"
+      },
+      "config": {
+        "stem": "Which of these is a prime number?",
+        "choices": [
+          { "id": "a", "text": "9" },
+          { "id": "b", "text": "17" },
+          { "id": "c", "text": "21" }
+        ],
+        "correct": ["b"],
+        "attempts": 2
+      },
+      "configVersion": 1
+    }
+  ],
+  "requiredCapabilities": ["math"],
+  "metadata": {
+    "title": "Derivatives, first pass",
+    "license": "CC-BY-4.0",
+    "assets": [
+      {
+        "title": "Tangent line at a point",
+        "license": "CC-BY-4.0",
+        "author": "M. Okonkwo",
+        "source": "https://assets.example.org/derivatives/tangent-line.svg"
+      },
+      {
+        "source": "https://assets.example.org/derivatives/secant-approach.svg"
+      }
+    ]
+  }
+}

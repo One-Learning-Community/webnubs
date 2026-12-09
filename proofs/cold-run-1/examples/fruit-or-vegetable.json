@@ -1,0 +1,15 @@
+{
+  "prompt": "Sort each food into the group it belongs to.",
+  "categories": [
+    { "id": "fruit", "label": "Fruit" },
+    { "id": "vegetable", "label": "Vegetable" }
+  ],
+  "items": [
+    { "id": "apple", "label": "Apple", "category": "fruit" },
+    { "id": "carrot", "label": "Carrot", "category": "vegetable" },
+    { "id": "banana", "label": "Banana", "category": "fruit" },
+    { "id": "broccoli", "label": "Broccoli", "category": "vegetable" },
+    { "id": "cherry", "label": "Cherry", "category": "fruit" },
+    { "id": "potato", "label": "Potato", "category": "vegetable" }
+  ]
+}

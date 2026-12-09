@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grout:schemas:form-schema.meta",
+  "title": "WebNubs form schema meta-schema",
+  "description": "The executable form of spec/protocol/11-form-schema.md. A widget's form-schema.json is validated against this document at install time, in Node, where a refusal is a legible administrative outcome. Every constraint below traces to a FORM-NNN requirement, named in the $comment beside it.",
+  "$comment": "FORM-005: a form schema is a valid JSON Schema 2020-12 document, and this meta-schema deliberately does not restate that. Structural validity is checked by compiling the document with a 2020-12 validator in strict mode, which is a different operation from validating it as data against the constraints here — see the two-stage note in ../src/verify.js. What this document adds is the three things a standard validator has no opinion about: the version stamp (§2), the two keywords a form schema may not use and the closed `format` set (§8), and the shape of the presentation vocabulary (§4). This document uses no dynamic reference keyword anywhere. It would be legal — this schema is compiled in Node, where the machinery works — but a meta-schema that used the keyword it forbids is the kind of asymmetry a third-party implementer reads as a mistake, and plain recursive `$ref` says the same thing.",
+  "type": "object",
+  "required": ["configVersion"],
+  "properties": {
+    "configVersion": {
+      "$comment": "FORM-004: the revision of THIS widget's own config schema that this document describes — the target a migration chain converges on, and the value ENVELOPE-029 on a content envelope's widget entry is compared against. An integer rather than a range, because a chain resolved against a range has no answer. It is NOT the envelope-format revision: that is the envelope's top-level `schemaVersion` (ENVELOPE-002, ENVELOPE-003), a different fact moving on a different schedule under different authority, and the two must not be conflated. Required here rather than optional so the schema and the revision it describes cannot be distributed apart — a version recorded in a second place is a version that can be bumped without the schema changing, or a schema that can change without the version moving, and neither failure is visible until content is already being migrated against the wrong target.",
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$ref": "#/$defs/subschema",
+  "$defs": {
+    "subschema": {
+      "$comment": "The constraint every subschema in the document must satisfy: applied to the root by the `$ref` above, and to every nested subschema by the recursion below. THE APPLICATOR LIST IS THE SECURITY PROPERTY OF THIS DOCUMENT AND IS ENUMERATED DELIBERATELY, because a missed position is a hole that fails OPEN — the forbidden keyword sits somewhere the recursion never reaches, the document validates clean, and the gate reports success. The twenty positions recursed through, listed here so a reviewer can diff them against the 2020-12 applicator vocabulary rather than against the JSON below. Object-valued maps of subschemas: `properties`, `patternProperties`, `dependentSchemas`, `$defs`. Single subschema values: `additionalProperties`, `propertyNames`, `unevaluatedProperties`, `items`, `unevaluatedItems`, `contains`, `not`, `if`, `then`, `else`, `contentSchema`. Arrays of subschemas: `prefixItems`, `allOf`, `anyOf`, `oneOf`. `contentSchema` is on the list although it belongs to the content vocabulary rather than the applicator vocabulary — it holds a subschema, which is the only property that matters here. Because an enumeration can be wrong and cannot be proven complete, ../src/verify.js runs a total key walk for the two forbidden keywords as well; that walk cannot miss a position because it enumerates none. If the two ever disagree, the walk is right and this list has a hole.",
+      "if": {
+        "$comment": "The type guard, and it is load-bearing rather than defensive. `true` and `false` are legal subschemas in 2020-12, and `\"additionalProperties\": false` is the commonest subschema anybody writes — so the constraints below must not reach a boolean instance. Guarding with `if`/`then` rather than relying on those constraints being vacuous is the correction of a real defect measured here: `{\"required\": [\"$dynamicRef\"]}` is vacuously SATISFIED by a non-object rather than vacuously failed, so the `not` below inverted into a refusal and rejected every boolean subschema in the document. Written out in full because it is a mistake that is easy to make twice.",
+        "type": "object"
+      },
+      "then": {
+        "type": "object",
+        "not": {
+          "$comment": "FORM-019, FORM-021: neither `$dynamicRef` nor `$dynamicAnchor`, at any depth, refused at install. The render-time validator implements neither — it does not error on them, it does not resolve them, and the subschema they point at is simply never applied. A keyword the install tier enforces and the render tier silently ignores is the author-time versus render-time divergence of FORM-026 with extra steps. Expressed as a `not` over an `anyOf` of two `required` clauses rather than as `propertyNames`, so the failure names the JSON pointer the offending keyword appeared at rather than reporting that some property name was unacceptable. The inner `type` repeats the guard above so this clause remains correct if it is ever read, moved, or reused on its own.",
+          "type": "object",
+          "anyOf": [{ "required": ["$dynamicRef"] }, { "required": ["$dynamicAnchor"] }]
+        },
+        "properties": {
+          "format": {
+            "$comment": "FORM-020, FORM-021, §8.1: a CLOSED set of seventeen, identical to IMPLEMENTED_FORMATS in ../src/vocabulary.js and to the normative table in §8.1. Closed, and the contrast with the deliberately OPEN `requiredCapabilities` set in the content envelope is the argument rather than an inconsistency: an unknown capability name is REFUSED by the host at render time, so leaving that set open costs nothing and buys forward compatibility. An unknown `format` is SKIPPED by the render-time validator — every assertion is guarded on membership of a hard-coded table, so the value validates clean — and a constraint enforced nowhere, in a schema that reads as though it were enforced everywhere, is worse than no constraint at all. The same open-set reasoning therefore produces the opposite answer here. FORM-018 is scoped and does not reach this: a widget writing `\"format\": \"email\"` for that keyword's standard meaning, within this set, is untouched.",
+            "enum": [
+              "date",
+              "time",
+              "date-time",
+              "duration",
+              "uri",
+              "uri-reference",
+              "uri-template",
+              "url",
+              "email",
+              "hostname",
+              "ipv4",
+              "ipv6",
+              "regex",
+              "uuid",
+              "json-pointer",
+              "json-pointer-uri-fragment",
+              "relative-json-pointer"
+            ]
+          },
+          "x-grout": {
+            "$comment": "FORM-006, FORM-007: the single reserved presentation object. The reference is what makes the vocabulary's shape part of the install gate rather than something checked later, if at all — without it a malformed annotation is first noticed by an author, as a label that failed to render, at the point where nobody is positioned to fix it.",
+            "$ref": "urn:grout:schemas:x-grout"
+          },
+
+          "properties": {
+            "$comment": "Recursion into an object-valued map of subschemas. The `type` is asserted rather than assumed: it is true of every valid schema, it is what keeps strict type checking quiet on compile, and asserting it means a `properties` holding something other than an object is refused here rather than surviving to be refused less clearly elsewhere. The same applies to the three maps and the four arrays below.",
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/subschema" }
+          },
+          "patternProperties": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/subschema" }
+          },
+          "dependentSchemas": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/subschema" }
+          },
+          "$defs": {
+            "type": "object",
+            "additionalProperties": { "$ref": "#/$defs/subschema" }
+          },
+
+          "additionalProperties": { "$ref": "#/$defs/subschema" },
+          "propertyNames": { "$ref": "#/$defs/subschema" },
+          "unevaluatedProperties": { "$ref": "#/$defs/subschema" },
+          "items": { "$ref": "#/$defs/subschema" },
+          "unevaluatedItems": { "$ref": "#/$defs/subschema" },
+          "contains": { "$ref": "#/$defs/subschema" },
+          "not": { "$ref": "#/$defs/subschema" },
+          "if": { "$ref": "#/$defs/subschema" },
+          "then": { "$ref": "#/$defs/subschema" },
+          "else": { "$ref": "#/$defs/subschema" },
+          "contentSchema": { "$ref": "#/$defs/subschema" },
+
+          "prefixItems": { "type": "array", "items": { "$ref": "#/$defs/subschema" } },
+          "allOf": { "type": "array", "items": { "$ref": "#/$defs/subschema" } },
+          "anyOf": { "type": "array", "items": { "$ref": "#/$defs/subschema" } },
+          "oneOf": { "type": "array", "items": { "$ref": "#/$defs/subschema" } }
+        }
+      }
+    }
+  }
+}

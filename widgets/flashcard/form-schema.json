@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:flashcard",
+  "title": "Flashcard deck — config schema, revision 1",
+  "description": "The second reference widget's authoring contract, and the one that pushes on the form library on purpose: a repeatable group, BOTH Markdown tiers in a single item, and an asset reference nested inside the repeat rather than at deck level. Two shape decisions carry the weight and both are stated where they are made: the image description is conditionally required through `dependentSchemas`, so an image with nothing said about it fails validation rather than rendering; and the deck declares no maximum item count, because the runtime cost of deck size is constant and the honest limit is the authoring page's length. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022).",
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["cards"],
+  "properties": {
+    "cards": {
+      "$comment": "minItems 1 is what makes UI-SPEC E5's stated empty state a CAUGHT AUTHORING ERROR rather than a learner meeting an empty deck. The widget still renders the empty state, because content reaches a renderer by routes that never passed an install gate — but an author working in the studio is stopped at the point where somebody can fix it. NO `maxItems`, AND THE ABSENCE IS A DECISION RATHER THAN AN OMISSION: one card is on screen at any deck size, so the runtime cost of deck size is constant, and a cap would be a number no author could be given a reason for. The constraint that is real is the authoring page's length, which the repeat group's count header already makes visible to the author (UI-SPEC S-5, E6 overflow) — and a visible honest constraint is worth more than an invented enforceable one.",
+      "type": "array",
+      "minItems": 1,
+      "x-grout": {
+        "label": "flashcard.cards.label",
+        "description": "flashcard.cards.description",
+        "field": "repeat",
+        "order": 10
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "front", "back"],
+        "properties": {
+          "id": {
+            "$comment": "Stable across edits and across attempts: it is what learner state stores (identifiers, never content), so rewriting a card's front must not orphan the record of having seen it.",
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "flashcard.card.id.label",
+              "field": "string",
+              "order": 10
+            }
+          },
+          "front": {
+            "$comment": "TEXT-006: the inline Markdown tier. A card front is a prompt rather than a document, and the inline tier is what says so structurally instead of by convention. FORM-023 makes block syntax here a FLATTENING rather than a refusal — the value validates, and the heading renders as its own text — which is why the author-facing description reports what the tier does and never calls it a failure.",
+            "type": "string",
+            "x-grout": {
+              "label": "flashcard.card.front.label",
+              "description": "flashcard.card.front.description",
+              "field": "markdown-inline",
+              "order": 20
+            }
+          },
+          "back": {
+            "$comment": "TEXT-005: the block Markdown tier, two rows below the inline one. ONE SCHEMA CARRYING BOTH TIERS IS THE POINT rather than a coincidence of this widget's subject: it gives the studio's inline-versus-block comparison a real subject instead of a hypothetical one, and it is the first form in the project where an author can see the two behave differently on the same screen. Raw markup cannot appear in a parsed tree because it is disabled at the tokenizer, so this is a rich field without being an HTML field.",
+            "type": "string",
+            "x-grout": {
+              "label": "flashcard.card.back.label",
+              "description": "flashcard.card.back.description",
+              "field": "markdown",
+              "order": 30
+            }
+          },
+          "image": {
+            "$comment": "FORM-024, FORM-025, ENVELOPE-030: an absolute https address that must be named by a `metadata.assets` entry's `source` in the envelope this deck ships in. AN UNATTRIBUTED IMAGE IS THEREFORE A LOAD-TIME REFUSAL RATHER THAN A RENDERED ONE — the host refuses a reference with no matching attribution record, so §9 of the envelope specification is an enforceable slot rather than a reserved one. NESTED INSIDE THE CARD, NOT AT DECK LEVEL: an image belongs to the card that prompts with it, and a deck-level asset would have to be re-associated with a card by a second mechanism nobody would validate. This is a nesting position the studio has never had to render, and the studio's job here is to add nothing.",
+            "type": "string",
+            "x-grout": {
+              "label": "flashcard.card.asset.label",
+              "description": "flashcard.card.asset.description",
+              "field": "asset-ref",
+              "order": 40
+            }
+          },
+          "alt": {
+            "$comment": "UI-SPEC R-4: REQUIRED ONCE `image` IS SET, through the `dependentSchemas` clause below rather than through a constraint checker. Content carrying an image and no description fails validation, and a deck that fails validation renders the error state — so a card with an undescribed image is never shown, which is what makes the automated image-description rule structurally unfailable for this widget rather than passing by accident. `minLength: 1` because an empty string is an alt attribute that renders as a decorative image, which is a different claim from the one an author filling this box is making.",
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "flashcard.card.alt.label",
+              "description": "flashcard.card.alt.description",
+              "field": "string",
+              "order": 50
+            }
+          }
+        },
+        "dependentSchemas": {
+          "image": {
+            "$comment": "The conditional, and the applicator choice is deliberate. `dependentSchemas` and `if`/`then`/`else` are BOTH on the meta-schema's enumerated applicator list, so either is legal; this is the presence-conditional, not a value-conditional, and `dependentSchemas` says exactly that in one clause where `if`/`then` needs three. Expressed in the applicator vocabulary the form schema already provides rather than as a fifth constraint checker in `@webnubs/content-validate` — that package's own header states in capitals that a fifth checker is a specification minor rather than an edit to it. Whether the RENDER-TIME validator honours this applicator was measured rather than assumed; see `packages/content-validate/test/parity.test.js`.",
+            "required": ["alt"]
+          }
+        }
+      }
+    }
+  }
+}

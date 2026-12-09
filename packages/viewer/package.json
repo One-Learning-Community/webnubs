@@ -1,0 +1,38 @@
+{
+  "name": "@webnubs/viewer",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The reference viewer: it verifies widget module bytes against the manifest before importing them, derives every widget's context and origin itself, owns the page's single live region, and hosts the telemetry adapters. Widgets never learn where they were mounted.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/viewer"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./bundled": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@webnubs/protocol-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "4.1.10",
+    "playwright": "1.62.1",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

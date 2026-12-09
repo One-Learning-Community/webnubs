@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grout:schemas:content-envelope",
+  "title": "WebNubs content envelope",
+  "description": "The executable form of spec/protocol/02-content-envelope.md. Every required property below traces to an ENVELOPE-NNN requirement, named in the $comment beside it.",
+  "type": "object",
+  "additionalProperties": false,
+  "$comment": "ENVELOPE-028: additionalProperties is false here and inside every widget entry. That is not tidiness — it is what makes ENVELOPE-027 (no field encodes DOM position, index, or ordering) enforceable. An added `index` property is rejected, not ignored, so the guarantee is testable by rejection rather than by inspecting a field list.",
+  "required": ["schemaVersion", "contentInstanceId", "widgets"],
+  "properties": {
+    "schemaVersion": {
+      "$comment": "ENVELOPE-002, ENVELOPE-003: a monotonic integer, independent of every package semver. An integer rather than a range, because a migration chain resolved against a range has no answer.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "contentInstanceId": {
+      "$comment": "ENVELOPE-006: opaque authoring-time identity. With widgetId it forms the learner-state key tuple (ENVELOPE-011).",
+      "type": "string",
+      "minLength": 1
+    },
+    "widgets": {
+      "$comment": "ENVELOPE-007: one entry per widget.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/widgetReference" }
+    },
+    "requiredCapabilities": {
+      "$comment": "ENVELOPE-020, ENVELOPE-023: an OPEN set. There is deliberately no enum and no const here, and adding one would be a breaking change to content forward-compatibility: a name this schema has never heard of is structurally valid, and is refused by the host at render time (ENVELOPE-024), never by the validator.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "metadata": { "$ref": "#/$defs/contentMetadata" }
+  },
+  "$defs": {
+    "widgetReference": {
+      "$comment": "ENVELOPE-007, ENVELOPE-008, ENVELOPE-018, ENVELOPE-029, ENVELOPE-031, ENVELOPE-032, ENVELOPE-033, ENVELOPE-034, ENVELOPE-035. The container properties below are OPTIONAL and `required` is unchanged: a widget that holds no other widget carries none of them, and that is what a leaf entry looks like. The closed set is widened by naming keys, never by opening `additionalProperties` — the second buys the same content acceptance and trades away the guarantee the root $comment describes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["widgetId", "module", "config", "configVersion"],
+      "dependentRequired": {
+        "slots": ["aggregationPolicy", "unattemptedChildPolicy"]
+      },
+      "properties": {
+        "widgetId": {
+          "$comment": "ENVELOPE-007, ENVELOPE-008: unique within the envelope, and never derived from array position. Document-uniqueness is stated normatively but is not expressible here; see the note in the package README.",
+          "type": "string",
+          "minLength": 1
+        },
+        "module": { "$ref": "#/$defs/moduleReference" },
+        "config": {
+          "$comment": "ENVELOPE-018, ENVELOPE-019: any JSON value. There is no constraint to add — JSON has no code-bearing shape. The requirement is on what a reader may do with this value, not on what it may contain, and it is enforced by the host and the widget rather than here."
+        },
+        "configVersion": {
+          "$comment": "ENVELOPE-029: the revision of THIS widget's own config schema that the sibling `config` was authored against — the declared version a migration chain resolves from. An integer rather than a range, because a chain resolved against a range has no answer. This is not the envelope-format revision: that is the top-level `schemaVersion` (ENVELOPE-002, ENVELOPE-003), it is a different fact, and the two must not be conflated. It lives on the entry rather than inside `config` so a host can read it without parsing widget-owned data.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "slots": {
+          "$comment": "ENVELOPE-031: the ordered list of places a container holds other widgets, on the container's OWN entry. Optional, and its absence is not its emptiness: an entry with no `slots` is an ordinary widget, while a `slots` array present and empty is a container that composes nothing yet — an author's intermediate state, which a host renders differently. Collapsing the two would make 'not finished' indistinguishable from 'not a container'. An ARRAY rather than an object keyed by slotId, because the authored order is a fact the container presents and no JSON parser guarantees key-iteration order; encoded as key order it would be a fact the document does not actually carry. The order is the container's own presentation and never reaches a child, so reordering slots renames nothing and moves no learner's state (ENVELOPE-008, one level up). Two cross-entry facts ENVELOPE-031 also states are NOT expressible here — that each childWidgetId equals the widgetId of exactly one other entry, and that slotId is unique within this entry — because both are relations between members of an array; see the package README and packages/content-validate.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/containerSlot" }
+        },
+        "aggregationPolicy": {
+          "$comment": "ENVELOPE-033, and CONTAINER-008 behind it: exactly one named value from a CLOSED set. This is the deliberate contrast with `requiredCapabilities` above, and the two are not in tension. That comment argues FOR an open set because a capability name this schema has never heard of must be structurally valid and refused by the host at render time — closing it would make today's validator reject tomorrow's content. Here the specification itself names the set, so an unknown policy is not future content but a value no host can act on, and a host's policy switch is only exhaustive if the validator refuses everything outside the set. A named value rather than an expression, because an evaluable formula in content would make the envelope a code carrier by the back door and every guarantee in §2 rests on it not being one. A policy the set cannot express is a request for a specification minor that adds a name. REQUIRED whenever `slots` is present — see `dependentRequired` above, which states ENVELOPE-033's conditional exactly; there is no default, because a default is a pedagogical judgement made on the author's behalf and hidden from them.",
+          "type": "string",
+          "enum": ["mean", "weighted", "all-or-nothing", "best-of"]
+        },
+        "unattemptedChildPolicy": {
+          "$comment": "ENVELOPE-034, and CONTAINER-011 and CONTAINER-012 behind it: its OWN key, separate from `aggregationPolicy`, over its own closed set. Separate rather than folded in, because folding would multiply the aggregation set by two and lose the ability to say 'mean' without also having answered this question. Named values rather than a boolean, because every available name for the boolean — strict, lenient, countUnattempted — smuggles in a judgement about which value is normal, and neither is: a formative practice set and a summative examination want opposite answers. REQUIRED whenever `slots` is present, on the same `dependentRequired` as the aggregation policy, and independent of it — neither key's presence implies the other's.",
+          "type": "string",
+          "enum": ["exclude-from-denominator", "count-as-zero"]
+        },
+        "gates": {
+          "$comment": "ENVELOPE-035, and CONTAINER-020 behind it: conditions making a child's availability depend on observed sibling state, declared in content rather than evaluated from it. Optional — a container with no gating carries no `gates` — and unconditioned on `slots`, because a gate names slots of this same entry and a gate without slots is caught by packages/content-validate as a dangling reference rather than by a shape rule that would say the wrong thing about why.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/gatingCondition" }
+        }
+      }
+    },
+    "containerSlot": {
+      "$comment": "ENVELOPE-031, ENVELOPE-032: one place in a container, and the child that occupies it. Closed over exactly three properties, all required — the same discipline as $defs.moduleReference and for the same reason: an `index` or an `order` added here would reintroduce, one level down, exactly the positional encoding ENVELOPE-027 forbids on the entry, and the closure is what makes that testable by rejection.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slotId", "childWidgetId", "label"],
+      "properties": {
+        "slotId": {
+          "$comment": "ENVELOPE-031, and CONTAINER-007 behind it: the stable identifier a slot is known by, in the container's own vocabulary. Non-empty, because an identifier that can be nothing is not stable. Uniqueness is within this entry rather than within the envelope — a slotId means something only relative to the container that declares it, so two containers may each have a slot called `first` — and that uniqueness is not expressible here for the same reason ENVELOPE-007's document-uniqueness is not; see the package README.",
+          "type": "string",
+          "minLength": 1
+        },
+        "childWidgetId": {
+          "$comment": "ENVELOPE-031: the `widgetId` of exactly one other entry of this envelope's `widgets` array, compared code unit by code unit with no Unicode normalisation, no case folding and no trimming. The comparison is exact because it is the rule that has one answer: `café` in composed form and the same name in decomposed form are one name to a reader and two strings to a comparison, and a host that normalises would resolve a slot a host that does not would report broken — with neither able to be told it was wrong. That the referenced entry EXISTS is a relation between two members of one array and is not expressible here; packages/content-validate owns it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "$comment": "ENVELOPE-032: a plain-text name for the child this slot holds, for a reader. REQUIRED on every slot rather than optional, on the ENVELOPE-016 precedent — an optional label is omitted by exactly the tools and authors whose content most needs one, and the ordinal fallback ('step two of five') then becomes the normal case rather than the degraded one. Nothing else in this protocol carries a per-placement name: an install record is keyed per module, so one module in three slots would be named the same three times. Plain text, not Markdown: a label is announced and rendered as a name, and admitting rich text would put an author's string on a rendering path for the sake of a heading.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "gatingCondition": {
+      "$comment": "ENVELOPE-035: one sibling, one aspect, one value, compared for equality — the smallest grammar covering the case 09-container.md §6 describes, and closed over exactly four required properties. No operators, no negation, no nesting, no combinators, which is what lets a validator check the whole grammar exhaustively and one conformance assertion cover it. Anything larger is a specification minor with a named use case behind it. `additionalProperties: false` is load-bearing beyond tidiness here: a `reason` or a cached aspect value added to a condition would carry a sibling's learner state further than the grammar says it may, and would do it looking harmless.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slotId", "observedSlotId", "aspect", "equals"],
+      "properties": {
+        "slotId": {
+          "$comment": "ENVELOPE-035: the slot of this same entry whose child's availability this condition governs. Named by slotId rather than by widgetId, so the relation is structural: a widgetId at this position would let a gate reach across the envelope to a widget in a different container, which is a condition over something that is not a sibling.",
+          "type": "string",
+          "minLength": 1
+        },
+        "observedSlotId": {
+          "$comment": "ENVELOPE-035: the slot of this same entry whose state is observed. Named by slotId for the reason above — naming slots makes the sibling relation structural rather than a rule a host has to remember to enforce. That both identifiers name slots this entry actually declares is a cross-reference within the entry and belongs to packages/content-validate.",
+          "type": "string",
+          "minLength": 1
+        },
+        "aspect": {
+          "$comment": "ENVELOPE-035, and CONTAINER-019 behind it: the name of an aspect the HOST has published as observable. Deliberately no enum, and this is not the `aggregationPolicy` case inverted by accident — the difference is who owns the set. CONTAINER-008 names the aggregation set in the specification, so this schema can close it. CONTAINER-019 makes the observable set a thing a host publishes, so it is host surface rather than envelope surface: an enum here would be a second copy of a list that lives in 09-container.md, free to drift from it and wrong the moment a host publishes one more aspect. Checking an aspect against what a host actually publishes belongs to packages/content-validate at install time and to the host at render time; the constraint this schema can honestly make is that the value is a non-empty name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "equals": {
+          "$comment": "ENVELOPE-035: the value the observed aspect must hold — a string, a number, a boolean, or null, and nothing composite. A scalar rather than an object or an array because the grammar has no nesting, and an admitted structure here would be the first step towards an expression in content. `required` with null permitted, so `equals: null` is an authored comparison and an omitted `equals` is a malformed condition; the two are different facts and the schema keeps them apart. Written as `anyOf` over four single-type schemas rather than as `\"type\": [\"string\", \"number\", \"boolean\", \"null\"]`, which says exactly the same thing: Ajv's strict mode refuses a union type keyword unless `allowUnionTypes` is set, and this schema is published for third parties to validate against, so it must compile under a strict validator they configured rather than one we configured for them.",
+          "anyOf": [
+            { "type": "string" },
+            { "type": "number" },
+            { "type": "boolean" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "moduleReference": {
+      "$comment": "ENVELOPE-014, ENVELOPE-015, ENVELOPE-016, ENVELOPE-017.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "integrity"],
+      "properties": {
+        "url": {
+          "$comment": "ENVELOPE-014, ENVELOPE-015: absolute https, pinned. Relative and protocol-relative URLs resolve against whichever document happens to be loading the content, which would make the digest below meaningless.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "integrity": {
+          "$comment": "ENVELOPE-016: REQUIRED, not optional. Optional integrity is no integrity. The pattern is the Subresource Integrity shape: a hash algorithm name, a hyphen, and the base64 digest.",
+          "type": "string",
+          "pattern": "^(sha256|sha384|sha512)-[A-Za-z0-9+/]+={0,2}$"
+        }
+      }
+    },
+    "contentMetadata": {
+      "$comment": "ENVELOPE-025, ENVELOPE-026: the whole block is reserved now, while it costs nothing, and every property in it is optional.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "license": { "type": "string" },
+        "author": { "type": "string" },
+        "source": { "type": "string" },
+        "assets": {
+          "$comment": "ENVELOPE-025, ENVELOPE-030: per-asset attribution, because a document usually carries several assets with different provenance. An entry identifies the asset it describes by the absolute https URL in `source`, which is the join key an asset reference is cross-checked against.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/assetAttribution" }
+        }
+      }
+    },
+    "assetAttribution": {
+      "$comment": "ENVELOPE-025, ENVELOPE-026, ENVELOPE-030: only `source` is required. The rest of the attribution model stays optional and can grow without invalidating a cross-check written against `source` today.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "title": { "type": "string" },
+        "license": { "type": "string" },
+        "author": { "type": "string" },
+        "source": {
+          "$comment": "ENVELOPE-030: the join key. An asset-reference field value is an absolute https URL, and a validator asserts that some entry here attributes that URL — this is the property it matches against, so without it the cross-check has nothing to join on. The scheme is pinned exactly as $defs.moduleReference.properties.url pins it, so an entry cannot name a `javascript:` or `data:` asset and satisfy the check by matching it.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "webnubs-matching.instructions.label": "Instructions",
+  "webnubs-matching.instructions.description": "Optional. Shown above the answers, for example \"Match each country to its capital.\" Inline Markdown.",
+  "webnubs-matching.pairs.label": "Pairs",
+  "webnubs-matching.pairs.description": "Each item the learner matches, with its one correct answer. At least two. The answers are shuffled into a bank above the items.",
+  "webnubs-matching.pair.prompt.label": "Item",
+  "webnubs-matching.pair.prompt.description": "What the learner matches, such as \"France\". Inline Markdown.",
+  "webnubs-matching.pair.answer.label": "Correct answer",
+  "webnubs-matching.pair.answer.description": "The answer that matches this item, such as \"Paris\". Plain text.",
+  "webnubs-matching.distractors.label": "Extra answers",
+  "webnubs-matching.distractors.description": "Optional. Wrong answers added to the bank so the last match is not simply the leftover.",
+  "webnubs-matching.distractor.text.label": "Answer",
+  "webnubs-matching.maxAttempts.label": "Maximum attempts",
+  "webnubs-matching.maxAttempts.description": "Optional. How many times the learner may check their matches. Leave it empty to allow unlimited attempts. The best result is kept.",
+  "webnubs-matching.showAnswers.label": "Show the answers when attempts run out",
+  "webnubs-matching.showAnswers.description": "When the learner has no attempts left, show the correct answer beside each item they got wrong."
+}

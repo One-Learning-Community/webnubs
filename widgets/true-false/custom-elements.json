@@ -1,0 +1,134 @@
+{
+  "schemaVersion": "2.1.0",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WebnubsTrueFalse",
+          "description": "True or false: the learner judges one authored statement as True or False, checks, and may try again within maxAttempts. Extends @webnubs/widget-base's Lit base, which supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020), inherited rather than overridden.",
+          "superclass": {
+            "name": "WebNubsElement",
+            "package": "@webnubs/widget-base"
+          },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "config",
+              "type": {
+                "text": "object | null"
+              },
+              "description": "The authored configuration, validated at render time against this nub's own form-schema.json (FORM-026): statement (required inline Markdown), answer (required boolean, the answer key), trueFeedback and falseFeedback (optional inline Markdown), and maxAttempts (optional integer of at least 1; absent means unlimited). Before it arrives the nub shows a notice and no control (LIFECYCLE-010)."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": {
+                "text": "string"
+              },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir on this nub's own root region."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). Pushed, never queried (A11Y-012)."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": {
+                "text": "'normal' | 'more'"
+              },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed, never read from prefers-contrast (A11Y-012)."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": {
+                "text": "string"
+              },
+              "description": "The content-instance half of the state key (CHANNEL-018)."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": {
+                "text": "string"
+              },
+              "description": "The widget half of the state key (CHANNEL-018)."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "notice",
+              "description": "Optional. The empty-state and error-state container."
+            },
+            {
+              "name": "statement",
+              "description": "Optional. The authored statement, which labels the option group."
+            },
+            {
+              "name": "options",
+              "description": "Optional. The radiogroup holding the two options."
+            },
+            {
+              "name": "option",
+              "description": "Optional. One option, True or False."
+            },
+            {
+              "name": "check",
+              "description": "Optional. The Check answer control."
+            },
+            {
+              "name": "retry",
+              "description": "Optional. The Try again control, shown while attempts remain."
+            },
+            {
+              "name": "feedback",
+              "description": "Optional. The region shown after Check: the verdict and any authored feedback for the chosen option."
+            },
+            {
+              "name": "verdict",
+              "description": "Optional. The verdict sentence inside the feedback region."
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": {
+            "name": "WebnubsTrueFalse",
+            "module": "src/index.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": {
+            "name": "suggestedTagName",
+            "module": "src/index.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": {
+            "name": "capabilities",
+            "module": "src/index.js"
+          }
+        }
+      ]
+    }
+  ]
+}

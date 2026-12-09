@@ -1,0 +1,25 @@
+{
+  "module": "dist/1.0.1/two-bucket-sort.js",
+  "compare": "dist/1.0.0/two-bucket-sort.js",
+  "sidecar": "dist/1.0.1/register.js",
+  "config": "examples/fruit-or-vegetable.json",
+  "passes": [
+    "A11Y-020",
+    "CHANNEL-001",
+    "CHANNEL-004",
+    "CHANNEL-007",
+    "CHANNEL-009",
+    "CHANNEL-018",
+    "CHANNEL-020",
+    "CHANNEL-021",
+    "FOCUS-001",
+    "FOCUS-002",
+    "MODULE-010",
+    "MODULE-011",
+    "MODULE-017",
+    "MODULE-020",
+    "STANDALONE-008",
+    "STANDALONE-009",
+    "TELEMETRY-038"
+  ]
+}

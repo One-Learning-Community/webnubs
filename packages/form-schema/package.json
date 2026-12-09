@@ -1,0 +1,33 @@
+{
+  "name": "@webnubs/form-schema",
+  "version": "0.0.0",
+  "description": "The meta-schema a widget's form-schema.json is validated against, the presentation-annotation vocabulary, and the Node-only install-time gate that refuses a schema which would behave differently at install and at render.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/form-schema"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/verify.js",
+    "./vocabulary": "./src/vocabulary.js",
+    "./schemas/form-schema.meta.schema.json": "./schemas/form-schema.meta.schema.json",
+    "./schemas/x-grout.schema.json": "./schemas/x-grout.schema.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "schemas",
+    "src",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "vitest": "4.1.10"
+  }
+}

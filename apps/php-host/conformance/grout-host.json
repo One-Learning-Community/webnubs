@@ -1,0 +1,20 @@
+{
+  "descriptorVersion": 1,
+  "name": "grout-host",
+  "pageUrl": "https://grout-host.test/content/grout-conformance-{case}",
+  "install": {
+    "command": ["php", "apps/php-host/artisan", "grout:conformance:install"]
+  },
+  "operatorLog": {
+    "command": ["php", "apps/php-host/artisan", "grout:conformance:operator-log"]
+  },
+  "migrate": {
+    "command": ["php", "apps/php-host/artisan", "grout:conformance:migrate"]
+  },
+  "authoring": {
+    "command": ["php", "apps/php-host/artisan", "grout:conformance:authoring"]
+  },
+  "render": {
+    "command": ["php", "apps/php-host/artisan", "grout:conformance:render"]
+  }
+}

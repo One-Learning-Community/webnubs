@@ -1,0 +1,15 @@
+{
+  "name": "@webnubs/container-children-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The suite's own leaf children, supplied into a container's named slots so that a container can be graded at all. Fixture only. Three behaviours — one that takes focus, one that declines it, and one that reports a score — because those are the three a container's widget-target requirements are graded against, and no more.",
+  "//": "THESE ARE THE SUITE'S CHILDREN AND NOT THE CATALOGUE'S, WHICH IS THE WHOLE REASON THIS DIRECTORY EXISTS RATHER THAN AN IMPORT OF `widgets/rating`. A grader that reached into the catalogue would stop being independent of the thing it grades: `CONF-01` requires this package to depend only on the protocol types and `requirements.json` and to ship its own minimal host, and a suite whose children came from the reference implementation could not fail a reference implementation that was wrong. The same argument `src/host/register.js` makes about the host, applied to the other side of the slot.\n\nNOT A REFERENCE WIDGET, AND NOTHING HERE SHOULD BE COPIED AS ONE. `fixtures/reference-vanilla-widget/` is the artefact written to be copied. These three are deliberately thinner than the specification permits a real widget to be — no state persistence, no preferences handling, no telemetry beyond the one event the scoring stub emits — because every capability added here becomes a capability a container assertion quietly depends on.\n\nTHE SUBSTRATE IS ABSENT ON PURPOSE. `fixtures/trivial-widget/` declares `lit` as a catalog peer because it is a Lit widget; these three are plain `HTMLElement` subclasses that import nothing at all, so a container graded against them is graded against children that could not have brought a second copy of anything onto the page. That matters here more than anywhere else in the fixture set: a container run puts FOUR widgets on one page, and `MODULE-006`'s one-copy-per-page property is measured on the same page.\n\nThis directory is not a workspace member (the workspace globs are packages/*, apps/*, widgets/*); it ships inside @webnubs/conformance and is served over HTTP by src/server.js like every other fixture.",
+  "license": "Apache-2.0",
+  "exports": {
+    "./widget-base": "./widget-base.js",
+    "./taking-focus": "./taking-focus/index.js",
+    "./declining-focus": "./declining-focus/index.js",
+    "./scoring": "./scoring/index.js"
+  }
+}

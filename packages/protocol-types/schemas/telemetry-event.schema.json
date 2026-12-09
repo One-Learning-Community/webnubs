@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grout:schemas:telemetry-event",
+  "title": "WebNubs telemetry event",
+  "description": "The executable form of spec/protocol/05-telemetry.md. Five event shapes, each pinned by a const verb, each with additionalProperties false. Every constraint below traces to a TELEMETRY-NNN requirement, named in the $comment beside it.",
+  "$comment": "TELEMETRY-001, TELEMETRY-002, TELEMETRY-003: the verb set is CLOSED, and oneOf over five const-pinned branches is what closes it. An unenumerated verb matches no branch and fails validation — it does not pass through as an event nobody has built a report for yet. Do not replace the five consts with an enum on a shared verb property: the const is what binds each verb to its own payload shape. THE FIFTH BRANCH ARRIVED AS A SPECIFICATION MINOR (TELEMETRY-004) rather than as a convenience: §3.5 of the specification was published after three widgets reached the same missing concept independently, and this file follows that text rather than leading it.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/attemptStarted" },
+    { "$ref": "#/$defs/itemResponded" },
+    { "$ref": "#/$defs/resultScored" },
+    { "$ref": "#/$defs/resultUnscored" },
+    { "$ref": "#/$defs/progressChanged" }
+  ],
+  "$defs": {
+    "extensions": {
+      "$comment": "TELEMETRY-032, TELEMETRY-033: the one place data this specification does not define may travel, keyed by a namespace owned by whoever defined it. The key shape is deliberately NOT constrained further here — the specification does not yet fix a namespace grammar, and inventing one would put a rule in the schema that no requirement backs. Values are unconstrained for the same reason: an adapter drops an unregistered namespace entry whole (TELEMETRY-034) rather than inspecting it.",
+      "type": "object",
+      "propertyNames": { "minLength": 1 }
+    },
+
+    "attemptStarted": {
+      "$comment": "TELEMETRY-005, TELEMETRY-006, TELEMETRY-007.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "payload"],
+      "properties": {
+        "verb": { "const": "attempt.started" },
+        "payload": {
+          "$comment": "TELEMETRY-005: empty. maxProperties 0 rather than an absent payload, so the three top-level properties are the same three on every event and a reader never has to ask which verbs carry one.",
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 0
+        },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+
+    "itemResponded": {
+      "$comment": "TELEMETRY-008, TELEMETRY-009, TELEMETRY-010, TELEMETRY-011, TELEMETRY-012.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "payload"],
+      "properties": {
+        "verb": { "const": "item.responded" },
+        "payload": {
+          "$comment": "TELEMETRY-022: additionalProperties is false here, which is the mechanical half of the prohibition on learner-identifying data. A payload carrying a learner name is rejected rather than carried onward into systems the widget author has never seen.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["itemId", "itemKind", "response"],
+          "properties": {
+            "itemId": {
+              "$comment": "TELEMETRY-008: identifies the item within the widget. The host derives the rest of the context from the event's origin (TELEMETRY-021), which is why nothing here names the widget or its container.",
+              "type": "string",
+              "minLength": 1
+            },
+            "itemKind": {
+              "$comment": "TELEMETRY-009: a CLOSED set describing the shape of the interaction. `other` is a member on purpose — removing it to tighten the set makes a widget author ship `choice` for something that is not a choice, which is wrong rather than merely vague.",
+              "enum": ["choice", "text-entry", "numeric", "matching", "ordering", "rating", "other"]
+            },
+            "response": {
+              "$comment": "TELEMETRY-008: what the learner did, in whatever shape the item kind makes sense of. Any JSON value; there is no constraint to add here, and a per-kind response schema would be a closed union of shapes no requirement defines."
+            },
+            "judgement": {
+              "$comment": "TELEMETRY-010, TELEMETRY-011: optional, and `unjudged` is in the set so that 'answered but not graded' needs no local null convention.",
+              "enum": ["correct", "incorrect", "partial", "unjudged"]
+            },
+            "weight": {
+              "$comment": "TELEMETRY-012: the item's relative contribution within the widget. No maximum — only the other weights in the same widget give a weight meaning.",
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+
+    "resultScored": {
+      "$comment": "TELEMETRY-013, TELEMETRY-014, TELEMETRY-015, TELEMETRY-017.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "payload"],
+      "properties": {
+        "verb": { "const": "result.scored" },
+        "payload": {
+          "$comment": "TELEMETRY-017: there is no raw, maximum, scaled, or success property, and additionalProperties false is what keeps it that way. All four are derivable by an adapter that knows the normalised score and its target's conventions; none is derivable in the other direction.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["score", "complete"],
+          "properties": {
+            "score": {
+              "$comment": "TELEMETRY-013: normalised to the closed interval 0 to 1. The bounds are here because the type system cannot express them, and because an out-of-range score corrupts every aggregate computed downstream of it.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "complete": {
+              "$comment": "TELEMETRY-014, TELEMETRY-015: an INDEPENDENT dimension from score, not a projection of it. Two properties, never one status value — that collapse is an adapter's to make (TELEMETRY-016), at the last possible moment, against a target that is known.",
+              "type": "boolean"
+            }
+          }
+        },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+
+    "resultUnscored": {
+      "$comment": "TELEMETRY-036, TELEMETRY-037, TELEMETRY-038. The result of record is final and no score for it is derivable. NOT a scored result with the number left out: TELEMETRY-036 makes the payload empty, so there is no property an implementer could set to nothing and no null convention for a reader to interpret. TELEMETRY-037 and TELEMETRY-038 are rules about WHICH event a widget emits and about what it may not emit alongside this one — neither is expressible in a schema over a single event, and pretending otherwise by adding a property here would be the schema inventing a representation the specification does not define.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "payload"],
+      "properties": {
+        "verb": { "const": "result.unscored" },
+        "payload": {
+          "$comment": "TELEMETRY-036: empty, and maxProperties 0 rather than an absent payload for the reason attempt.started gives — the three top-level properties are the same three on every event. A `complete` boolean was the obvious alternative and is deliberately absent: its false value would say what progress.changed already says under TELEMETRY-019, and two spellings of one fact hand every reader a choice for no gain.",
+          "type": "object",
+          "additionalProperties": false,
+          "maxProperties": 0
+        },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    },
+
+    "progressChanged": {
+      "$comment": "TELEMETRY-018, TELEMETRY-019.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "payload"],
+      "properties": {
+        "verb": { "const": "progress.changed" },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["progress"],
+          "properties": {
+            "progress": {
+              "$comment": "TELEMETRY-018: normalised to the closed interval 0 to 1, bounded for the same reason score is.",
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        },
+        "extensions": { "$ref": "#/$defs/extensions" }
+      }
+    }
+  }
+}

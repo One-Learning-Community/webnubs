@@ -1,0 +1,151 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WidgetClass",
+          "tagName": "webnubs-short-answer",
+          "description": "A short-answer field: one authored question and one free-text control a learner types into, with no answer key and no grading anywhere in the widget. Extends @webnubs/widget-base's Lit base, which supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020), inherited rather than overridden. THE TAG NAME RECORDED HERE IS THE SUGGESTED ONE AND NOT A REGISTRATION: the module calls no element registration at all, so a host embedding two revisions of this widget on one page names them itself rather than losing the second to a duplicate-registration error. IT DECLARES EXACTLY ONE EVENT, AND THE COUNT IS CHECKED RATHER THAN ASSERTED: everything a learner does that a host should hear about goes through the host-services channel's recordEvent capability rather than through a DOM event a host would have to know the name of, so the only DOM event here is the STATE-006 discard report, which has no service-channel member to travel through. Until the state codec arrived this widget had none and this paragraph correctly declared no events at all; that change added src/state.js and the webnubs-state-discarded dispatch, and this declaration was updated in the same commit — deliberately, because the Rating's manifest was once found still claiming no events long after its element began dispatching one, and the correction is worth naming here so the next widget in the line does not have to rediscover it. A manifest is emitted into dist and hashed into the same install manifest as the module, so a registry publishes this text as fact, and the agreement is asserted in BOTH directions — every event the module dispatches is described, and every event described is dispatched — by test/export-contract.test.js, off the source rather than off a list restated in the test. THE CONTROL IS A NATIVE TEXT INPUT INSIDE A NATIVE FORM, which is why no keyboard behaviour is described below — caret movement, selection, input-method composition and implicit submission on Enter are all the engine's, with no code here to conform or to fail. THE LEARNER'S OWN TEXT IS RENDERED BACK THROUGH A TEXT BINDING AND NEVER THROUGH A MARKUP PATH; see the module header, which states the prohibition beside the code it constrains.",
+          "superclass": { "name": "WebNubsElement", "package": "@webnubs/widget-base" },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "capabilities",
+              "static": true,
+              "type": { "text": "ReadonlyArray<string>" },
+              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift. All four members are exercised by the module. Two of them — readState and writeState — were declared one step ahead of the code that called them, which the module header recorded at the time as an overstatement accepted for a stated reason rather than as an oversight; restoreState and persist now call them, so the install-time record no longer overstates what the widget does."
+            },
+            {
+              "kind": "field",
+              "name": "config",
+              "type": { "text": "object | null" },
+              "description": "The authored question, validated at render time against this widget's own form-schema.json (FORM-026, SCHEMA-03). Null until a host assigns it, and that window is a third render state rather than an error: LIFECYCLE-023 makes this a property a host sets after upgrade, so an element that has upgraded and not yet been configured has not failed. An INVALID configuration renders the notice and nothing operable, which matters more here than on any earlier widget: a field rendered beside a notice is a field a learner will type into, and what they typed would be recorded against a question nobody published."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": { "text": "string" },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir inside this widget's own root and nothing outside it. The widget does not read a language attribute from the document. It localises this widget's own chrome only — the author's question is content, and so is the learner's answer, which may not be in the content language at all."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). PUSHED, never queried: A11Y-012 forbids a widget determining this by reading a user preference media feature, because in an embedded deployment the widget's environment is not the learner's. Applied as a custom property inside the widget's own root, so a pushed preference and a platform token are indistinguishable at the point of use."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": { "text": "'normal' | 'more'" },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from a contrast preference media feature. On 'more' the widget sets three declarations inside its own root — foreground to black, surface to white, and the control boundary to the strong border width — which is UI-SPEC A-19's own list rather than a single invented token."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": { "text": "string | undefined" },
+              "description": "One half of the learner-state key (06-state.md). The tuple rather than either half: a widget-only key makes one learner's answer to a copied question appear on every other copy of it. Accepted from this revision even though the state codec arrives later, on the same terms the preferences are — the contract is the host's rather than the codec's."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": { "text": "string | undefined" },
+              "description": "The other half of the learner-state key. Recorded here as a field a host sets, not as a value the widget invents."
+            },
+            {
+              "kind": "field",
+              "name": "recorded",
+              "privacy": "protected",
+              "type": { "text": "string | null" },
+              "default": "null",
+              "description": "THE WIDGET'S OWN STATE, NOT A HOST-SUPPLIED PROPERTY. The learner's last submitted answer, exactly as typed, or null before they have submitted one. It is what the confirmation region renders — through a text binding and never through a markup path. Declared as reactive state rather than as a property precisely so a page cannot assign it: a page that could set this could put words in a learner's mouth on a surface that says those words were recorded. Do not set it. It is a copy taken at submission time rather than a mirror of the field, because a second copy kept in step on every keystroke is a second copy that can disagree with the box the learner is looking at."
+            },
+            {
+              "kind": "field",
+              "name": "needsAnswer",
+              "privacy": "protected",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "Whether the last submission was empty. True renders the refusal beside the field and nothing else; it is set only AFTER a submission, never as an opening hint, and it clears on the next keystroke because a message saying an answer is needed under a field that now has one is a message that is no longer true. The submit control is never disabled (UI-SPEC E4) — a disabled control cannot take focus and announces nothing about why it is unavailable."
+            }
+          ],
+          "events": [
+            {
+              "name": "webnubs-state-discarded",
+              "type": { "text": "CustomEvent<{reason: string}>" },
+              "description": "Dispatched when a stored learner record was refused and the field is showing as empty (STATE-006). Composed and bubbling, so it crosses the shadow boundary to the host that mounted the element. THE REASON TRAVELS WITH IT because a caller maps a reason to operator-facing copy, and \"something was discarded\" is a report nobody can act on. The reasons are a closed set: not-a-record, unrecognised-version, uninterpretable, compressed. THIS WIDGET HAS NO CONTENT-MEMBERSHIP REASON, AND THE ABSENCE IS ITS DEFINING PROPERTY RATHER THAN AN OMISSION: the Rating's unknown-point and the MCQ's unknown-option exist because their stored value is an identifier that must still be present in the author's content, and a learner's own sentence is not looked up in anything, so no author edit can invalidate it. Its fourth reason is `compressed` instead, which is a fact about the ENCODING rather than about the content: the `z` flag is reserved and defined, nothing writes it, and a record claiming compression is refused whole rather than read as plain text — handing a learner base64 back as their own prose is the one outcome worse than starting clean. The discard is the CONFORMANT behaviour rather than a fault; what the report buys is an answer to \"the learner says the answer they typed has gone\", which on this widget is asked about prose somebody spent time writing rather than about a selection they can make again in one click. A console diagnostic accompanies it so the report survives on a page with no listener, and neither substitutes for the other. NOTHING IS PARTIALLY RESTORED BEFORE THIS IS DISPATCHED — a half-restored sentence is indistinguishable from a sentence, so the record is discarded whole and the field is left exactly as an untouched one."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "prompt",
+              "description": "The region carrying the author's question, rendered from the block Markdown tier. A region rather than a fieldset legend: there is one control here, and a legend would become that control's accessible name — block-tier Markdown flattened into one run-on string announced on every focus."
+            },
+            {
+              "name": "entry",
+              "description": "The form holding the label, the field and the submit control. A form rather than a click handler, so implicit submission on Enter is the platform's."
+            },
+            {
+              "name": "field-label",
+              "description": "The field's visible label. Its text is also the control's accessible name, the same string in both roles — a visible label and an accessible name that differ is a WCAG 2.5.3 failure a speech-input user meets and nobody else does."
+            },
+            {
+              "name": "field",
+              "description": "The native text input. It carries no size or cols: a width in characters is a width in English characters."
+            },
+            {
+              "name": "submit",
+              "description": "The submit control, and the only accent-filled element in the widget — which is what makes it the widget's single visual anchor under UI-SPEC L-0."
+            },
+            {
+              "name": "hint",
+              "description": "The refusal shown after an empty submission. NOT a live region and never to be given a role that implies one (A11Y-005); the same sentence reaches a screen-reader user through the host's announcement service."
+            },
+            {
+              "name": "recorded",
+              "description": "The confirmation region, shown after a recorded answer. Neutral rather than a success colour: there is no third semantic colour in this design system and its absence is an accessibility decision."
+            },
+            { "name": "recorded-heading", "description": "The confirmation region's heading line." },
+            {
+              "name": "recorded-answer",
+              "description": "The learner's own answer, rendered back verbatim through a Lit text binding. Whitespace is preserved rather than collapsed, because the value shown here is a claim about what was recorded."
+            },
+            { "name": "notice", "description": "The error-state container." },
+            { "name": "notice-heading", "description": "The notice's heading line." },
+            { "name": "notice-body", "description": "The notice's explanatory body." }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": { "name": "WidgetClass", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": { "name": "suggestedTagName", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": { "name": "capabilities", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "resolveText",
+          "declaration": { "name": "resolveText", "module": "src/index.js" }
+        }
+      ]
+    }
+  ]
+}

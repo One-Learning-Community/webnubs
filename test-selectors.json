@@ -1,0 +1,686 @@
+[
+  {
+    "project": "viewer",
+    "selector": "blob-loading",
+    "file": "packages/viewer/test/browser/blob-loading.test.js",
+    "since": "04-01"
+  },
+  {
+    "project": "viewer",
+    "selector": "integrity",
+    "file": "packages/viewer/test/browser/integrity.test.js",
+    "since": "04-04"
+  },
+  {
+    "project": "viewer",
+    "selector": "registration",
+    "file": "packages/viewer/test/browser/registration.test.js",
+    "since": "04-09"
+  },
+  {
+    "project": "viewer",
+    "selector": "duplicate-constructor",
+    "file": "packages/viewer/test/browser/registration.test.js",
+    "since": "04-09"
+  },
+  {
+    "project": "viewer",
+    "selector": "independent-mounts",
+    "file": "packages/viewer/test/browser/registration.test.js",
+    "since": "04-09"
+  },
+  {
+    "project": "viewer",
+    "selector": "origin-derivation",
+    "file": "packages/viewer/test/browser/origin-derivation.test.js",
+    "since": "04-14"
+  },
+  {
+    "project": "viewer",
+    "selector": "single-region",
+    "file": "packages/viewer/test/browser/live-region.test.js",
+    "since": "04-05"
+  },
+  {
+    "project": "viewer",
+    "selector": "repeat-announcement",
+    "file": "packages/viewer/test/browser/live-region.test.js",
+    "since": "04-05"
+  },
+  {
+    "project": "viewer",
+    "selector": "live-region-visibility",
+    "file": "packages/viewer/test/browser/live-region.test.js",
+    "since": "04-05"
+  },
+  {
+    "project": "viewer",
+    "selector": "over-budget",
+    "file": "packages/viewer/test/browser/over-budget-notice.test.js",
+    "since": "04-16"
+  },
+  {
+    "project": "viewer",
+    "selector": "adapter-budget-refusal",
+    "file": "packages/viewer/test/browser/adapter-budget-refusal.test.js",
+    "since": "04-18"
+  },
+  {
+    "project": "mcq",
+    "selector": "answer-mode",
+    "file": "widgets/mcq/test/browser/element.test.js",
+    "since": "04-15"
+  },
+  {
+    "project": "mcq",
+    "selector": "keyboard-single",
+    "file": "widgets/mcq/test/browser/keyboard.test.js",
+    "since": "04-13"
+  },
+  {
+    "project": "mcq",
+    "selector": "keyboard-multiple",
+    "file": "widgets/mcq/test/browser/keyboard.test.js",
+    "since": "04-13"
+  },
+  {
+    "project": "mcq",
+    "selector": "state-roundtrip",
+    "file": "widgets/mcq/test/browser/state-roundtrip.test.js",
+    "since": "04-15"
+  },
+  {
+    "project": "mcq",
+    "selector": "attempt-start",
+    "file": "widgets/mcq/test/browser/element.test.js",
+    "since": "04-15"
+  },
+  {
+    "project": "mcq",
+    "selector": "score-policy",
+    "file": "widgets/mcq/test/browser/element.test.js",
+    "since": "04-19"
+  },
+  {
+    "project": "flashcard",
+    "selector": "deck-empty",
+    "file": "widgets/flashcard/test/browser/notices.test.js",
+    "since": "05-03"
+  },
+  {
+    "project": "flashcard",
+    "selector": "deck-error",
+    "file": "widgets/flashcard/test/browser/notices.test.js",
+    "since": "05-03"
+  },
+  {
+    "project": "flashcard",
+    "selector": "deck-unconfigured",
+    "file": "widgets/flashcard/test/browser/notices.test.js",
+    "since": "05-03"
+  },
+  {
+    "project": "flashcard",
+    "selector": "catalog-fallback",
+    "file": "widgets/flashcard/test/browser/notices.test.js",
+    "since": "05-03"
+  },
+  {
+    "project": "flashcard",
+    "selector": "no-live-region",
+    "file": "widgets/flashcard/test/browser/notices.test.js",
+    "since": "05-03"
+  },
+  {
+    "project": "flashcard",
+    "selector": "inert-swap-animated",
+    "file": "widgets/flashcard/test/browser/flip.test.js",
+    "since": "05-13"
+  },
+  {
+    "project": "flashcard",
+    "selector": "inert-swap-reduced",
+    "file": "widgets/flashcard/test/browser/flip.test.js",
+    "since": "05-13"
+  },
+  {
+    "project": "flashcard",
+    "selector": "inert-swap-cancelled",
+    "file": "widgets/flashcard/test/browser/flip.test.js",
+    "since": "05-13"
+  },
+  {
+    "project": "flashcard",
+    "selector": "flip-announcement",
+    "file": "widgets/flashcard/test/browser/announcement.test.js",
+    "since": "05-13"
+  },
+  {
+    "project": "flashcard",
+    "selector": "announcement-silence",
+    "file": "widgets/flashcard/test/browser/announcement.test.js",
+    "since": "05-13"
+  },
+  {
+    "project": "flashcard",
+    "selector": "live-region-absent-after-flip",
+    "file": "widgets/flashcard/test/browser/announcement.test.js",
+    "since": "05-13"
+  },
+  {
+    "project": "flashcard",
+    "selector": "announcement-delivery-independent",
+    "file": "widgets/flashcard/test/browser/announcement.test.js",
+    "since": "05-13"
+  },
+  {
+    "project": "flashcard",
+    "selector": "deck-progress-only",
+    "file": "widgets/flashcard/test/browser/telemetry.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "flashcard",
+    "selector": "telemetry-payload-context-free",
+    "file": "widgets/flashcard/test/browser/telemetry.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "flashcard",
+    "selector": "completion-gap",
+    "file": "widgets/flashcard/test/browser/telemetry.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "flashcard",
+    "selector": "telemetry-delivery-independent",
+    "file": "widgets/flashcard/test/browser/telemetry.test.js",
+    "since": "05-CR-01"
+  },
+  {
+    "project": "flashcard",
+    "selector": "state-roundtrip",
+    "file": "widgets/flashcard/test/browser/state-roundtrip.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "flashcard",
+    "selector": "state-discard",
+    "file": "widgets/flashcard/test/browser/state-roundtrip.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "flashcard",
+    "selector": "deck-navigation",
+    "file": "widgets/flashcard/test/browser/deck-navigation.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "flashcard",
+    "selector": "deck-boundary-focus",
+    "file": "widgets/flashcard/test/browser/deck-navigation.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "flashcard",
+    "selector": "deck-keys-inert",
+    "file": "widgets/flashcard/test/browser/deck-navigation.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "flashcard",
+    "selector": "deck-focus-method",
+    "file": "widgets/flashcard/test/browser/deck-navigation.test.js",
+    "since": "05-15"
+  },
+  {
+    "project": "node",
+    "selector": "flip-source-guards",
+    "file": "widgets/flashcard/test/flip-guards.test.js",
+    "since": "05-WR-03"
+  },
+  {
+    "project": "viewer",
+    "selector": "the engine answers a varied media feature",
+    "file": "packages/viewer/test/browser/preferences.test.js",
+    "since": "05.1-01"
+  },
+  {
+    "project": "studio",
+    "selector": "the preview panel is absent when no preview tag is supplied",
+    "file": "packages/studio-editor/test/preview.test.js",
+    "since": "05.1-01"
+  },
+  {
+    "project": "node",
+    "selector": "minimal host preference",
+    "file": "packages/conformance/test/minimal-host-preferences.test.js",
+    "since": "05.1-03"
+  },
+  {
+    "project": "viewer",
+    "selector": "preferences reach a widget the viewer mounted",
+    "file": "packages/viewer/test/browser/preferences.test.js",
+    "since": "05.1-04"
+  },
+  {
+    "project": "viewer",
+    "selector": "a media change reaches an element the viewer already mounted",
+    "file": "packages/viewer/test/browser/preferences.test.js",
+    "since": "05.1-05"
+  },
+  {
+    "project": "node",
+    "selector": "the viewer grant carries no preference member",
+    "file": "packages/viewer/test/preferences-grant.test.js",
+    "since": "05.1-05"
+  },
+  {
+    "project": "studio",
+    "selector": "the preview delivers preferences",
+    "file": "packages/studio-editor/test/preview.test.js",
+    "since": "05.1-06"
+  },
+  {
+    "project": "studio",
+    "selector": "the preview holds the last valid content",
+    "file": "packages/studio-editor/test/preview.test.js",
+    "since": "05.1-07"
+  },
+  {
+    "project": "node",
+    "selector": "the preview stage resets every studio token",
+    "file": "packages/studio-editor/test/tokens.test.js",
+    "since": "05.1-07"
+  },
+  {
+    "project": "node",
+    "selector": "the flashcard bundle's tag reaches the preview prop",
+    "file": "apps/studio-harness/test/preview-tag.test.js",
+    "since": "05.1-08"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-scale",
+    "file": "widgets/rating/test/browser/element.test.js",
+    "since": "05.3-02"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-response-event",
+    "file": "widgets/rating/test/browser/element.test.js",
+    "since": "05.3-02"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-unconfigured",
+    "file": "widgets/rating/test/browser/notices.test.js",
+    "since": "05.3-03"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-catalog-fallback",
+    "file": "widgets/rating/test/browser/notices.test.js",
+    "since": "05.3-03"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-live-region-absent",
+    "file": "widgets/rating/test/browser/notices.test.js",
+    "since": "05.3-03"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-progress-only",
+    "file": "widgets/rating/test/browser/telemetry.test.js",
+    "since": "05.3-03"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-no-scored-result",
+    "file": "widgets/rating/test/browser/telemetry.test.js",
+    "since": "05.3-03"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-state-roundtrip",
+    "file": "widgets/rating/test/browser/state-roundtrip.test.js",
+    "since": "05.3-03"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-state-discard",
+    "file": "widgets/rating/test/browser/state-roundtrip.test.js",
+    "since": "05.3-03"
+  },
+  {
+    "project": "rating",
+    "selector": "rating-announcement",
+    "file": "widgets/rating/test/browser/announcement.test.js",
+    "since": "05.3-03"
+  },
+  {
+    "project": "short-answer",
+    "selector": "short-answer-field",
+    "file": "widgets/short-answer/test/browser/element.test.js",
+    "since": "05.3-06"
+  },
+  {
+    "project": "short-answer",
+    "selector": "short-answer-response-event",
+    "file": "widgets/short-answer/test/browser/element.test.js",
+    "since": "05.3-06"
+  },
+  {
+    "project": "short-answer",
+    "selector": "short-answer-unconfigured",
+    "file": "widgets/short-answer/test/browser/notices.test.js",
+    "since": "05.3-06"
+  },
+  {
+    "project": "short-answer",
+    "selector": "short-answer-live-region-absent",
+    "file": "widgets/short-answer/test/browser/notices.test.js",
+    "since": "05.3-06"
+  },
+  {
+    "project": "short-answer",
+    "selector": "short-answer-learner-text-verbatim",
+    "file": "widgets/short-answer/test/browser/learner-text.test.js",
+    "since": "05.3-07"
+  },
+  {
+    "project": "short-answer",
+    "selector": "short-answer-no-markdown-path",
+    "file": "widgets/short-answer/test/browser/learner-text.test.js",
+    "since": "05.3-07"
+  },
+  {
+    "project": "short-answer",
+    "selector": "short-answer-state-roundtrip",
+    "file": "widgets/short-answer/test/browser/state-roundtrip.test.js",
+    "since": "05.3-08"
+  },
+  {
+    "project": "ordering",
+    "selector": "ordering-list",
+    "file": "widgets/ordering/test/browser/element.test.js",
+    "since": "05.3-14"
+  },
+  {
+    "project": "ordering",
+    "selector": "ordering-response-event",
+    "file": "widgets/ordering/test/browser/element.test.js",
+    "since": "05.3-14"
+  },
+  {
+    "project": "ordering",
+    "selector": "ordering-unconfigured",
+    "file": "widgets/ordering/test/browser/notices.test.js",
+    "since": "05.3-14"
+  },
+  {
+    "project": "ordering",
+    "selector": "reorder-keyboard-move",
+    "file": "widgets/ordering/test/browser/keyboard.test.js",
+    "since": "05.3-15"
+  },
+  {
+    "project": "ordering",
+    "selector": "reorder-focus-retained",
+    "file": "widgets/ordering/test/browser/keyboard.test.js",
+    "since": "05.3-15"
+  },
+  {
+    "project": "ordering",
+    "selector": "reorder-boundary-refusal",
+    "file": "widgets/ordering/test/browser/keyboard.test.js",
+    "since": "05.3-15"
+  },
+  {
+    "project": "ordering",
+    "selector": "reorder-move-control",
+    "file": "widgets/ordering/test/browser/keyboard.test.js",
+    "since": "05.3-15"
+  },
+  {
+    "project": "ordering",
+    "selector": "reorder-announcement",
+    "file": "widgets/ordering/test/browser/announcement.test.js",
+    "since": "05.3-15"
+  },
+  {
+    "project": "ordering",
+    "selector": "ordering-state-roundtrip",
+    "file": "widgets/ordering/test/browser/state-roundtrip.test.js",
+    "since": "05.3-15"
+  },
+  {
+    "project": "node",
+    "selector": "likert",
+    "file": "widgets/rating/test/adapter-projection.test.js",
+    "since": "05.3-02"
+  },
+  {
+    "project": "node",
+    "selector": "fill-in",
+    "file": "widgets/short-answer/test/adapter-projection.test.js",
+    "since": "05.3-07"
+  },
+  {
+    "project": "node",
+    "selector": "sequencing",
+    "file": "widgets/ordering/test/adapter-projection.test.js",
+    "since": "05.3-15"
+  },
+  {
+    "project": "container",
+    "selector": "container-tracer-end-to-end",
+    "file": "widgets/container/test/browser/tracer.test.js",
+    "since": "05.4-05"
+  },
+  {
+    "project": "container",
+    "selector": "container-step-heading",
+    "file": "widgets/container/test/browser/element.test.js",
+    "since": "05.4-11"
+  },
+  {
+    "project": "container",
+    "selector": "container-child-properties-only-host-set",
+    "file": "widgets/container/test/browser/element.test.js",
+    "since": "05.4-11"
+  },
+  {
+    "project": "container",
+    "selector": "container-empty-state",
+    "file": "widgets/container/test/browser/notices.test.js",
+    "since": "05.4-12"
+  },
+  {
+    "project": "container",
+    "selector": "container-single-step-no-controls",
+    "file": "widgets/container/test/browser/notices.test.js",
+    "since": "05.4-12"
+  },
+  {
+    "project": "container",
+    "selector": "container-catalog-fallback",
+    "file": "widgets/container/test/browser/notices.test.js",
+    "since": "05.4-12"
+  },
+  {
+    "project": "container",
+    "selector": "container-live-region-absent",
+    "file": "widgets/container/test/browser/notices.test.js",
+    "since": "05.4-12"
+  },
+  {
+    "project": "container",
+    "selector": "container-focus-delegation",
+    "file": "widgets/container/test/browser/focus.test.js",
+    "since": "05.4-11"
+  },
+  {
+    "project": "container",
+    "selector": "container-focus-declined-falls-to-heading",
+    "file": "widgets/container/test/browser/focus.test.js",
+    "since": "05.4-11"
+  },
+  {
+    "project": "container",
+    "selector": "container-hidden-step-not-tabbable",
+    "file": "widgets/container/test/browser/hidden-step.test.js",
+    "since": "05.4-11"
+  },
+  {
+    "project": "container",
+    "selector": "container-hidden-step-absent-from-a11y-tree",
+    "file": "widgets/container/test/browser/hidden-step.test.js",
+    "since": "05.4-11"
+  },
+  {
+    "project": "container",
+    "selector": "container-step-announcement",
+    "file": "widgets/container/test/browser/announcement.test.js",
+    "since": "05.4-12"
+  },
+  {
+    "project": "container",
+    "selector": "container-boundary-refusal-announced",
+    "file": "widgets/container/test/browser/announcement.test.js",
+    "since": "05.4-12"
+  },
+  {
+    "project": "container",
+    "selector": "container-no-keyboard-interception",
+    "file": "widgets/container/test/browser/keyboard.test.js",
+    "since": "05.4-12"
+  },
+  {
+    "project": "container",
+    "selector": "container-score-absent-renders-nothing",
+    "file": "widgets/container/test/browser/aggregate-readout.test.js",
+    "since": "05.4-09"
+  },
+  {
+    "project": "container",
+    "selector": "container-score-rounds-away-from-boundary",
+    "file": "widgets/container/test/browser/aggregate-readout.test.js",
+    "since": "05.4-09"
+  },
+  {
+    "project": "container",
+    "selector": "container-locked-marker",
+    "file": "widgets/container/test/browser/gating.test.js",
+    "since": "05.4-09"
+  },
+  {
+    "project": "viewer",
+    "selector": "container-child-attributed-to-itself",
+    "file": "packages/viewer/test/browser/container-mount.test.js",
+    "since": "05.4-05"
+  },
+  {
+    "project": "viewer",
+    "selector": "container-structural-refusal-surface",
+    "file": "packages/viewer/test/browser/container-mount.test.js",
+    "since": "05.4-07"
+  },
+  {
+    "project": "node",
+    "selector": "aggregate-mean",
+    "file": "packages/viewer/test/aggregate.test.js",
+    "since": "05.4-06"
+  },
+  {
+    "project": "node",
+    "selector": "aggregate-all-or-nothing",
+    "file": "packages/viewer/test/aggregate.test.js",
+    "since": "05.4-06"
+  },
+  {
+    "project": "node",
+    "selector": "aggregate-best-of",
+    "file": "packages/viewer/test/aggregate.test.js",
+    "since": "05.4-06"
+  },
+  {
+    "project": "node",
+    "selector": "aggregate-last-wins-per-child",
+    "file": "packages/viewer/test/aggregate.test.js",
+    "since": "05.4-06"
+  },
+  {
+    "project": "node",
+    "selector": "aggregate-absent-before-any-score",
+    "file": "packages/viewer/test/aggregate.test.js",
+    "since": "05.4-06"
+  },
+  {
+    "project": "node",
+    "selector": "aggregate-absence-at-the-serialised-boundary",
+    "file": "packages/viewer/test/aggregate-absence.test.js",
+    "since": "05.4-06"
+  },
+  {
+    "project": "node",
+    "selector": "aggregate-weighted-refused-until-the-minor",
+    "file": "packages/viewer/test/aggregate.test.js",
+    "since": "05.4-06"
+  },
+  {
+    "project": "node",
+    "selector": "envelope-structure-dangling-slot",
+    "file": "packages/content-validate/test/envelope-structure.test.js",
+    "since": "05.4-07"
+  },
+  {
+    "project": "node",
+    "selector": "envelope-structure-double-claim",
+    "file": "packages/content-validate/test/envelope-structure.test.js",
+    "since": "05.4-07"
+  },
+  {
+    "project": "node",
+    "selector": "envelope-structure-self-claim",
+    "file": "packages/content-validate/test/envelope-structure.test.js",
+    "since": "05.4-07"
+  },
+  {
+    "project": "node",
+    "selector": "envelope-structure-container-claims-container",
+    "file": "packages/content-validate/test/envelope-structure.test.js",
+    "since": "05.4-07"
+  },
+  {
+    "project": "node",
+    "selector": "container-refusal-is-coded",
+    "file": "packages/viewer/test/container-refusal.test.js",
+    "since": "05.4-07"
+  },
+  {
+    "project": "node",
+    "selector": "context-parent-is-derived",
+    "file": "packages/viewer/test/context.test.js",
+    "since": "05.4-08"
+  },
+  {
+    "project": "node",
+    "selector": "gating-aspect-equality-only",
+    "file": "packages/viewer/test/gating.test.js",
+    "since": "05.4-10"
+  },
+  {
+    "project": "node",
+    "selector": "container-source-has-no-arithmetic",
+    "file": "widgets/container/test/no-arithmetic.test.js",
+    "since": "05.4-13"
+  },
+  {
+    "project": "node",
+    "selector": "container-source-never-reaches-a-child",
+    "file": "widgets/container/test/no-child-reach.test.js",
+    "since": "05.4-13"
+  }
+]

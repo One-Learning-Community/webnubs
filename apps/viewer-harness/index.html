@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      `initial-scale=1`, no `maximum-scale`, no `user-scalable=no`. WCAG 1.4.4 requires
+      text to be resizable to 200%, and a viewport meta that forbids zoom is the standard
+      way an otherwise accessible page fails it — on the one device where a learner most
+      needs to zoom. `apps/studio-harness/index.html` carries the same note for the same
+      reason.
+    -->
+    <title>WebNubs viewer harness</title>
+
+    <!--
+      THE HOST SUPPLIES THE SHARED RUNTIME, ONCE, FOR THE WHOLE PAGE.
+
+      This is MODULE-001's one-copy-per-page property expressed as configuration rather
+      than as a rule anybody has to follow. The widget module externalises every specifier
+      below, so two widgets on this page share one `ReactiveElement` identity — and they
+      share it because this map exists, not because they were built politely. The widget
+      substrate is one member of the set below; the Markdown parser and its tier table are
+      another, supplied on exactly the same terms (MODULE-022, MODULE-023).
+
+      IT IS IN TOP-LEVEL `imports` AND NOT IN `scopes`, WHICH IS LOAD-BEARING RATHER THAN
+      STYLISTIC. The viewer imports a verified module from a blob URL, and a blob URL has an
+      opaque path that no scope prefix can match — so a `scopes` entry is invisible to
+      exactly the module that needs it. A spike established that by measurement
+      before anything was built on it.
+
+      THE PATHS ARE RELATIVE, SO THE BUILD IS RELOCATABLE. `vite.config.js` sets
+      `base: './'` for the same reason; an absolute `/vendor/…` here would be a claim that
+      this application owns the whole of an origin, and it does not.
+
+      `@webnubs/markdown/math` IS DELIBERATELY ABSENT. A host that wants maths opts in, and
+      supplying it by default puts hundreds of kilobytes on every page that renders any
+      Markdown at all. `test/config.test.js` asserts the absence so it stays a decision.
+
+      The files below are written by `scripts/prepare-artifacts.mjs` and the specifiers are
+      listed in `src/config.js`, one row per entry here. Neither can be derived from the
+      other — one runs in Node and this is markup a browser parses before any script — so
+      `test/config.test.js` asserts that all three agree. No count is written down in this
+      comment on purpose: a stale one is how the next reader learns the wrong thing from the
+      right file.
+    -->
+    <!--
+      THIS IMPORT MAP CARRIES NO `integrity` KEY, AND THIS PAGE IS NOT A MODEL FOR
+      INSTALL-TIME VERIFICATION.
+
+      Say it here rather than only in a planning document, because this file is the thing a
+      reader copies. Every row below is built from workspace source by
+      `scripts/prepare-artifacts.mjs` in one Rollup pass, so no third-party byte reaches
+      `public/vendor/` and there is nothing here for a hash to defend against. That is a
+      property of a demonstration harness in its own repository — NOT a pattern to carry
+      into a real deployment.
+
+      A real host supplies host-provided runtime modules that it did not build, and for it
+      the normative obligation is `INTEGRITY-001`, `INTEGRITY-002` and `INTEGRITY-003` in
+      `spec/protocol/03-module-topology.md` §8.1: verify each module's bytes against the
+      manifest BEFORE install, reject a mismatch and report it, and reject an algorithm the
+      host cannot compute rather than proceeding unverified. That tier is install-time and
+      server-side, it is the only tier that fails closed, and this repository implements
+      none of it — `spec/protocol/08-rich-text.md` §1.1 states the same thing normatively.
+
+      Import-map `integrity` is defense in depth and NOT the guarantee: an engine without
+      support for the key ignores it silently and loads the module anyway, so a deployment
+      that is unprotected looks exactly like one that is.
+
+      The note in the page header below — "verifies the digest an administrator installed it
+      against" — is about the WIDGET module the viewer loads at runtime, not about the
+      modules in this map. Do not read it as covering the page.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "./vendor/lit.js",
+          "lit-html": "./vendor/lit-html.js",
+          "lit-element": "./vendor/lit-element.js",
+          "@lit/reactive-element": "./vendor/lit-reactive-element.js",
+          "@webnubs/widget-base": "./vendor/widget-base.js",
+          "@webnubs/widget-base/lit": "./vendor/widget-base-lit.js",
+          "@webnubs/widget-base/state": "./vendor/widget-base-state.js",
+          "@webnubs/widget-base/text": "./vendor/widget-base-text.js",
+          "@webnubs/widget-base/keys-single": "./vendor/widget-base-keys-single.js",
+          "@webnubs/widget-base/slots": "./vendor/widget-base-slots.js",
+          "@webnubs/widget-base/attempts": "./vendor/widget-base-attempts.js",
+          "@webnubs/widget-base/drag": "./vendor/widget-base-drag.js",
+          "@webnubs/markdown": "./vendor/markdown.js",
+          "@webnubs/markdown/tiers": "./vendor/markdown-tiers.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <header class="harness-chrome">
+      <h1>WebNubs viewer harness</h1>
+      <p class="harness-chrome__note">
+        A demonstration page. The viewer below resolves its widget module through a configured
+        origin, verifies the digest an administrator installed it against, and attaches the host.
+        Nothing here is a product surface.
+      </p>
+      <div class="harness-chrome__controls">
+        <!--
+          THE CONTROLS ARE OUTSIDE THE VIEWER'S ROOT, and the separation is the point. The
+          viewer owns one node and renders everything it renders inside it; a harness
+          control inside that node would be this application putting its own chrome where
+          the viewer's chrome goes, which is the one arrangement `createViewer`'s `root`
+          argument exists to prevent.
+        -->
+        <button type="button" id="harness-origin">Serve from the mirror instead</button>
+        <button type="button" id="harness-budget">Simulate a full platform store</button>
+        <p class="harness-chrome__state" id="harness-state"></p>
+      </div>
+    </header>
+
+    <main>
+      <div id="viewer"></div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

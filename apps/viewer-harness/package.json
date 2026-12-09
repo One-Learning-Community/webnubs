@@ -1,0 +1,26 @@
+{
+  "name": "@webnubs/viewer-harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A demonstration page: it boots the reference viewer against a real origins table, a real install record and the real SCORM 1.2 adapter, and renders two instances of the reference MCQ beside a deck of the reference Flashcard. It exists so the three artifacts working together is something a person can watch rather than something a test file claims.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "prepare-artifacts": "node scripts/prepare-artifacts.mjs",
+    "dev": "node scripts/prepare-artifacts.mjs && vite",
+    "build": "node scripts/prepare-artifacts.mjs && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@webnubs/markdown": "workspace:*",
+    "@webnubs/telemetry-scorm12": "workspace:*",
+    "@webnubs/viewer": "workspace:*",
+    "@webnubs/widget-base": "workspace:*",
+    "@webnubs/widget-flashcard": "workspace:*",
+    "@webnubs/widget-mcq": "workspace:*",
+    "lit": "catalog:"
+  },
+  "devDependencies": {
+    "vite": "8.2.1"
+  }
+}

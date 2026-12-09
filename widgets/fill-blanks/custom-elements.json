@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "2.1.0",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WebnubsFillBlanks",
+          "description": "Fill in the blanks. Extends @webnubs/widget-base's Lit base, which supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020), inherited rather than overridden.",
+          "superclass": {
+            "name": "WebNubsElement",
+            "package": "@webnubs/widget-base"
+          },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "config",
+              "type": {
+                "text": "object | null"
+              },
+              "description": "The authored configuration, validated at render time against this nub's own form-schema.json (FORM-026). Before it arrives the nub shows a notice and no control (LIFECYCLE-010)."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": {
+                "text": "string"
+              },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir on this nub's own root region."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). Pushed, never queried (A11Y-012)."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": {
+                "text": "'normal' | 'more'"
+              },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed, never read from prefers-contrast (A11Y-012)."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": {
+                "text": "string"
+              },
+              "description": "The content-instance half of the state key (CHANNEL-018)."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": {
+                "text": "string"
+              },
+              "description": "The widget half of the state key (CHANNEL-018)."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "bank",
+              "description": "The word bank (word-bank presentation)"
+            },
+            {
+              "name": "blank",
+              "description": "One blank, with its control and mark"
+            },
+            {
+              "name": "check",
+              "description": "The Check answer control"
+            },
+            {
+              "name": "grip",
+              "description": "The handle for dragging a placed word out of its blank. Pointer only: hidden from assistive technology and not focusable; the blank's select is the keyboard way."
+            },
+            {
+              "name": "input",
+              "description": "A typed blank (typed presentation)"
+            },
+            {
+              "name": "instructions",
+              "description": "The instructions that name the activity"
+            },
+            {
+              "name": "mark",
+              "description": "A blank's Correct or Incorrect mark after Check"
+            },
+            {
+              "name": "notice",
+              "description": "The notice shown instead of an activity"
+            },
+            {
+              "name": "passage",
+              "description": "The passage, with its blanks"
+            },
+            {
+              "name": "retry",
+              "description": "The Try again control"
+            },
+            {
+              "name": "select",
+              "description": "A word-bank blank (word-bank presentation)"
+            },
+            {
+              "name": "summary",
+              "description": "The \"k of m correct\" line after Check"
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": {
+            "name": "WebnubsFillBlanks",
+            "module": "src/index.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": {
+            "name": "suggestedTagName",
+            "module": "src/index.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": {
+            "name": "capabilities",
+            "module": "src/index.js"
+          }
+        }
+      ]
+    }
+  ]
+}

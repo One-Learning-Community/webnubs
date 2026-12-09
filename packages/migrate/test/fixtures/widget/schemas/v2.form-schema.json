@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fixtures.webnubs.invalid/prompt-card/v2.form-schema.json",
+  "title": "Prompt card — config schema, revision 2",
+  "description": "The ordinary case: `heading` is renamed to `title` and nothing else changes. It is not lossy — every value that existed before exists after, under a different key — and the fixture chain carries it precisely so that `lossy: false` has a case that is unambiguously correct rather than merely unasserted.",
+  "configVersion": 2,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "promptCard.title.label",
+        "field": "string",
+        "order": 10
+      }
+    },
+    "summary": {
+      "type": "string",
+      "x-grout": {
+        "label": "promptCard.summary.label",
+        "description": "promptCard.summary.description",
+        "field": "markdown-inline",
+        "order": 20
+      }
+    },
+    "footnote": {
+      "type": "string",
+      "x-grout": {
+        "label": "promptCard.footnote.label",
+        "field": "text",
+        "order": 30
+      }
+    },
+    "shuffle": {
+      "type": "boolean",
+      "default": false,
+      "x-grout": {
+        "label": "promptCard.shuffle.label",
+        "field": "boolean",
+        "order": 40
+      }
+    }
+  }
+}

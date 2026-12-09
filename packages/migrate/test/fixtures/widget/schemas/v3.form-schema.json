@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fixtures.webnubs.invalid/prompt-card/v3.form-schema.json",
+  "title": "Prompt card — config schema, revision 3",
+  "description": "The revision that makes the publish gate demonstrable. `audience` is required by this object and carries NO `default` in its own subschema, which is two of MIGRATE-040's three conditions written into the schema; the third — that the key is absent from the config — is what content migrated from revision 1 or 2 arrives with, because the record for this revision cannot invent an audience nobody chose. Adding a `default` here would quietly delete the only nested-free needs-attention case in the fixture.",
+  "configVersion": 3,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "audience"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "promptCard.title.label",
+        "field": "string",
+        "order": 10
+      }
+    },
+    "audience": {
+      "type": "string",
+      "enum": ["learner", "instructor"],
+      "x-grout": {
+        "label": "promptCard.audience.label",
+        "field": "enum",
+        "order": 15
+      }
+    },
+    "summary": {
+      "type": "string",
+      "x-grout": {
+        "label": "promptCard.summary.label",
+        "description": "promptCard.summary.description",
+        "field": "markdown-inline",
+        "order": 20
+      }
+    },
+    "footnote": {
+      "type": "string",
+      "x-grout": {
+        "label": "promptCard.footnote.label",
+        "field": "text",
+        "order": 30
+      }
+    },
+    "shuffle": {
+      "type": "boolean",
+      "default": false,
+      "x-grout": {
+        "label": "promptCard.shuffle.label",
+        "field": "boolean",
+        "order": 40
+      }
+    }
+  }
+}

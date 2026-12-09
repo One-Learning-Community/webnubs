@@ -1,0 +1,19 @@
+{
+  "sort.config.label": "Two-bucket sort",
+  "sort.prompt.label": "Instructions",
+  "sort.prompt.description": "Shown above the buckets. Plain text.",
+  "sort.categories.label": "Buckets",
+  "sort.categories.description": "Exactly two buckets the learner sorts items into.",
+  "sort.category.label": "Bucket",
+  "sort.category.id.label": "Bucket identifier",
+  "sort.category.id.description": "A short, stable identifier. Items refer to it.",
+  "sort.category.name.label": "Bucket name",
+  "sort.items.label": "Items to sort",
+  "sort.items.description": "Each item belongs in exactly one bucket.",
+  "sort.item.label": "Item",
+  "sort.item.id.label": "Item identifier",
+  "sort.item.id.description": "A short, stable identifier, unique within this activity.",
+  "sort.item.text.label": "Item text",
+  "sort.item.category.label": "Correct bucket",
+  "sort.item.category.description": "The identifier of the bucket this item belongs in."
+}

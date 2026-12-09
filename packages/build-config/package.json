@@ -1,0 +1,23 @@
+{
+  "name": "@webnubs/build-config",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The shared library-mode build configuration for WebNubs widgets. Published so a third party inherits the determinism prerequisites instead of reconstructing them from a document. Zero runtime dependencies — it returns a plain configuration object and imports nothing but Node built-ins.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/build-config"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "index.js"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  }
+}

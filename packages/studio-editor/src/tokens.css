@@ -1,0 +1,455 @@
+/* @webnubs/studio-editor — the token layer, and the whole of the theming API.    */
+/*                                                                                */
+/* THIS IS THE FIRST STYLESHEET IN THIS REPOSITORY. There was no analog to follow  */
+/* and no house style to inherit, so every value below is TRANSCRIBED from         */
+/* `03-UI-SPEC.md` rather than chosen here. That matters most in the colour        */
+/* block: each ratio in the contract was computed against each surface, not        */
+/* estimated, and a "close enough" substitution fails a contrast gate silently     */
+/* now and expensively later, during an accessibility run whose output names a     */
+/* hex value rather than the edit that produced it.                                */
+/*                                                                                */
+/* WHY CUSTOM PROPERTIES ARE THE ONLY THEMING CHANNEL (UI-SPEC T-1/T-2/T-3).       */
+/* SCHEMA-02's custom fields are Lit elements with open shadow roots. A class      */
+/* name does not cross a shadow boundary and an injected stylesheet is a thing     */
+/* the studio would have to reach inside a widget's root to install, which T-2     */
+/* forbids. An inherited custom property crosses on its own. So the studio's       */
+/* obligation is narrow and absolute: define the full `--wn-*` set on an ancestor  */
+/* of every field host, including the ones a custom field is mounted under. There  */
+/* is no second channel, and a field may expose `::part()` but the studio must     */
+/* never require that it does.                                                     */
+/*                                                                                */
+/* LOGICAL PROPERTIES ONLY, EVERYWHERE IN THIS PACKAGE (UI-SPEC L-4). SCHEMA-04    */
+/* claims a translator can localise the editor from the schema alone, and that     */
+/* claim includes Arabic and Hebrew. Inline and block sizing, inline and block     */
+/* margins and padding, inline-start insets. Physical direction properties are     */
+/* cheap to refuse today and brutal to retrofit once a hundred rules use them.     */
+/* A grep in `test/tokens.test.js` holds this file to it.                          */
+/*                                                                                */
+/* EVERY COMMENT LINE IN THIS FILE BEGINS WITH THE COMMENT OPENER, DELIBERATELY.   */
+/* The physical-property check filters out every line whose first non-blank         */
+/* characters are a comment opener, and does it before counting — so prose written  */
+/* this way can neither satisfy the check nor trip it. A block comment whose        */
+/* continuation lines began with a bare word would be counted as code. Keep the     */
+/* shape.                                                                           */
+/*                                                                                  */
+/* AND NOTE WHAT IS NOT WRITTEN OUT ABOVE: the regular expression itself. Its text   */
+/* contains a comment CLOSER, so quoting it here ends this comment four lines early  */
+/* and turns the rest of the sentence into a syntax error. A browser recovers from   */
+/* that silently and a production minifier does not, so the mistake ships as a       */
+/* stylesheet that works in every test and fails the build. It did, once, which is   */
+/* how these six lines came to exist. The expression lives in                        */
+/* `test/tokens.test.js`, where it is code rather than prose.                        */
+
+.wn-studio {
+  /* ---------------------------------------------------------------------- */
+  /* Spacing. Seven steps, every one a multiple of four.                     */
+  /* ---------------------------------------------------------------------- */
+
+  /* Icon-to-text gap, required-badge inset.                                 */
+  --wn-space-xs: 4px;
+  /* Label to description, control to error, intra-field rhythm.             */
+  --wn-space-sm: 8px;
+  /* Group panel padding, repeatable-item padding, form gutters.             */
+  --wn-space-md: 16px;
+  /* Field-to-field vertical rhythm.                                         */
+  --wn-space-lg: 24px;
+  /* Group-to-group vertical rhythm.                                         */
+  --wn-space-xl: 32px;
+  /* Migration notice to first field; harness toolbar to form.               */
+  --wn-space-2xl: 48px;
+  /* Form to publish bar.                                                    */
+  --wn-space-3xl: 64px;
+
+  /* The interactive-target minimum, on every icon-bearing control: the      */
+  /* repeatable-group Add, Remove, Move-up and Move-down buttons, and the    */
+  /* migration-notice disclosure toggle.                                     */
+  /*                                                                         */
+  /* STATED HONESTLY, BECAUSE A CONFORMANCE CLAIM IS A LEGAL DOCUMENT. WCAG  */
+  /* 2.1 puts 44 by 44 at AAA (2.5.5). The AA tier this project gates        */
+  /* procurement on does NOT require it. This contract adopts it anyway,     */
+  /* and the claim must never present it as an AA obligation met — an        */
+  /* overstated conformance claim is worse than an unmet one, because the    */
+  /* first is discovered by a buyer and the second by a developer.           */
+  --wn-target-min: 44px;
+
+  /* ---------------------------------------------------------------------- */
+  /* Border, outline and rail widths.                                        */
+  /*                                                                         */
+  /* EXEMPT FROM THE MULTIPLE-OF-FOUR RULE, and the exemption is the point   */
+  /* rather than an oversight. These are not spacing: they are hairlines a   */
+  /* renderer draws, and rounding one to 4px would draw a border four times  */
+  /* the width anybody asked for. Named separately so that a future tidying  */
+  /* pass which folds them into the spacing scale reads as the mistake it    */
+  /* is.                                                                     */
+  /* ---------------------------------------------------------------------- */
+
+  --wn-border-width: 1px;
+  --wn-border-width-strong: 2px;
+  --wn-focus-ring-width: 2px;
+  /* LOAD-BEARING, not decoration. On the accent-filled Publish button the   */
+  /* focus ring only clears 1.4.11's 3:1 because this gap exposes the        */
+  /* surface behind it — 6.08:1 on white, 5.47:1 on the panel. Removing the  */
+  /* offset removes the contrast.                                            */
+  --wn-focus-ring-offset: 2px;
+  /* The invalid rail on the studio's own field wrapper (UI-SPEC A-3). It is */
+  /* drawn on the wrapper rather than on the control because for a custom    */
+  /* field the control is inside a shadow root the studio cannot paint into. */
+  --wn-invalid-rail-width: 3px;
+
+  /* ---------------------------------------------------------------------- */
+  /* Typography. Four roles, two weights, no webfont.                        */
+  /*                                                                         */
+  /* An embeddable editor that shipped a font would fight the platform       */
+  /* embedding it, add a network dependency to an authoring surface, and     */
+  /* add determinism surface to a build that is hashed.                      */
+  /* ---------------------------------------------------------------------- */
+
+  --wn-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Used in exactly two places: the Markdown textarea tiers, and the        */
+  /* harness's content-JSON round-trip view.                                 */
+  --wn-font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Body — field values, control text, notice body, buttons.                */
+  /*                                                                         */
+  /* 16px ON EVERY TEXT INPUT IS A FUNCTIONAL CHOICE AND NOT AN AESTHETIC    */
+  /* ONE. Below 16px, one major mobile browser zooms the viewport when a     */
+  /* text input takes focus. An authoring surface that jumps on every field  */
+  /* entry is unusable on a tablet, and the person who eventually reports it */
+  /* will describe it as the page being broken rather than as a font size.   */
+  /* Do not shrink this to fit a denser form.                                */
+  --wn-font-size-body: 16px;
+  --wn-line-height-body: 1.5;
+  --wn-font-weight-body: 400;
+
+  /* Label — field label, required badge, error text, description, helper.   */
+  /*                                                                         */
+  /* 14px IS NOT WCAG "LARGE TEXT". That floor is 18.66px bold or 24px       */
+  /* regular. Description, helper and error text therefore need the full     */
+  /* 4.5:1 and not 3:1, which is what the muted foreground below is computed */
+  /* against. `--wn-fg-muted` MUST NEVER be lightened on the grounds that it */
+  /* is secondary text; secondary is a role, not a contrast exemption.       */
+  --wn-font-size-label: 14px;
+  --wn-line-height-label: 1.5;
+  --wn-font-weight-label: 600;
+  --wn-font-weight-regular: 400;
+
+  /* Heading — object-group legend, migration-notice heading, publish        */
+  /* refusal heading.                                                        */
+  --wn-font-size-heading: 20px;
+  --wn-line-height-heading: 1.2;
+  --wn-font-weight-heading: 600;
+
+  /* Display — the harness's widget title.                                   */
+  --wn-font-size-display: 28px;
+  --wn-line-height-display: 1.2;
+
+  /* ---------------------------------------------------------------------- */
+  /* Colour. 60/30/10, light theme. Every ratio below was computed.          */
+  /* ---------------------------------------------------------------------- */
+
+  /* Dominant (60%). Form canvas, and EVERY input fill on EVERY surface — a  */
+  /* control tinted to match the panel it sits on loses the boundary that    */
+  /* says it is a control.                                                   */
+  --wn-surface: #ffffff;
+  /* Secondary (30%). Object-group panels, repeatable-item cards, harness    */
+  /* toolbar, JSON view.                                                     */
+  --wn-surface-panel: #f1f3f5;
+  /* Secondary, nested. A repeatable item inside a group; disabled fill.     */
+  --wn-surface-sunken: #e9ecef;
+
+  /* Accent (10%). RESERVED FOR FOUR THINGS AND NOTHING ELSE:                */
+  /*                                                                         */
+  /*   1. The Publish button fill in the harness. Exactly one accent-filled  */
+  /*      button exists on screen at any time — that is what makes it the    */
+  /*      screen's focal point rather than one coloured thing among several. */
+  /*   2. The focus ring, with its offset (see above).                       */
+  /*   3. The checked or selected mark of boolean and enum controls.         */
+  /*   4. The inline-start rail and glyph of the migration notice.           */
+  /*                                                                         */
+  /* Every other interactive element — Add item, Remove, Move up, Move down, */
+  /* Reset, disclosure toggles — is neutral: transparent fill, `--wn-border` */
+  /* boundary, `--wn-fg` text. "All interactive elements are accent" is the  */
+  /* failure this list is written out to prevent, and it arrives one button  */
+  /* at a time. If you are adding a second filled button, this list is the   */
+  /* thing you are breaking.                                                 */
+  --wn-accent: #1b5fc1;
+
+  /* Destructive. Error text, invalid rail, destructive button fill.         */
+  /*                                                                         */
+  /* THERE IS NO THIRD SEMANTIC COLOUR, and the absence encodes MIG-03.      */
+  /* Migration warnings are informational — the content opened, which is the */
+  /* whole point of MIG-01 — so they take the accent tint. Needs-attention   */
+  /* takes this danger treatment, but only AFTER an attempted publish,       */
+  /* because MIG-03 gates re-publish and never render. The alarm state       */
+  /* belongs to the publish attempt, not to the open.                        */
+  --wn-danger: #b3261e;
+
+  /* Labels, values, headings. 17.63:1 / 15.85:1 / 14.87:1 on the three      */
+  /* surfaces above.                                                         */
+  --wn-fg: #16191d;
+  /* Descriptions, helper text, placeholders, chain metadata, and the        */
+  /* verbatim catalog key an unresolved lookup renders (UI-SPEC I-2).        */
+  /* 6.75:1 / 6.07:1 / 5.69:1 — clears 4.5:1 on all three.                   */
+  --wn-fg-muted: #545c69;
+  /* CONTROL BOUNDARIES — input, select, textarea, button.                   */
+  /* 4.52:1 / 4.06:1 / 3.81:1 — clears 1.4.11's 3:1 on all three.            */
+  --wn-border: #6f7784;
+  /* DECORATIVE DIVIDERS ONLY. Never a control boundary: at 1.65:1 it is     */
+  /* exempt as decoration and fails outright as a boundary.                  */
+  --wn-border-subtle: #c4cad2;
+  /* Migration-notice surface only. `--wn-fg` 15.51:1, `--wn-accent` 5.35:1. */
+  --wn-accent-tint: #eaf1fb;
+  /* Publish-refusal summary surface only. `--wn-fg` 15.39:1,                */
+  /* `--wn-danger` 5.70:1.                                                   */
+  --wn-danger-tint: #fcecea;
+  /* Text on an accent fill. 6.08:1.                                         */
+  --wn-on-accent: #ffffff;
+  /* Text on a danger fill. 6.54:1.                                          */
+  --wn-on-danger: #ffffff;
+
+  /* ---------------------------------------------------------------------- */
+  /* Layout.                                                                 */
+  /* ---------------------------------------------------------------------- */
+
+  /* UI-SPEC L-1: a single column, centred, bounded. A maximum rather than a */
+  /* width, so L-2's reflow to a 320px viewport costs nothing.               */
+  --wn-form-max-inline-size: 720px;
+
+  /* The preview column, and the only token 05.1 adds. A MAXIMUM EXPRESSED   */
+  /* AS A FIXED TRACK, in the same spirit as the form's maximum above: this  */
+  /* package's layout philosophy is bounded columns rather than fluid ones,  */
+  /* because a fluid measure is a measure nobody has computed contrast or    */
+  /* reflow against.                                                         */
+  /*                                                                         */
+  /* 400 RATHER THAN 320, because a widget previewed at its own reflow       */
+  /* minimum is a preview that only ever shows the narrowest rendering and   */
+  /* never the ordinary one. 400 RATHER THAN 560, because the form is the    */
+  /* surface the author is working in and it keeps the wider column.         */
+  /* Multiple of four.                                                       */
+  --wn-preview-inline-size: 400px;
+
+  /* ---------------------------------------------------------------------- */
+  /* Motion.                                                                 */
+  /*                                                                         */
+  /* ONLY `opacity`, `background-color`, `border-color` and `outline-color`  */
+  /* may transition anywhere in this package. No transform, no layout        */
+  /* animation, no animated block size. NO MOTION HERE IS LOAD-BEARING: an   */
+  /* author who never sees a single transition can do everything an author   */
+  /* who sees all of them can do, which is what makes the reduced-motion     */
+  /* override below a complete answer rather than a partial one.             */
+  /* ---------------------------------------------------------------------- */
+
+  --wn-motion-duration: 120ms;
+
+  /* The theming root is also the typographic root, so that a field — and a  */
+  /* custom field's shadow root, which inherits — starts from the studio's   */
+  /* type rather than from the embedding page's.                             */
+  color: var(--wn-fg);
+  background-color: var(--wn-surface);
+  font-family: var(--wn-font-sans);
+  font-size: var(--wn-font-size-body);
+  font-weight: var(--wn-font-weight-body);
+  line-height: var(--wn-line-height-body);
+}
+
+/* Border-box inside the scope root only. Scoped rather than global because  */
+/* this stylesheet is loaded into somebody else's application, and a package */
+/* that reset the box model of a host page would be a package nobody embeds  */
+/* twice. Inside the root it is what makes L-2's reflow arithmetic hold:     */
+/* padding on a 100%-inline-size control otherwise overflows its column.     */
+.wn-studio *,
+.wn-studio *::before,
+.wn-studio *::after {
+  box-sizing: border-box;
+}
+
+/* UI-SPEC A-12 and A-13. The token goes to zero rather than each transition */
+/* being suppressed individually, because a token is inherited — including   */
+/* across a shadow boundary, which is the only way a custom field can honour */
+/* the preference without reading the media feature itself. A11Y-011/012     */
+/* forbid a field reading it, so the studio has to push the answer.          */
+@media (prefers-reduced-motion: reduce) {
+  .wn-studio {
+    --wn-motion-duration: 0ms;
+  }
+}
+
+/* THE PREVIEW STAGE, AND IT IS WHERE THE STUDIO'S TOKEN LAYER STOPS.         */
+/*                                                                            */
+/* UI-SPEC V-6. Every custom property declared on `.wn-studio` above is set    */
+/* to `initial` here, which makes each `var(--wn-x, fallback)` inside the      */
+/* widget resolve to THE WIDGET'S OWN DOCUMENTED FALLBACK. This is an          */
+/* exception to the inherited theming contract at the top of this file, and    */
+/* it is argued rather than assumed.                                          */
+/*                                                                            */
+/* WHY. Without the reset the widget inherits the AUTHORING TOOL'S palette.    */
+/* The accent and the danger values differ between the two layers — the        */
+/* studio's blue is not a widget's blue — so the preview would render the      */
+/* flip control and the widget's own error notice in colours no learner will   */
+/* ever see. Plausibly, which is the worst way to be wrong: a preview whose    */
+/* colours are subtly incorrect reports nothing and is believed.               */
+/*                                                                            */
+/* `packages/viewer` DECLARES NO TOKEN LAYER AT ALL. It only consumes, with    */
+/* fallbacks, so a widget in the reference viewer renders against exactly      */
+/* these fallbacks. The reset is what makes the preview agree with the         */
+/* REFERENCE HOST rather than with the tool it happens to be embedded in.      */
+/*                                                                            */
+/* THE REDUCED-MOTION CONSEQUENCE IS THIS PHASE'S WHOLE POINT MADE VISIBLE.    */
+/* The query at the end of this file sets a zero motion duration on            */
+/* `.wn-studio`, and that override does NOT reach the widget through this      */
+/* element. The widget flattens its flip because the reduced-motion            */
+/* preference arrived AS A PROPERTY (A11Y-011, A11Y-012) — so a build that     */
+/* forgot the push renders an animated flip on a machine asking for no         */
+/* animation, visibly. That is a negative control anyone can run by eye.       */
+/*                                                                            */
+/* THE LIST IS EXHAUSTIVE AND ITS EXHAUSTIVENESS IS ASSERTED RATHER THAN       */
+/* MAINTAINED. `test/tokens.test.js` reads the property names declared on      */
+/* `.wn-studio` out of this file and fails if any of them is not reset here.   */
+/* A token added to the studio next year is a token that leaks into every      */
+/* preview, and it leaks SILENTLY — the same class of failure                  */
+/* `packages/markdown`'s token-fallbacks test exists for one package over.     */
+/*                                                                            */
+/* THERE IS NO SHORTHAND FOR THIS AND `all: initial` IS NOT ONE. Custom        */
+/* properties are excluded from `all` by the specification, and `all` would    */
+/* also reset `display`, so a one-line version would reset nothing that        */
+/* matters and break the box at the same time.                                */
+.wn-preview__stage {
+  --wn-space-xs: initial;
+  --wn-space-sm: initial;
+  --wn-space-md: initial;
+  --wn-space-lg: initial;
+  --wn-space-xl: initial;
+  --wn-space-2xl: initial;
+  --wn-space-3xl: initial;
+  --wn-target-min: initial;
+  --wn-border-width: initial;
+  --wn-border-width-strong: initial;
+  --wn-focus-ring-width: initial;
+  --wn-focus-ring-offset: initial;
+  --wn-invalid-rail-width: initial;
+  --wn-font-sans: initial;
+  --wn-font-mono: initial;
+  --wn-font-size-body: initial;
+  --wn-line-height-body: initial;
+  --wn-font-weight-body: initial;
+  --wn-font-size-label: initial;
+  --wn-line-height-label: initial;
+  --wn-font-weight-label: initial;
+  --wn-font-weight-regular: initial;
+  --wn-font-size-heading: initial;
+  --wn-line-height-heading: initial;
+  --wn-font-weight-heading: initial;
+  --wn-font-size-display: initial;
+  --wn-line-height-display: initial;
+  --wn-surface: initial;
+  --wn-surface-panel: initial;
+  --wn-surface-sunken: initial;
+  --wn-accent: initial;
+  --wn-danger: initial;
+  --wn-fg: initial;
+  --wn-fg-muted: initial;
+  --wn-border: initial;
+  --wn-border-subtle: initial;
+  --wn-accent-tint: initial;
+  --wn-danger-tint: initial;
+  --wn-on-accent: initial;
+  --wn-on-danger: initial;
+  --wn-form-max-inline-size: initial;
+  --wn-preview-inline-size: initial;
+  --wn-motion-duration: initial;
+
+  /* THE FIVE INHERITED PROPERTIES, RE-DECLARED THROUGH THE RESET VARIABLES.   */
+  /* Resetting the custom properties above is not enough on its own: `color`,  */
+  /* `font-family`, `font-size`, `font-weight` and `line-height` were resolved */
+  /* on `.wn-studio` and INHERIT down as computed values, so the widget would  */
+  /* still be drawn in the studio's type at the studio's foreground. Written   */
+  /* against the same `var()`s, which now resolve to the fallback, so there is */
+  /* one source for each value rather than a second copy to keep in step.      */
+  /* `background-color` does not inherit, so it is stated for the stage's own  */
+  /* surface — which is what an unthemed host page is.                         */
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  font-family: var(
+    --wn-font-sans,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif
+  );
+  font-size: var(--wn-font-size-body, 16px);
+  font-weight: var(--wn-font-weight-body, 400);
+  line-height: var(--wn-line-height-body, 1.5);
+}
+
+/* UI-SPEC L-4: THE SECOND COLUMN IS A CONTAINER QUERY AND NOT A MEDIA ONE,   */
+/* and that is an exception to the inherited single-column layout.            */
+/*                                                                            */
+/* A VIEWPORT MEDIA QUERY WOULD BE WRONG HERE RATHER THAN MERELY SUBOPTIMAL.  */
+/* `@webnubs/studio-editor` is a published package that gets embedded in      */
+/* somebody else's application, frequently in a pane narrower than the        */
+/* window. A layout that asked the VIEWPORT how wide it was would put a       */
+/* two-column editor in a 500px pane on a 4K monitor, and would do it on      */
+/* every embedder's page rather than on ours. The container is the thing      */
+/* that knows.                                                                */
+/* THE SECOND TRACK IS DECLARED HERE AND PLACED INTO INSIDE THE QUERY, AND  */
+/* THAT SPLIT IS FORCED BY THE PLATFORM RATHER THAN CHOSEN. An element       */
+/* cannot query its OWN container: a rule for `.wn-editor` written inside    */
+/* `@container` is evaluated against `.wn-editor`'s nearest ANCESTOR         */
+/* container, which is the embedder's element and not ours. Measured, not    */
+/* assumed — the arrangement was written the other way first and the panel   */
+/* stayed stacked at a 1400px viewport.                                      */
+/*                                                                           */
+/* So the container's own three declarations are unconditional, and every    */
+/* one of them is INERT below the threshold: `grid-template-columns: 1fr` is */
+/* block flow by another name, `grid-auto-columns` sizes implicit tracks     */
+/* that do not exist until something is placed into one, and `column-gap`    */
+/* between one column is nothing. Only the placement below is conditional.   */
+/*                                                                           */
+/* NO WRAPPER ELEMENT WAS ADDED TO REACH THIS. The alternative — nesting the */
+/* form column in a `div` so the grid could live on a descendant — would     */
+/* change the studio's DOM on every page including the default one, whose    */
+/* node counts `packages/conformance/tests/studio-a11y.spec.js` is           */
+/* calibrated against.                                                       */
+.wn-editor {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-auto-columns: var(--wn-preview-inline-size);
+  column-gap: var(--wn-space-xl);
+}
+
+/* 720 (--wn-form-max-inline-size) + 32 (--wn-space-xl) + 400               */
+/* (--wn-preview-inline-size) = 1152. The threshold is a literal because a  */
+/* custom property cannot appear in a container-query condition, so a token */
+/* here would be a token unusable at the one place it exists for; the       */
+/* arithmetic is beside it instead.                                         */
+@container (min-inline-size: 1152px) {
+  /* UI-SPEC L-5. Sticky, with NO maximum block size and NO inner scroller,  */
+  /* and the refusal is the load-bearing half of the rule. A bounded         */
+  /* scrolling panel would clip a widget taller than the viewport, create a  */
+  /* scrollable region that in the widget's control-free states contains no  */
+  /* focusable element, and then need a tab stop with no accessible name in  */
+  /* front of every author to fix that. A preview taller than its scrollport */
+  /* simply scrolls with the page, which is what every other surface in this */
+  /* project does. Below the threshold there is no sticky at all: on a       */
+  /* narrow container it would eat vertical space from the surface the       */
+  /* author is typing into.                                                  */
+  /*                                                                          */
+  /* THE ROW SPAN IS WHAT KEEPS THE MIGRATION NOTICE FROM PUSHING THE FORM    */
+  /* DOWN PAST A TALL PREVIEW. Auto-placement puts the notice in row one and  */
+  /* the form in row two when a notice exists, and the form in row one when   */
+  /* it does not; a panel confined to row one would make that row as tall as  */
+  /* itself either way. Spanning two rows costs nothing when the second is    */
+  /* empty, because there is no row gap.                                      */
+  .wn-preview {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-block-start: 0;
+    align-self: start;
+    position: sticky;
+    inset-block-start: var(--wn-space-md);
+  }
+}

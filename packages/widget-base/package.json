@@ -1,0 +1,38 @@
+{
+  "name": "@webnubs/widget-base",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The host-services channel as a widget uses it: discovery, the revision check, connect, and the capability grant. The main entry has no runtime dependency and imports no framework, so a plain HTMLElement implementer gets the whole channel without inheriting one — a claim a test checks rather than a sentence asserts. The Lit-free subpaths carry the per-nub protocol plumbing (./state, ./keys-single, ./text, ./slots, ./attempts, ./drag), host-provided like the channel itself.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/widget-base"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./src/index.js",
+    "./lit": "./src/lit.js",
+    "./state": "./src/state.js",
+    "./keys-single": "./src/keys-single.js",
+    "./text": "./src/text.js",
+    "./slots": "./src/slots.js",
+    "./attempts": "./src/attempts.js",
+    "./drag": "./src/drag.js",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "lit": "catalog:"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "4.1.10",
+    "lit": "catalog:"
+  }
+}

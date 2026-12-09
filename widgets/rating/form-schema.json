@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:rating",
+  "title": "Rating scale — config schema, revision 1",
+  "description": "The third reference widget's authoring contract, and the first one for content that has no right answer. THE SHAPE DECISION THAT CARRIES THE WEIGHT IS THAT THERE IS NO ANSWER KEY ANYWHERE IN THIS DOCUMENT, and its absence is the design: a rating has no correct point, so a field naming one would be a field the widget would have to either ignore or project into a judgement — and a judgement is exactly what TELEMETRY-011's ungraded path exists to not carry. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022); on this widget that clause is doing real work rather than standing by, because a survey is the content type an author is most likely to reach for a respondent's name in.",
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["itemId", "prompt", "points"],
+  "properties": {
+    "itemId": {
+      "$comment": "THE IDENTIFIER THE TELEMETRY PAYLOAD'S `itemId` IS TAKEN FROM, WHICH IS WHY IT IS AUTHORED RATHER THAN GENERATED. Identifiers travel and labels do not (TELEMETRY-022): this string is what a report groups responses by, so it has to survive the author rewriting the prompt above it. A widget-invented identifier would be stable within one page load and different on the next, which produces a report where every response is its own item — correct-looking, and useless. `minLength: 1` because an empty identifier is a group key that collides with every other empty one.",
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "rating.itemId.label",
+        "description": "rating.itemId.description",
+        "field": "string",
+        "order": 10
+      }
+    },
+    "prompt": {
+      "$comment": "TEXT-005: the BLOCK Markdown tier, and the tier choice is a decision rather than a copy of the Flashcard's front face. A rating prompt is routinely a paragraph of framing followed by the question — 'Thinking about the whole course, how strongly do you agree…' — which is a document rather than a label, and the inline tier would flatten the structure an author deliberately wrote. Raw markup cannot appear in a parsed tree because it is disabled at the tokenizer, so this is a rich field without being an HTML field. The author's text is the only Markdown on this widget's path: a point's label is NOT a Markdown field, for the reason stated on `points`.",
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "rating.prompt.label",
+        "description": "rating.prompt.description",
+        "field": "markdown",
+        "order": 20
+      }
+    },
+    "points": {
+      "$comment": "`minItems: 2`, AND THE NUMBER IS AN ARGUMENT RATHER THAN A HABIT. A one-point scale is not a scale: it is a control with one option, where choosing is not a choice and the response carries no information at all. Catching that at authoring time costs an author one message on a screen where somebody can fix it; catching it at runtime costs a learner an unanswerable question and a report full of unanimous agreement. NO `maxItems`, AND THE ABSENCE IS A DECISION RATHER THAN AN OMISSION — the same decision the Flashcard's deck makes, for a different reason: every point is on screen at once, so the honest constraint on scale length is the width of the control an author can see while building it, and a cap would be a number no author could be given a reason for. The survey literature's own answer is a range rather than a limit (five and seven are both defended and neither is normative), and encoding a preference from that literature as a validation refusal would be this project taking a pedagogical position it has no business taking.",
+      "type": "array",
+      "minItems": 2,
+      "x-grout": {
+        "label": "rating.points.label",
+        "description": "rating.points.description",
+        "field": "repeat",
+        "order": 30
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": {
+            "$comment": "What the learner's response IS. The telemetry payload's `response` is this string and never the label beside it, and never the point's position in the array: a label is prose an author will rewrite and a position is a number that changes when a point is inserted, so a report keyed on either silently re-attributes last term's answers. Stable across edits, on the same terms the Flashcard's per-card identifier is, and for a stronger reason — a flashcard's identifier keys a learner's position, and this one keys the datum the whole widget exists to collect.",
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "rating.point.id.label",
+              "field": "string",
+              "order": 10
+            }
+          },
+          "label": {
+            "$comment": "What the learner READS on the point, and DELIBERATELY NOT A MARKDOWN FIELD. A scale point is a short phrase on a control — 'Strongly agree' — and the block tier would let an author put a list inside a radio button's label, where a button's accessible name is computed from its contents and the whole structure collapses into one run-on string a screen reader reads out. `minLength: 1` because a point with an empty label is a control with no accessible name, which is a control a screen-reader user cannot tell from its neighbour. THE LABEL IS NEVER WHAT TRAVELS — see `id` above — so localising or rewriting it changes what a learner sees and nothing about what was recorded, which is the property that makes a survey translatable after it has been answered.",
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "rating.point.label.label",
+              "description": "rating.point.label.description",
+              "field": "string",
+              "order": 20
+            }
+          }
+        }
+      }
+    }
+  }
+}

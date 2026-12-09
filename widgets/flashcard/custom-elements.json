@@ -1,0 +1,197 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WidgetClass",
+          "tagName": "webnubs-flashcard",
+          "description": "A deck of two-sided cards. Extends @webnubs/widget-base's Lit base, which supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020), inherited rather than overridden. THE TAG NAME RECORDED HERE IS THE SUGGESTED ONE AND NOT A REGISTRATION: the module calls customElements.define nowhere, so a host embedding two revisions of this widget on one page names them itself rather than losing the second to a duplicate-registration error. `events` CARRIES EXACTLY ONE ENTRY, AND THE SHORTNESS OF THE LIST IS THE STATEMENT: everything a learner DOES that a host should hear about goes through the host-services channel's `recordEvent` capability, not through a DOM event a host would have to know the name of. The one exception is a discard report, and it is an exception because STATE-006 requires a discard to be reported to the host while the closed declarable service surface has no member for it — a widget cannot ask for a service that does not exist. A composed DOM event on the element the host itself mounted is the one channel a host always has.",
+          "superclass": { "name": "WebNubsElement", "package": "@webnubs/widget-base" },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "capabilities",
+              "static": true,
+              "type": { "text": "ReadonlyArray<string>" },
+              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift."
+            },
+            {
+              "kind": "field",
+              "name": "config",
+              "type": { "text": "object | null" },
+              "description": "The authored deck, validated at render time against this widget's own form-schema.json (FORM-026, SCHEMA-03). Null until a host assigns it, and that window is a third render state rather than an error: LIFECYCLE-023 makes this a property a host sets after upgrade, so an element that has upgraded and not yet been configured has not failed."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": { "text": "string" },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir inside this widget's own root and nothing outside it. The widget does not read a language attribute from the document."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). PUSHED, never queried: A11Y-012 forbids a widget determining this by reading a user preference media feature, because in an embedded deployment the widget's environment is not the learner's. It is the property the flip animation's duration is driven from."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": { "text": "'normal' | 'more'" },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from prefers-contrast."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": { "text": "string | undefined" },
+              "description": "One half of the learner-state key (06-state.md). The tuple rather than either half: a widget-only key makes one learner's position in a copied deck appear on every other copy of it."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": { "text": "string | undefined" },
+              "description": "The other half of the learner-state key. Recorded here as a field a host sets, not as a value the widget invents."
+            },
+            {
+              "kind": "field",
+              "name": "cardIndex",
+              "privacy": "protected",
+              "type": { "text": "number" },
+              "default": "0",
+              "description": "THE WIDGET'S OWN STATE, NOT A HOST-SUPPLIED PROPERTY. The learner's position in the deck's authored order, counting from zero. Declared as reactive state rather than as a property precisely so a page cannot assign it — a page that could set the position could move a learner without their asking. It is described here because a manifest that omitted it would describe an element with no state at all, which is a different element. Do not set it."
+            },
+            {
+              "kind": "field",
+              "name": "expanded",
+              "privacy": "protected",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "The widget's own state. Whether the flip control reports itself expanded, which is the state of the LEARNER'S REQUEST and changes at activation rather than at animation end. Not settable from a page."
+            },
+            {
+              "kind": "field",
+              "name": "facing",
+              "privacy": "protected",
+              "type": { "text": "'front' | 'back'" },
+              "default": "'front'",
+              "description": "The widget's own state. Which face the accessibility tree describes, which changes at the animation MIDPOINT — where backface-visibility changes which face is painted. A third value rather than a function of `expanded` because the two change at different moments, and collapsing them reopens the window in which the accessibility tree and the screen disagree."
+            },
+            {
+              "kind": "field",
+              "name": "staticFlip",
+              "privacy": "protected",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "The widget's own state. Whether the flip's resolved duration is zero, MEASURED from the rotation container rather than derived from the pushed preference, so the timer and the geometry take the same number from the same place. When it is true the rotation is not applied at all rather than applied over zero duration, because a zero-duration rotation still produces a repaint at a transformed position on some engines."
+            },
+            {
+              "kind": "field",
+              "name": "imageFailedAt",
+              "privacy": "protected",
+              "type": { "text": "number | null" },
+              "default": "null",
+              "description": "The widget's own state. The card index whose image failed to load, or null. One card is on screen at any deck size, so one index is the whole record."
+            },
+            {
+              "kind": "method",
+              "name": "focus",
+              "return": { "type": { "text": "boolean" } },
+              "description": "FOCUS-001: takes no arguments, returns synchronously, and answers true if and only if the call moved focus into this widget. It targets the flip control — the widget's primary action and the only control meaningful on every card, including the first and the last, where a navigation control is dimmed and does nothing. Each of FOCUS-002's declining cases returns false WITHOUT moving focus. This is the only place the widget moves focus, and it only runs when a host asks: focus is never moved on the widget's own initiative, not on flip, not on navigation, not on state restore."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "deck",
+              "description": "The single column holding the indicator, the card and the controls."
+            },
+            {
+              "name": "position",
+              "description": "The position indicator. Outside the rotation container, so it does not turn with the card and reads at all times on both faces."
+            },
+            {
+              "name": "card",
+              "description": "The rotation container. Both faces are its direct children and the flip control is not inside it."
+            },
+            {
+              "name": "face",
+              "description": "One face. Two are always present in the DOM; the one not showing carries the inert attribute and the hidden-from-accessibility attribute."
+            },
+            {
+              "name": "face-label",
+              "description": "The face's visible name. It is the state signal that survives greyscale, no animation and an unavailable live region."
+            },
+            {
+              "name": "face-content",
+              "description": "The face's rendered rich text, and on the front the optional image above it."
+            },
+            {
+              "name": "card-image",
+              "description": "The card's optional image, on the front face above the front text."
+            },
+            {
+              "name": "image-unavailable",
+              "description": "The line that stands where an image would have been. Never the danger treatment: one missing image is not a failed card."
+            },
+            {
+              "name": "flip",
+              "description": "The flip control. Carries the expanded state and points at the rotation container; its label is constant and does not toggle with state."
+            },
+            { "name": "nav", "description": "The navigation row." },
+            {
+              "name": "previous",
+              "description": "The previous-card control. At the first card it carries the disabled-state attribute, stays focusable, and does nothing when activated."
+            },
+            { "name": "next", "description": "The next-card control, on the same terms." },
+            { "name": "notice", "description": "The empty-state and error-state container." },
+            { "name": "notice-heading", "description": "The notice's heading line." },
+            { "name": "notice-body", "description": "The notice's explanatory body." }
+          ],
+          "cssProperties": [
+            {
+              "name": "--wn-motion-duration-flip",
+              "default": "240ms",
+              "description": "The flip transition's duration. Declared as a fallback at its point of use rather than as a custom property that references itself — the self-referential form is a CSS cycle and resolves to guaranteed-invalid, which drops the transition silently on every page."
+            }
+          ],
+          "events": [
+            {
+              "name": "webnubs-state-discarded",
+              "type": { "text": "CustomEvent<{reason: string}>" },
+              "description": "Dispatched when a stored learner record was refused and the deck started at the first card (STATE-006). Composed and bubbling, so it crosses the shadow boundary to the host that mounted the element. THE REASON TRAVELS WITH IT because a caller maps a reason to operator-facing copy, and \"something was discarded\" is a report nobody can act on. The reasons are a closed set: not-a-record, unrecognised-version, uninterpretable, index-out-of-range. The discard is the CONFORMANT behaviour rather than a fault; what the report buys is an answer to \"the learner says their place vanished\", which otherwise has two indistinguishable ones. A console diagnostic accompanies it so the report survives on a page with no listener, and neither substitutes for the other."
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": { "name": "WidgetClass", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": { "name": "suggestedTagName", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": { "name": "capabilities", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "resolveText",
+          "declaration": { "name": "resolveText", "module": "src/index.js" }
+        }
+      ]
+    }
+  ]
+}

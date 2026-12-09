@@ -1,0 +1,38 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+  - 'widgets/*'
+  # A Laravel (PHP) application, not a JS package. `apps/*` would otherwise enrol any
+  # `package.json` its skeleton or tooling puts there, adding it to the lockfile, the
+  # Turborepo graph and `gate:determinism`'s `pnpm -r run build`. Named, not globbed,
+  # so no other app is affected.
+  - '!apps/php-host'
+
+# The catalog is the mechanism, not a nicety: a member package writes
+# `"lit": "catalog:"` and therefore *cannot express* a divergent version.
+catalog:
+  lit: 3.3.3
+  lit-html: ^3.3.0
+  lit-element: ^4.2.0
+  '@lit/reactive-element': ^2.1.0
+  # Exact pin. typescript-eslint@8.67.0's peer range is `>=4.8.4 <6.1.0`; a 6.1+/7.x
+  # resolution silently disables the type-aware lint rules that enforce the
+  # `unsafeHTML` ban, which is the repo's locked rich-text security constraint.
+  typescript: 6.0.3
+  # Exact pin. KaTeX has documented XSS history (CVE-2025-23207); a version bump is
+  # a revocation event that must be reviewed deliberately, not absorbed by a
+  # lockfile refresh. Renderer is configured with `trust: false`.
+  katex: 0.18.4
+  # Exact pin, and here for the same reason `lit` is: the studio ships as an
+  # embeddable editor package plus a demo harness, and two resolved copies of Vue
+  # are two reactivity systems. A custom element bound by one and observed by the
+  # other does not fail as a version conflict — it fails as a widget that stops
+  # updating, which reads as a Lit bug and is debugged in the wrong package for a
+  # day. The catalog makes the divergence unexpressible rather than discouraged.
+  vue: 3.5.41
+  '@vitejs/plugin-vue': 6.0.8
+  # 3.3.10, not the 3.3.9 the stack research named — 3.3.10 published 2026-08-15,
+  # after the research was done. Pinned against TypeScript 6.0.3: vue-tsc drives the
+  # host TypeScript, and typescript-eslint@8.67.0's `<6.1.0` peer ceiling is what
+  # keeps the type-aware lint rules — and therefore the `unsafeHTML` ban — switched on.
+  vue-tsc: 3.3.10

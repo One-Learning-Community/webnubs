@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>grout-embed fixture</title></head>
+<body>
+<main>
+<h1>grout-embed fixture</h1>
+<button id="before">before</button>
+<div id="c0"></div>
+<div id="c1"></div>
+</main>
+<script type="module">
+import { mountGroutFrame } from '/grout-embed.js';
+
+window.mountGroutFrame = mountGroutFrame;
+window.mounts = [];
+window.refreshes = 0;
+window.log = [];
+window.mount = (index, frame = '/frame.html') => {
+  const origin = location.origin;
+  const mount = mountGroutFrame({
+    container: document.getElementById(`c${index}`),
+    frameUrl: origin + frame,
+    title: `fixture ${index}`,
+    hostOrigin: origin,
+    token: 't1',
+    endpoints: {
+      stateUrl: `${origin}/grout/state`,
+      eventsUrl: `${origin}/grout/events`,
+      incidentsUrl: `${origin}/grout/incidents`,
+    },
+    contentInstanceId: 'c',
+    onAuthExpired: async () => {
+      window.refreshes += 1;
+      return 't2';
+    },
+  });
+  window.mounts[index] = mount;
+  mount.ready.then(() => window.log.push(`ready ${index}`), () => window.log.push(`refused ${index}`));
+  return true;
+};
+window.booted = true;
+</script>
+</body>
+</html>

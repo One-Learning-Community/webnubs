@@ -1,0 +1,28 @@
+{
+  "name": "@webnubs/studio-harness",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A thin demonstration: it loads a widget bundle, renders its editor, round-trips content JSON, and carries one publish control that refuses. It exists so that MIG-03's re-publish gate is something a person can watch happen rather than something a test file claims.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "grout-authoring": "./bin/cli.js"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "size": "size-limit"
+  },
+  "dependencies": {
+    "@webnubs/migrate": "workspace:*",
+    "@webnubs/studio-editor": "workspace:*",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "catalog:",
+    "vite": "8.2.1",
+    "@size-limit/file": "13.0.3",
+    "size-limit": "13.0.3"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "//": "The widget's own FIELD catalog (FORM-028), shipped beside form-schema.json and covered by the install manifest's hashes on the same terms (FORM-029). It is the store FORM-039 keeps SEPARATE from the studio's chrome catalog and from this widget's own runtime catalog at src/i18n/en.json: a translator localising this widget's editor under SCHEMA-04 touches this file and nothing else, and the strings a LEARNER reads are not in it. Four catalogs exist across this project and conflating any two produces a surface half in one language. It exists rather than being left to FORM-031's third tier because a widget that ships no catalog renders every label as its own key — correct behaviour, and not what a demonstration should show.",
+
+  "mcq.stem.label": "Question",
+  "mcq.stem.description": "The question as the learner reads it. Markdown; raw HTML is not accepted.",
+
+  "mcq.options.label": "Answer options",
+  "mcq.options.description": "At least one. A question published with none cannot be answered.",
+  "mcq.option.id.label": "Option ID",
+  "mcq.option.label.label": "Option text",
+  "mcq.option.correct.label": "This option is correct",
+
+  "mcq.multipleAnswer.label": "Learners may choose more than one option",
+  "mcq.multipleAnswer.description": "Choose this before writing the answer key. It selects the interaction and the keyboard behaviour, and the number of correct options is checked against it.",
+
+  "mcq.passThreshold.label": "Score needed to pass",
+  "mcq.passThreshold.description": "A share of the total, between 0 and 1. Leave empty to use the passing score set by the platform.",
+
+  "mcq.scorePolicy.label": "Which attempt counts",
+  "mcq.scorePolicy.description": "Keep the best attempt, or keep the most recent one. Keeping the most recent means a retry can lower a learner's score, and they are asked to confirm before it does.",
+
+  "mcq.maxAttempts.label": "Attempts allowed",
+  "mcq.maxAttempts.description": "Leave empty for unlimited attempts.",
+
+  "mcq.feedbackBands.label": "Feedback by score",
+  "mcq.feedbackBands.description": "Each band starts at the score you give it and runs until the next one begins. One band must start at 0, so every score has feedback and there are no gaps.",
+  "mcq.band.from.label": "Band starts at",
+  "mcq.band.feedback.label": "Feedback shown"
+}

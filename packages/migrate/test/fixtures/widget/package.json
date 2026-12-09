@@ -1,0 +1,14 @@
+{
+  "name": "@webnubs/prompt-card-fixture",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Four config-schema revisions of one deliberately boring widget, with content authored at every one of them. Fixture only — it exists so MIG-02's convergence assertion has real content at every historical revision to converge, not to demonstrate what a widget can do.",
+  "//": "This directory is NOT a workspace member. The workspace globs are packages/*, apps/* and widgets/*, so nothing here expects pnpm to install anything for it and the export map below states a constraint rather than describing something a package manager resolved — the same note packages/conformance/fixtures/trivial-widget/package.json carries for the same reason. The two importable entries are the split D-05 and MIGRATE-009 require: a host's render path resolves `.` and never `./migrations`, so a widget's accumulated history costs a learner nothing. The split is asserted rather than described — packages/migrate/test/convergence.test.js imports both targets and observes that only one of them carries the records.",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./element.js",
+    "./migrations": "./migrations.js",
+    "./package.json": "./package.json"
+  }
+}

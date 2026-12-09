@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>grout-embed fixture frame</title></head>
+<body>
+<main tabindex="-1"><p>fixture frame</p><button id="inside">inside</button></main>
+<script type="module">
+// A stand-in for frame-boot.js: says hello (unless ?hello=0), takes the port, and exposes the
+// port adapter so the test can drive it with frame.evaluate.
+import { createPortTransport } from '/ws/packages/widget-base/src/transport/port.js';
+import { createPortAdapter } from '/ws/apps/php-host/public/grout/port-adapter.js';
+
+const query = new URLSearchParams(location.search);
+window.pushes = [];
+window.portReceived = false;
+addEventListener('message', (event) => {
+  if (event.source !== parent || event.data?.kind !== 'grout:frame-port' || !event.ports[0]) return;
+  window.portReceived = true;
+  const link = createPortAdapter({
+    transport: createPortTransport(event.ports[0]),
+    contentInstanceId: 'c',
+    capacityBytes: 4096,
+    capacityProvenance: 't',
+    hostBookkeepingBytes: () => 2,
+  });
+  link.onPush((name, value) => window.pushes.push(`${name} ${value}`));
+  window.link = link;
+  // ?reload=1: once it holds a port, this document replaces itself, as content that reloads its
+  // own frame would; the new document says hello again.
+  if (query.get('reload') === '1') location.replace(location.href.replace('reload=1', 'reload=done'));
+});
+if (query.get('hello') !== '0') parent.postMessage({ kind: 'grout:frame-hello', version: Number(query.get('v') ?? 1) }, '*');
+window.booted = true;
+</script>
+</body>
+</html>

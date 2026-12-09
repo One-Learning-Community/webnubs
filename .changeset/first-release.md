@@ -1,0 +1,27 @@
+---
+'@webnubs/build-config': minor
+'@webnubs/conformance': minor
+'@webnubs/content-validate': minor
+'@webnubs/eslint-config': minor
+'@webnubs/form-schema': minor
+'@webnubs/installer': minor
+'@webnubs/markdown-lit': minor
+'@webnubs/markdown': minor
+'@webnubs/migrate': minor
+'@webnubs/protocol-types': minor
+'@webnubs/studio-editor': minor
+'@webnubs/telemetry-scorm12': minor
+'@webnubs/viewer': minor
+'@webnubs/widget-base': minor
+'@webnubs/widget-container': minor
+'@webnubs/widget-fill-blanks': minor
+'@webnubs/widget-flashcard': minor
+'@webnubs/widget-matching': minor
+'@webnubs/widget-mcq': minor
+'@webnubs/widget-ordering': minor
+'@webnubs/widget-rating': minor
+'@webnubs/widget-short-answer': minor
+'@webnubs/widget-true-false': minor
+---
+
+First public release.

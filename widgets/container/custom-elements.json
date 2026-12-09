@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WidgetClass",
+          "tagName": "webnubs-container",
+          "description": "A container: one named slot per authored place, a chrome band saying which step the learner is on, two step controls, and an aggregate it did not compute and cannot compute. The sixth member of the widget tier and the first that holds other widgets rather than a learner's answer. Extends @webnubs/widget-base's Lit base, which supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020), inherited rather than overridden. THE TAG NAME RECORDED HERE IS THE SUGGESTED ONE AND NOT A REGISTRATION: the module calls no element registration at all, so a host embedding two revisions of this widget on one page names them itself rather than losing the second to a duplicate-registration error. THIS ELEMENT'S DEFINING PROPERTY IS WHAT IT DOES NOT DO, AND THE MANIFEST SAYS SO BECAUSE A REGISTRY PUBLISHES THIS TEXT AS FACT. It performs no aggregation over its children (CONTAINER-010): the host computes the aggregate and pushes it, and the element renders the arm it was handed. It reads nothing off a child — no assignedElements, no assignedNodes, no querySelector through a slot, no property read and no property write (CONTAINER-017) — so the number of steps comes from the pushed slot list and from nowhere else, and a slot with no authored label renders its position rather than a title read off whatever was assigned to it. It observes no sibling state (CONTAINER-016, CONTAINER-018, CONTAINER-019 ship with no executing code, D-12). It does not nest: one level only (D-17). It creates no live region anywhere and none may be added (A11Y-005, UI-SPEC AG-5) — every announcement goes through the host's announce capability, which is the ONE capability this widget declares. THE TWO ARITHMETIC EXPRESSIONS IN THIS MODULE ARE NAMED IN ITS OWN SOURCE HEADER AS ADMITTED LIMITS RATHER THAN LEFT TO BE FOUND: Math.round(value * 100) is UI-SPEC AG-4's presentation rounding of a host-computed aggregate, and index plus or minus one is the step move. Neither derives a score. IT DECLARES NO EVENTS, AND THE COUNT IS CHECKED RATHER THAN ASSERTED: this element stores no learner state, so it has no STATE-006 discard to report, and everything else a host should hear about travels through the host-services channel rather than through a DOM event a host would have to know the name of. The Rating's manifest was once found still claiming no events after its element began dispatching one; the agreement here is asserted in BOTH directions off the source — every event the module dispatches is described, and every event described is dispatched — so a first dispatch cannot land without this file moving in the same commit.",
+          "superclass": { "name": "WebNubsElement", "package": "@webnubs/widget-base" },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "capabilities",
+              "static": true,
+              "type": { "text": "ReadonlyArray<string>" },
+              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift. ONE MEMBER, NOT FOUR, AND THE NARROWNESS IS THE WIDGET. readState and writeState are absent because this container stores nothing of the learner's — the step it is on is not an answer, and persisting it would make a container's chrome a thing a learner can be restored into. recordEvent is absent because a container answers no question, so it has no attempt, no response and no result to report; the events a host cares about are its children's. announce is the one it genuinely calls, on every step move and on every refusal at a sequence boundary."
+            },
+            {
+              "kind": "field",
+              "name": "config",
+              "type": { "text": "object | null" },
+              "description": "The authored configuration, validated at render time against this widget's own form-schema.json (FORM-026, SCHEMA-03). THAT DOCUMENT DECLARES NO PROPERTIES AND ITS EMPTINESS IS ARGUED IN ITS OWN $comment: everything an author writes about a container — the ordered slot list, each slot's label, the aggregation policy, the unattempted-child policy and the gating conditions — is authored on the container's ENVELOPE ENTRY under 02-content-envelope.md §11, so a form schema offering the same fields would be a second place one fact is authored. Null until a host assigns it, and that window is a third render state rather than an error (LIFECYCLE-023)."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": { "text": "string" },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir inside this widget's own root and nothing outside it. The widget does not read a language attribute from the document. It localises this widget's own chrome only — a slot's label is the author's content and is never translated by this bundle."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). PUSHED, never queried: A11Y-012 forbids a widget determining this by reading a user preference media feature, because in an embedded deployment the widget's environment is not the learner's. Applied as a custom property inside the widget's own root. Nothing in this widget's motion carries information — a step change is not animated at all, and only a control's own chrome transitions — so zeroing the duration is a complete answer here rather than a partial one."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": { "text": "'normal' | 'more'" },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from a contrast preference media feature. On 'more' the widget sets three declarations inside its own root — foreground to black, surface to white, and the control boundary to the strong border width — which is UI-SPEC A-19's own list rather than a single invented token."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": { "text": "string | undefined" },
+              "description": "One half of the learner-state key (06-state.md). CARRIED EVEN THOUGH THIS WIDGET STORES NOTHING, on the same terms every sibling carries it: it is what a widget names in its own diagnostics, and a host that set neither half would leave this element naming an empty scope."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": { "text": "string | undefined" },
+              "description": "The other half of the state key. See contentInstanceId."
+            },
+            {
+              "kind": "field",
+              "name": "slots",
+              "type": { "text": "ReadonlyArray<{slotId: string, label?: string}> | null" },
+              "description": "THE PLACES THIS CONTAINER HOLDS, IN THE AUTHORED ORDER, PUSHED BY THE HOST. Each member carries a slotId (ENVELOPE-031, CONTAINER-007) and a plain-text label (ENVELOPE-032). It carries no childWidgetId, and the absence is the host's decision rather than a convenience: CONTAINER-024's whole subject is a child's identity travelling through container code, and a container that never receives an identity cannot pass one on. THIS IS WHERE THE NUMBER OF STEPS COMES FROM AND IT IS THE ONLY PLACE IT MAY COME FROM. Counting the assigned children would be assignedElements, which is the CONTAINER-017 violation this package's whole design is arranged to make unreachable."
+            },
+            {
+              "kind": "field",
+              "name": "slotAvailability",
+              "type": { "text": "Record<string, boolean> | null" },
+              "description": "THE PER-SLOT AVAILABILITY MAP (UI-SPEC GT-2, GT-3). One boolean per slot id and nothing else. The host reads the gating condition from content, evaluates it against state it already holds, and pushes the result; the container never subscribes and decides nothing. Receiving is not deciding. GATING GATES THE CHILD AND NEVER THE NAVIGATION (GT-1): nothing consults this map when moving between steps, because CONTAINER-021's rationale has the host tell a child it is gated so it can announce the state, and a child the learner can never reach announces to nobody. Null until the host pushes, and an absent entry reads as available."
+            },
+            {
+              "kind": "field",
+              "name": "aggregate",
+              "type": { "text": "{state: 'absent'} | {state: 'scored', value: number} | null" },
+              "description": "THE AGGREGATE THE HOST COMPUTED (CONTAINER-009, CONTAINER-010). A discriminated value. The scored arm carries exactly one numeric member and it is the unrounded aggregate on the unit interval; the absent arm carries no numeric key under any value, so a reader that ignores the discriminant gets undefined rather than 0. Initialised to null and not to an absent arm: null means the host has not pushed yet, which is a different fact from the host having pushed an absence, and inventing an absent arm in the constructor would be this element manufacturing a host's answer."
+            },
+            {
+              "kind": "field",
+              "name": "currentStep",
+              "privacy": "protected",
+              "type": { "text": "number" },
+              "default": "0",
+              "description": "The step the learner is on, as a zero-based index into the pushed slot list. INTERNAL STATE AND NOT A CONFIGURED PROPERTY, which is a decision rather than a default: UI-SPEC SQ-2 fixes the initial step at step 1 ALWAYS — not the first available step, because choosing a starting point from gating state is a decision and the container decides nothing — so a host-settable step would be a route for the page to make that decision through the container's own surface."
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": "«slotId»",
+              "description": "ONE NAMED SLOT PER AUTHORED PLACE, AND THE NAMES CANNOT BE ENUMERATED HERE BECAUSE THEY ARE CONTENT. Each slot's name is the slotId of the corresponding member of the pushed slots list (ENVELOPE-031, CONTAINER-007), so the set is whatever an author declared on the container's envelope entry. The host instantiates every child and assigns every slot (CONTAINER-005); this element creates the named slot and never reads what arrived in it. A NON-CURRENT STEP IS HIDDEN BY display:none ON THE CONTAINER'S OWN WRAPPER (UI-SPEC SL-2, CS-2), which removes the assigned light-DOM nodes from the accessibility tree and from the tab order at once without the container touching the child — measured on Chromium in test/browser/hidden-step.test.js; the three-engine claim is still owed."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "slot",
+              "description": "The region holding every step wrapper. A group labelled by the step heading inside this widget's own root — no cross-root IDREF (A11Y-001)."
+            },
+            {
+              "name": "step",
+              "description": "One step's wrapper, the container's OWN node. Carries is-current or is-hidden; nothing here selects, styles or reaches through to the assigned child."
+            },
+            {
+              "name": "step-heading",
+              "description": "The step title, a <p> and never an <h1>..<h6>: a widget cannot know its level in the host document's heading outline, and a wrong aria-level silently reports a structure the page does not have. Carries tabindex=-1 as FD-3's terminal focus candidate."
+            },
+            {
+              "name": "step-status",
+              "description": "The position line, and the Locked marker when the current slot is unavailable. Text rather than colour, because removing every colour from this container must leave both signals readable (WCAG 1.4.1)."
+            },
+            {
+              "name": "controls",
+              "description": "The two step controls' row. Present only when there is a sequence to move through."
+            },
+            {
+              "name": "previous",
+              "description": "Move to the previous step. NEUTRAL AND NEVER ACCENT-FILLED: the slot beside it holds a widget that already has the one primary visual anchor L-0 gives it, and the more consequential control belongs to the child."
+            },
+            {
+              "name": "next",
+              "description": "Move to the next step. Never disabled at either end of the sequence — a disabled control leaves the tab order, so a learner arriving by keyboard cannot reach it to find out why nothing happens. The boundary behaviour is to refuse and announce."
+            },
+            {
+              "name": "score",
+              "description": "The running aggregate, its own line and last (UI-SPEC LY-2, AG-7). Renders NOTHING in the absent state — not 0%, not an em dash, not a reserved empty box. It is not a live region and must not become one."
+            },
+            {
+              "name": "notice",
+              "description": "The refusal surface. A notice REPLACES the entire layout rather than sitting beside it (L-0, E5): a notice next to a partial stepper would be two anchors and a learner working through a sequence nobody published."
+            },
+            { "name": "notice-heading", "description": "The notice's heading line." },
+            { "name": "notice-body", "description": "The notice's body text." }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": { "name": "WidgetClass", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": { "name": "suggestedTagName", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": { "name": "capabilities", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "resolveText",
+          "declaration": { "name": "resolveText", "module": "src/index.js" }
+        }
+      ]
+    }
+  ]
+}

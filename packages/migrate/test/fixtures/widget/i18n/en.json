@@ -1,0 +1,13 @@
+{
+  "//": "The widget's own FIELD catalog, shipped beside form-schema.json (FORM-028, D-13). It is the store FORM-039 keeps separate from the studio's chrome catalog: a translator localising this widget's editor under SCHEMA-04 touches this file and nothing of the studio's. It was added when apps/studio-harness first rendered this fixture, because a widget that ships none renders every label as its own key — which is FORM-031's third tier working correctly and is not what a demonstration should show.",
+  "promptCard.title.label": "Title",
+  "promptCard.audience.label": "Audience",
+  "promptCard.hints.label": "Hints",
+  "promptCard.hints.description": "Shown one at a time when a learner asks for help.",
+  "promptCard.hint.text.label": "Hint text",
+  "promptCard.hint.weight.label": "Weight",
+  "promptCard.shuffle.label": "Shuffle the hints",
+  "promptCard.summary.label": "Summary",
+  "promptCard.footnote.label": "Footnote",
+  "promptCard.heading.label": "Heading"
+}

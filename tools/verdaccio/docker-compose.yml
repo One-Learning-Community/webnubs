@@ -1,0 +1,36 @@
+# A local npm registry for developing against @webnubs/* without publishing to npmjs.
+#
+#   docker compose -f tools/verdaccio/docker-compose.yml up -d
+#   pnpm publish:local
+#
+# The image tag is a MAJOR pin rather than the exact pin this repository uses everywhere
+# else, and that is deliberate: nothing this container produces reaches a build artifact.
+# It serves bytes that `pnpm publish` put into it. The toolchain gate
+# (`scripts/check-toolchain.mjs`) governs what actually affects output; a dev registry is
+# outside it, and pinning a patch here would only manufacture upgrade chores.
+
+services:
+  verdaccio:
+    image: verdaccio/verdaccio:6
+    container_name: webnubs-verdaccio
+    ports:
+      # Bound to loopback explicitly. Verdaccio's own default binds all interfaces inside
+      # the container, and `4873:4873` would publish an anonymous-publish registry to the
+      # local network — see the warning in config.yaml.
+      - '127.0.0.1:4873:4873'
+    volumes:
+      - ./config.yaml:/verdaccio/conf/config.yaml:ro
+      # A named volume rather than a bind mount: the image runs as uid 10001, and a bind
+      # mount of a host directory it cannot write is the most common way this container
+      # fails to start.
+      - webnubs-verdaccio-storage:/verdaccio/storage
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:4873/-/ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  webnubs-verdaccio-storage:

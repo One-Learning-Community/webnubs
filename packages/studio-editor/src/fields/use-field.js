@@ -1,0 +1,101 @@
+// The prop contract every built-in field declares, and the six lines of wiring
+// none of them should write twice.
+//
+// WHY THE PROP LIST IS A SHARED CONSTANT RATHER THAN SEVEN COPIES. It is the
+// interface between `adapt/layout.js` and this directory, and it is a security
+// interface: the adapter emits every key `__raw__`-prefixed so that the render
+// library takes the value literally, and the library strips the prefix on the way
+// in — so what a component declares is the unprefixed name. Seven copies of that
+// list is seven chances for one of them to gain a prop the adapter does not emit,
+// or to lose one it does, and the symptom in both directions is a field that
+// renders empty. the custom-field adapter renders inside the same
+// wrapper and must match this list, which is a second reason for it to exist once.
+//
+// WHY THESE COMPONENTS USE A PLAIN SCRIPT BLOCK RATHER THAN THE SETUP SUGAR. The
+// props macro is resolved at compile time and needs its argument to be a literal it
+// can read, so it cannot take a spread of an imported constant. Given a choice
+// between restating the contract seven times to keep the terser syntax, and using
+// the plain form to keep the contract in one place, the contract wins. Stated here
+// because the mixed style across this package is otherwise the kind of thing a
+// reader assumes is an oversight.
+//
+// This module imports `vue`, `../editor-context.js` and `../i18n/fill.js`.
+
+import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { useEditor } from '../editor-context.js';
+import { absolutePointer, useItemScope } from '../item-scope.js';
+
+/**
+ * The props the layout adapter emits for every field, minus the prefix.
+ *
+ * `labelKey` and `descriptionKey` are carried alongside the resolved text so that
+ * chrome can tell a resolved key from the adapter's own fallback — which displays
+ * the property name when a subschema carried no label annotation at all. Neither is
+ * displayed; both are diagnostic.
+ *
+ * @type {Readonly<Record<string, object>>}
+ */
+export const FIELD_PROPS = Object.freeze({
+  pointer: { type: String, default: '' },
+  idPart: { type: String, default: '' },
+  field: { type: String, default: '' },
+  required: { type: Boolean, default: false },
+  labelKey: { type: String, default: null },
+  label: { type: String, default: '' },
+  descriptionKey: { type: String, default: null },
+  description: { type: String, default: '' },
+});
+
+/**
+ * Everything a built-in field needs from the editor around it.
+ *
+ * THE IDENTIFIER IS TAKEN ONCE, HERE, AND NOT RECOMPUTED. `nextId` returns a fresh
+ * identifier on every call by design — see `field-id.js` for why it is not
+ * memoised on the pointer — so calling it inside a computed property would hand the
+ * label a different target on every render and break the association silently.
+ * Taking it in setup makes it stable for the life of the component instance, which
+ * is exactly the lifetime the association needs.
+ *
+ * @param {{pointer: string}} props
+ * @returns {object}
+ */
+export function useField(props) {
+  const editor = useEditor();
+  const controlId = editor.nextId(props.pointer);
+
+  /*
+   * THE POINTER A FIELD READS AND WRITES IS NOT THE POINTER THE ADAPTER GAVE IT,
+   * inside a repeatable group. The adapter emits an item's fields ONCE, as a
+   * template whose pointers restart at the item, so a card's `term` carries `/term`.
+   * The absolute pointer is the item's scope composed with that — see
+   * `../item-scope.js` for why the composition happens here rather than in the
+   * adapter, and why it arrives by injection rather than as a prop.
+   *
+   * Outside a repeatable group the scope's base is the empty string and this is the
+   * identity, so a top-level field is unaffected by construction rather than by a
+   * branch somebody has to keep correct.
+   */
+  const scope = useItemScope();
+  const pointer = computed(() => absolutePointer(scope.base, props.pointer));
+
+  // Registration is what lets a publish attempt validate a field nobody has
+  // touched. A required field left unset by a migration is precisely the field an
+  // author has never blurred, and it is the field MIG-03's gate is about.
+  onMounted(() => editor.register(pointer.value));
+  onBeforeUnmount(() => editor.unregister(pointer.value));
+
+  const value = computed(() => editor.read(pointer.value));
+  const error = computed(() => editor.errorFor(pointer.value));
+
+  return {
+    editor,
+    controlId,
+    pointer,
+    value,
+    error,
+    /** The wrapper emits this on blur; the editor decides what it means. */
+    onValidate: () => editor.validate(pointer.value),
+    /** The wrapper emits this on input; the editor never adds an error from it. */
+    onInput: (next) => editor.write(pointer.value, next),
+  };
+}

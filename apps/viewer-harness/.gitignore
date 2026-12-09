@@ -1,0 +1,5 @@
+# Everything under `public/` is produced by `scripts/prepare-artifacts.mjs` — the built
+# widget module, the digest recorded against it, and the substrate this page supplies. None
+# of it is source, and a committed copy would be a stale artifact beside a fresh install
+# record, which is a digest mismatch on a page whose whole subject is digest verification.
+public/

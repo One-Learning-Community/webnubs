@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:short-answer",
+  "title": "Short answer — config schema, revision 1",
+  "description": "The fourth reference widget's authoring contract, and the first one for content whose response the widget does not choose. It has two fields, and the interesting part of this document is what is not in it — see the $comment below, which argues both absences rather than leaving them to be discovered. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022); on this widget that clause protects the AUTHOR'S document only, and the learner's own string reaches the payload by a route no schema sees, which is Finding F-5 and is argued in src/index.js beside the code it concerns.",
+  "configVersion": 1,
+  "$comment": "── WHAT THIS DOCUMENT DELIBERATELY DOES NOT CONTAIN ──\n\nFIRST ABSENCE: NO ANSWER KEY, ANYWHERE, AND NO GRADING IN THE WIDGET EITHER. Two coherent designs existed. The one chosen records what the learner wrote and judges nothing, so every item.responded this widget emits OMITS judgement entirely, which is TELEMETRY-011's ungraded path taken as the normal case. The rejected alternative — author-supplied acceptable answers, compared in widget code — was refused for two reasons, and only the first is about this schema.\n\n(a) A regular-expression answer key is NOT AVAILABLE HERE AT ALL. The keyword it would need is refused by packages/form-schema/src/vocabulary.js under FORM-041, on the ground that a regular expression is a program: the render-time validator compiles it from the widget's own string and runs it on every revalidation, and a field already carrying an error is revalidated on every keystroke, so one whose backtracking is catastrophic stops the authoring tool rather than rejecting a value. The two dynamic-reference keywords FORM-019 names are refused on separate grounds of their own. That leaves an exact-match list, whose normalisation rules — letter case, surrounding whitespace, accents, curly against straight apostrophes — are matching logic, and FORM-041's own remedy says such a constraint belongs in the widget's code where it is reviewed as code.\n\n(b) And this is the reason that actually decided it: exact-match grading would MANUFACTURE a machine-derivable score for the one item kind whose score genuinely is not machine-derivable. That this project's telemetry vocabulary cannot say \"the learner answered and nobody has marked it yet\" is a finding this widget exists to let occur rather than to paper over (D-06). An author who wants a graded question today publishes an MCQ, whose answer key is a set of identifiers the author wrote. An author who wants a marked short answer publishes this one and marks the responses the neutral stream carries; nothing here claims otherwise, and the vocabulary for saying so is the subject of a specification minor.\n\nSECOND ABSENCE: NO CAP ON THE ANSWER'S LENGTH, AND NO AUTHOR-SETTABLE ONE EITHER. Three things would have to be true for a cap to belong here and none of them is.\n\n(a) A keyword in this document constrains the AUTHOR'S configuration. The learner's answer never passes through this schema at all — maxLength on a property below could only cap the prompt. A cap on the answer would have to be an author-settable number the widget enforced on the field, which is a feature rather than a validation, and it would need its own justification before it needed a value.\n\n(b) The number would have to come from somewhere, and the two candidate sources are both somebody else's. STATE-008 puts the byte measurement on the HOST and measures the WHOLE attempt, so a per-field number computed here would be this widget claiming a share of a budget it cannot see and does not own. The SCORM 1.2 fill-in element's 255-character ceiling is real, and it belongs to the ADAPTER'S write path where a truncation is visible and reportable; that decision is taken there, and pre-empting it here would take it silently.\n\n(c) Capping here on the SCORM ceiling's account would shorten every learner's answer on every target, including targets with no such limit, to satisfy the constraint of one. A truncated answer is a different answer, and nothing downstream can tell it from the one the learner actually gave.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["itemId", "prompt"],
+  "properties": {
+    "itemId": {
+      "$comment": "THE IDENTIFIER THE TELEMETRY PAYLOAD'S `itemId` IS TAKEN FROM, WHICH IS WHY IT IS AUTHORED RATHER THAN GENERATED. Identifiers travel and labels do not (TELEMETRY-022): this string is what a report groups responses by, so it has to survive the author rewriting the prompt above it. A widget-invented identifier would be stable within one page load and different on the next, which produces a report where every response is its own item — correct-looking, and useless. On this widget the grouping is doing more work than on any earlier one: the responses grouped under it are free text, so the group key is the only structure a marker has to work with. `minLength: 1` because an empty identifier is a group key that collides with every other empty one.",
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "shortAnswer.itemId.label",
+        "description": "shortAnswer.itemId.description",
+        "field": "string",
+        "order": 10
+      }
+    },
+    "prompt": {
+      "$comment": "TEXT-005: the BLOCK Markdown tier, and it is the ONLY Markdown on this widget's path. A short-answer prompt is routinely a paragraph of framing followed by the question, or a snippet of code with a question under it, which is a document rather than a label; the inline tier would flatten structure an author deliberately wrote. Raw markup cannot appear in a parsed tree because it is disabled at the tokenizer rather than sanitised afterwards, so this is a rich field without being a markup field. THE LEARNER'S ANSWER DOES NOT COME BACK THROUGH THIS PATH AND MUST NEVER BE MADE TO. The tiers exist for content an AUTHOR wrote, and routing a learner's own string through a parser is a category error even with markup disabled — the argument is written out in full in src/index.js, beside the render code it constrains.",
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "shortAnswer.prompt.label",
+        "description": "shortAnswer.prompt.description",
+        "field": "markdown",
+        "order": 20
+      }
+    }
+  }
+}

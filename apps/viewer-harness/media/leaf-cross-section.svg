@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The one asset this page serves, and it is a drawing rather than a photograph so that the
+  file is reviewable as text and byte-identical on every machine that checks this repository
+  out. Nothing in it is fetched: no external reference, no font, no script, no style element.
+
+  IT IS REACHED THROUGH AN ADDRESS DERIVED FROM THE PAGE'S OWN, exactly as the two origins
+  are — see `src/config.js`. A widget refuses an image address whose scheme is not `https:`
+  or `http:`, and the published Flashcard schema makes the card's description conditionally
+  required through `dependentSchemas`, so the description travels with the reference in the
+  content rather than living in here.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="320" height="180">
+  <rect x="0" y="0" width="320" height="180" fill="#f4f7f2" />
+
+  <!-- Upper epidermis -->
+  <rect x="20" y="24" width="280" height="20" fill="#cfe0c3" stroke="#4a5f45" stroke-width="2" />
+  <!-- Palisade mesophyll: the column cells where most chloroplasts sit -->
+  <g fill="#8fc07a" stroke="#4a5f45" stroke-width="2">
+    <rect x="20" y="44" width="40" height="46" />
+    <rect x="60" y="44" width="40" height="46" />
+    <rect x="100" y="44" width="40" height="46" />
+    <rect x="140" y="44" width="40" height="46" />
+    <rect x="180" y="44" width="40" height="46" />
+    <rect x="220" y="44" width="40" height="46" />
+    <rect x="260" y="44" width="40" height="46" />
+  </g>
+  <!-- Spongy mesophyll: the loose layer the air spaces run through -->
+  <rect x="20" y="90" width="280" height="46" fill="#e3efd8" stroke="#4a5f45" stroke-width="2" />
+  <g fill="#8fc07a" stroke="#4a5f45" stroke-width="2">
+    <circle cx="48" cy="104" r="10" />
+    <circle cx="96" cy="120" r="10" />
+    <circle cx="144" cy="102" r="10" />
+    <circle cx="192" cy="120" r="10" />
+    <circle cx="240" cy="104" r="10" />
+    <circle cx="282" cy="120" r="10" />
+  </g>
+  <!-- Lower epidermis, with one stoma open between two guard cells -->
+  <rect x="20" y="136" width="280" height="20" fill="#cfe0c3" stroke="#4a5f45" stroke-width="2" />
+  <path d="M132 136 a14 10 0 0 0 0 20 z" fill="#4a5f45" />
+  <path d="M188 136 a14 10 0 0 1 0 20 z" fill="#4a5f45" />
+
+  <!-- Carbon dioxide arriving through the open stoma -->
+  <path d="M160 176 L160 152" stroke="#2f4f8f" stroke-width="3" fill="none" />
+  <path d="M160 148 l-6 10 h12 z" fill="#2f4f8f" />
+</svg>

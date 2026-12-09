@@ -1,0 +1,13 @@
+{
+  // Solution file. It compiles nothing itself — `files: []` is what makes that
+  // explicit — and exists so root `pnpm typecheck` (`tsc -b`) has a project graph
+  // to walk. Root `package.json` has declared that script since the repository was created; until
+  // this file existed the script could only fail, and it failed for a reason
+  // unrelated to any type error.
+  //
+  // Compiler options live in `tsconfig.base.json`, which every package extends
+  // and which dependency-cruiser also reads. Adding a TypeScript package means
+  // adding a reference below.
+  "files": [],
+  "references": [{ "path": "packages/protocol-types" }]
+}

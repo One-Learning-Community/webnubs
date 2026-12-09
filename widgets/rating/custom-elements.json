@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WidgetClass",
+          "tagName": "webnubs-rating",
+          "description": "A rating scale: one authored prompt and a set of points a learner picks between, with no correct answer among them. Extends @webnubs/widget-base's Lit base, which supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020), inherited rather than overridden. THE TAG NAME RECORDED HERE IS THE SUGGESTED ONE AND NOT A REGISTRATION: the module calls customElements.define nowhere, so a host embedding two revisions of this widget on one page names them itself rather than losing the second to a duplicate-registration error. IT DECLARES EXACTLY ONE EVENT, AND THE COUNT IS THE STATEMENT: everything a learner does that a host should hear about goes through the host-services channel's recordEvent capability, not through a DOM event a host would have to know the name of. The single exception is the discard report, which exists only because STATE-006 requires a discard to be reported while the closed declarable service surface has no member for it — the Flashcard carries the same one entry for the same reason. Corrected: this description previously read \"IT DECLARES NO EVENTS\" and argued the absence from \"this widget has no state codec yet\", which stopped being true when the codec and reportDiscard arrived. A manifest is emitted into dist and hashed into the same install manifest as the module, so a registry publishes this text as fact; the agreement is now asserted in test/export-contract.test.js in both directions rather than maintained by hand. THE POINTS ARE NATIVE RADIO INPUTS IN A FIELDSET, which is why no keyboard behaviour is described below — a native radio group already is the pattern A11Y-013 to A11Y-015 describe, supplied by the engine, with no code here to conform or to fail.",
+          "superclass": { "name": "WebNubsElement", "package": "@webnubs/widget-base" },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "capabilities",
+              "static": true,
+              "type": { "text": "ReadonlyArray<string>" },
+              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift."
+            },
+            {
+              "kind": "field",
+              "name": "config",
+              "type": { "text": "object | null" },
+              "description": "The authored question, validated at render time against this widget's own form-schema.json (FORM-026, SCHEMA-03). Null until a host assigns it, and that window is a third render state rather than an error: LIFECYCLE-023 makes this a property a host sets after upgrade, so an element that has upgraded and not yet been configured has not failed."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": { "text": "string" },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir inside this widget's own root and nothing outside it. The widget does not read a language attribute from the document. It localises this widget's own chrome only — a scale point's label is the author's content and is never translated by this bundle."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). PUSHED, never queried: A11Y-012 forbids a widget determining this by reading a user preference media feature, because in an embedded deployment the widget's environment is not the learner's. Accepted and applied as a custom property from this widget's first revision, before the stylesheet that reads it exists, because the contract is the host's rather than the stylesheet's."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": { "text": "'normal' | 'more'" },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from prefers-contrast."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": { "text": "string | undefined" },
+              "description": "One half of the learner-state key (06-state.md). The tuple rather than either half: a widget-only key makes one learner's answer to a copied survey appear on every other copy of it."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": { "text": "string | undefined" },
+              "description": "The other half of the learner-state key. Recorded here as a field a host sets, not as a value the widget invents."
+            },
+            {
+              "kind": "field",
+              "name": "selectedId",
+              "privacy": "protected",
+              "type": { "text": "string | null" },
+              "default": "null",
+              "description": "THE WIDGET'S OWN STATE, NOT A HOST-SUPPLIED PROPERTY. The chosen point's IDENTIFIER, or null before the learner has chosen. Declared as reactive state rather than as a property precisely so a page cannot assign it — a page that could set the selection could answer a survey on the learner's behalf, and the recorded event would be indistinguishable from one the learner caused. It holds an identifier rather than an index because an index changes when an author inserts a point, which would silently re-attribute a stored answer. Do not set it."
+            }
+          ],
+          "events": [
+            {
+              "name": "webnubs-state-discarded",
+              "type": { "text": "CustomEvent<{reason: string}>" },
+              "description": "Dispatched when a stored learner record was refused and the question is showing as unanswered (STATE-006). Composed and bubbling, so it crosses the shadow boundary to the host that mounted the element. THE REASON TRAVELS WITH IT because a caller maps a reason to operator-facing copy, and \"something was discarded\" is a report nobody can act on. The reasons are a closed set: not-a-record, unrecognised-version, uninterpretable, unknown-point. The last of those is this widget's own and the Flashcard has no counterpart for it — a record naming a point the author has since deleted is discarded WHOLE rather than snapped to a neighbour, because a neighbour is a different answer to a survey question and nothing downstream could tell it from the one the learner gave. The discard is the CONFORMANT behaviour rather than a fault; what the report buys is an answer to \"the learner says their answer vanished\", which otherwise has two indistinguishable ones — the record was corrupt, or the author edited the scale out from under them. A console diagnostic accompanies it so the report survives on a page with no listener, and neither substitutes for the other."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "scale",
+              "description": "The fieldset holding the prompt and the points. A fieldset rather than a div: its legend is the group's accessible name, supplied by the platform."
+            },
+            {
+              "name": "prompt",
+              "description": "The legend carrying the author's question, rendered from the block Markdown tier."
+            },
+            { "name": "points", "description": "The container the points are laid out in." },
+            {
+              "name": "point",
+              "description": "One point: a label wrapping its own radio input, so the association is implicit and needs no generated identifier."
+            },
+            {
+              "name": "point-label",
+              "description": "The point's visible wording. It is the author's content and is never localised by this bundle."
+            },
+            { "name": "notice", "description": "The empty-state and error-state container." },
+            { "name": "notice-heading", "description": "The notice's heading line." },
+            { "name": "notice-body", "description": "The notice's explanatory body." }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": { "name": "WidgetClass", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": { "name": "suggestedTagName", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": { "name": "capabilities", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "resolveText",
+          "declaration": { "name": "resolveText", "module": "src/index.js" }
+        }
+      ]
+    }
+  ]
+}

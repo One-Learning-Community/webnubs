@@ -1,0 +1,63 @@
+# Verdaccio, configured for one job: let a host application install @webnubs/* the way a
+# real consumer would, without this repository being on its disk and without the public
+# @webnubs scope existing yet.
+#
+# ── WHY A REGISTRY AND NOT A `file:` OVERRIDE ──
+#
+# `scripts/gate-boundary-tarball.mjs` already proves the packed-and-installed-elsewhere
+# path, and it uses `file:` overrides because it needs no daemon. That is the right tool
+# for a CI gate. It is the wrong tool for a consumer: a `file:` dependency resolves against
+# a path on one machine, so it cannot answer "does `pnpm add @webnubs/viewer` work", which
+# is the question a host integrator actually has.
+#
+# ── ANONYMOUS PUBLISH IS DELIBERATE ──
+#
+# `publish: $all` and `unpublish: $all` on the @webnubs scope. This registry holds nothing
+# secret, listens on localhost, and exists so a dev loop can republish 0.0.0 repeatedly.
+# Requiring an account would buy no security and cost every developer a setup step. Do not
+# copy this block to anything reachable from a network.
+
+storage: /verdaccio/storage
+plugins: /verdaccio/plugins
+
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    # -1 disables signup entirely. Nothing here needs an account — see above — and a
+    # registry that will silently create one on a typo'd `npm login` is a worse default.
+    max_users: -1
+
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+    # A local registry that stalls on a slow upstream is worse than no local registry,
+    # because the failure looks like a broken install rather than a network problem.
+    timeout: 30s
+    maxage: 2m
+    fail_timeout: 5m
+    cache: true
+
+packages:
+  # OURS. No `proxy` key on purpose: if a @webnubs package is missing locally the answer is
+  # 404, not a fall-through to npmjs. Falling through is how a stale published copy — or
+  # someone else's package under a scope we have not claimed — silently substitutes itself
+  # for the workspace build under test.
+  '@webnubs/*':
+    access: $all
+    publish: $all
+    unpublish: $all
+
+  # EVERYTHING ELSE is proxied and cached, so one registry line in a consumer's .npmrc
+  # serves its whole dependency tree rather than only ours.
+  '**':
+    access: $all
+    publish: $authenticated
+    unpublish: $authenticated
+    proxy: npmjs
+
+# Publishing rewrites tarball URLs to this host. Without it a consumer receives absolute
+# URLs pointing at whatever Host header the publish happened to carry.
+publish:
+  allow_offline: true
+
+log: { type: stdout, format: pretty, level: http }

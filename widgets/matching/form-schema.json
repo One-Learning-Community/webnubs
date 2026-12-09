@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:matching",
+  "title": "Match the items",
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pairs"],
+  "properties": {
+    "instructions": {
+      "type": "string",
+      "x-grout": {
+        "label": "webnubs-matching.instructions.label",
+        "description": "webnubs-matching.instructions.description",
+        "field": "markdown-inline",
+        "order": 10
+      }
+    },
+    "pairs": {
+      "$comment": "One-to-one: each answer is right for exactly one prompt. Items are objects, because the studio's repeat field edits the properties of an item object and renders nothing for a scalar item.",
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["prompt", "answer"],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "webnubs-matching.pair.prompt.label",
+              "description": "webnubs-matching.pair.prompt.description",
+              "field": "markdown-inline",
+              "order": 10
+            }
+          },
+          "answer": {
+            "$comment": "Plain text: it is shown inside a native <option>, which cannot hold markup.",
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "webnubs-matching.pair.answer.label",
+              "description": "webnubs-matching.pair.answer.description",
+              "field": "string",
+              "order": 20
+            }
+          }
+        }
+      },
+      "x-grout": {
+        "label": "webnubs-matching.pairs.label",
+        "description": "webnubs-matching.pairs.description",
+        "field": "repeat",
+        "order": 20
+      }
+    },
+    "distractors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "webnubs-matching.distractor.text.label",
+              "field": "string",
+              "order": 10
+            }
+          }
+        }
+      },
+      "x-grout": {
+        "label": "webnubs-matching.distractors.label",
+        "description": "webnubs-matching.distractors.description",
+        "field": "repeat",
+        "order": 30
+      }
+    },
+    "maxAttempts": {
+      "$comment": "Optional, and absence means unlimited. There is no sentinel value for unlimited.",
+      "type": "integer",
+      "minimum": 1,
+      "x-grout": {
+        "label": "webnubs-matching.maxAttempts.label",
+        "description": "webnubs-matching.maxAttempts.description",
+        "field": "number",
+        "order": 40
+      }
+    },
+    "showAnswers": {
+      "type": "boolean",
+      "default": false,
+      "x-grout": {
+        "label": "webnubs-matching.showAnswers.label",
+        "description": "webnubs-matching.showAnswers.description",
+        "field": "boolean",
+        "order": 50
+      }
+    }
+  }
+}

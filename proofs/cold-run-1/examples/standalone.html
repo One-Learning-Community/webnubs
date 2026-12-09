@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Two-bucket sort, standalone</title></head>
+<body>
+<main>
+  <h1>Two-bucket sort (no host)</h1>
+  <acme-two-bucket-sort></acme-two-bucket-sort>
+</main>
+<script type="module">
+  // Standalone: the sidecar registers the element; no host answers discovery,
+  // so the widget uses its own no-op default host.
+  import '../dist/1.0.1/register.js';
+  const config = await (await fetch('./fruit-or-vegetable.json')).json();
+  document.querySelector('acme-two-bucket-sort').config = config;
+</script>
+</body>
+</html>

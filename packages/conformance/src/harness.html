@@ -1,0 +1,106 @@
+<!doctype html>
+<!--
+  The conformance harness page.
+
+  Deliberately inert. It declares an import map, installs one instrumentation
+  hook, and offers a mount point. It imports no widget module of its own — the
+  assertions drive that import, because *when* the import happens relative to the
+  instrumentation is precisely what several of them measure.
+
+  A harness page that does anything clever becomes a variable in every failure
+  investigation. If you are tempted to add something here, add it to an assertion
+  instead.
+
+  The two comment markers below are filled by src/server.js. The import map comes
+  first because it must precede any module that depends on it, and a second map
+  injected after boot is not portable across engines.
+
+  ── WHY THIS PAGE CARRIES A LANDMARK AND A HEADING (D-06, UI-SPEC H-1) ──
+
+  Analysing a widget on a document with no landmark and no level-one heading
+  measures the harness page's own structure rather than the widget's: the engine
+  reports `region`, `landmark-one-main`, `bypass` and `page-has-heading-one`
+  findings that belong to nothing under test. That sentence lived for six weeks
+  inside `tests/mcq-a11y.spec.js`, above a helper that built a landmark of its own
+  around the mount point. It is the rationale for a decision about THIS DOCUMENT,
+  so it is stated here and the workaround is gone.
+
+  The alternative — a tag filter, a disabled-rule list, or scoping the analysis to
+  the widget's subtree — is refused outright by D-06. A gate that runs fewer rules
+  than it could is a gate somebody has already negotiated with, and subtree
+  scoping is the same move spelled differently: it narrows what can be LOOKED at
+  rather than what can be reported, and the result reads identically. So the page
+  is made conformant instead, which makes every violation in a real run
+  attributable to the widget BY CONSTRUCTION.
+
+  That construction is only as good as its control.
+  `tests/harness-negative-control.spec.js` asserts, on all three engines, that this
+  document with nothing mounted yields zero violations — and it has itself been
+  seen to fail against a deliberately defective page. Without that file the
+  sentence above is an assumption dressed as a construction.
+
+  ── THE HEADING IS CLIPPED, NEVER HIDDEN (UI-SPEC H-2) ──
+
+  The two hiding declarations UI-SPEC's A-4 table forbids — the `display` one and
+  the `visibility` one — each remove the element from the accessibility tree,
+  which would take `page-has-heading-one` straight back to failing. That is a fix
+  that reads as a fix and is not one. The clip rule below is transcribed from the
+  viewer's live region (`packages/viewer/src/announce.js`) minus the live
+  attribute, and every declaration in it is load-bearing there for reasons that
+  hold here unchanged: one pixel rather than zero, because a zero-sized element is
+  dropped from the accessibility tree by some engines; `clip-path` rather than the
+  deprecated `clip`; and `white-space: nowrap`, so the heading's fixed string can
+  never wrap inside a one-pixel box and give this page a scroll height of its own
+  (UI-SPEC E7).
+
+  Clipped rather than visible so the page renders ZERO PIXELS OF ITS OWN. A
+  visible heading would introduce a text colour, a background pairing, a typeface
+  and a vertical offset for the widget under test, and each of those is a variable
+  in a run whose entire claim is that it has none.
+
+  ── AND NOTHING ELSE (UI-SPEC H-3, H-6) ──
+
+  THIS DOCUMENT DECLARES NO THEME CUSTOM PROPERTIES AND NO AUTHOR CSS BEYOND THE
+  CLIP RULE. A widget analysed here is analysed on a genuinely bare page, so the
+  contrast the engine measures is the contrast produced by the widget's OWN
+  documented fallbacks rather than by a token layer somebody installed. That is
+  the standalone deployment the specification exists to guarantee and the one
+  nobody else tests. A themed run is a platform's obligation, not the suite's:
+  adding a token layer here would make every third party's contrast result depend
+  on this project's palette, which is a project-specific hook in the conformance
+  gate by another name.
+
+  No stylesheet reference, no reset, no typeface, no skip link — the landmark
+  already satisfies `bypass`. The heading string is fixed and developer-facing and
+  is deliberately not localised, because a localised harness is a second thing
+  that can differ between two runs. It matches this document's title exactly.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WebNubs conformance harness</title>
+    <style>
+      /* The only author CSS this document carries. See the header. */
+      .conformance-clip {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        margin: -1px;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    </style>
+    <!--webnubs:import-map-->
+    <!--webnubs:instrumentation-->
+  </head>
+  <body>
+    <main>
+      <h1 class="conformance-clip">WebNubs conformance harness</h1>
+      <div id="webnubs-mount"></div>
+    </main>
+  </body>
+</html>

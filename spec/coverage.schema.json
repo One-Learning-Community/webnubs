@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://webnubs.dev/schemas/coverage.schema.json",
+  "title": "Grout specification coverage register",
+  "description": "The published half of the CONFORM-005 coverage claim: the normative requirements this specification says are covered by something OTHER than a conformance-suite assertion that reports against their identifier. Hand-authored and reviewed, unlike spec/requirements.json which is generated — an entry here is a statement the project is making, so it must be written by somebody who can defend it. This file is NOT the list of covered requirements: the other half of the join is the set of identifiers a suite assertion can actually emit, which lives in the conformance package and is never restated here. What this file is FOR is the residue — the requirements a reader would otherwise find missing from the results, each with a typed reason and a citation naming the evidence. CONFORM-005 obliges the specification, not a CI job, so this register is published beside the specification rather than kept as private bookkeeping: a citation to a verified platform behaviour that nobody outside can read points at nothing.",
+  "type": "object",
+  "required": ["notYetAssertedCeiling", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "notYetAssertedCeiling": {
+      "type": "integer",
+      "description": "The largest number of `target-not-yet-asserted` entries this register is permitted to hold. It may never rise. A decrease is recorded by editing this number down in the same commit as the assertion that earned it, which makes every reduction a one-line reviewable diff and every attempted increase a line a reviewer has to approve on purpose. It lives inside the file it constrains rather than in a second file, because a ratchet nobody opens is a ratchet nobody enforces. Without it, a register of hundreds of not-yet entries beside a green build is honest accounting that nothing pushes down — which is the shape of gate this project has refused everywhere else, and refusing it here too is what makes a green run mean `nothing regressed and nothing snuck in` rather than `somebody wrote the excuses down`.",
+      "minimum": 0
+    },
+    "entries": {
+      "type": "array",
+      "description": "One entry per normative requirement covered by something other than an emitted suite assertion. Order is not significant to the gate and is by identifier for the benefit of diffs.",
+      "items": { "$ref": "#/$defs/entry" },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "description": "One requirement, the kind of coverage claimed for it, and the evidence that claim points at.",
+      "required": ["id", "reason", "citation"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The requirement identifier, and the join key back to spec/requirements.json. The pattern is byte-identical to the `id` pattern in requirements.schema.json on purpose: an identifier one file accepts and the other rejects would be a register entry that can never resolve, and the gate would report it as an orphan forever.",
+          "pattern": "^[A-Z][A-Z0-9]*-[0-9]{3}$"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why this requirement has coverage without a suite assertion emitting its identifier. The set closes at three because CONFORM-005 names exactly two kinds of coverage — an assertion that reports against the identifier, and a citation to a platform behaviour that has been verified — and the assertion kind never appears here, since an identifier an assertion emits is resolved by the other side of the join and needs no entry at all. So `platform-behaviour` is CONFORM-005's second kind stated in this file's own vocabulary; `review-verified` is the disposition §7.2 records for a requirement that binds the specification itself or the parties making claims against it, verified by review rather than by the suite; and `target-not-yet-asserted` is the third member, which CONFORM-005 does not name because it is not a kind of coverage at all — it is honest accounting for a requirement whose assertion has not been written yet, and it is the only member the ratchet counts. An open string here would make this a register anything can be added to, which is the failure the whole file exists to avoid.",
+          "enum": ["review-verified", "platform-behaviour", "target-not-yet-asserted"]
+        },
+        "citation": {
+          "type": "string",
+          "description": "What a reader should go and look at. CONFORM-005 points at a citation, so a reason without one points at nothing: `review-verified` names what was reviewed, `platform-behaviour` names the behaviour and where it was verified, `target-not-yet-asserted` names where the evidence currently lives so the entry says which assertion is owed rather than merely that one is. Required and non-empty, because an entry that says nothing is a published false claim rather than an incomplete one.",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

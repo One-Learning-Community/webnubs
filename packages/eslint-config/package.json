@@ -1,0 +1,44 @@
+{
+  "name": "@webnubs/eslint-config",
+  "version": "0.0.0",
+  "description": "Shareable ESLint flat config banning HTML-string construction and dynamic evaluation. Published so the ban is something a third party installs, not a paragraph in a document.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/eslint-config"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js"
+  ],
+  "keywords": [
+    "eslint",
+    "eslintconfig",
+    "eslint-config",
+    "lit",
+    "webnubs",
+    "security"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "eslint": "^10.0.0"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint-plugin-lit": "2.3.1",
+    "eslint-plugin-lit-a11y": "5.1.1",
+    "eslint-plugin-vue": "10.10.0",
+    "globals": "17.7.0",
+    "typescript-eslint": "8.67.0",
+    "vue-eslint-parser": "10.3.0"
+  }
+}

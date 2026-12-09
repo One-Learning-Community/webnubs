@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WidgetClass",
+          "tagName": "webnubs-ordering",
+          "description": "An ordering list: one authored question and a column of items a learner rearranges into a sequence, scored by how far the arrangement is from the author's. Extends @webnubs/widget-base's Lit base, which supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020), inherited rather than overridden. THE TAG NAME RECORDED HERE IS THE SUGGESTED ONE AND NOT A REGISTRATION: the module calls no element registration at all, so a host embedding two revisions of this widget on one page names them itself rather than losing the second to a duplicate-registration error. THE ELEMENT IMPLEMENTS NONE OF THE THREE THINGS IT DOES, AND THAT IS THE POINT OF ITS DECOMPOSITION: the move operation is src/keys-reorder.js's, the score is src/score.js's normalised inversion distance, and the stored arrangement is src/state.js's ordered identifier record. A second copy of any of them inside this class would agree with the original on the day it was written and would be caught by no behavioural test afterwards, because both copies would keep agreeing until one was changed. THE LEARNER IS SHOWN THE AUTHORED ORDER REVERSED, deterministically, and form-schema.json's document-level $comment argues that decision and the three alternatives it was chosen over — the short reason is that rendering the authored order unchanged would record judgement 'correct' for a learner who touched nothing. THE ARRANGEMENT LEAVES THIS WIDGET AS AN ARRAY OF IDENTIFIERS AND IS NEVER JOINED INTO A STRING HERE: @webnubs/telemetry-scorm12's renderResponse has an array branch that produces the comma-separated identifier list its target's sequencing type expects, and performing that join in the widget would put a target-specific decision into the neutral surface, which TELEMETRY-017's rationale forbids. IT DECLARES EXACTLY ONE EVENT, AND THE COUNT IS CHECKED RATHER THAN ASSERTED: everything a learner does that a host should hear about goes through the host-services channel's recordEvent capability rather than through a DOM event a host would have to know the name of, so the only DOM event here is the STATE-006 discard report, which has no service-channel member to travel through. That declaration was written in the SAME commit as the dispatch it describes, deliberately: the Rating's manifest was once found still claiming no events after its element began dispatching one, and the Short Answer corrected the pattern by landing both together. A manifest is emitted into dist and hashed into the same install manifest as the module, so a registry publishes this text as fact, and the agreement is asserted in BOTH directions — every event the module dispatches is described, and every event described is dispatched — off the source rather than off a list restated in a test. NO LIVE REGION IS CREATED ANYWHERE IN THIS ELEMENT AND NONE MAY BE (A11Y-005), which matters more here than on any earlier widget because the thing that would create one — an announcement after every move — is this widget's primary interaction.",
+          "superclass": { "name": "WebNubsElement", "package": "@webnubs/widget-base" },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "capabilities",
+              "static": true,
+              "type": { "text": "ReadonlyArray<string>" },
+              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift. All four members are exercised by this revision: readState and writeState by the arrangement's restore and persist, recordEvent by the attempt, response and result events, and announce by the one call each move and each refusal makes."
+            },
+            {
+              "kind": "field",
+              "name": "config",
+              "type": { "text": "object | null" },
+              "description": "The authored question, validated at render time against this widget's own form-schema.json (FORM-026, SCHEMA-03). Null until a host assigns it, and that window is a third render state rather than an error: LIFECYCLE-023 makes this a property a host sets after upgrade, so an element that has upgraded and not yet been configured has not failed. An INVALID configuration renders the notice and nothing operable, and no partial list is ever rendered — six steps shown as the four that happened to validate look exactly like a four-step sequence somebody meant to publish, so a learner would arrange them correctly and be graded against a question nobody wrote."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": { "text": "string" },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir inside this widget's own root and nothing outside it. The widget does not read a language attribute from the document. It localises this widget's own chrome only — the question and every item label are the author's content and are never translated by this bundle."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). PUSHED, never queried: A11Y-012 forbids a widget determining this by reading a user preference media feature, because in an embedded deployment the widget's environment is not the learner's. Applied as a custom property inside the widget's own root. Nothing in this widget's motion carries information — the reorder itself is instantaneous and only a control's own chrome transitions — so zeroing the duration is a complete answer here rather than a partial one."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": { "text": "'normal' | 'more'" },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from a contrast preference media feature. On 'more' the widget sets three declarations inside its own root — foreground to black, surface to white, and the control boundary to the strong border width — which is UI-SPEC A-19's own list rather than a single invented token. The Rating was found writing one such invented token that no stylesheet read; this widget was written after that and never had it."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": { "text": "string | undefined" },
+              "description": "One half of the learner-state key (06-state.md). The tuple rather than either half: a widget-only key makes one learner's arrangement of a copied question appear on every other copy of it."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": { "text": "string | undefined" },
+              "description": "The other half of the learner-state key. Recorded here as a field a host sets, not as a value the widget invents."
+            },
+            {
+              "kind": "field",
+              "name": "arrangement",
+              "privacy": "protected",
+              "type": { "text": "ReadonlyArray<string> | null" },
+              "default": "null",
+              "description": "THE WIDGET'S OWN STATE, NOT A HOST-SUPPLIED PROPERTY. The learner's current order as item identifiers, or null while the rendered order is still the starting one the content derives. Declared as reactive state rather than as a property precisely so a page cannot assign it: a page that could set this could answer the question on the learner's behalf, and the recorded event would be indistinguishable from one the learner caused. Do not set it. Null is 'the learner has not moved anything', which is also the condition a restored record is allowed to land on — a stored arrangement must never overwrite one the learner is in the middle of making."
+            },
+            {
+              "kind": "field",
+              "name": "submitted",
+              "privacy": "protected",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "Whether this attempt has been committed. True renders the confirmation in place of the submit control and stops rendering the move controls, so the arrangement the learner submitted stays visible and is no longer editable. A second commit of an already-committed attempt is inert: TELEMETRY-025 forbids a host de-duplicating what arrives, so a second scored result would be recorded as a second real result rather than tidied away. It is NOT persisted — src/state.js's record carries an arrangement and nothing else, and its header argues that shape — so a learner who submits, leaves and returns is restored to their arrangement with a fresh attempt in front of them, and both attempts are genuine under TELEMETRY-024."
+            }
+          ],
+          "events": [
+            {
+              "name": "webnubs-state-discarded",
+              "type": { "text": "CustomEvent<{reason: string}>" },
+              "description": "Dispatched when a stored learner record was refused and the list is showing its starting arrangement (STATE-006). Composed and bubbling, so it crosses the shadow boundary to the host that mounted the element. THE REASON TRAVELS WITH IT because a caller maps a reason to operator-facing copy, and \"something was discarded\" is a report nobody can act on. The reasons are a closed set: not-a-record, unrecognised-version, uninterpretable, duplicate-item, unknown-item, missing-item. THAT SET IS THE LARGEST IN THE WIDGET LINE AND THE THREE IT ADDS ARE A PROPERTY OF WHAT IS STORED RATHER THAN OF THIS WIDGET'S TASTE: an arrangement is a PERMUTATION, so it can fail against the current content in ways a single stored identifier cannot — it can repeat an identifier, it can name an item the author deleted, and it can omit one the author added. Each is given its own reason because each sends an operator somewhere different, and a length mismatch is deliberately NOT a seventh: with every member distinct and known, a wrong length is always a missing item and can be nothing else. NOTHING IS PARTIALLY RESTORED BEFORE THIS IS DISPATCHED. Dropping the deleted item from a stored order, or appending the new one to an end, produces an order the learner did not choose and which is indistinguishable on screen from one they did — which is the friendly wrong answer STATE-005 forbids and the reason the discard is whole. A console diagnostic accompanies it so the report survives on a page with no listener, and neither substitutes for the other."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "arrangement",
+              "description": "The fieldset holding the question, the instruction, the list and the submit control. A native fieldset named by its legend is the platform's own grouping construct, so the group's accessible name is computed by the engine rather than assembled from an IDREF."
+            },
+            {
+              "name": "prompt",
+              "description": "The legend carrying the author's question, rendered from the block Markdown tier."
+            },
+            {
+              "name": "instruction",
+              "description": "The standing instruction, before the list rather than after it. It names no key: the chord src/keys-reorder.js also answers to is a technique that module's header declares non-normative, and a catalog string naming it would go false silently the day it changed."
+            },
+            {
+              "name": "items",
+              "description": "The ordered list. An ordered list rather than a plain container because the thing on screen is a sequence, and the element renders each position as text as well — a CSS-generated counter is invisible to a screen reader in several engines and unselectable in all of them."
+            },
+            {
+              "name": "item",
+              "description": "One row: its position, its label and its two move controls. Programmatically focusable so focus can be returned to it after a move; that is a target for focus() and not a tab stop, and the tab order is the platform's own over the native controls inside."
+            },
+            {
+              "name": "item-position",
+              "description": "The row's position, as text. It is content rather than decoration — the one signal that survives with all colour removed and the one a screen reader can read."
+            },
+            {
+              "name": "item-label",
+              "description": "The author's wording for the item. Never truncated: a clipped label is a different item, not a shortened view of one."
+            },
+            { "name": "item-controls", "description": "The row's two move controls." },
+            {
+              "name": "move",
+              "description": "A move control. Both directions are rendered on every row and NEITHER IS EVER DISABLED, including at the ends of the list: a disabled control is removed from the tab order and answers nothing when activated, so the boundary refuses and announces instead. Its accessible name carries the item as well as the direction, and contains the printed words as a substring so a speech-input user can say what they see (WCAG 2.5.3)."
+            },
+            {
+              "name": "submit",
+              "description": "The control that commits the arrangement. Never disabled and never hidden before the learner has moved anything: an untouched arrangement is a real answer — 'this order is already right' — rather than an empty one, so there is no empty submission to refuse."
+            },
+            {
+              "name": "recorded",
+              "description": "The confirmation shown in place of the submit control after a committed attempt. NOT a live region and never to be given a role that implies one (A11Y-005); the same sentence reaches a screen-reader user through the host's announcement service."
+            },
+            { "name": "notice", "description": "The empty-state and error-state container." },
+            { "name": "notice-heading", "description": "The notice's heading line." },
+            { "name": "notice-body", "description": "The notice's explanatory body." }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": { "name": "WidgetClass", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": { "name": "suggestedTagName", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": { "name": "capabilities", "module": "src/index.js" }
+        },
+        {
+          "kind": "js",
+          "name": "resolveText",
+          "declaration": { "name": "resolveText", "module": "src/index.js" }
+        }
+      ]
+    }
+  ]
+}

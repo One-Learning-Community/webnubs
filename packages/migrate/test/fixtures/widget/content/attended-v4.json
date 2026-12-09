@@ -1,0 +1,12 @@
+{
+  "title": "Photosynthesis",
+  "audience": "learner",
+  "shuffle": false,
+  "hints": [
+    {
+      "text": "A quick check on **photosynthesis** — see [the notes](https://example.org/photosynthesis).",
+      "weight": 1
+    },
+    { "text": "Adapted from the Year 9 scheme of work.", "weight": 0.5 }
+  ]
+}

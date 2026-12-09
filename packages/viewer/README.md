@@ -1,0 +1,191 @@
+# @webnubs/viewer
+
+The reference viewer. It verifies widget module bytes against the manifest before
+importing them, derives every widget's context and origin itself, owns the page's
+single live region, and hosts the telemetry adapters. Widgets never learn where
+they were mounted.
+
+This document is mostly about the first of those, because the first of those has a
+deployment cost and the others do not.
+
+## The integrity claim, stated the way INTEGRITY-011 requires
+
+`INTEGRITY-011` obliges an integrity guarantee to name **the point at which it is
+enforced** and **the behaviour when the mechanism is absent**, and says in as many
+words that any answer of the form "the browser handles it" fails the requirement,
+because it names neither. So:
+
+> **Enforcement point.** At **render time**, in the viewer, before the import. The
+> viewer fetches a widget module to an `ArrayBuffer`, digests those exact bytes
+> with `crypto.subtle`, compares the digest to the hash the content pins, and only
+> on a match constructs a `Blob` from **the same buffer** and imports that.
+>
+> **Behaviour on absence or mismatch.** The import is refused. Nothing is
+> imported, nothing is registered, no element is defined, and a named error
+> carrying the pinned URL, the expected digest and the actual one is thrown. The
+> viewer never falls back to an unverified import.
+
+The bytes executed are the bytes hashed. That is the whole property, and it is why
+the viewer does not instead digest the bytes and then `import()` the pinned URL a
+second time: nothing guarantees a second fetch returns what the first one hashed,
+so that shape reads as verified and executes unverified bytes.
+
+Making it true costs four things. Each is stated below with its cost rather than
+as a directive, because three of them are real constraints on the embedding page
+and one of them weakens a security control.
+
+## 1. `blob:` must be present in `script-src`, and the relaxation is not free
+
+The viewer imports verified bytes from an object URL, so a page whose
+Content-Security-Policy omits the blob scheme from `script-src` cannot run any
+widget at all.
+
+```
+Content-Security-Policy: script-src 'self' blob:
+```
+
+**State the cost plainly, because this project's pitch is privilege separation.**
+Adding `blob:` to `script-src` lets any script already running on the page
+construct a blob containing arbitrary JavaScript and load it. In what it admits,
+the relaxation is broadly comparable to permitting evaluated script. That is a
+real weakening and it is not repaired by anything below.
+
+**The mitigating argument, and its limit.** The viewer's blob is built from bytes
+whose hash was verified against the manifest immediately beforehand, so on a page
+where the viewer is the only blob producer, the relaxation buys an attacker little
+beyond what `script-src 'self'` plus any cross-site-scripting flaw would already
+give them: an attacker who can run script on the page can already act. The limit
+is the clause in the middle — *on a page where the viewer is the only blob
+producer*. On a page that already builds blobs for other reasons, or that has
+other script with different provenance, the residual is larger, and it stays
+larger. Deployments that cannot accept this should not adopt render-time
+verification; there is no configuration that keeps the guarantee and drops the
+requirement.
+
+**When the mechanism is absent, the viewer says so once.** `blob-probe.js` runs a
+single trivial blob import at boot, before any widget is fetched. A restricted
+policy therefore produces one diagnostic naming the policy and the required
+directive, rather than one identical per-widget integrity failure for every widget
+on the page, from which an operator would have to infer the common cause. This is
+possible only because the failure is observable: a blob import under a policy
+lacking the scheme **rejects**, which is asserted with a real response header on
+Chromium, Firefox and WebKit in `packages/conformance/tests/blob-csp.spec.js`.
+
+**That absence behaviour has been observed rather than inferred.** The paragraph
+above describes what *this viewer* does, and until it was watched happening it was
+a claim derived from a property of the engine.
+`packages/conformance/tests/viewer-csp.spec.js` serves this viewer under a real
+`Content-Security-Policy` response header on all three engines and observes the
+whole of it end to end: the verified import rejects with a named load failure, the
+boot probe reports the condition **exactly once**, the diagnostic names both
+`script-src blob:` and the secure-context requirement, and **no widget module is
+fetched afterwards** — with the same page under the same policy plus `blob:`
+mounting the widget, so the spec fails in both directions rather than only proving
+that something broke. `INTEGRITY-011` forbids naming an absence behaviour that
+turns out to be silent, and that observation is what discharges the obligation
+here rather than restating it.
+
+## 2. The page must be a secure context
+
+`crypto.subtle` — the digest primitive the verification rests on — exists only in
+a **secure context**. TLS qualifies. So does loopback, which is why the viewer's
+origin resolver admits `localhost`, `*.localhost` and the `127.0.0.0/8` block over
+a plain scheme and admits nothing else over one.
+
+A plain-http staging origin is **not** a secure context and has no `crypto.subtle`
+at all. There, the viewer **fails closed**: it refuses before it fetches anything,
+with a diagnostic naming this requirement. It does not skip verification and
+proceed.
+
+That refusal is deliberate and is `INTEGRITY-003`'s posture — fail closed on an
+algorithm the host cannot compute — applied to an unavailable primitive. A
+verifier that degrades to trust when it loses the capability is worse than no
+verifier at all, because the claim outlives the check and the deployment that is
+not protected looks exactly like the deployment that is.
+
+## 3. Source maps do not resolve from a blob URL
+
+A `//# sourceMappingURL=…` comment is a relative reference, and a blob URL has an
+opaque path that cannot serve as a base. So a widget's source map will not load
+automatically for a module the viewer imported.
+
+**This is accepted, not worked around.** Rewriting the comment in the fetched
+bytes before hashing them would mean the executed bytes are not the hashed bytes,
+which destroys the only property the whole mechanism exists for. The viewer does
+not touch the fetched bytes for any reason.
+
+The practical remedy is manual and adequate: devtools can load the map directly
+from the pinned URL, which is where it is published alongside the module.
+
+## 4. Import-map `integrity` is defense-in-depth and is never the claim
+
+A host **may** emit import-map integrity entries for the modules it supplies
+(`INTEGRITY-004`), and on browsers that support the key it genuinely covers the
+window between install-time verification and load.
+
+It **must not** be described as the guarantee that widget modules are verified
+(`INTEGRITY-005`). A browser without support for the key does not report a parse
+error and does not warn — it **ignores the key and loads the module anyway**, and
+there is no reliable way to feature-detect the difference. That is the worst
+available failure shape for a security control, because the unprotected
+deployment is indistinguishable from the protected one. It is also exactly why the
+viewer's own guarantee is render-time verification and not this: the "fail loudly
+when the mechanism is absent" half that `INTEGRITY-011` demands cannot be
+implemented for a key whose absence is silent.
+
+So: emit it if you like, as **defense-in-depth**. Nothing in the viewer's
+verification path depends on it, and no documentation of this project may present
+it as the mechanism.
+
+## The three tiers, for orientation
+
+| Tier | Where | Guarantee | Failure mode |
+|---|---|---|---|
+| Install-time verification, server-side | Admin installs a widget | **Normative.** Fails closed, produces the audit artefact (`INTEGRITY-001`, `INTEGRITY-002`) | Install rejected, administrator told why |
+| Render-time verification, in this viewer | Before every widget import | **The claim this package makes.** Fails closed | Import refused, widget not registered, named error |
+| Import-map `integrity` | Browser, on load | **Defense-in-depth only** (`INTEGRITY-004`) | Silently ignored where unsupported — does not fail closed |
+
+A hash that no step in a pipeline verifies must not be described as either of the
+first two (`INTEGRITY-006`). A recorded hash is a claim about bytes, and a claim
+nothing tests is a comment.
+
+## Origins are configuration, never code
+
+The viewer resolves widget module origins from an object it is handed at
+construction. There is no default origin, no fallback host, and no origin literal
+anywhere in `src/` — a claim asserted by `test/no-hardcoded-origin.test.js`, whose
+scanner is separately proven to report a violation when given one.
+
+That is `INTEGRITY-010`, and it is what keeps `INTEGRITY-009` true in practice:
+the manifest pins content hashes, not origins, so a self-hosted mirror is
+**verifiable** — its bytes are hashed and compared — rather than **trusted**
+because of where they came from. Resolving against a mirror is the same call with
+a different object; there is no mirror-specific code path anywhere in the viewer.
+A hardcoded origin would be a mirror that cannot be used, and it would arrive as a
+default everyone overrides anyway, which is to say one nobody notices until the
+mirror is the only reachable origin.
+
+## The built artifact
+
+`pnpm --filter @webnubs/viewer build` emits `packages/viewer/dist/index.js` and its source
+map: one self-contained ES module built from `src/index.js` with nothing external, so the
+workspace specifier at `src/allocator.js` and the JSON message catalogue under `src/i18n/`
+are inside the file rather than beside it. It is reachable from the published package as
+`@webnubs/viewer/bundled`. The root export is unchanged and still resolves `./src/index.js`.
+
+These are bytes a manifest can hash, so `pnpm gate:determinism` builds them twice and
+compares every emitted file, and `test/servable-artifact.test.js` asserts over the output
+that no bare specifier survived, that both load-time dynamic imports survived as imports of
+a computed value, and that no build stamp, origin, or absolute source-map path reached the
+file.
+
+No import-map entry is published for this package. `spec/protocol/03-module-topology.md` §1
+defines a host-provided runtime module as one a *widget* imports by bare specifier, and no
+widget imports the viewer — so `MODULE-023`'s obligation does not reach it.
+
+## Related specification sections
+
+- `spec/protocol/03-module-topology.md` §8 — the `INTEGRITY` requirements quoted
+  throughout this document
+- `spec/protocol/02-content-envelope.md` §6 — what a module reference carries:
+  an absolute URL, immutable bytes, and a required algorithm-prefixed digest

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "two-bucket-sort.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WidgetClass",
+          "customElement": true,
+          "tagName": "acme-two-bucket-sort",
+          "superclass": { "name": "HTMLElement" },
+          "members": [
+            { "kind": "field", "name": "config", "description": "The authored configuration (see form-schema.json)." },
+            { "kind": "field", "name": "contentLanguage", "type": { "text": "string" } },
+            { "kind": "field", "name": "reducedMotion", "type": { "text": "boolean" } },
+            { "kind": "field", "name": "contrast", "type": { "text": "'no-preference' | 'more' | 'less' | 'custom'" } },
+            { "kind": "method", "name": "focus", "return": { "type": { "text": "boolean" } } }
+          ]
+        }
+      ],
+      "exports": [
+        { "kind": "js", "name": "WidgetClass", "declaration": { "name": "WidgetClass", "module": "two-bucket-sort.js" } },
+        { "kind": "js", "name": "suggestedTagName", "declaration": { "name": "suggestedTagName", "module": "two-bucket-sort.js" } },
+        { "kind": "js", "name": "capabilities", "declaration": { "name": "capabilities", "module": "two-bucket-sort.js" } },
+        { "kind": "js", "name": "buildVersion", "declaration": { "name": "buildVersion", "module": "two-bucket-sort.js" } }
+      ]
+    }
+  ]
+}

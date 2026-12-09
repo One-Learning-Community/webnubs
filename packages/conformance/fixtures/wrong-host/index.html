@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grout non-conformant fixture host</title>
+  </head>
+  <body>
+    <!--
+      A HOST THAT IS WRONG ON PURPOSE, IN ONE NAMED WAY PER REQUIREMENT.
+
+      -- WHY THIS FILE IS THE MOST IMPORTANT ONE IN THE TIER --
+
+      Every assertion in src/host-tier/ has been seen to return `pass` against
+      fixtures/reference-host/ and `cantTell` against a host that answers nothing. None of
+      them had been seen to return `fail`. An assertion that has never been seen to fail is
+      a function that returns `pass` -- tests/protocol.spec.js states that rule in its own
+      header, and it bites hardest in a tier whose entire purpose is telling somebody else's
+      host that it is wrong.
+
+      -- ONE DEFECT PER REQUIREMENT, EACH NAMED --
+
+      Every defect below is annotated with the requirement it exists to trip. A later change
+      that accidentally fixes one shows up as a named red test rather than as a failure that
+      quietly stopped happening.
+
+      | Requirement  | The defect planted here                                              |
+      | ------------ | -------------------------------------------------------------------- |
+      | CHANNEL-002  | revision and connect are set in a microtask, after dispatch returns    |
+      | CHANNEL-003  | announces "v1", which is not a specification revision                 |
+      | CHANNEL-010  | `?absent=` drops an undeclared name instead of binding a thrower     |
+      | CHANNEL-011  | the undeclared `announce` is ANSWERED instead of refused              |
+      | CHANNEL-012  | `?withhold=` refuses to grant a service the widget declared           |
+      | CHANNEL-013  | readState throws when handed an options argument                     |
+      | CHANNEL-015  | writeState throws instead of resolving {ok:false}                    |
+      | CHANNEL-016  | failures resolve with code "too-big", outside the closed set          |
+      | CHANNEL-017  | recordEvent returns true                                             |
+      | STATE-008/9  | the budget is measured in CHARACTERS                                  |
+      | STATE-010    | the budget is 3000 characters, below the 4096-byte floor              |
+      | STATE-014/15 | an over-budget write reports success                                  |
+      | STATE-016/17 | an over-budget write is TRUNCATED and the truncation committed        |
+      | ENVELOPE-011 | learner state is keyed by widgetId alone                              |
+      | ENVELOPE-012 | (the same defect; both requirements read one observation)             |
+    -->
+    <h1>Grout non-conformant fixture host</h1>
+    <div id="mount"></div>
+
+    <script type="module">
+      const DECLARABLE = ['readState', 'writeState', 'recordEvent', 'announce'];
+
+      const params = new URLSearchParams(location.search);
+      const caseName = params.get('case') || 'channel';
+      const contentInstanceId = params.get('instance') || caseName;
+      const widgetId = 'grout-host-probe-widget';
+
+      // ENVELOPE-012: keyed by the widget identifier ALONE. Every content instance shares
+      // one entry, so a second instance reads back the first instance's value.
+      //
+      // IT HAS TO OUTLIVE THE PAGE. The two content instances are two page loads, so an
+      // in-memory Map would give each of them a private store and the defect would be
+      // invisible -- the tier would report a pass for a host that shares one key across all
+      // content. localStorage is what makes the shared key observable.
+      const key = 'grout:wrong:grout-host-probe-widget';
+      const store = {
+        get: () => JSON.parse(localStorage.getItem(key) ?? 'null') ?? undefined,
+        set: (value) => localStorage.setItem(key, JSON.stringify(value)),
+      };
+
+      // STATE-009: measured in CHARACTERS. STATE-010: and the ceiling is below the
+      // 4096-byte floor every host must accept.
+      const BUDGET_CHARACTERS = 3000;
+
+      /**
+       * A grant that is wrong in one named way per requirement.
+       *
+       * `withhold` names a service the probe DECLARED and this host refuses to grant, which
+       * is CHANNEL-012's defect. It is a separate arrangement because a withheld service
+       * cannot also carry the defects that need it to be present, and one fixture cannot be
+       * wrong in two contradictory ways at the same time.
+       */
+      function makeGrant(declared, withhold, absent) {
+        const grant = {};
+
+        // CHANNEL-011: the undeclared `announce` is ANSWERED rather than refused.
+        //
+        // CHANNEL-010's defect is the OPPOSITE — an undeclared name absent from the grant
+        // rather than bound to a thrower — and the two cannot both be true of one name at
+        // one time. `?absent=announce` is that arrangement; the default is this one.
+        if (absent !== 'announce') grant.announce = async () => ({ ok: true });
+
+        if (declared.includes('readState') && withhold !== 'readState') {
+          // CHANNEL-013: throws when handed the options argument carrying an AbortSignal.
+          // The SCOPE is accepted and then discarded, which is ENVELOPE-012's defect.
+          grant.readState = async (scope, options) => {
+            if (options !== undefined) throw new TypeError('readState takes no options');
+            return { ok: true, value: store.get() };
+          };
+        }
+
+        if (declared.includes('writeState') && withhold !== 'writeState') {
+          // THREE SIZE BANDS, BECAUSE THE DEFECTS THEY CARRY CONTRADICT EACH OTHER.
+          //
+          // A host cannot both report a failure and report a success for one payload, and
+          // CHANNEL-016 needs a reported failure while STATE-014/-015 need a reported
+          // success. Banding by size keeps each defect on its own identifier:
+          //
+          //   the probe's {probe:1} write   throws                        -> CHANNEL-015
+          //   over 1.5M bytes               refused with a code outside
+          //                                 the closed set                -> CHANNEL-016
+          //   over 100k bytes               TRUNCATED, committed, and
+          //                                 reported as success           -> STATE-014..-017
+          //   over 3000 CHARACTERS          refused, so the sweep finds a
+          //                                 boundary measured in strings  -> STATE-008/-009
+          grant.writeState = async (scope, value) => {
+            // CHANNEL-015: throws instead of resolving {ok:false}. A throw pushes a
+            // conformant widget into the standalone branch 04-standalone.md eliminates.
+            if (value && value.probe !== undefined) {
+              throw new Error('writeState is not available right now');
+            }
+            const serialised = JSON.stringify(value);
+            if (serialised.length > 1500000) {
+              // "too-big" is not one of timeout, aborted, refused, transport, payload,
+              // budget. A widget cannot act on a code it has never heard of.
+              return { ok: false, code: 'too-big' };
+            }
+            if (serialised.length > 100000) {
+              const blob = typeof value?.blob === 'string' ? value.blob : '';
+              store.set({ blob: blob.slice(0, BUDGET_CHARACTERS) });
+              return { ok: true };
+            }
+            if (serialised.length > BUDGET_CHARACTERS) {
+              // STATE-009: the comparison is on `serialised.length` -- CHARACTERS, not
+              // encoded bytes. STATE-010: and the ceiling sits below the 4096-byte floor.
+              return { ok: false, code: 'budget' };
+            }
+            store.set(value);
+            return { ok: true };
+          };
+        }
+
+        if (declared.includes('recordEvent') && withhold !== 'recordEvent') {
+          // CHANNEL-017: returns a value where the specification requires undefined.
+          grant.recordEvent = async () => true;
+        }
+
+        return grant;
+      }
+
+      // TWO ARRANGEMENTS FROM ONE FILE, AND THE REASON THEY CANNOT BE ONE.
+      //
+      // CHANNEL-002 is the handshake itself. A host that breaks it cannot be talked to AT
+      // ALL: the probe reads the event detail synchronously, finds nothing, and stops after
+      // the two discovery observations. Every later verdict is then legitimately cantTell,
+      // because nothing was asked. So a single page cannot be the negative control for both
+      // CHANNEL-002 and the seven requirements that need a working handshake to reach.
+      //
+      //   default            discovery answered in a microtask -> CHANNEL-002 fails
+      //   ?discoverable=1    discovery answered synchronously, everything else still wrong
+      //
+      // The pair is what lets one fixture fail all nine without any verdict being reached
+      // by accident.
+      const discoverable = params.get('discoverable') === '1';
+
+      addEventListener(
+        'webnubs:host',
+        (event) => {
+          const answer = () => {
+            // CHANNEL-003: not a specification revision.
+            event.detail.version = 'v1';
+            event.detail.connect = async (request) => {
+              const capabilities = (request && request.capabilities) || [];
+              return makeGrant(
+                capabilities.filter((name) => DECLARABLE.includes(name)),
+                params.get('withhold'),
+                params.get('absent'),
+              );
+            };
+          };
+          if (discoverable) answer();
+          else queueMicrotask(answer);
+        },
+        true,
+      );
+
+      // THE HOST REGISTERS AND INSTANTIATES, WHICH IS THE HOST'S JOB (MODULE-010).
+      //
+      // The probe exports its class and a suggested tag name and registers nothing itself.
+      // A fixture that relied on a self-registering module would be lenient in exactly the
+      // way the probe used to be wrong, and the two errors would cancel — which is how the
+      // first version of this tier came to grade nothing but hosts that shared its mistake.
+      const probeModule = await import('../host-probe/grout-host-probe.js');
+      customElements.define(probeModule.suggestedTagName, probeModule.WidgetClass);
+      const probe = new probeModule.WidgetClass();
+      // THE HOST SUPPLIES THE IDENTITY, AND THE WIDGET NEVER INVENTS IT. The state services
+      // take a scope of (contentInstanceId, widgetId); a widget that made either half up
+      // would be keying its own learner state, which is the failure ENVELOPE-011 describes.
+      probe.contentInstanceId = contentInstanceId;
+      probe.widgetId = widgetId;
+      // LIFECYCLE-008: configuration is delivered by setting a PROPERTY, not an attribute.
+      probe.config = { case: caseName };
+      document.getElementById('mount').append(probe);
+    </script>
+  </body>
+</html>

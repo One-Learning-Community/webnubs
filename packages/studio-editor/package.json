@@ -1,0 +1,60 @@
+{
+  "name": "@webnubs/studio-editor",
+  "version": "0.0.0",
+  "description": "Schema in, form out: the layout adapter, the i18n resolver, the custom-field adapter, and the studio's own chrome. It never validates and it never resolves a URL to find a field.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/studio-editor"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "bin": {
+    "grout-needs-attention": "./bin/cli.js"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./components": "./src/components.js",
+    "./tokens.css": "./src/tokens.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css",
+    "*.vue"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "size": "size-limit",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "vue": "catalog:"
+  },
+  "dependencies": {
+    "@formkit/vue": "2.1.2",
+    "@webnubs/content-validate": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
+    "@webnubs/markdown": "workspace:*",
+    "@webnubs/widget-base": "workspace:*"
+  },
+  "devDependencies": {
+    "@size-limit/file": "13.0.3",
+    "@vitejs/plugin-vue": "catalog:",
+    "@vitest/browser-playwright": "4.1.10",
+    "playwright": "1.62.1",
+    "size-limit": "13.0.3",
+    "vite": "8.2.1",
+    "vitest": "4.1.10",
+    "vitest-browser-vue": "2.1.0",
+    "vue": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

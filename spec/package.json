@@ -1,0 +1,14 @@
+{
+  "name": "@webnubs/grout-spec",
+  "version": "0.0.0",
+  "description": "The Grout Interactive Content Protocol specification: the protocol text and its machine-readable requirements.",
+  "license": "CC-BY-4.0",
+  "files": [
+    "protocol",
+    "requirements.json",
+    "requirements.schema.json",
+    "questions",
+    "README.md",
+    "LICENSE"
+  ]
+}

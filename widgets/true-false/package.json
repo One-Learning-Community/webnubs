@@ -1,0 +1,51 @@
+{
+  "name": "@webnubs/widget-true-false",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "True or false: a Grout widget, generated from @webnubs/nub-kit.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "widgets/true-false"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "i18n",
+    "form-schema.json",
+    "custom-elements.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "test": "vite build && vitest run --config vitest.config.ts && node --test test/distribution.test.mjs",
+    "grout:install": "install-nub ."
+  },
+  "peerDependencies": {
+    "lit": "catalog:",
+    "@webnubs/widget-base": "workspace:*",
+    "@webnubs/markdown": "workspace:*"
+  },
+  "dependencies": {
+    "@webnubs/content-validate": "workspace:*",
+    "@webnubs/markdown-lit": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/build-config": "workspace:*",
+    "@webnubs/nub-kit": "workspace:*",
+    "lit": "catalog:",
+    "playwright": "1.62.1",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

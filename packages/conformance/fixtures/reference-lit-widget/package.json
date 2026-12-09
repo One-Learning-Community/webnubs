@@ -1,0 +1,17 @@
+{
+  "name": "@webnubs/reference-lit-widget-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "One half of the matched reference pair: a widget built on the substrate's Lit entry point. Its twin, @webnubs/reference-vanilla-widget-fixture, does the same observable things from plain HTMLElement with no import from this repository at all, and the suite grades both on every run with their verdicts required to agree.",
+  "//": "Two peer dependencies, and both of them are the point of this manifest. `lit` comes through the workspace catalog so this fixture inherits the one pinned Lit version from pnpm-workspace.yaml rather than resolving a copy of its own, and `@webnubs/widget-base` comes through the workspace protocol for the identical reason — a second copy of either on the harness page is a second reactive-element identity and a second set of frozen constants that compare unequal to the first, on a page that looks like it is working. Both are externalised from the main module's build, so the declarations state a constraint the host satisfies through an import map rather than something the widget bundles. This directory is not a workspace member (the workspace globs are packages/*, apps/*, widgets/*), so pnpm installs nothing from here; it ships inside @webnubs/conformance.",
+  "license": "Apache-2.0",
+  "peerDependencies": {
+    "lit": "catalog:",
+    "@webnubs/widget-base": "workspace:*"
+  },
+  "exports": {
+    "./1.0.0": "./1.0.0/index.js",
+    "./1.0.0/register": "./1.0.0/register.js"
+  }
+}

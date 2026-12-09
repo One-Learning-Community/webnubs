@@ -114,6 +114,20 @@ jobs:
       - name: Build every artefact the tests resolve
         run: pnpm build
 
+      # The browser binaries are their own step so that a download failure is
+      # reported as a download failure rather than as a suite of inscrutable
+      # test errors. All three engines, because the project's browser-support
+      # claim is all three: installing one would quietly narrow the claim to
+      # that one and the report would read "passed" either way.
+      #
+      # It runs before the unit tests, not just before the conformance suite:
+      # the unit tests include Vitest browser-mode projects that launch these
+      # engines, and on a clean runner they fail with "Executable doesn't exist"
+      # if the download has not happened yet. The workspace resolves a single
+      # Playwright version, so this one install serves both.
+      - name: Install the browser engines
+        run: pnpm --filter @webnubs/conformance exec playwright install --with-deps chromium firefox webkit
+
       - name: Unit tests
         run: pnpm test
 
@@ -136,11 +150,9 @@ jobs:
       - name: Identifier stability against the last release tag
         run: pnpm gate:stability
 
-      # Last of the specification gates and deliberately not later than that. Its
-      # left side is read from source and its right side is the suite's own
-      # registry, so it needs no browser — and a gate that needs no browser must
-      # not wait behind a several-hundred-megabyte download to report a one-line
-      # mistake in a JSON file. It runs after the four above because a malformed
+      # Last of the specification gates. Its left side is read from source and
+      # its right side is the suite's own registry, so it needs no browser and
+      # no conformance run. It runs after the four above because a malformed
       # or renumbered requirement block would otherwise present here as a
       # confusing coverage failure rather than as the structural fault it is.
       - name: Requirement coverage
@@ -150,8 +162,7 @@ jobs:
       # register: a citation's line number is a claim about where a requirement
       # lives, and no other gate parses one. `coverage.schema.json` types a
       # citation as a string with `minLength: 1`. It reads JSON and source and
-      # needs no browser, so it must not wait behind the engine download to
-      # report a one-line mistake — and it runs after `gate:requirements`
+      # needs no browser. It runs after `gate:requirements`
       # because that file is the right half of the comparison: a renumbered
       # requirement block would otherwise present here as a confusing citation
       # failure rather than as the structural fault it is.
@@ -195,14 +206,6 @@ jobs:
         run: pnpm gate:cold-proof-selftest
 
       # ---- slowest last ----------------------------------------------------
-      # The browser binaries are their own step so that a download failure is
-      # reported as a download failure rather than as a suite of inscrutable
-      # test errors. All three engines, because the project's browser-support
-      # claim is all three: installing one would quietly narrow the claim to
-      # that one and the report would read "passed" either way.
-      - name: Install the browser engines
-        run: pnpm --filter @webnubs/conformance exec playwright install --with-deps chromium firefox webkit
-
       - name: Conformance suite, three engines
         run: pnpm conformance
 

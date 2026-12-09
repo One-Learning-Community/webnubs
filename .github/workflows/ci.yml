@@ -172,9 +172,6 @@ jobs:
       - name: Boundary — resolved dependency tree, not just source
         run: pnpm gate:boundary-why
 
-      - name: Boundary — the packed tarball
-        run: pnpm gate:boundary-tarball
-
       # ---- what may go public, and what may be published -------------------
       - name: Public tree — nothing private, local or stale in a tracked file
         run: pnpm gate:public-tree
@@ -210,6 +207,12 @@ jobs:
 
       - name: Unit tests
         run: pnpm test
+
+      # The tarball boundary check belongs with the other boundary checks above,
+      # but it installs the packed suite in a scratch folder and runs it against a
+      # widget, so it launches a browser and has to wait for the install.
+      - name: Boundary — the packed tarball
+        run: pnpm gate:boundary-tarball
 
       - name: Conformance suite, three engines
         run: pnpm conformance

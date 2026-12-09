@@ -64,10 +64,11 @@ jobs:
       - name: Open the version pull request, or publish
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          version: pnpm changeset version
-          publish: pnpm release
-          commit: 'chore: version packages'
-          title: Version packages
+          # v2 renamed these inputs; the old names now fail the step. The GitHub token
+          # comes from the action's `github-token` input, which defaults to the workflow token.
+          version-script: pnpm changeset version
+          publish-script: pnpm release
+          commit-message: 'chore: version packages'
+          pr-title: Version packages
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: 'true'

@@ -1162,14 +1162,18 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     // hole exactly where the interesting behaviour is; asserting the measured truth means that
     // if WebKit's default ever changes, or if chromium's stops reaching the control, this case
     // says so. The Rating found the same platform rule on a radio; this widget finds it on a
-    // button, which is why it is measured here rather than cited from there. ──
+    // button, which is why it is measured here rather than cited from there.
+    //
+    // THE RULE IS MACOS'S, NOT WEBKIT'S. Linux WebKit (GitHub's runner, 2026-12-09) reaches
+    // the submit control on Tab like the other engines, so the no-stop branch is for WebKit
+    // on macOS only. ──
     await page.keyboard.press('Tab');
     const afterSecondTab = await page.evaluate(() => {
       const active = document.getElementById('field').renderRoot.activeElement;
       return active === null ? null : `${active.localName}.${active.className}`;
     });
 
-    if (testInfo.project.name === 'webkit') {
+    if (testInfo.project.name === 'webkit' && process.platform === 'darwin') {
       expect(
         afterSecondTab,
         'WebKit reached the submit control on Tab, which its platform default does not do. ' +

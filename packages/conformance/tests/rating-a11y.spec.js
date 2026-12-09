@@ -810,7 +810,11 @@ test.describe('the rendered Rating scale, analysed and measured', () => {
     // a hole exactly where the interesting behaviour is; asserting the measured truth means
     // that if WebKit's default ever changes, or if chromium's stops reaching the control,
     // this case says so. What is asserted UNCONDITIONALLY is the part that is the widget's
-    // own: once the group has focus, it is a group. ──
+    // own: once the group has focus, it is a group.
+    //
+    // THE RULE IS MACOS'S, NOT WEBKIT'S. Linux WebKit (GitHub's runner, 2026-12-09) reaches
+    // the radio on Tab like the other engines, so the no-stop branch is for WebKit on macOS
+    // only. ──
     await page.keyboard.press('Tab');
     const afterTab = await page.evaluate(() => {
       const root = document.getElementById('scale').renderRoot;
@@ -818,7 +822,7 @@ test.describe('the rendered Rating scale, analysed and measured', () => {
       return { tag: active?.localName ?? null, value: active?.value ?? null };
     });
 
-    if (testInfo.project.name === 'webkit') {
+    if (testInfo.project.name === 'webkit' && process.platform === 'darwin') {
       expect(
         afterTab.tag,
         'WebKit reached the radio on Tab, which its platform default does not do. That is a ' +

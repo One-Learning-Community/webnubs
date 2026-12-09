@@ -1576,8 +1576,12 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     //
     // A SKIP WOULD LEAVE A HOLE EXACTLY WHERE THE INTERESTING BEHAVIOUR IS. Asserting the
     // measured truth means that if WebKit's default ever changes, or if chromium's stops
-    // reaching the control, this case says so. Measured 2026-08-31 on all three. ──
-    if (testInfo.project.name === 'webkit') {
+    // reaching the control, this case says so. Measured 2026-08-31 on all three.
+    //
+    // THE RULE IS MACOS'S, NOT WEBKIT'S. Linux WebKit (GitHub's runner, 2026-12-09) puts the
+    // controls in the tab order like the other engines, so the no-stop branch is for WebKit
+    // on macOS only. ──
+    if (testInfo.project.name === 'webkit' && process.platform === 'darwin') {
       expect(
         firstStop,
         'WebKit reached a control by Tab, which its platform default does not do. That is a ' +

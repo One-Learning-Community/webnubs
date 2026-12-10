@@ -8,7 +8,7 @@
 //
 // THE THREE-WAY DRIFT CHECK AT THE BOTTOM IS THE LEAST OBVIOUS CASE AND THE MOST USEFUL.
 // The host-provided specifiers exist in three places that cannot derive one another — a
-// table in `src/config.js`, a build step that runs in Node, and an import map a browser
+// table in `@webnubs/demo-host`, a build step that runs in Node, and an import map a browser
 // parses before any script runs — and a disagreement between them fails as a bare specifier
 // resolving nowhere INSIDE a blob-imported module, which is the least legible failure this
 // page can produce.
@@ -29,10 +29,9 @@ import {
   DECK_IMAGE_PATH,
   INSTALL_RECORD_PATH,
   originsFrom,
-  HOST_PROVIDED_MODULES,
-  VENDOR_DIR,
   WIDGET_MODULES,
 } from '../src/config.js';
+import { HOST_PROVIDED_MODULES, VENDOR_DIR } from '@webnubs/demo-host';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = resolve(HERE, '..');
@@ -264,7 +263,7 @@ describe('viewer-harness config', () => {
     );
     expect(
       map.imports,
-      'the import map in index.html and the host-provided table in src/config.js disagree. ' +
+      'the import map in index.html and the host-provided table in @webnubs/demo-host (packages/demo-host/src/host-provided.js) disagree. ' +
         'A row present in one and missing from the other fails as a bare specifier that ' +
         'resolves nowhere INSIDE a blob-imported module, which is the least legible ' +
         'failure this page can produce.',

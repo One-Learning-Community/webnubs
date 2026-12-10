@@ -24,7 +24,11 @@
 // example out. The mirror base is derived the same way and points at the same bytes, which
 // is what makes selecting it a configuration change rather than a code path.
 
-export { HOST_PROVIDED_MODULES, VENDOR_DIR } from '@webnubs/demo-host';
+// The host-provided table (`HOST_PROVIDED_MODULES`, `VENDOR_DIR`) is `@webnubs/demo-host`'s,
+// and it is NOT re-exported here. This file runs in the browser; demo-host is the install step
+// and runs in Node, so importing it here bundled `node:fs` and `vite` into both pages and they
+// threw before booting. `test/browser-imports.test.js` refuses `node:*`, `vite` and demo-host in the
+// page modules' own imports.
 
 /**
  * The widget modules this page installs, and where each is served from relative to the

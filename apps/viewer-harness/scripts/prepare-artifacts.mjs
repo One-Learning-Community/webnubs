@@ -69,7 +69,7 @@
 // browser, which is a different check for a different moment and does not discharge these
 // three. Do not read this script as evidence the problem is solved.
 //
-// ── THE MATHS ENTRY POINT IS NOT BUILT, BECAUSE `src/config.js` DOES NOT LIST IT ──
+// ── THE MATHS ENTRY POINT IS NOT BUILT, BECAUSE DEMO-HOST'S TABLE DOES NOT LIST IT ──
 //
 // The loop below has no opinion about which rows exist; the table does. Maths is ~359 kB and
 // a host that wants it opts in, so this one does not, and `test/config.test.js` asserts the
@@ -89,17 +89,13 @@ import { fileURLToPath } from 'node:url';
 import {
   buildHostProvidedModules,
   copyAsset,
+  HOST_PROVIDED_MODULES,
   installWidget,
+  VENDOR_DIR,
   writeInstallRecord,
 } from '@webnubs/demo-host';
 
-import {
-  DECK_IMAGE_PATH,
-  HOST_PROVIDED_MODULES,
-  INSTALL_RECORD_PATH,
-  VENDOR_DIR,
-  WIDGET_MODULES,
-} from '../src/config.js';
+import { DECK_IMAGE_PATH, INSTALL_RECORD_PATH, WIDGET_MODULES } from '../src/config.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = resolve(HERE, '..');

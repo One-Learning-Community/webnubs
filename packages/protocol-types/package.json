@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/protocol-types",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "TypeScript types and JSON Schemas for the Grout Interactive Content Protocol. Zero runtime dependencies — the conformance suite depends on this package, so anything it pulls in crosses the conformance boundary with it.",
   "license": "Apache-2.0",

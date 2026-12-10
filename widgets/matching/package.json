@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/widget-matching",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Match the items: a Grout widget, generated from @webnubs/nub-kit.",
   "license": "Apache-2.0",

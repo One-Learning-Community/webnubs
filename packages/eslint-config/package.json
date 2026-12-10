@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/eslint-config",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Shareable ESLint flat config banning HTML-string construction and dynamic evaluation. Published so the ban is something a third party installs, not a paragraph in a document.",
   "license": "Apache-2.0",
   "repository": {

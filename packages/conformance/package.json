@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/conformance",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The WebNubs conformance suite. Runs against any widget module over HTTP, in three browser engines, and reports per requirement identifier. It imports @webnubs/protocol-types and nothing else from this repository — that restriction is the package's entire reason for existing. It also depends on @webnubs/widget-base and @webnubs/markdown, both of which it SERVES over HTTP and never imports: the suite is a host, and a host supplies host-provided modules. Two boundary rules in .dependency-cruiser.cjs are what keep those two verbs apart, because a suite that imported the reference client could not fail a reference client that was wrong, and a suite that imported the reference parser could not fail a reference parser that was wrong.",
   "license": "Apache-2.0",

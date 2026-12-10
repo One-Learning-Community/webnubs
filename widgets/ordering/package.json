@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/widget-ordering",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The reference ordering list: the fifth member of the widget tier, and the first widget in this project whose score is a DISTANCE rather than a count. It exercises TELEMETRY-009's ordering item kind through the adapter's sequencing projection, which nothing here had reached, and it carries WIDG-06's partial credit on a model that measures relative order rather than absolute position — the same operation its keyboard pattern asks a learner to perform.",
   "license": "Apache-2.0",

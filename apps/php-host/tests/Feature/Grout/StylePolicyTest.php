@@ -65,6 +65,30 @@ class StylePolicyTest extends TestCase
     }
 
     #[Test]
+    public function error_pages_admit_their_styles_by_nonce(): void
+    {
+        // Laravel renders an error through its own views, whose <style> blocks carry no nonce
+        // unless the app publishes its own copies. Inside the policy's route group those blocks
+        // are refused, and the person sees an unstyled error page.
+        config(['app.debug' => false]);
+        \Illuminate\Support\Facades\Route::middleware(['web', \App\Http\Middleware\GroutContentSecurityPolicy::class])
+            ->get('/__style-policy-boom', fn () => throw new \RuntimeException('boom'));
+
+        foreach (['/content/no-such-content' => 404, '/__style-policy-boom' => 500] as $uri => $status) {
+            $response = $this->get($uri)->assertStatus($status);
+            $html = $response->getContent();
+            $this->assertMatchesRegularExpression('/<style\b/', $html, "$uri: rendered no style block to check");
+
+            // A 404 raised by route binding may leave before the policy middleware runs. Then
+            // no policy governs the page and its styles apply as they are.
+            $csp = $response->headers->get('Content-Security-Policy');
+            if ($csp !== null) {
+                $this->assertStyleAdmittedByNonce($csp, $html, $uri);
+            }
+        }
+    }
+
+    #[Test]
     public function every_style_block_in_the_views_carries_a_nonce(): void
     {
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views')));

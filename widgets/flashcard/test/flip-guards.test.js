@@ -266,7 +266,9 @@ describe('flip-source-guards-anti-vacuity', () => {
 
   it('does not report the two permitted forms as violations', () => {
     // THE SCANNER MUST DISTINGUISH RATHER THAN REJECT EVERYTHING IT IS SHOWN. Both permitted
-    // forms are in the widget today; a scan that flagged them would be deleted within a week.
+    // forms are real: the token read is in the widget, and the zeroing declaration now lives in
+    // widget-base's shared preferences stylesheet; a scan that flagged them would be deleted
+    // within a week.
     expect(
       unmanagedDurations('transition: transform var(--wn-motion-duration-flip, 240ms);'),
     ).toEqual([]);

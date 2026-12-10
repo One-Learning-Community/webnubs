@@ -2,6 +2,9 @@
 // those classes switch on. What the rules compute to in a real engine is proven in the widgets'
 // browser tests (true-false carries the full set); this file pins the text and the helper.
 
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import * as main from '../src/index.js';
@@ -110,5 +113,23 @@ describe('the module', () => {
     expect(main.preferenceClasses).toBe(preferenceClasses);
     expect(main.preferenceStyleSheet).toBe(preferenceStyleSheet);
     expect(main.PREFERENCE_CSS).toBe(PREFERENCE_CSS);
+  });
+});
+
+describe('what the widgets publish about it', () => {
+  // A widget's custom-elements.json ships in its package and is what a host or theme author
+  // reads. It must not promise the old forced black-on-white.
+  const widgets = fileURLToPath(new URL('../../../widgets/', import.meta.url));
+  const manifests = readdirSync(widgets, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `${widgets}${entry.name}/custom-elements.json`);
+
+  it('finds the manifests (the scan works)', () => {
+    expect(manifests.length).toBeGreaterThanOrEqual(9);
+  });
+
+  it.each(manifests)('%s does not describe raised contrast as forcing black or white', (path) => {
+    const text = readFileSync(path, 'utf8');
+    expect(text).not.toMatch(/foreground to black|surface to white|#000000|#ffffff/i);
   });
 });

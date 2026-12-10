@@ -171,7 +171,7 @@ The MCQ's list had four. This widget has no selection state and no correctness s
 
 ### Contrast preference
 
-`contrast: 'more'` arrives as a pushed property (`A11Y-011`) and the widget applies the Phase 4 treatment unchanged: `--wn-fg` to `#000000`, `--wn-surface` to `#FFFFFF`, and the card and control boundaries to `var(--wn-border-width-strong, 2px)`. The back face keeps `--wn-surface-panel`; `#000000` on `#F1F3F5` measures above 19:1 and the fill difference is the one signal worth keeping under a contrast preference. The widget does **not** query `prefers-contrast` (W-4).
+`contrast: 'more'` arrives as a pushed property (`A11Y-011`) and the widget applies the shared treatment in `04-UI-SPEC.md` A-19: it raises the page's theme rather than replacing it, muted text and borders become full-strength text, and the card and control boundaries take `var(--wn-border-width-strong, 2px)`. The back face keeps `--wn-surface-panel`, against whatever text colour the theme raises to (with no theme, `#000000` on `#F1F3F5`, above 19:1); the fill difference is the one signal worth keeping under a contrast preference. The widget does **not** query `prefers-contrast` (W-4).
 
 ---
 

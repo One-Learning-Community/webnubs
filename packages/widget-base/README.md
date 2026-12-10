@@ -18,7 +18,7 @@ measure would have leaked.
 
 | Subpath         | Contents                                                                       |
 | --------------- | ------------------------------------------------------------------------------ |
-| `.`             | The channel: zero runtime dependencies, no framework import                    |
+| `.`             | The channel, and the pushed-preferences stylesheet; no framework import        |
 | `./lit`         | `WebNubsElement`, the Lit base class, for widgets that want one                |
 | `./state`       | The per-nub state plumbing: bounded calls, the record envelope, discard, gates |
 | `./keys-single` | The single-answer keyboard pattern: one tab stop, wrapping arrows, Home, End   |
@@ -40,6 +40,41 @@ specifier at all and never reaches `src/lit.js`, so a host with no bundler serve
 `src/` verbatim and a plain `HTMLElement` nub uses it without inheriting a
 framework. `test/subpaths-import-nothing.test.js` asserts that for every subpath
 the exports map carries, and `test/no-lit-in-main.test.js` for the main entry.
+
+## Preferences (in `.`)
+
+The host pushes `reducedMotion` and `contrast` (A11Y-011); a widget must not read them
+from media features itself (A11Y-012). The main entry turns them into one shared
+stylesheet and two classes, so every widget applies them the same way and none writes an
+inline style:
+
+- `preferenceClasses(element)` returns `'reduced-motion'`, `'contrast-more'`, both, or
+  `''`. Only `reducedMotion === true` and `contrast === 'more'` raise anything.
+- `preferenceStyleSheet()` returns one shared `CSSStyleSheet` (a frozen `{ cssText }`
+  where there is no `CSSStyleSheet`, as in Node). `PREFERENCE_CSS` is its text.
+
+The sheet matches `.root.contrast-more` and `.root.reduced-motion`, so the element that
+gets the classes must also have the class `root`, and every token the widget reads must be
+read inside it. With Lit:
+
+```js
+static styles = [styles, preferenceStyleSheet()];
+// in render():
+html`<div class="root ${preferenceClasses(this)}">…</div>`;
+```
+
+With a plain `HTMLElement`:
+
+```js
+this.shadowRoot.adoptedStyleSheets = [ownSheet, preferenceStyleSheet()];
+root.className = `root ${preferenceClasses(this)}`; // again whenever either property changes
+```
+
+Raised contrast keeps the page's theme: text and surface stay the theme's own, muted text
+and borders become full-strength text, and borders take the strong width. A theme can
+tune it with `--wn-contrast-more-fg`, `-surface`, `-accent` and `-danger`. With no theme,
+text is black on white. Reduced motion zeroes `--wn-motion-duration` and
+`--wn-motion-duration-flip`. See `docs/design/04-UI-SPEC.md` A-19.
 
 ## `./state`
 

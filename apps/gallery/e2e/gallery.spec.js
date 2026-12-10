@@ -159,7 +159,16 @@ const widgetRoots = (page) =>
         if (element.shadowRoot === null) continue;
         for (const inner of element.shadowRoot.children) {
           if (!inner.classList.contains('root')) continue;
-          found.push({ classes: inner.className, styled: inner.hasAttribute('style') });
+          found.push({
+            classes: inner.className,
+            styled: inner.hasAttribute('style'),
+            // Long-form hex: the build minifies the theme's `#000000` to `#000`.
+            surface: getComputedStyle(inner)
+              .getPropertyValue('--wn-surface')
+              .trim()
+              .toLowerCase()
+              .replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/, '#$1$1$2$2$3$3'),
+          });
         }
         walk(element.shadowRoot);
       }
@@ -187,6 +196,10 @@ for (const theme of ['default', 'dark']) {
           [],
         );
         expect(roots.filter((root) => root.styled)).toEqual([]);
+        // Every root, a container's children included, takes the theme's raised surface: the
+        // dark probe's `--wn-contrast-more-surface`, and white only where there is no theme.
+        const surface = theme === 'dark' ? '#000000' : '#ffffff';
+        expect(roots.filter((root) => root.surface !== surface)).toEqual([]);
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
           .analyze();

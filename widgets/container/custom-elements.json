@@ -46,7 +46,7 @@
               "name": "contrast",
               "type": { "text": "'normal' | 'more'" },
               "default": "'normal'",
-              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from a contrast preference media feature. On 'more' the widget sets three declarations inside its own root — foreground to black, surface to white, and the control boundary to the strong border width — which is UI-SPEC A-19's own list rather than a single invented token."
+              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from a contrast preference media feature. On 'more' the widget raises the page's theme rather than replacing it (UI-SPEC A-19): text and surface stay the theme's own, muted text and borders become full-strength text, and the control boundary takes the strong border width. A theme may tune the result with --wn-contrast-more-fg, -surface, -accent and -danger; with no theme, text is black on white. Applied through widget-base's shared preferences stylesheet, as a class on the widget's own root."
             },
             {
               "kind": "field",

@@ -17,8 +17,8 @@
 // are the same to a widget that initialises its own field to `false`, and they are not
 // the same fact: one is the embedding's answer and the other is nobody's.
 //
-// THE SECOND SUBJECT IS A NEGATIVE CONTROL, NOT A SECOND HAPPY PATH. The MCQ declares
-// `preferences()` as a method and calls it during render. A host assigning an object
+// THE SECOND SUBJECT IS A NEGATIVE CONTROL, NOT A SECOND HAPPY PATH. The MCQ declared
+// `preferences()` as a method and called it during render. A host assigning an object
 // over that name replaces the method with a plain object, the widget throws on its first
 // render, and the tier reports every requirement it needed a mounted widget for as
 // "cannot tell". That was measured. The collision case reproduces the MCQ's exact shape

@@ -568,8 +568,8 @@ export function createMinimalHost({ language = DEFAULT_LANGUAGE, preferences } =
      *
      * IT ALSO WROTE OVER A NAME THE WIDGET OWNS, AND THAT WAS MEASURED RATHER THAN
      * FEARED. An unnamespaced property assignment onto a graded element collides
-     * with any ordinary member name. The MCQ declares `preferences()` as a method
-     * and calls it during render; the old assignment replaced that method with a
+     * with any ordinary member name. The MCQ declared `preferences()` as a method
+     * and called it during render; the old assignment replaced that method with a
      * plain object, the widget threw on first render, and the automated tier could
      * not mount its own subject — reporting nine requirements as "cannot tell" for
      * a widget that works. The named properties do not remove the class of defect

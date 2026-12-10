@@ -1,6 +1,7 @@
 // The learner's pushed preferences (A11Y-011), applied the same way in every widget.
 //
-// A widget puts `preferenceClasses(this)` on its root element and adopts
+// A widget puts `preferenceClasses(this)` on its root element, which must also carry the class
+// `root` (the rules match `.root.contrast-more` and `.root.reduced-motion`), and adopts
 // `preferenceStyleSheet()` in its shadow root (a Lit widget lists it in `static styles`; a plain
 // `HTMLElement` adds it to `shadowRoot.adoptedStyleSheets`). Nothing here reads a media feature:
 // the host pushes `reducedMotion` and `contrast`, and A11Y-012 forbids reading them any other way.

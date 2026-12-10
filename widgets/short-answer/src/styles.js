@@ -32,17 +32,17 @@
 //
 // ── WHAT IS ABSENT FROM THIS FILE, STATED SO THE ABSENCES ARE NOT READ AS OVERSIGHTS ──
 //
-// NO PREFERENCE QUERY OF ANY KIND, AND ITS ABSENCE IS THE REQUIREMENT RATHER THAN AN
-// OMISSION. `A11Y-012` forbids a widget determining reduced motion "by reading its own
-// environment, including by querying a user preference media feature", and `A11Y-011` puts the
-// obligation on the host. In an embedded deployment the widget's environment is not the
-// learner's environment: a field inside an LMS frame would be reading the LMS's chrome, not
-// the person answering the question. Both preferences arrive as pushed properties and are
-// applied by `index.js` as custom-property values set inside the widget's own root, so a
-// pushed preference and a platform token are indistinguishable at the point of use — which is
-// what stops a second code path growing for one of them. The studio's `tokens.css` does carry
-// such a query and is CORRECT to, because the studio is the host. Nothing here extends that
-// permission.
+// NO PREFERENCE QUERY OF ANY KIND, AND ITS ABSENCE IS THE REQUIREMENT RATHER THAN AN OMISSION.
+// `A11Y-012` forbids a widget determining reduced motion "by reading its own environment,
+// including by querying a user preference media feature", and `A11Y-011` puts the obligation on
+// the host. In an embedded deployment the widget's environment is not the learner's environment: a
+// field inside an LMS frame would be reading the LMS's chrome, not the person answering the
+// question. Both preferences arrive as pushed properties and are put on the widget's own root as
+// classes by `index.js`, and widget-base's shared preferences stylesheet sets custom-property
+// values there, so a pushed preference and a platform token are indistinguishable at the point of
+// use — which is what stops a second code path growing for one of them. The studio's `tokens.css`
+// does carry such a query and is CORRECT to, because the studio is the host. Nothing here extends
+// that permission.
 //
 // NO BORDER RADIUS ANYWHERE, AND THE REASON IS THAT THERE IS NOTHING TO REFERENCE. Measured
 // against `04-UI-SPEC.md`: NO RADIUS TOKEN EXISTS IN THIS SYSTEM — the contract's spacing

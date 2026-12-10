@@ -25,15 +25,15 @@
 // copies the studio's numbers over these drops every widget's secondary text below the
 // documented requirement, in one line that looks like cleanup.
 //
-// NO PREFERENCE MEDIA QUERY APPEARS IN THIS FILE, AND ITS ABSENCE IS THE REQUIREMENT.
-// `A11Y-012` forbids a widget determining reduced motion "by reading its own environment,
-// including by querying a user preference media feature", and `A11Y-011` puts the obligation
-// on the host. In an embedded deployment the widget's environment is not the learner's
-// environment. Both preferences arrive as pushed properties and are applied by `index.js` as
-// custom-property values set inside the widget's own root, so a pushed preference and a
-// platform token are indistinguishable at the point of use — which is what stops a second
-// code path growing for one of them. The studio's `tokens.css` does carry a preference query
-// and is CORRECT to, because the studio is the host. Nothing extends that permission here.
+// NO PREFERENCE MEDIA QUERY APPEARS IN THIS FILE, AND ITS ABSENCE IS THE REQUIREMENT. `A11Y-012`
+// forbids a widget determining reduced motion "by reading its own environment, including by
+// querying a user preference media feature", and `A11Y-011` puts the obligation on the host. In an
+// embedded deployment the widget's environment is not the learner's environment. Both preferences
+// arrive as pushed properties and are put on the widget's own root as classes by `index.js`, and
+// widget-base's shared preferences stylesheet sets custom-property values there, so a pushed
+// preference and a platform token are indistinguishable at the point of use — which is what stops
+// a second code path growing for one of them. The studio's `tokens.css` does carry a preference
+// query and is CORRECT to, because the studio is the host. Nothing extends that permission here.
 //
 // MOTION: ONLY FOUR PROPERTIES MAY TRANSITION — opacity, background colour, border colour,
 // and outline colour. No transform, no layout animation, no animated block size, and

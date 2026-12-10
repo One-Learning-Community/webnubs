@@ -7,6 +7,7 @@
 // region (A11Y-005). The radio keyboard is `keyboard.test.js`'s.
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WidgetClass, suggestedTagName } from '../../src/index.js';
 import {
   DEADLINE_MS,
@@ -603,6 +604,33 @@ describe('accessibility', () => {
         expect(token(root, '--wn-surface')).toBe('#14171c');
       },
     );
+  });
+
+  test('the shared sheet works the same for a plain HTMLElement (the README recipe)', async () => {
+    class PlainWidget extends HTMLElement {
+      constructor() {
+        super();
+        const shadow = this.attachShadow({ mode: 'open' });
+        shadow.adoptedStyleSheets = [preferenceStyleSheet()];
+        const root = document.createElement('div');
+        root.className = `root ${preferenceClasses({ contrast: 'more', reducedMotion: true })}`;
+        shadow.append(root);
+      }
+    }
+    customElements.define('plain-preference-probe', PlainWidget);
+    await withTheme({ '--wn-fg': '#e8ebef', '--wn-surface': '#14171c' }, async () => {
+      const element = document.createElement('plain-preference-probe');
+      document.body.append(element);
+      try {
+        const root = element.shadowRoot?.querySelector('.root');
+        expect(token(root, '--wn-fg-muted-strong')).toBe('#e8ebef');
+        expect(token(root, '--wn-surface')).toBe('#14171c');
+        expect(token(root, '--wn-border-width')).toBe('2px');
+        expect(token(root, '--wn-motion-duration')).toBe('0ms');
+      } finally {
+        element.remove();
+      }
+    });
   });
 
   test('no preference changes nothing', async () => {

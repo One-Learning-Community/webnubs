@@ -28,7 +28,11 @@ import { createScorm12Adapter } from '@webnubs/telemetry-scorm12';
 
 import { INSTALL_RECORD_PATH, WIDGET_MODULES, originsFrom } from './config.js';
 
-/** The element the probe registers itself as. Fixed by the conformance package. */
+/**
+ * The tag name the probe suggests. Fixed by the conformance package. The viewer registers each
+ * module under a name derived from it plus a suffix from the pinned URL (`grout-host-probe-…`),
+ * so the element is found by that prefix, never by this name exactly.
+ */
 const PROBE_TAG = 'grout-host-probe';
 
 /**
@@ -116,9 +120,10 @@ const stats = await viewer.boot();
 // nothing gets a cantTell and no explanation; a person opening it gets this. The viewer
 // mounts inside its own shadow root, on the `[data-webnubs-viewer]` element it appends to
 // `root`, so the probe is looked for there (and in `root` itself, for a light mount).
-const probe =
-  root.querySelector(PROBE_TAG) ??
-  root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot?.querySelector(PROBE_TAG);
+const viewerRoot = root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot ?? root;
+const probe = [...viewerRoot.querySelectorAll('*')].find((element) =>
+  element.localName.startsWith(`${PROBE_TAG}-`),
+);
 document.getElementById('state').textContent =
   `case: ${caseName} \u00b7 instance: ${content.contentInstanceId} \u00b7 ` +
   `mounted: ${stats.mounted} of ${stats.widgets} \u00b7 probe element: ${probe ? 'found' : 'ABSENT'}`;

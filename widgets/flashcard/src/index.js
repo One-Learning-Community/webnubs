@@ -63,6 +63,7 @@ import { html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { parseBlock, parseInline } from '@webnubs/markdown';
 import { renderMarkdown } from '@webnubs/markdown-lit';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   STATE_DEADLINE_MS,
@@ -323,7 +324,7 @@ function cardsOf(config) {
 export class WidgetClass extends WebNubsElement {
   static capabilities = capabilities;
 
-  static styles = styles;
+  static styles = [styles, preferenceStyleSheet()];
 
   /**
    * The deadline this widget puts on every state read and write, in milliseconds
@@ -903,57 +904,13 @@ export class WidgetClass extends WebNubsElement {
     const language = this.contentLanguage;
     return html`
       <div
-        class="root"
+        class="root ${preferenceClasses(this)}"
         lang=${language}
         dir=${directionFor(language, DEFAULT_LOCALE)}
-        style=${this.preferenceDeclarations()}
       >
         ${content}
       </div>
     `;
-  }
-
-  /**
-   * The pushed preferences, as CSS declarations for this widget's own root.
-   *
-   * **NOT CALLED `preferences`, AND THE NAME IS STILL THE POINT — FOR A DIFFERENT REASON NOW.**
-   * The harness's host used to assign `element.preferences = {…}` onto every element it
-   * mounted, so a widget whose class declared `preferences()` as a METHOD had that method
-   * replaced by a plain object and threw on its first render. That was `D5-5`, measured
-   * against the MCQ, which carries the colliding name. **It no longer happens.** The suite's
-   * host now delivers `contentLanguage`, `reducedMotion` and `contrast` as the three separate
-   * properties LIFECYCLE-023 names, and assigns nothing at all to `preferences`.
-   *
-   * What remains true is the reason the rename was right independently of that defect: a
-   * widget owns its own member names, and a name it does not export to a host cannot be
-   * argued about with one. The host writes only names the specification told the widget to
-   * expect, and everything else in this class — this method included — is the widget's.
-   * Renaming back would trade a name nobody outside this file may write for a name the
-   * specification says nothing about, which is a worse position however the host behaves.
-   *
-   * THE PREFERENCES ARE APPLIED AS CUSTOM-PROPERTY VALUES SET INSIDE THIS WIDGET'S OWN ROOT,
-   * which is what makes them indistinguishable from a platform token at the point of use and is
-   * why no second code path grows for them. Nothing here reads a media feature.
-   *
-   * @returns {string}
-   */
-  preferenceDeclarations() {
-    const declarations = [];
-    if (this.reducedMotion === true) {
-      // No motion in this widget is load-bearing — a learner who sees no transition at all
-      // can do everything a learner who sees all of them can do — so zeroing the durations is
-      // a complete answer rather than a partial one. The flip duration is its own token and
-      // is zeroed alongside the general one rather than derived from it.
-      // The flip animation reads it directly.
-      declarations.push('--wn-motion-duration:0ms');
-      declarations.push('--wn-motion-duration-flip:0ms');
-    }
-    if (this.contrast === 'more') {
-      declarations.push('--wn-fg:#000000');
-      declarations.push('--wn-surface:#ffffff');
-      declarations.push('--wn-border-width:var(--wn-border-width-strong,2px)');
-    }
-    return declarations.join(';');
   }
 
   /**

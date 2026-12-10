@@ -36,6 +36,7 @@ import {
   recordScoredAttempt,
   scoreAttempt,
 } from '@webnubs/widget-base/attempts';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
@@ -218,7 +219,7 @@ const styles = css`
 class WebnubsTrueFalse extends WebNubsElement {
   static capabilities = capabilities;
 
-  static styles = styles;
+  static styles = [styles, preferenceStyleSheet()];
 
   /**
    * The deadline on every state read and write, in milliseconds (CHANNEL-014). Static, so a
@@ -552,7 +553,8 @@ class WebnubsTrueFalse extends WebNubsElement {
 
   /**
    * The root region: language and direction from the pushed tag, and the pushed preferences
-   * as custom properties (A11Y-010, A11Y-011). Nothing here reads a media feature.
+   * as classes that switch on the shared preferences stylesheet (A11Y-010, A11Y-011). Nothing
+   * here reads a media feature.
    *
    * @param {unknown} content
    */
@@ -560,26 +562,13 @@ class WebnubsTrueFalse extends WebNubsElement {
     const language = this.contentLanguage;
     return html`
       <div
-        class="root"
+        class="root ${preferenceClasses(this)}"
         lang=${language}
         dir=${directionFor(language, DEFAULT_LOCALE)}
-        style=${this.preferences()}
       >
         ${content}
       </div>
     `;
-  }
-
-  /** @returns {string} */
-  preferences() {
-    const declarations = [];
-    if (this.reducedMotion === true) declarations.push('--wn-motion-duration:0ms');
-    if (this.contrast === 'more') {
-      declarations.push('--wn-fg:#000000');
-      declarations.push('--wn-surface:#ffffff');
-      declarations.push('--wn-border-width:2px');
-    }
-    return declarations.join(';');
   }
 
   renderActivity() {

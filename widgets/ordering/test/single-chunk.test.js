@@ -366,6 +366,7 @@ export const NON_ES_FORMAT_MARKERS = [
 // `./state` and `./text` joined in F-18, host-provided bare specifiers like `./lit`.
 const REAL_SPECIFIERS = Object.freeze([
   '@webnubs/markdown',
+  '@webnubs/widget-base',
   '@webnubs/widget-base/lit',
   '@webnubs/widget-base/state',
   '@webnubs/widget-base/text',

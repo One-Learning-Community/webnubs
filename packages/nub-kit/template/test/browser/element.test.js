@@ -337,12 +337,16 @@ describe('accessibility', () => {
     expect(one(arabic, '.root')?.getAttribute('dir')).toBe('rtl');
   });
 
-  test('pushed preferences become custom properties on the root region', async () => {
+  test('pushed preferences become classes on the root region', async () => {
     recordingHost();
     const element = await mount(VALID, { reducedMotion: true, contrast: 'more' });
-    const style = one(element, '.root')?.getAttribute('style') ?? '';
-    expect(style).toContain('--wn-motion-duration:0ms');
-    expect(style).toContain('--wn-fg:#000000');
+    const root = /** @type {Element} */ (one(element, '.root'));
+    expect(root.hasAttribute('style')).toBe(false);
+    expect(root.classList.contains('reduced-motion')).toBe(true);
+    expect(root.classList.contains('contrast-more')).toBe(true);
+    const computed = getComputedStyle(root);
+    expect(computed.getPropertyValue('--wn-motion-duration').trim()).toBe('0ms');
+    expect(computed.getPropertyValue('--wn-fg').trim().toLowerCase()).toBe('#000000');
   });
 
   test('focus() is false before config, and true with the control focused after', async () => {

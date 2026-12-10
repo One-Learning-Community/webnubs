@@ -615,6 +615,7 @@ describe('the detector fires against a manufactured violation', () => {
     const source = sources.get(MODULE) ?? '';
     expect(moduleSpecifiers(source)).toEqual([
       '@webnubs/markdown',
+      '@webnubs/widget-base',
       '@webnubs/widget-base/lit',
       '@webnubs/widget-base/state',
       '@webnubs/widget-base/text',

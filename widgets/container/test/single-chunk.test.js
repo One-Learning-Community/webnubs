@@ -253,7 +253,7 @@ export const NON_ES_FORMAT_MARKERS = Object.freeze([
 ]);
 
 /** The two specifiers this module genuinely imports, and the whole of its import surface. */
-const REAL_SPECIFIERS = Object.freeze(['@webnubs/widget-base/lit', 'lit']);
+const REAL_SPECIFIERS = Object.freeze(['@webnubs/widget-base', '@webnubs/widget-base/lit', 'lit']);
 
 /** @type {string[]} */
 let emitted = [];

@@ -29,8 +29,8 @@
 //
 // 1. A PREFERENCE-READING SCAN (`A11Y-011`, `A11Y-012`). The Flashcard's copy checks this in
 //    its stylesheet test only. This widget's element is where a preference would arrive if it
-//    arrived at all — both preferences are pushed properties applied as custom properties by
-//    `preferenceDeclarations()` — so the element is the honest subject as well as the sheet.
+//    arrived at all — both preferences are pushed properties applied as classes on the root by
+//    `preferenceClasses(this)` — so the element is the honest subject as well as the sheet.
 // 2. AN EVENT-DECLARATION AGREEMENT CHECK, IN BOTH DIRECTIONS. This one was written because
 //    it found something: at the time this file was added, `custom-elements.json` declared NO
 //    events and argued the absence from "this widget has no state codec yet", while
@@ -444,7 +444,7 @@ describe('the disciplines a review cannot see', () => {
     // case is what stops it coming back.
     expect(CODE).toContain('reducedMotion');
     expect(CODE).toContain('contrast');
-    expect(CODE).toContain('preferenceDeclarations');
+    expect(CODE).toContain('preferenceClasses');
   });
 
   it('moves focus nowhere on its own initiative', () => {

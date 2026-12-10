@@ -351,12 +351,17 @@ describe('accessibility and preferences', () => {
     expect(element.renderRoot.activeElement).toBe(one(element, '.retry'));
   });
 
-  test('reduced motion and more contrast arrive as custom properties', async () => {
+  test('reduced motion and more contrast arrive as classes on the root', async () => {
     recordingHost();
     const element = await mount(TWO, { reducedMotion: true, contrast: 'more' });
-    const style = one(element, '.root').getAttribute('style');
-    expect(style).toContain('--wn-motion-duration:0ms');
-    expect(style).toContain('--wn-border-width:2px');
+    const root = one(element, '.root');
+    expect(root.hasAttribute('style')).toBe(false);
+    expect(root.classList.contains('reduced-motion')).toBe(true);
+    expect(root.classList.contains('contrast-more')).toBe(true);
+    const computed = getComputedStyle(root);
+    expect(computed.getPropertyValue('--wn-motion-duration').trim()).toBe('0ms');
+    expect(computed.getPropertyValue('--wn-border-width').trim()).toBe('2px');
+    expect(computed.getPropertyValue('--wn-fg').trim().toLowerCase()).toBe('#000000');
   });
 });
 

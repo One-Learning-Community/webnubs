@@ -398,13 +398,18 @@ describe('the substrate is IMPORTED and not CONTAINED — departure C', () => {
     expect(specifiers).toContain('@webnubs/widget-base/lit');
   });
 
-  it('names EXACTLY those two and nothing else, which is this package’s whole import surface', () => {
-    // FOUR MODULES ENTER THIS BUNDLE AND TWO STAY OUTSIDE IT. The two outside are the substrate;
+  it('names EXACTLY those three and nothing else, which is this package’s whole import surface', () => {
+    // FOUR MODULES ENTER THIS BUNDLE AND THREE STAY OUTSIDE IT. The three outside are the substrate
+    // (`lit`, widget-base's Lit entry, and widget-base's main entry for the shared preferences sheet);
     // the three inside are `src/index.js`, `src/steps.js` and `src/styles.js` plus the JSON
     // catalogue. A third specifier appearing here is a dependency somebody added — and on this
     // package the one that would arrive is `@webnubs/markdown`, which UI-SPEC LY-6 keeps off this
     // dependency path and `.size-limit.json`'s attribution table records as absent.
-    expect(moduleSpecifiers(BUILT)).toEqual(['@webnubs/widget-base/lit', 'lit']);
+    expect(moduleSpecifiers(BUILT)).toEqual([
+      '@webnubs/widget-base',
+      '@webnubs/widget-base/lit',
+      'lit',
+    ]);
   });
 
   it('carries no copy of the substrate’s own source', () => {
@@ -518,6 +523,7 @@ describe('those scans report a violation when there is one — proven, not assum
     expect(damaged).not.toBe(BUILT);
     expect(moduleSpecifiers(damaged)).toEqual([
       '@webnubs/markdown',
+      '@webnubs/widget-base',
       '@webnubs/widget-base/lit',
       'lit',
     ]);

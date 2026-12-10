@@ -80,6 +80,7 @@ import { html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { parseBlock } from '@webnubs/markdown';
 import { renderMarkdown } from '@webnubs/markdown-lit';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   STATE_DEADLINE_MS,
@@ -316,7 +317,7 @@ function hasTooFewPoints(config) {
 export class WidgetClass extends WebNubsElement {
   static capabilities = capabilities;
 
-  static styles = styles;
+  static styles = [styles, preferenceStyleSheet()];
 
   /**
    * The deadline this widget puts on every state read and write, in milliseconds
@@ -686,60 +687,13 @@ export class WidgetClass extends WebNubsElement {
     const language = this.contentLanguage;
     return html`
       <div
-        class="root"
+        class="root ${preferenceClasses(this)}"
         lang=${language}
         dir=${directionFor(language, DEFAULT_LOCALE)}
-        style=${this.preferenceDeclarations()}
       >
         ${content}
       </div>
     `;
-  }
-
-  /**
-   * The pushed preferences, as CSS declarations for this widget's own root.
-   *
-   * THE PREFERENCES ARE APPLIED AS CUSTOM-PROPERTY VALUES SET INSIDE THIS WIDGET'S OWN ROOT,
-   * which is what makes them indistinguishable from a platform token at the point of use and
-   * is why no second code path grows for them. Nothing here reads a media feature.
-   *
-   * IT PRODUCED DECLARATIONS BEFORE THERE WAS A STYLESHEET TO CONSUME THEM, deliberately. The
-   * properties are the host's contract rather than the stylesheet's, so the widget accepted
-   * and applied them from its first revision; the stylesheet then read values that
-   * were already arriving, instead of arriving together with the code that first sets them
-   * and making a failure of either look like a failure of both.
-   *
-   * ── WHAT THE CONTRAST BRANCH WRITES, AND WHY IT IS NOT ONE TOKEN ──
-   *
-   * The first revision of this method wrote a single `--wn-contrast: more` declaration. That
-   * was WRONG, and it was wrong in the way a preference is usually wrong: it looked
-   * implemented. No token by that name exists in `04-UI-SPEC.md`, no stylesheet anywhere in
-   * this project reads one, and the design contract's `A-19` says something entirely
-   * different — on `'more'` the widget sets the foreground to `#000000` against a `#ffffff`
-   * surface (21:1) and RAISES the control boundary to the strong width. So a host that
-   * pushed `contrast: 'more'` got a custom property nothing consumed, and a learner who had
-   * asked their platform for higher contrast received exactly the ordinary rendering while
-   * every layer above reported the preference as delivered. It is fixed here, on the same
-   * three declarations the other two widgets write, because this is the revision in which a
-   * stylesheet exists to read them and the defect became observable rather than latent.
-   *
-   * @returns {string}
-   */
-  preferenceDeclarations() {
-    const declarations = [];
-    if (this.reducedMotion === true) {
-      // No motion in this widget is load-bearing — a learner who sees no transition at all
-      // can do everything a learner who sees all of them can do — so zeroing the duration is
-      // a complete answer rather than a partial one. There is one duration here rather than
-      // the Flashcard's two: this widget animates no transform, so it needs no second token.
-      declarations.push('--wn-motion-duration:0ms');
-    }
-    if (this.contrast === 'more') {
-      declarations.push('--wn-fg:#000000');
-      declarations.push('--wn-surface:#ffffff');
-      declarations.push('--wn-border-width:var(--wn-border-width-strong,2px)');
-    }
-    return declarations.join(';');
   }
 
   // ── Telemetry ──────────────────────────────────────────────────────────────────────────

@@ -138,6 +138,7 @@ import { html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { parseBlock } from '@webnubs/markdown';
 import { renderMarkdown } from '@webnubs/markdown-lit';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   STATE_DEADLINE_MS,
@@ -459,7 +460,7 @@ function hasDuplicateItemIds(config) {
 export class WidgetClass extends WebNubsElement {
   static capabilities = capabilities;
 
-  static styles = styles;
+  static styles = [styles, preferenceStyleSheet()];
 
   /**
    * The deadline this widget puts on every state read and write, in milliseconds
@@ -1221,48 +1222,13 @@ export class WidgetClass extends WebNubsElement {
     const language = this.contentLanguage;
     return html`
       <div
-        class="root"
+        class="root ${preferenceClasses(this)}"
         lang=${language}
         dir=${directionFor(language, DEFAULT_LOCALE)}
-        style=${this.preferenceDeclarations()}
       >
         ${content}
       </div>
     `;
-  }
-
-  /**
-   * The pushed preferences, as CSS declarations for this widget's own root.
-   *
-   * THE PREFERENCES ARE APPLIED AS CUSTOM-PROPERTY VALUES SET INSIDE THIS WIDGET'S OWN ROOT, which
-   * is what makes them indistinguishable from a platform token at the point of use and is why no
-   * second code path grows for them. Nothing here reads a media feature.
-   *
-   * THE CONTRAST BRANCH WRITES THREE DECLARATIONS AND NOT ONE INVENTED TOKEN. The Rating was
-   * found writing a single `--wn-contrast` declaration that no stylesheet in this project
-   * reads and that `04-UI-SPEC.md` never defines — wrong in the way a preference is usually wrong,
-   * because it LOOKED implemented: a host pushing the preference got a custom property nothing
-   * consumed, and a learner who had asked their platform for higher contrast received the ordinary
-   * rendering while every layer above reported the preference as delivered. `A-19` specifies these
-   * three, and this widget was written after that finding and never carried the defect.
-   *
-   * @returns {string}
-   */
-  preferenceDeclarations() {
-    const declarations = [];
-    if (this.reducedMotion === true) {
-      // Nothing in this widget's motion carries information — the reorder itself is instantaneous
-      // and only a control's own fill and boundary transition — so zeroing the duration is a
-      // complete answer rather than a partial one, and a learner who sees none of it can do
-      // everything a learner who sees all of it can.
-      declarations.push('--wn-motion-duration:0ms');
-    }
-    if (this.contrast === 'more') {
-      declarations.push('--wn-fg:#000000');
-      declarations.push('--wn-surface:#ffffff');
-      declarations.push('--wn-border-width:var(--wn-border-width-strong,2px)');
-    }
-    return declarations.join(';');
   }
 
   // ── Telemetry ──────────────────────────────────────────────────────────────────────────────

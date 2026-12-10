@@ -145,6 +145,7 @@ import { html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { parseBlock } from '@webnubs/markdown';
 import { renderMarkdown } from '@webnubs/markdown-lit';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   STATE_DEADLINE_MS,
@@ -322,7 +323,7 @@ function isAnswer(value) {
 export class WidgetClass extends WebNubsElement {
   static capabilities = capabilities;
 
-  static styles = styles;
+  static styles = [styles, preferenceStyleSheet()];
 
   /**
    * The deadline this widget puts on every state read and write, in milliseconds
@@ -601,40 +602,13 @@ export class WidgetClass extends WebNubsElement {
     const language = this.contentLanguage;
     return html`
       <div
-        class="root"
+        class="root ${preferenceClasses(this)}"
         lang=${language}
         dir=${directionFor(language, DEFAULT_LOCALE)}
-        style=${this.preferenceDeclarations()}
       >
         ${content}
       </div>
     `;
-  }
-
-  /**
-   * The host's pushed preferences, as custom-property values inside this widget's own root
-   * (A-18, A-19).
-   *
-   * SET AS TOKENS RATHER THAN SWITCHED ON IN THE STYLESHEET, so a pushed preference and a
-   * platform-supplied token are indistinguishable at the point of use and no second code path
-   * grows for one of them. The three declarations for `more` contrast are the contract's own:
-   * `--wn-fg` to black and `--wn-surface` to white is 21:1, and the control boundary rises to
-   * the strong width. There is no `--wn-contrast` token in this design system and setting one
-   * would be inventing a name no stylesheet reads.
-   *
-   * @returns {string}
-   */
-  preferenceDeclarations() {
-    const declarations = [];
-    if (this.reducedMotion === true) {
-      declarations.push('--wn-motion-duration:0ms');
-    }
-    if (this.contrast === 'more') {
-      declarations.push('--wn-fg:#000000');
-      declarations.push('--wn-surface:#ffffff');
-      declarations.push('--wn-border-width:var(--wn-border-width-strong,2px)');
-    }
-    return declarations.join(';');
   }
 
   /**

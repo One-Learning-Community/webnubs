@@ -32,6 +32,7 @@ import { css, html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { parseInline } from '@webnubs/markdown';
 import { renderMarkdown } from '@webnubs/markdown-lit';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   STATE_DEADLINE_MS,
@@ -277,7 +278,7 @@ const styles = css`
 class WebnubsFillBlanks extends WebNubsElement {
   static capabilities = capabilities;
 
-  static styles = styles;
+  static styles = [styles, preferenceStyleSheet()];
 
   /**
    * The deadline on every state read and write, in milliseconds (CHANNEL-014). Static, so a
@@ -762,26 +763,13 @@ class WebnubsFillBlanks extends WebNubsElement {
     const language = this.contentLanguage;
     return html`
       <div
-        class="root"
+        class="root ${preferenceClasses(this)}"
         lang=${language}
         dir=${directionFor(language, DEFAULT_LOCALE)}
-        style=${this.preferences()}
       >
         ${content}
       </div>
     `;
-  }
-
-  /** @returns {string} */
-  preferences() {
-    const declarations = [];
-    if (this.reducedMotion === true) declarations.push('--wn-motion-duration:0ms');
-    if (this.contrast === 'more') {
-      declarations.push('--wn-fg:#000000');
-      declarations.push('--wn-surface:#ffffff');
-      declarations.push('--wn-border-width:2px');
-    }
-    return declarations.join(';');
   }
 
   renderActivity() {

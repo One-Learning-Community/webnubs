@@ -34,7 +34,10 @@ describe('preferenceClasses', () => {
 function rule(selector) {
   const start = PREFERENCE_CSS.indexOf(`${selector} {`);
   expect(start, `no rule for ${selector}`).toBeGreaterThanOrEqual(0);
-  const body = PREFERENCE_CSS.slice(PREFERENCE_CSS.indexOf('{', start) + 1, PREFERENCE_CSS.indexOf('}', start));
+  const body = PREFERENCE_CSS.slice(
+    PREFERENCE_CSS.indexOf('{', start) + 1,
+    PREFERENCE_CSS.indexOf('}', start),
+  );
   return Object.fromEntries(
     body
       .split(';')
@@ -62,7 +65,12 @@ describe('PREFERENCE_CSS', () => {
     const more = rule('.root.contrast-more');
     expect(more['--wn-fg']).toBe('var(--_wn-pref-fg)');
     expect(more['--wn-surface']).toBe('var(--_wn-pref-surface)');
-    for (const token of ['--wn-fg-muted', '--wn-fg-muted-strong', '--wn-border', '--wn-border-subtle']) {
+    for (const token of [
+      '--wn-fg-muted',
+      '--wn-fg-muted-strong',
+      '--wn-border',
+      '--wn-border-subtle',
+    ]) {
       expect(more[token], token).toBe('var(--_wn-pref-fg)');
     }
     expect(more['--wn-accent']).toBe('var(--_wn-pref-accent)');
@@ -87,9 +95,15 @@ describe('PREFERENCE_CSS', () => {
 });
 
 describe('the module', () => {
-  it('loads where there is no CSSStyleSheet, because the sheet is built on first use', () => {
+  it('gives a plain { cssText } where there is no CSSStyleSheet, so a widget still loads and registers', () => {
+    // Lit's Node build supplies a stand-in custom element registry, so defining a widget in
+    // Node reads its styles; Lit passes any style value through there, and server renderers
+    // read `cssText`.
     expect(typeof globalThis.CSSStyleSheet).toBe('undefined');
-    expect(typeof preferenceStyleSheet).toBe('function');
+    const stand = preferenceStyleSheet();
+    expect(stand).toEqual({ cssText: PREFERENCE_CSS });
+    expect(Object.isFrozen(stand)).toBe(true);
+    expect(preferenceStyleSheet()).toBe(stand);
   });
 
   it('is re-exported from the main entry', () => {

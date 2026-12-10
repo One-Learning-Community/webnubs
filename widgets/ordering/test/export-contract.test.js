@@ -679,7 +679,7 @@ describe('the disciplines a review cannot see', () => {
     // preference as delivered. That was a real defect in `widgets/rating` until it was fixed.
     expect(CODE).toContain('reducedMotion');
     expect(CODE).toContain('contrast');
-    expect(CODE).toContain('preferenceDeclarations');
+    expect(CODE).toContain('preferenceClasses');
   });
 
   it('moves focus nowhere on its OWN initiative, which is the narrower true claim', () => {

@@ -78,8 +78,9 @@
 // including by querying a user preference media feature", and `A11Y-011` puts the obligation
 // on the host. In an embedded deployment the widget's environment is not the learner's
 // environment: a list inside an LMS frame would be reading the LMS's chrome, not the person
-// arranging it. Both preferences arrive as pushed properties and are applied by `index.js` as
-// custom-property values set inside the widget's own root, so a pushed preference and a
+// arranging it. Both preferences arrive as pushed properties; `index.js` puts them on the root
+// as classes, and widget-base's shared preferences stylesheet sets custom-property values
+// there, so a pushed preference and a
 // platform token are indistinguishable at the point of use — which is what stops a second code
 // path growing for one of them. The studio's `tokens.css` does carry such a query and is
 // CORRECT to, because the studio is the host. Nothing here extends that permission.
@@ -90,9 +91,9 @@
 // way a preference is usually wrong: IT LOOKED IMPLEMENTED. A host pushing `contrast: 'more'`
 // got a custom property nothing consumed, and a learner who had asked their platform for
 // higher contrast received the ordinary rendering while every layer above reported the
-// preference as delivered. `A-19` specifies three entirely different declarations — `--wn-fg`
-// to `#000000`, `--wn-surface` to `#ffffff` for 21:1, and the control boundary raised to
-// `--wn-border-width-strong` — and the element applies those three. This file names the
+// preference as delivered. `A-19` specifies what raised contrast does instead — the theme's own text
+// and surface, muted text and borders at full strength, the boundary raised to
+// `--wn-border-width-strong` — and widget-base's shared preferences stylesheet applies it. This file names the
 // invented token once, here, so the next person to write a preference in this line reads the
 // defect instead of reinventing it.
 //

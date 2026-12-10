@@ -45,18 +45,29 @@ export const PREFERENCE_CSS = `
 }
 `;
 
-/** @type {CSSStyleSheet | undefined} */
+/** @type {CSSStyleSheet | Readonly<{cssText: string}> | undefined} */
 let sheet;
 
 /**
- * The shared stylesheet, built on first call so this module also loads where there is no DOM.
+ * The shared stylesheet, built on first call.
  *
- * @returns {CSSStyleSheet}
+ * WHERE THERE IS NO `CSSStyleSheet` (Node, a server renderer) this returns a frozen
+ * `{ cssText }` instead of throwing. Lit's Node build supplies a stand-in custom element
+ * registry, so merely defining a widget there reads its styles; Lit passes any style value
+ * through in that mode, and server renderers read `cssText`. A browser always gets the real
+ * sheet.
+ *
+ * @returns {CSSStyleSheet | Readonly<{cssText: string}>}
  */
 export function preferenceStyleSheet() {
   if (sheet === undefined) {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(PREFERENCE_CSS);
+    if (typeof globalThis.CSSStyleSheet === 'function') {
+      const built = new CSSStyleSheet();
+      built.replaceSync(PREFERENCE_CSS);
+      sheet = built;
+    } else {
+      sheet = Object.freeze({ cssText: PREFERENCE_CSS });
+    }
   }
   return sheet;
 }

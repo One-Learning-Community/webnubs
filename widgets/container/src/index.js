@@ -335,6 +335,7 @@
 // rendered as a name.
 
 import { html, nothing } from 'lit';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 
 import en from './i18n/en.json' with { type: 'json' };
@@ -678,7 +679,7 @@ function wholePercent(value) {
 export class WidgetClass extends WebNubsElement {
   static capabilities = capabilities;
 
-  static styles = styles;
+  static styles = [styles, preferenceStyleSheet()];
 
   /**
    * `static properties` rather than decorators, per the header.
@@ -1439,52 +1440,13 @@ export class WidgetClass extends WebNubsElement {
     const language = this.contentLanguage;
     return html`
       <div
-        class="root"
+        class="root ${preferenceClasses(this)}"
         lang=${language}
         dir=${directionFor(language)}
-        style=${this.preferenceDeclarations()}
       >
         ${content}
       </div>
     `;
   }
 
-  /**
-   * The pushed preferences, as CSS declarations for this widget's own root (MO-3, MO-4).
-   *
-   * APPLIED AS CUSTOM-PROPERTY VALUES INSIDE THIS WIDGET'S OWN ROOT, which is what makes them
-   * indistinguishable from a platform token at the point of use and is why no second code path
-   * grows for them. NOTHING HERE READS A MEDIA FEATURE: `A11Y-012` forbids a widget determining
-   * reduced motion by querying a user preference media feature, and in an embedded deployment
-   * the widget's environment is not the learner's — a stepper inside an LMS frame would be
-   * reading the LMS's chrome, not the person operating it.
-   *
-   * THE CONTRAST BRANCH WRITES `A-19`'s THREE DECLARATIONS AND NOT ONE INVENTED TOKEN. The
-   * Rating was found writing a single `--wn-contrast` declaration that no stylesheet in
-   * this project reads and that `04-UI-SPEC.md` never defines — wrong in the way a preference
-   * is usually wrong, because it LOOKED implemented.
-   *
-   * NEITHER PREFERENCE IS FORWARDED TO A CHILD (MO-4). The host sets both on every element it
-   * mounts, and a container that re-pushed them would be a second delivery path for a fact
-   * `LIFECYCLE-023` puts on the host — which is two mechanisms to keep in agreement for no
-   * gain, and the disagreement would show up as one widget on a page rendering at the wrong
-   * contrast.
-   *
-   * @returns {string}
-   */
-  preferenceDeclarations() {
-    const declarations = [];
-    if (this.reducedMotion === true) {
-      // Nothing in this package's motion carries information — no step change is animated and
-      // only a control's own fill and boundary transition — so zeroing the duration is a
-      // COMPLETE answer rather than a partial one (`A-17`).
-      declarations.push('--wn-motion-duration:0ms');
-    }
-    if (this.contrast === 'more') {
-      declarations.push('--wn-fg:#000000');
-      declarations.push('--wn-surface:#ffffff');
-      declarations.push('--wn-border-width:var(--wn-border-width-strong,2px)');
-    }
-    return declarations.join(';');
-  }
 }

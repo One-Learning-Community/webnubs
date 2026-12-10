@@ -56,6 +56,7 @@ import { html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { parseBlock, parseInline } from '@webnubs/markdown';
 import { renderMarkdown } from '@webnubs/markdown-lit';
+import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   STATE_DEADLINE_MS,
@@ -250,7 +251,7 @@ function hasNoOptions(config) {
 export class WidgetClass extends WebNubsElement {
   static capabilities = capabilities;
 
-  static styles = styles;
+  static styles = [styles, preferenceStyleSheet()];
 
   /**
    * The deadline this widget puts on every state read and write, in milliseconds
@@ -915,9 +916,10 @@ export class WidgetClass extends WebNubsElement {
   /**
    * The element's own root region: language, direction, and the two pushed preferences.
    *
-   * THE PREFERENCES ARE APPLIED AS CUSTOM-PROPERTY VALUES SET INSIDE THIS WIDGET'S OWN ROOT,
-   * which is what makes them indistinguishable from a platform token at the point of use and
-   * is why no second code path grows for them. Nothing here reads a media feature.
+   * THE PREFERENCES ARE CLASSES ON THIS WIDGET'S OWN ROOT, and widget-base's shared preferences
+   * stylesheet turns them into custom-property values there, which is what makes them
+   * indistinguishable from a platform token at the point of use and is why no second code path
+   * grows for them. Nothing here reads a media feature.
    *
    * @param {unknown} content
    * @returns {unknown}
@@ -926,33 +928,13 @@ export class WidgetClass extends WebNubsElement {
     const language = this.contentLanguage;
     return html`
       <div
-        class="root"
+        class="root ${preferenceClasses(this)}"
         lang=${language}
         dir=${directionFor(language, DEFAULT_LOCALE)}
-        style=${this.preferences()}
       >
         ${content}
       </div>
     `;
-  }
-
-  /**
-   * @returns {string}
-   */
-  preferences() {
-    const declarations = [];
-    if (this.reducedMotion === true) {
-      // No motion in this widget is load-bearing — a learner who sees no transition at all
-      // can do everything a learner who sees all of them can do — so zeroing the duration is
-      // a complete answer rather than a partial one.
-      declarations.push('--wn-motion-duration:0ms');
-    }
-    if (this.contrast === 'more') {
-      declarations.push('--wn-fg:#000000');
-      declarations.push('--wn-surface:#ffffff');
-      declarations.push('--wn-border-width:var(--wn-border-width-strong,2px)');
-    }
-    return declarations.join(';');
   }
 
   /**

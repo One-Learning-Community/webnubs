@@ -546,7 +546,7 @@ describe('the disciplines a review cannot see', () => {
     // preference as delivered.
     expect(CODE).toContain('reducedMotion');
     expect(CODE).toContain('contrast');
-    expect(CODE).toContain('preferenceDeclarations');
+    expect(CODE).toContain('preferenceClasses');
   });
 
   it('moves focus nowhere on its own initiative', () => {

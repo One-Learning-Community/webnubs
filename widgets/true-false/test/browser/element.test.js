@@ -555,18 +555,61 @@ describe('accessibility', () => {
     expect(one(arabic, '.root')?.getAttribute('dir')).toBe('rtl');
   });
 
-  test('pushed preferences become custom properties, and no media query is written', async () => {
+  test('pushed preferences become classes on the root, and no media query is written', async () => {
     recordingHost();
     const element = await mount(VALID, { reducedMotion: true, contrast: 'more' });
-    const style = one(element, '.root')?.getAttribute('style') ?? '';
-    expect(style).toContain('--wn-motion-duration:0ms');
-    expect(style).toContain('--wn-fg:#000000');
+    const root = one(element, '.root');
+    expect(root?.hasAttribute('style')).toBe(false);
+    expect(root?.classList.contains('reduced-motion')).toBe(true);
+    expect(root?.classList.contains('contrast-more')).toBe(true);
+    expect(token(root, '--wn-motion-duration')).toBe('0ms');
 
     const sheets = [WidgetClass.styles]
       .flat()
-      .map((sheet) => sheet.cssText)
+      .map((sheet) =>
+        'cssText' in sheet ? sheet.cssText : [...sheet.cssRules].map((r) => r.cssText).join('\n'),
+      )
       .join('\n');
     expect(sheets).not.toMatch(/@media|prefers-/);
+  });
+
+  test('raised contrast with no theme is black on white with strong borders', async () => {
+    recordingHost();
+    const root = one(await mount(VALID, { contrast: 'more' }), '.root');
+    expect(token(root, '--wn-fg')).toBe('#000000');
+    expect(token(root, '--wn-surface')).toBe('#ffffff');
+    expect(token(root, '--wn-border-width')).toBe('2px');
+  });
+
+  test('raised contrast keeps a dark theme, and raises its muted text and borders', async () => {
+    recordingHost();
+    await withTheme({ '--wn-fg': '#e8ebef', '--wn-surface': '#14171c' }, async () => {
+      const root = one(await mount(VALID, { contrast: 'more' }), '.root');
+      expect(token(root, '--wn-fg')).toBe('#e8ebef');
+      expect(token(root, '--wn-surface')).toBe('#14171c');
+      expect(token(root, '--wn-fg-muted-strong')).toBe('#e8ebef');
+      expect(token(root, '--wn-border')).toBe('#e8ebef');
+    });
+  });
+
+  test("a theme's contrast-more values win", async () => {
+    recordingHost();
+    await withTheme(
+      { '--wn-fg': '#e8ebef', '--wn-surface': '#14171c', '--wn-contrast-more-fg': '#ffffff' },
+      async () => {
+        const root = one(await mount(VALID, { contrast: 'more' }), '.root');
+        expect(token(root, '--wn-fg')).toBe('#ffffff');
+        expect(token(root, '--wn-fg-muted-strong')).toBe('#ffffff');
+        expect(token(root, '--wn-surface')).toBe('#14171c');
+      },
+    );
+  });
+
+  test('no preference changes nothing', async () => {
+    recordingHost();
+    const root = one(await mount(VALID, { contrast: 'less' }), '.root');
+    expect([...(root?.classList ?? [])]).toEqual(['root']);
+    expect(token(root, '--wn-fg')).toBe('');
   });
 
   test('focus() is false before config, and lands on the option carrying the stop', async () => {
@@ -586,3 +629,22 @@ describe('accessibility', () => {
     expect(element.focus()).toBe(false);
   });
 });
+
+/** A custom property's computed value on an element, trimmed and lower-cased. */
+function token(element, name) {
+  return getComputedStyle(/** @type {Element} */ (element))
+    .getPropertyValue(name)
+    .trim()
+    .toLowerCase();
+}
+
+/** Run `body` with theme tokens set on the document root, removing them after. */
+async function withTheme(tokens, body) {
+  const style = document.documentElement.style;
+  for (const [name, value] of Object.entries(tokens)) style.setProperty(name, value);
+  try {
+    await body();
+  } finally {
+    for (const name of Object.keys(tokens)) style.removeProperty(name);
+  }
+}

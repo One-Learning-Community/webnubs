@@ -113,8 +113,12 @@ const viewer = createViewer({ origins, manifest, adapter, root, content });
 const stats = await viewer.boot();
 
 // The status line is this page talking about itself. A tier reading a page that mounted
-// nothing gets a cantTell and no explanation; a person opening it gets this.
-const probe = root.querySelector(PROBE_TAG) ?? root.shadowRoot?.querySelector(PROBE_TAG);
+// nothing gets a cantTell and no explanation; a person opening it gets this. The viewer
+// mounts inside its own shadow root, on the `[data-webnubs-viewer]` element it appends to
+// `root`, so the probe is looked for there (and in `root` itself, for a light mount).
+const probe =
+  root.querySelector(PROBE_TAG) ??
+  root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot?.querySelector(PROBE_TAG);
 document.getElementById('state').textContent =
   `case: ${caseName} \u00b7 instance: ${content.contentInstanceId} \u00b7 ` +
   `mounted: ${stats.mounted} of ${stats.widgets} \u00b7 probe element: ${probe ? 'found' : 'ABSENT'}`;

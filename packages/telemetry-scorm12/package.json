@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/telemetry-scorm12",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The SCORM 1.2 telemetry adapter. Named for the specification version it targets, because SCORM 2004 is a different data model and a different adapter. The API discovery walk takes its starting browsing context as an argument, so the depth cap, the opener fallback and the cross-origin throw are three separately testable behaviours rather than one untestable one.",
   "license": "Apache-2.0",
   "repository": {

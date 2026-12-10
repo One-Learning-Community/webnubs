@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/content-validate",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The one validation module the studio and the viewer both import. A verdict for a config value against a widget-supplied form schema and the envelope it lives in, with the dialect and the error mode fixed where no call site can forget them.",
   "license": "Apache-2.0",
   "repository": {

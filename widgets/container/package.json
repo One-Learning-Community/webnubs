@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/widget-container",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The reference container: the sixth member of the widget tier and the first that holds other widgets rather than a learner's answer. It renders one named slot per child and an aggregate it did not compute and cannot compute — CONTAINER-005 and CONTAINER-010 are satisfied here by absence, because the host instantiates every child, assigns every slot and owns every arithmetic operation on a score.",
   "license": "Apache-2.0",

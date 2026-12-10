@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/studio-editor",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Schema in, form out: the layout adapter, the i18n resolver, the custom-field adapter, and the studio's own chrome. It never validates and it never resolves a URL to find a field.",
   "license": "Apache-2.0",
   "repository": {

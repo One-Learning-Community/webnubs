@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/widget-mcq",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The reference single-item scored multiple-choice widget: the first member of the widget tier, and the worked example a third-party implementer reads. It ships a form schema, so the schema-driven studio has something real to author.",
   "license": "Apache-2.0",

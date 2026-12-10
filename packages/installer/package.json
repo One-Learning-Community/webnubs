@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/installer",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The reference install-time verifier. Implements INTEGRITY-001, INTEGRITY-002 and INTEGRITY-003 of spec/protocol/03-module-topology.md §8.1 — verify each module's bytes against the manifest before install, reject and report a mismatch, and reject an unimplemented hash algorithm rather than proceeding unverified — plus the MODULE-009 externals-declaration check an installer is the only party positioned to make. It is a HOST-side component: the conformance suite grades it as a subprocess and never imports it, exactly as it would grade an installer written in PHP.",
   "license": "Apache-2.0",

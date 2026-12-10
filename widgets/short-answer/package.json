@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/widget-short-answer",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The reference short-answer field: the fourth member of the widget tier, and the first widget in this project whose telemetry payload carries a string the widget did not choose. It exercises TELEMETRY-009's text-entry item kind, which appears exactly once in the whole specification and had never been emitted by anything here, and it is the first place TELEMETRY-022 has to be read as the intent test it is written as rather than satisfied structurally.",
   "license": "Apache-2.0",

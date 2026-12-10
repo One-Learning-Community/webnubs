@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/widget-flashcard",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The reference two-sided flashcard deck: the second member of the widget tier, and the widget the automated conformance tier is graded against. It exercises a repeatable group, both Markdown tiers, an asset field nested inside a repeat item, and the disclosure pattern.",
   "license": "Apache-2.0",

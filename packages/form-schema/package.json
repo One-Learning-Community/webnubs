@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/form-schema",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The meta-schema a widget's form-schema.json is validated against, the presentation-annotation vocabulary, and the Node-only install-time gate that refuses a schema which would behave differently at install and at render.",
   "license": "Apache-2.0",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/migrate",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The pure, total migration runner. Applies a widget's migration records to one widget entry's config and returns a config and a chain of warnings for every input, including one whose transform raises. Zero dependencies of any kind, checked by walking the reachable source rather than asserted in prose.",
   "license": "Apache-2.0",
   "repository": {

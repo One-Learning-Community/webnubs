@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/viewer",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The reference viewer: it verifies widget module bytes against the manifest before importing them, derives every widget's context and origin itself, owns the page's single live region, and hosts the telemetry adapters. Widgets never learn where they were mounted.",
   "license": "Apache-2.0",

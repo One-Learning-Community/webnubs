@@ -39,12 +39,11 @@
 name: ci
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
-  # The release workflow runs this whole file as its first job, so nothing is published
-  # that has not passed every gate.
+  # The release workflow runs this whole file as its first job on every push to main, so
+  # nothing is published that has not passed every gate. That run is the gate run for main:
+  # this file has no push trigger of its own, or every push would run the gates twice.
   workflow_call:
 
 permissions:

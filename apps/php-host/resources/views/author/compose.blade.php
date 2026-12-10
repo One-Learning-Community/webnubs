@@ -11,7 +11,7 @@
   escapes <, >, & and quotes). One module script, compose.js, with its integrity, and no import map.
 --}}
 @push('head')
-<style>
+<style nonce="{{ $cspNonce }}">
   .disclaimer { border: 1px solid #c90; background: #fff8e6; padding: .5rem .75rem; }
   .refusal { border: 2px solid #c44; background: #fdf0f0; padding: .5rem .75rem; margin: 1rem 0; }
   .refusal:focus, [data-focus-target]:focus, h1:focus, h2:focus { outline: 3px solid #1a4fa0; outline-offset: 2px; }

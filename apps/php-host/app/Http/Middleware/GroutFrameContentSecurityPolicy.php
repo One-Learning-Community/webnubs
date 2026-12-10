@@ -27,7 +27,7 @@ final class GroutFrameContentSecurityPolicy
             'sandbox allow-scripts',
             "default-src 'none'",
             "script-src {$origin} blob: 'nonce-{$this->nonce->value()}'",
-            "style-src {$origin} 'unsafe-inline'",
+            "style-src {$origin} 'nonce-{$this->nonce->value()}'",
             "img-src {$origin} data:",
             "connect-src {$origin}",
             "base-uri 'none'",

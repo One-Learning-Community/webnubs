@@ -7,7 +7,7 @@
   escaping double-brace echo. The page is also under the Grout CSP.
 --}}
 @push('head')
-<style>
+<style nonce="{{ $cspNonce }}">
   table { border-collapse: collapse; width: 100%; margin: .5rem 0 1.5rem; font-size: 14px; }
   th, td { border: 1px solid #ccc; padding: .3rem .5rem; text-align: left; vertical-align: top; }
   pre { margin: 0; font: 12px/1.4 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }

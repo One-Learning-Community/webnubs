@@ -25,6 +25,7 @@ use App\Grout\Viewer\ViewerConfiguration;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -165,6 +166,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Every view gets the response's CSP nonce as $cspNonce, for its own <style> blocks.
+        // The policies allow no 'unsafe-inline' for styles (the viewer needs none: it adopts a
+        // constructed sheet inside its own shadow root), so an inline style block without the
+        // nonce is refused. One scoped instance per request, shared with the CSP middleware.
+        View::composer('*', fn ($view) => $view->with('cspNonce', $this->app->make(CspNonce::class)->value()));
+
         // A bad GROUT_ISOLATION fails every request, not only the framed ones.
         Isolation::current();
 

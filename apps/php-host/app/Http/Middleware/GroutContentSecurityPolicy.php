@@ -39,7 +39,7 @@ class GroutContentSecurityPolicy
             $response->headers->set('Content-Security-Policy', implode('; ', [
                 "default-src 'self'",
                 "script-src 'self' 'nonce-{$this->nonce->value()}'",
-                "style-src 'self' 'unsafe-inline'",
+                "style-src 'self' 'nonce-{$this->nonce->value()}'",
                 "img-src 'self' data:",
                 "connect-src 'self'",
                 'frame-src '.GroutFrameContentSecurityPolicy::hostOrigin(),
@@ -51,7 +51,7 @@ class GroutContentSecurityPolicy
         $response->headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
             "script-src 'self' blob: 'nonce-{$this->nonce->value()}'",
-            "style-src 'self' 'unsafe-inline'",
+            "style-src 'self' 'nonce-{$this->nonce->value()}'",
             "img-src 'self' data:",
             "connect-src 'self'",
         ]));

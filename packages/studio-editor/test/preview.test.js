@@ -1507,3 +1507,70 @@ describe('the widget renders against its own defaults, and the panel never clips
     );
   });
 });
+
+describe('where the preview sits', () => {
+  /**
+   * The form root inside a box of a known width, so the container query answers for
+   * that box and not for the test page's viewport.
+   *
+   * @param {number} width
+   * @param {object} [props]
+   */
+  function mountAt(width, props = {}) {
+    const tag = nextPreviewTag();
+    definePreviewWidget(tag);
+    const Harness = defineComponent({
+      name: 'LayoutHarness',
+      setup: () => () =>
+        h('div', { style: `inline-size: ${width}px` }, [
+          h(FormRoot, { formSchema: SCHEMA, config: CONTENT, ready: true, previewTag: tag, ...props }),
+        ]),
+    });
+    return render(Harness);
+  }
+
+  const boxes = (container) => ({
+    root: container.querySelector('.wn-editor'),
+    form: container.querySelector('form').getBoundingClientRect(),
+    preview: container.querySelector('.wn-preview').getBoundingClientRect(),
+  });
+
+  beforeEach(async () => {
+    await page.viewport(1400, 900);
+  });
+
+  it('beside the form, at 1000px, when the embedder asks for side by side', async () => {
+    const { container } = mountAt(1000, { layout: 'side-by-side' });
+    await expect.poll(() => container.querySelector('.wn-preview')).not.toBeNull();
+
+    const { root, form, preview } = boxes(container);
+    expect(root.classList.contains('wn-editor--side-by-side')).toBe(true);
+    expect(preview.left).toBeGreaterThanOrEqual(form.right);
+  });
+
+  it('below the form, at the same 1000px, by default', async () => {
+    const { container } = mountAt(1000);
+    await expect.poll(() => container.querySelector('.wn-preview')).not.toBeNull();
+
+    const { root, form, preview } = boxes(container);
+    expect(root.classList.contains('wn-editor--side-by-side')).toBe(false);
+    expect(preview.top).toBeGreaterThanOrEqual(form.bottom);
+  });
+
+  it('below the form when side by side is asked for in a narrow box', async () => {
+    const { container } = mountAt(700, { layout: 'side-by-side' });
+    await expect.poll(() => container.querySelector('.wn-preview')).not.toBeNull();
+
+    const { form, preview } = boxes(container);
+    expect(preview.top).toBeGreaterThanOrEqual(form.bottom);
+  });
+
+  it('keeps the form first in document order either way', async () => {
+    const { container } = mountAt(1000, { layout: 'side-by-side' });
+    await expect.poll(() => container.querySelector('.wn-preview')).not.toBeNull();
+
+    const form = container.querySelector('form');
+    const preview = container.querySelector('.wn-preview');
+    expect(form.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

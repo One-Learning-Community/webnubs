@@ -126,6 +126,17 @@ export default defineComponent({
      */
     pickAsset: { type: Function, default: null },
     /**
+     * `'stacked'` (the default) puts the preview beside the form only in a container at
+     * least 1152px wide, which leaves the form its full measure. `'side-by-side'` is for
+     * an embedder whose page is about the preview: it goes beside from 60rem. Document
+     * order is form then preview either way (V-2).
+     */
+    layout: {
+      type: String,
+      default: 'stacked',
+      validator: (value) => value === 'stacked' || value === 'side-by-side',
+    },
+    /**
      * The migration chain, exactly as `@webnubs/migrate`'s `run()` returned it.
      *
      * RENDERED HERE RATHER THAN BY THE EMBEDDER, and the placement is the reason.
@@ -450,7 +461,7 @@ export default defineComponent({
 </script>
 
 <template>
-  <div class="wn-studio wn-editor">
+  <div class="wn-studio wn-editor" :class="{ 'wn-editor--side-by-side': layout === 'side-by-side' }">
     <!--
       THE ONE LIVE REGION (A11Y-004, UI-SPEC A-4), and it is outside the three
       mutually exclusive whole-form states rather than inside one of them. A region

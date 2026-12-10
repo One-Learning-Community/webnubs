@@ -453,3 +453,23 @@
     inset-block-start: var(--wn-space-md);
   }
 }
+
+/* THE EMBEDDER'S SIDE-BY-SIDE LAYOUT (`FormRoot`'s `layout` prop). The same    */
+/* placement as above at a lower threshold, 60rem, for a page whose point is    */
+/* watching the preview change. The form column becomes `minmax(0, 1fr)` so it  */
+/* can shrink below its widest content rather than push the preview out of the  */
+/* container; inert in one column, as the rule above explains.                  */
+.wn-editor--side-by-side {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-inline-size: 60rem) {
+  .wn-editor--side-by-side .wn-preview {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-block-start: 0;
+    align-self: start;
+    position: sticky;
+    inset-block-start: var(--wn-space-md);
+  }
+}

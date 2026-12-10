@@ -58,7 +58,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 
 import { WidgetClass } from '../../src/index.js';
-import { boot, containerElement, moduleSeam, settle, teardown, widgetEntry } from './fixture.js';
+import { boot, containerElement, leafElements, moduleSeam, settle, teardown, widgetEntry } from './fixture.js';
 
 afterEach(teardown);
 
@@ -220,7 +220,7 @@ describe('container-hidden-step-absent-from-a11y-tree', () => {
     // from presence. The viewer's `contextTable.all()` still sees this child, aggregation still
     // counts it in the denominator, and `CONTAINER-021` still tells it its own availability —
     // all of which require it to exist. Hidden from assistive technology is not removed. ──
-    const hiddenChild = [...root.querySelectorAll('[data-upgraded="leaf"]')].find(
+    const hiddenChild = leafElements(root).find(
       (leaf) => leaf.widgetId === 'child-beta',
     );
     expect(hiddenChild).toBeDefined();

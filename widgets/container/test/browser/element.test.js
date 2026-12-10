@@ -51,6 +51,7 @@ import {
   moduleSeam,
   settle,
   teardown,
+  leafElements,
   widgetEntry,
 } from './fixture.js';
 
@@ -149,7 +150,7 @@ const UNLABELLED = [
 async function scenario(slots = LABELLED) {
   const booted = await boot(envelope(slots), { resolveModule: seam() });
   const container = containerElement(booted.root);
-  const leaves = [...booted.root.querySelectorAll('[data-upgraded="leaf"]')];
+  const leaves = leafElements(booted.root);
   return {
     ...booted,
     container,

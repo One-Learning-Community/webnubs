@@ -18,7 +18,7 @@
 // the test that asserts it does not.
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { CHROME_CSS, attachChromeStyles } from '../../src/chrome/chrome.css.js';
+import { CHROME_CSS, adoptChromeStyles, chromeStyleSheet } from '../../src/chrome/chrome.css.js';
 import { VIEWER_CHROME_EN, createMountPoint, createWidgetStack } from '../../src/chrome/mount.js';
 import { createLiveRegion } from '../../src/announce.js';
 
@@ -38,12 +38,18 @@ afterEach(() => {
   while (mounted.length > 0) mounted.pop().remove();
 });
 
-/** A container in the viewer's stack, already styled. */
+/**
+ * A container in the viewer's stack, already styled: the stack wrapper inside a shadow
+ * root that has adopted the chrome sheet, which is the only place the chrome applies.
+ */
 function container() {
-  attachChromeStyles(document);
-  const host = document.createElement('div');
-  host.className = 'wn-viewer';
-  return mount(host);
+  const host = mount(document.createElement('div'));
+  const shadowRoot = host.attachShadow({ mode: 'open' });
+  adoptChromeStyles(shadowRoot);
+  const wrapper = document.createElement('div');
+  wrapper.className = 'wn-stack';
+  shadowRoot.append(wrapper);
+  return wrapper;
 }
 
 /** A mount box inside a container. */
@@ -459,13 +465,41 @@ describe('mount-chrome', () => {
       expect(sources[1]).toContain('wn-mount__notice');
     });
 
-    it('styles arrive as a string on a style element, once per document', async () => {
-      attachChromeStyles(document);
-      attachChromeStyles(document);
+    it('the chrome sheet is one constructed sheet per document', () => {
+      const frame = mount(document.createElement('iframe'));
+      const other = /** @type {Document} */ (frame.contentDocument);
 
-      const styles = document.querySelectorAll('style[data-webnubs-viewer-chrome]');
-      expect(styles).toHaveLength(1);
-      expect(styles[0].textContent).toBe(CHROME_CSS);
+      const sheet = chromeStyleSheet(document);
+      expect(chromeStyleSheet(document)).toBe(sheet);
+      expect(sheet).toBeInstanceOf(CSSStyleSheet);
+
+      const otherSheet = chromeStyleSheet(other);
+      expect(otherSheet).not.toBe(sheet);
+
+      // Adoption is same-document: a sheet built by this document would throw here.
+      const otherHost = other.createElement('div');
+      other.body.append(otherHost);
+      const otherRoot = otherHost.attachShadow({ mode: 'open' });
+      expect(() => adoptChromeStyles(otherRoot)).not.toThrow();
+      expect(otherRoot.adoptedStyleSheets).toEqual([otherSheet]);
+    });
+
+    it('adopting twice adopts once, and no style element is ever created', () => {
+      const host = mount(document.createElement('div'));
+      const shadowRoot = host.attachShadow({ mode: 'open' });
+      adoptChromeStyles(shadowRoot);
+      adoptChromeStyles(shadowRoot);
+
+      const sheet = chromeStyleSheet(document);
+      expect(shadowRoot.adoptedStyleSheets.filter((s) => s === sheet)).toHaveLength(1);
+      expect([...sheet.cssRules].map((r) => r.cssText).join('\n')).toContain('.wn-stack');
+      expect(CHROME_CSS).not.toContain('.wn-viewer');
+      // The test runner's page carries its own style element; what must be absent is any
+      // style element carrying the chrome.
+      const carriesChrome = (root) =>
+        [...root.querySelectorAll('style')].some((style) => style.textContent.includes('wn-mount'));
+      expect(carriesChrome(document)).toBe(false);
+      expect(shadowRoot.querySelectorAll('style').length).toBe(0);
     });
   });
 });

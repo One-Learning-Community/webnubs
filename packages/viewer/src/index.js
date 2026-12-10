@@ -98,7 +98,7 @@ import { blobImportAvailable } from './blob-probe.js';
 import { ContainerPlanError, flatPlan, planContainers } from './container-plan.js';
 import { applyChildAvailability, applyContainerPush } from './container-push.js';
 import { NO_ASPECTS_OBSERVED, aspectsAfter, checkGates, evaluateGates } from './gating.js';
-import { createMountPoint, createWidgetStack } from './chrome/mount.js';
+import { createMountPoint, createStackHost, createWidgetStack } from './chrome/mount.js';
 import { createOverBudgetNotice } from './chrome/notice.js';
 import { applyPreferences, observePreferences, readPreferences } from './chrome/preferences.js';
 import { createContextTable } from './context.js';
@@ -452,6 +452,12 @@ export function createViewer({
   const region = liveRegion ?? createLiveRegion(ownerDocument);
   if (liveRegion === undefined) root.append(region);
 
+  // ── 2a. THE VIEWER'S ONE ELEMENT IN THE ROOT, AND ITS SHADOW ROOT ──
+  //
+  // Created here, before the notice and the discovery listener, because both live inside
+  // it. Everything below renders into `stackHost.wrapper`; see `createStackHost`.
+  const stackHost = createStackHost(root);
+
   const focusQueue = createFocusQueue(schedule === undefined ? {} : { schedule });
 
   /**
@@ -500,7 +506,7 @@ export function createViewer({
     );
   }
 
-  const notice = createOverBudgetNotice({ root, announcer, focusQueue, strings });
+  const notice = createOverBudgetNotice({ root: stackHost.wrapper, announcer, focusQueue, strings });
 
   const services = createHostServices({
     contextTable,
@@ -718,7 +724,12 @@ export function createViewer({
     return typeof title === 'string' && title.length > 0 ? title : null;
   }
 
-  root.addEventListener(HOST_EVENT_TYPE, answerDiscovery);
+  // ON THE VIEWER'S SHADOW ROOT, NOT ON `root`. Discovery is composed, so it would reach
+  // `root` too — but retargeted: past the shadow boundary `event.target` is the stack host,
+  // not the widget, and `entryContaining` would attribute every widget to nothing. Inside
+  // the shadow root the target is the widget element itself (its own shadow root's
+  // internals are retargeted to it), which is the identity the answer is bound to.
+  stackHost.shadowRoot.addEventListener(HOST_EVENT_TYPE, answerDiscovery);
 
   // ── 5. THE MOUNT POINTS ──
   //
@@ -1444,7 +1455,7 @@ export function createViewer({
   }
 
   const stack = createWidgetStack({
-    container: root,
+    container: stackHost.wrapper,
     refs,
     strings,
     preferences: () => currentPreferences,
@@ -1684,7 +1695,7 @@ export function createViewer({
      */
     destroy() {
       destroyed = true;
-      root.removeEventListener(HOST_EVENT_TYPE, answerDiscovery);
+      stackHost.shadowRoot.removeEventListener(HOST_EVENT_TYPE, answerDiscovery);
 
       // The media-feature subscription is a resource on the same terms the discovery
       // listener is, and it is released here for the same reason: a host that gave up its
@@ -1699,16 +1710,10 @@ export function createViewer({
         contextTable.release(element);
       }
 
-      // THE BOXES ARE THIS VIEWER'S AND THEY GO WITH IT, along with the class that marks
-      // the root as hosting one. Leaving them planted left the root in a state no second
-      // `createViewer` could read: dead mount points carrying dead widgets, ahead in tree
-      // order of anything a later viewer appended. The join above no longer reads the DOM,
-      // so that is no longer load-bearing — but a `destroy()` that says it releases
-      // everything this viewer owns and leaves its elements on the page is a claim that has
-      // to be re-checked every time somebody adds a reader, and the whole argument for the
-      // three releases below is that they are one event.
-      for (const box of stack.pointBoxes) box.remove();
-      root.classList.remove('wn-viewer');
+      // THE VIEWER'S ELEMENT GOES WITH IT, and every box, refusal and widget inside it.
+      // The root is left exactly as the host handed it over (a host-passed live region
+      // aside), so a second `createViewer` on it starts from nothing.
+      stackHost.host.remove();
 
       boxes.clear();
       // A container element this viewer no longer owns must not go on receiving pushed

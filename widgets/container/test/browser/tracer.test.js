@@ -25,6 +25,7 @@ import {
   inside,
   leafElements,
   settle,
+  stackOf,
   teardown,
 } from './fixture.js';
 
@@ -55,7 +56,7 @@ describe('container-tracer-end-to-end', () => {
 
     // ── ONE TOP-LEVEL MOUNT BOX, NOT THREE. The children were subtracted from the page's own
     // stack by `container-plan.js`, and nothing in the envelope marked them as claimed. ──
-    expect(root.querySelectorAll(':scope > .wn-mount')).toHaveLength(1);
+    expect(stackOf(root).querySelectorAll(':scope > .wn-mount')).toHaveLength(1);
 
     const container = containerElement(root);
     expect(container).toBeDefined();

@@ -36,6 +36,42 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createViewer } from '../../src/index.js';
 import { HOST_EXPECTED_ATTRIBUTE } from '../../src/marker.js';
 
+/**
+ * The viewer's stack inside a root it was handed: the wrapper in its shadow root, where
+ * every box, refusal, banner and widget lives. The live region stays in `root`.
+ *
+ * @param {Element} root
+ * @returns {Element}
+ */
+function stackOf(root) {
+  const wrapper = root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot?.querySelector('.wn-stack');
+  if (!wrapper) throw new Error('no viewer stack in this root');
+  return wrapper;
+}
+
+/** `Element.prototype.shadowRoot`'s own getter. */
+const shadowRootOf = /** @type {() => ShadowRoot | null} */ (
+  Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get
+);
+
+/**
+ * Every element in a tree, through every open shadow root.
+ *
+ * @param {Document | ShadowRoot | Element} node
+ * @returns {Element[]}
+ */
+function deepElements(node) {
+  const out = [];
+  for (const element of node.querySelectorAll('*')) {
+    out.push(element);
+    // Through the prototype's getter, so a test that records reads on an element's own
+    // properties does not see this walk as one.
+    const shadowRoot = shadowRootOf.call(element);
+    if (shadowRoot) out.push(...deepElements(shadowRoot));
+  }
+  return out;
+}
+
 const encoder = new TextEncoder();
 
 /** Distinct per fixture, so no case can register a tag name another case took. */
@@ -64,6 +100,16 @@ function viewerRoot() {
   document.body.append(root);
   mounted.push(root);
   return root;
+}
+
+/**
+ * The viewer's own shadow root inside a root it was handed, or `null`.
+ *
+ * @param {Element} root
+ * @returns {ShadowRoot | null}
+ */
+function stackRoot(root) {
+  return root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot ?? null;
 }
 
 /**
@@ -476,8 +522,8 @@ describe('viewer-boot', () => {
       expect(stats.state).toBe('partial');
 
       // The refusal renders where it happened, at the widget's own place in the flow.
-      expect(root.querySelectorAll('.wn-mount__notice')).toHaveLength(1);
-      expect(root.querySelectorAll('[data-upgraded]')).toHaveLength(2);
+      expect(stackOf(root).querySelectorAll('.wn-mount__notice')).toHaveLength(1);
+      expect(stackOf(root).querySelectorAll('[data-upgraded]')).toHaveLength(2);
     });
 
     it('refuses a module the install record does not carry', async () => {
@@ -620,7 +666,7 @@ describe('viewer-boot', () => {
       built.push(viewer);
       await viewer.boot();
 
-      const element = root.querySelector('[data-upgraded]');
+      const element = stackOf(root).querySelector('[data-upgraded]');
       expect(element.discovered.answered).toBe(true);
 
       // The grant's own keys are the closed four, in that order, whatever was declared.
@@ -657,7 +703,7 @@ describe('viewer-boot', () => {
       built.push(viewer);
       await viewer.boot();
 
-      const elements = [...root.querySelectorAll('[data-upgraded]')];
+      const elements = [...stackOf(root).querySelectorAll('[data-upgraded]')];
       expect(elements).toHaveLength(2);
 
       const event = { kind: 'attempt-started' };
@@ -722,7 +768,7 @@ describe('viewer-boot', () => {
       built.push(viewer);
       await viewer.boot();
 
-      const element = root.querySelector('[data-upgraded]');
+      const element = stackOf(root).querySelector('[data-upgraded]');
       expect(viewer.stats().noticeShown).toBe(false);
 
       const refused = await element.services.writeState(undefined, {
@@ -733,7 +779,7 @@ describe('viewer-boot', () => {
       expect(refused).toEqual({ ok: false, code: 'budget' });
 
       // THE BANNER NAMES THE WIDGET BY ITS INSTALLED TITLE, not by the resolved tag name.
-      const banner = root.querySelector('[data-wn-over-budget]');
+      const banner = stackOf(root).querySelector('[data-wn-over-budget]');
       expect(banner).not.toBeNull();
       expect(banner.textContent).toContain('Photosynthesis, revised');
       expect(banner.textContent).not.toContain(element.localName);
@@ -745,7 +791,7 @@ describe('viewer-boot', () => {
       const accepted = await element.services.writeState(undefined, { c: 1 });
 
       expect(accepted).toEqual({ ok: true });
-      expect(root.querySelector('[data-wn-over-budget]')).toBeNull();
+      expect(stackOf(root).querySelector('[data-wn-over-budget]')).toBeNull();
       expect(viewer.stats().noticeShown).toBe(false);
     });
   });
@@ -766,10 +812,100 @@ describe('viewer-boot', () => {
       const stats = await viewer.boot();
 
       expect(stats.state).toBe('empty');
-      expect(root.querySelectorAll('.wn-mount')).toHaveLength(0);
-      expect([...root.children].map((child) => child.getAttribute('data-wn-live-region'))).toEqual([
-        '',
+      // The live region, and the viewer's own element holding nothing and taking no space
+      // (E9: no placeholder chrome, no reserved space).
+      expect(stackOf(root).children).toHaveLength(0);
+      expect([...root.children].map((child) => child.getAttributeNames().join())).toEqual([
+        expect.stringContaining('data-wn-live-region'),
+        'data-webnubs-viewer',
       ]);
+      const stackHostElement = /** @type {HTMLElement} */ (root.children[1]);
+      expect(stackHostElement.getBoundingClientRect().height).toBe(0);
+    });
+  });
+
+  describe('the stack host', () => {
+    /** Boot one viewer on `root` with one good module and return it. */
+    async function bootOne(root, options = {}) {
+      const origin = createOrigin({ base: 'https://cdn.example.test/' });
+      const published = await origin.publish();
+      const viewer = createViewer({
+        origins: { primary: origin.base },
+        root,
+        content: envelope([published]),
+        adapter: fakeAdapter(),
+        fetchImpl: origin.fetchImpl,
+        logger: recordingLogger(),
+        ...options,
+      });
+      built.push(viewer);
+      await viewer.boot();
+      return viewer;
+    }
+
+    it('adds one child to the root beside the live region, and nothing to the root itself', async () => {
+      const root = viewerRoot();
+      root.className = 'host-own';
+      const attributesBefore = root.getAttributeNames();
+
+      await bootOne(root);
+
+      expect(root.getAttributeNames()).toEqual(attributesBefore);
+      expect(root.className).toBe('host-own');
+      const children = [...root.children];
+      expect(children).toHaveLength(2);
+      expect(children[0].hasAttribute('data-wn-live-region')).toBe(true);
+      expect(children[1].hasAttribute('data-webnubs-viewer')).toBe(true);
+      expect(children[1].localName).toBe('div');
+      expect(children[1].shadowRoot?.mode).toBe('open');
+    });
+
+    it('adds only the stack host when the host passes its own live region', async () => {
+      const root = viewerRoot();
+      const liveRegion = document.createElement('div');
+      mounted.push(liveRegion);
+      document.body.append(liveRegion);
+
+      await bootOne(root, { liveRegion });
+
+      expect([...root.children].map((child) => child.hasAttribute('data-webnubs-viewer'))).toEqual([true]);
+    });
+
+    it('keeps every widget element out of reach of the document', async () => {
+      const root = viewerRoot();
+      await bootOne(root);
+
+      expect(document.querySelectorAll('[data-upgraded]')).toHaveLength(0);
+      expect(stackRoot(root)?.querySelectorAll('[data-upgraded]')).toHaveLength(1);
+      expect(stackRoot(root)?.querySelector('[data-upgraded]')?.discovered?.answered).toBe(true);
+    });
+
+    it('leaves the root as it was given on destroy, and a second viewer boots on it', async () => {
+      const root = viewerRoot();
+      const viewer = await bootOne(root);
+      built.splice(built.indexOf(viewer), 1);
+      viewer.destroy();
+
+      expect(root.children).toHaveLength(0);
+      expect(root.getAttributeNames()).toEqual([]);
+
+      await bootOne(root);
+      expect(stackRoot(root)?.querySelectorAll('[data-upgraded]')).toHaveLength(1);
+    });
+
+    it('gives two viewers on one page a stack each, sharing one sheet', async () => {
+      const first = viewerRoot();
+      const second = viewerRoot();
+      await bootOne(first);
+      await bootOne(second);
+
+      const a = stackRoot(first);
+      const b = stackRoot(second);
+      expect(a).not.toBeNull();
+      expect(b).not.toBeNull();
+      expect(a).not.toBe(b);
+      expect(a?.adoptedStyleSheets).toHaveLength(1);
+      expect(a?.adoptedStyleSheets[0]).toBe(b?.adoptedStyleSheets[0]);
     });
   });
 

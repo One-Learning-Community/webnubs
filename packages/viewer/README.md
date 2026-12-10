@@ -137,6 +137,37 @@ So: emit it if you like, as **defense-in-depth**. Nothing in the viewer's
 verification path depends on it, and no documentation of this project may present
 it as the mechanism.
 
+## What the viewer writes into your page
+
+Everything the viewer renders lives inside one element it appends to the root you
+hand it: a plain `div` carrying `data-webnubs-viewer`, with an open shadow root.
+The stack, every mount box, every refusal, the page-level banner and every widget
+element are inside that shadow root. Your stylesheets cannot select any of it, and
+the viewer's own rules cannot reach your page.
+
+Outside that element the viewer writes three things, and nothing else:
+
+- **The live region**, when you do not pass your own as `liveRegion`. It goes into
+  your root, in the light DOM, because the specification requires one host-owned
+  region for the whole page (A11Y-004).
+- **The `data-webnubs-host-expected` attribute on `<html>`**, set before anything
+  else so a widget can tell "the viewer failed to start" from "no host here".
+- **One entry per widget module in the page's custom element registry**, under a
+  name derived from the pinned module URL, so two versions of one widget never
+  collide.
+
+Nothing is added to your root itself: no class, no attribute, no style. The viewer
+inserts no `<style>` element anywhere; its stylesheet is built in script and adopted
+into its own shadow root, so your page can run `style-src 'self'` with no
+`'unsafe-inline'`.
+
+To change how widgets and the viewer look, set the `--wn-*` tokens on your root or
+any ancestor. Custom properties inherit across shadow boundaries; nothing else is
+meant to.
+
+Code that used to find widget elements with `document.querySelector` will not find
+them now. That is the point: the page and the widgets do not reach into each other.
+
 ## The three tiers, for orientation
 
 | Tier | Where | Guarantee | Failure mode |

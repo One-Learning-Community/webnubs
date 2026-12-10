@@ -56,6 +56,42 @@ import { WidgetIntegrityError } from '../../src/integrity.js';
 import { CONTAINER_STRUCTURE_NOTICE } from '../../src/container-plan.js';
 import { WidgetClass as ContainerWidgetClass } from '../../../../widgets/container/src/index.js';
 
+/**
+ * The viewer's stack inside a root it was handed: the wrapper in its shadow root, where
+ * every box, refusal, banner and widget lives. The live region stays in `root`.
+ *
+ * @param {Element} root
+ * @returns {Element}
+ */
+function stackOf(root) {
+  const wrapper = root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot?.querySelector('.wn-stack');
+  if (!wrapper) throw new Error('no viewer stack in this root');
+  return wrapper;
+}
+
+/** `Element.prototype.shadowRoot`'s own getter. */
+const shadowRootOf = /** @type {() => ShadowRoot | null} */ (
+  Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get
+);
+
+/**
+ * Every element in a tree, through every open shadow root.
+ *
+ * @param {Document | ShadowRoot | Element} node
+ * @returns {Element[]}
+ */
+function deepElements(node) {
+  const out = [];
+  for (const element of node.querySelectorAll('*')) {
+    out.push(element);
+    // Through the prototype's getter, so a test that records reads on an element's own
+    // properties does not see this walk as one.
+    const shadowRoot = shadowRootOf.call(element);
+    if (shadowRoot) out.push(...deepElements(shadowRoot));
+  }
+  return out;
+}
+
 /** The event a widget dispatches to find a host (CHANNEL-001, STANDALONE-003). */
 const HOST_EVENT_TYPE = 'webnubs:host';
 
@@ -354,7 +390,7 @@ async function until(condition, what) {
 async function settle(turns = 10) {
   for (let turn = 0; turn < turns; turn += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    for (const element of document.querySelectorAll('*')) {
+    for (const element of deepElements(document)) {
       const pending = /** @type {any} */ (element).updateComplete;
       if (pending !== undefined) await pending;
     }
@@ -494,7 +530,7 @@ describe('container-child-attributed-to-itself', () => {
     // ANTI-VACUITY FIRST: the forgery was attempted, and the handshake it was attached to was
     // answered. Without this, "the table holds the derived values" is equally well explained
     // by a widget that never wrote anything and by a host that never listened.
-    const forger = [...root.querySelectorAll('[data-upgraded="leaf"]')].find(
+    const forger = [...stackOf(root).querySelectorAll('[data-upgraded="leaf"]')].find(
       (element) => /** @type {any} */ (element).forged !== undefined,
     );
     expect(forger).toBeDefined();
@@ -541,13 +577,13 @@ describe('container-child-attributed-to-itself', () => {
     // child's own mount point INSIDE the slot, and `createMountPoint` renders both into its
     // own `container` — so the box has to be the thing carrying the slot, and it has to be per
     // child. Two children sharing one mount point would have one `clear()` erase the other.
-    const boxes = [...root.querySelectorAll('.wn-mount')];
+    const boxes = [...stackOf(root).querySelectorAll('.wn-mount')];
 
     // Three: the lead's, the container's, and one per child. The children's are NOT direct
-    // children of the root, which is why `root.querySelectorAll(':scope > .wn-mount')` — the
+    // children of the root, which is why `stackOf(root).querySelectorAll(':scope > .wn-mount')` — the
     // walk that fills the viewer's `boxes` map for the top level — sees only two.
     expect(boxes).toHaveLength(4);
-    expect(root.querySelectorAll(':scope > .wn-mount')).toHaveLength(2);
+    expect(stackOf(root).querySelectorAll(':scope > .wn-mount')).toHaveLength(2);
 
     const slotted = boxes.filter((box) => box.hasAttribute('slot'));
     expect(slotted.map((box) => box.getAttribute('slot'))).toEqual(['intro', 'finale']);
@@ -584,7 +620,7 @@ describe('container-child-attributed-to-itself', () => {
  * @returns {{element: any, steps: Element[], slotNames: Array<string | null>}}
  */
 function containerChrome(root) {
-  const element = [...root.querySelectorAll('*')].find(
+  const element = [...stackOf(root).querySelectorAll('*')].find(
     (candidate) => /** @type {any} */ (candidate).renderRoot !== undefined,
   );
   const steps = [...element.renderRoot.querySelectorAll('.step')];
@@ -627,12 +663,12 @@ describe('container-structural-refusal-surface', () => {
     const { root, booting } = start(page(GATED_PATH), seam.resolve);
 
     await until(
-      () => root.querySelectorAll('.wn-mount[slot] .wn-mount__skeleton').length > 0,
+      () => stackOf(root).querySelectorAll('.wn-mount[slot] .wn-mount__skeleton').length > 0,
       'a slotted child showing the M-1 skeleton',
     );
 
     // ── ONE SKELETON, AND IT IS THE GATED CHILD'S ──
-    const skeletons = [...root.querySelectorAll('.wn-mount__skeleton')];
+    const skeletons = [...stackOf(root).querySelectorAll('.wn-mount__skeleton')];
     expect(skeletons).toHaveLength(1);
 
     const skeleton = skeletons[0];
@@ -653,7 +689,7 @@ describe('container-structural-refusal-surface', () => {
     const { element: containerElement } = containerChrome(root);
     expect(containerElement.hasAttribute('aria-busy')).toBe(false);
     expect(containerElement.closest('.wn-mount').hasAttribute('aria-busy')).toBe(false);
-    expect([...root.querySelectorAll('[aria-busy="true"]')]).toEqual([box]);
+    expect([...stackOf(root).querySelectorAll('[aria-busy="true"]')]).toEqual([box]);
 
     // CONTAINMENT 2: the container adds no loading state of its own. Every skeleton found
     // anywhere beneath the container element belongs to a slotted child's box, and the
@@ -668,14 +704,14 @@ describe('container-structural-refusal-surface', () => {
 
     // The other child is already mounted, so the page is genuinely mid-flight rather than
     // uniformly unresolved — which is what makes "at the child's own place" a distinction.
-    expect(root.querySelectorAll('[data-upgraded="leaf"]').length).toBeGreaterThan(0);
+    expect(stackOf(root).querySelectorAll('[data-upgraded="leaf"]').length).toBeGreaterThan(0);
 
     seam.release();
     await booting;
     await settle();
 
     // And the skeleton is replaced by the child, in the same box, still in the same slot.
-    expect(root.querySelectorAll('.wn-mount__skeleton')).toHaveLength(0);
+    expect(stackOf(root).querySelectorAll('.wn-mount__skeleton')).toHaveLength(0);
     expect(box.firstElementChild.dataset.upgraded).toBe('leaf');
     expect(box.assignedSlot.getAttribute('name')).toBe('finale');
   });
@@ -701,7 +737,7 @@ describe('container-structural-refusal-surface', () => {
     expect(broken.slotNames).toEqual(healthy.slotNames);
 
     // ── CONTAINMENT: THE NOTICE IS IN THE FAILED CHILD'S OWN BOX, IN ITS OWN SLOT ──
-    const notices = [...root.querySelectorAll('.wn-mount__notice')];
+    const notices = [...stackOf(root).querySelectorAll('.wn-mount__notice')];
     expect(notices).toHaveLength(1);
 
     const failedBox = notices[0].closest('.wn-mount');
@@ -726,7 +762,7 @@ describe('container-structural-refusal-surface', () => {
     expect(containerBox.querySelector(':scope > .wn-mount__notice')).toBeNull();
     expect(containerBox.firstElementChild).toBe(broken.element);
 
-    const healthyChildBox = [...root.querySelectorAll('.wn-mount[slot="intro"]')][0];
+    const healthyChildBox = [...stackOf(root).querySelectorAll('.wn-mount[slot="intro"]')][0];
     expect(healthyChildBox.firstElementChild.dataset.upgraded).toBe('leaf');
     expect(healthyChildBox.assignedSlot.getAttribute('name')).toBe('intro');
 
@@ -770,14 +806,14 @@ describe('container-structural-refusal-surface', () => {
     expect(stats.mounted).toBe(2);
     expect(stats.refused).toBe(1);
 
-    const boxes = [...root.querySelectorAll(':scope > .wn-mount')];
+    const boxes = [...stackOf(root).querySelectorAll(':scope > .wn-mount')];
     expect(boxes).toHaveLength(3);
 
     const [leadBox, refusedBox, trailerBox] = boxes;
 
     // CONTAINMENT: the notice is inside the MIDDLE box — the refused container's own place in
     // the flow — and there is exactly one on the page.
-    expect(root.querySelectorAll('.wn-mount__notice')).toHaveLength(1);
+    expect(stackOf(root).querySelectorAll('.wn-mount__notice')).toHaveLength(1);
     const notice = refusedBox.querySelector('.wn-mount__notice');
     expect(notice).not.toBeNull();
     expect(refusedBox.contains(notice)).toBe(true);

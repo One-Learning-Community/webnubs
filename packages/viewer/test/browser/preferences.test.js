@@ -43,6 +43,42 @@ import { commands } from 'vitest/browser';
 import { createMountPoint } from '../../src/chrome/mount.js';
 import { createViewer } from '../../src/index.js';
 
+/**
+ * The viewer's stack inside a root it was handed: the wrapper in its shadow root, where
+ * every box, refusal, banner and widget lives. The live region stays in `root`.
+ *
+ * @param {Element} root
+ * @returns {Element}
+ */
+function stackOf(root) {
+  const wrapper = root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot?.querySelector('.wn-stack');
+  if (!wrapper) throw new Error('no viewer stack in this root');
+  return wrapper;
+}
+
+/** `Element.prototype.shadowRoot`'s own getter. */
+const shadowRootOf = /** @type {() => ShadowRoot | null} */ (
+  Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get
+);
+
+/**
+ * Every element in a tree, through every open shadow root.
+ *
+ * @param {Document | ShadowRoot | Element} node
+ * @returns {Element[]}
+ */
+function deepElements(node) {
+  const out = [];
+  for (const element of node.querySelectorAll('*')) {
+    out.push(element);
+    // Through the prototype's getter, so a test that records reads on an element's own
+    // properties does not see this walk as one.
+    const shadowRoot = shadowRootOf.call(element);
+    if (shadowRoot) out.push(...deepElements(shadowRoot));
+  }
+  return out;
+}
+
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const RAISED_CONTRAST = '(prefers-contrast: more)';
 
@@ -387,7 +423,7 @@ describe('preferences reach a widget the viewer mounted', () => {
 
     await viewer.boot();
 
-    const element = root.querySelector(tagName);
+    const element = stackOf(root).querySelector(tagName);
     expect(element).not.toBeNull();
     expect(PUSHED.every((name) => name in element)).toBe(true);
     expect(element.reducedMotion).toBe(false);
@@ -603,7 +639,7 @@ describe('a media change reaches an element the viewer already mounted', () => {
     const { viewer, root, tagName } = recorderViewer();
     await viewer.boot();
 
-    const element = root.querySelector(tagName);
+    const element = stackOf(root).querySelector(tagName);
     expect(element).not.toBeNull();
     expect(element.discovered).toBe(true);
 
@@ -654,7 +690,7 @@ describe('a media change reaches an element the viewer already mounted', () => {
     // mount path reads, is green above and red here: this element was never in the register
     // when the change arrived, so the only thing that can carry the new values to it is the
     // held reading being current.
-    const element = root.querySelector(tagName);
+    const element = stackOf(root).querySelector(tagName);
     expect(element).not.toBeNull();
     expect(element.atConnection.pushed).toBe(true);
     expect(element.atConnection.reducedMotion).toBe(true);
@@ -671,7 +707,7 @@ describe('a media change reaches an element the viewer already mounted', () => {
     const { viewer, root, tagName } = recorderViewer();
     await viewer.boot();
 
-    const element = root.querySelector(tagName);
+    const element = stackOf(root).querySelector(tagName);
     expect(element.discovered).toBe(true);
     expect(liveSubscriptions()).toBeGreaterThan(0);
 

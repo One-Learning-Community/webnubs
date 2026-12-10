@@ -44,6 +44,42 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createViewer } from '../../src/index.js';
 import { HOST_EXPECTED_ATTRIBUTE } from '../../src/marker.js';
 
+/**
+ * The viewer's stack inside a root it was handed: the wrapper in its shadow root, where
+ * every box, refusal, banner and widget lives. The live region stays in `root`.
+ *
+ * @param {Element} root
+ * @returns {Element}
+ */
+function stackOf(root) {
+  const wrapper = root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot?.querySelector('.wn-stack');
+  if (!wrapper) throw new Error('no viewer stack in this root');
+  return wrapper;
+}
+
+/** `Element.prototype.shadowRoot`'s own getter. */
+const shadowRootOf = /** @type {() => ShadowRoot | null} */ (
+  Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get
+);
+
+/**
+ * Every element in a tree, through every open shadow root.
+ *
+ * @param {Document | ShadowRoot | Element} node
+ * @returns {Element[]}
+ */
+function deepElements(node) {
+  const out = [];
+  for (const element of node.querySelectorAll('*')) {
+    out.push(element);
+    // Through the prototype's getter, so a test that records reads on an element's own
+    // properties does not see this walk as one.
+    const shadowRoot = shadowRootOf.call(element);
+    if (shadowRoot) out.push(...deepElements(shadowRoot));
+  }
+  return out;
+}
+
 const encoder = new TextEncoder();
 
 /** Distinct per fixture, so no case registers a tag name another case took. */
@@ -260,8 +296,8 @@ async function openPage({ adapter, title = 'Photosynthesis check' }) {
     viewer,
     logger,
     log,
-    element: () => root.querySelector('[data-upgraded]'),
-    banner: () => root.querySelector('[data-wn-over-budget]'),
+    element: () => stackOf(root).querySelector('[data-upgraded]'),
+    banner: () => stackOf(root).querySelector('[data-wn-over-budget]'),
     /** Take turns until the queue is empty. Bounded, because a gated queue never empties. */
     flush(rounds = 30) {
       for (let round = 0; round < rounds && queued.length > 0; round += 1) {
@@ -380,7 +416,12 @@ describe('adapter-budget-refusal', () => {
     // The move is scheduled onto the manual scheduler, so a read taken before the turn
     // runs would be asserting the absence of a move rather than its landing.
     const heading = page.banner().querySelector('.wn-notice__heading');
-    expect(document.activeElement).toBe(heading);
+    // Focus lands inside the viewer's own shadow root: the document sees the viewer's
+    // element as focused, and the shadow root sees the heading.
+    const shadowRoot = /** @type {ShadowRoot} */ (heading.getRootNode());
+    expect(shadowRoot.host.hasAttribute('data-webnubs-viewer')).toBe(true);
+    expect(document.activeElement).toBe(shadowRoot.host);
+    expect(shadowRoot.activeElement).toBe(heading);
 
     // THE MECHANISM RATHER THAN THE SYMPTOM. The harness records `connected` at the
     // moment `focus-queue.js` invokes `target.focus()`; an earlier change observed `false` there, and

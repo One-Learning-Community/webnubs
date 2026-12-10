@@ -326,11 +326,50 @@ export async function boot(content, { resolveModule = defaultSeam() } = {}) {
 export async function settle(turns = 10) {
   for (let turn = 0; turn < turns; turn += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    for (const element of document.querySelectorAll('*')) {
+    for (const element of deepElements(document)) {
       const pending = /** @type {any} */ (element).updateComplete;
       if (pending !== undefined) await pending;
     }
   }
+}
+
+/** `Element.prototype.shadowRoot`'s own getter. */
+const shadowRootOf = /** @type {() => ShadowRoot | null} */ (
+  Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get
+);
+
+/**
+ * Every element in a tree, through every open shadow root. The viewer mounts inside its
+ * own shadow root, so a walk of the light tree alone finds no widget.
+ *
+ * @param {Document | ShadowRoot | Element} node
+ * @returns {Element[]}
+ */
+export function deepElements(node) {
+  const out = [];
+  for (const element of node.querySelectorAll('*')) {
+    out.push(element);
+    // Through the prototype's getter, so a test that records reads on an element's own
+    // properties does not see this walk as one.
+    const shadowRoot = shadowRootOf.call(element);
+    if (shadowRoot) out.push(...deepElements(shadowRoot));
+  }
+  return out;
+}
+
+/**
+ * The viewer's stack inside a root it was handed: the wrapper in the viewer's own shadow
+ * root, where every box and widget lives.
+ *
+ * @param {Element} root
+ * @returns {Element}
+ */
+export function stackOf(root) {
+  const wrapper = root
+    .querySelector(':scope > [data-webnubs-viewer]')
+    ?.shadowRoot?.querySelector('.wn-stack');
+  if (!wrapper) throw new Error('no viewer stack in this root');
+  return wrapper;
 }
 
 /** Release everything this fixture put on the page. */
@@ -350,7 +389,7 @@ export function teardown() {
  * @returns {any}
  */
 export const containerElement = (root) =>
-  [...root.querySelectorAll('.wn-mount > *')].find(
+  [...stackOf(root).querySelectorAll('.wn-mount > *')].find(
     (element) => /** @type {any} */ (element).renderRoot !== undefined,
   );
 
@@ -360,7 +399,7 @@ export const containerElement = (root) =>
  * @param {Element} root
  * @returns {any[]}
  */
-export const leafElements = (root) => [...root.querySelectorAll('[data-upgraded="leaf"]')];
+export const leafElements = (root) => [...stackOf(root).querySelectorAll('[data-upgraded="leaf"]')];
 
 /**
  * One node inside a Lit element's own root.

@@ -1,17 +1,22 @@
-// The viewer's own decoration, as a string handed to a style element's text content.
+// The viewer's own decoration, as a string handed to a constructed stylesheet.
 //
-// ── WHY THIS IS A STRING AND NOT MARKUP, WHICH IS NOT THE SAME QUESTION ──
+// ── WHY A CONSTRUCTED SHEET, AND NOT A STYLE ELEMENT ──
 //
-// A stylesheet is text by nature. What matters is what receives it: this string is
-// assigned to a `<style>` element's `textContent`, which is a text assignment, and it
-// is NEVER handed to anything that parses markup. `packages/eslint-config`'s
-// `BANNED_FORMS` closes every such entry point repo-wide, and the ban applies to the
-// viewer's own error surfaces exactly as it applies to a learner's content. A viewer
-// that built its integrity-failure notice out of a markup string would be running a
-// second parser to tell somebody that it refused to run something.
+// The chrome lives inside the viewer's own shadow root (see `createStackHost` in
+// `./mount.js`), and this string reaches it through `CSSStyleSheet.replaceSync` and
+// `adoptedStyleSheets`. A content security policy governs `<style>` elements and parsed
+// `style` attributes; it does not govern a sheet built in script. So a host page can run
+// `style-src 'self'` with no `'unsafe-inline'` and the chrome still applies, and the
+// viewer writes no stylesheet into the host's document at all: the rules below reach the
+// viewer's own shadow root and nothing else, and the host's rules cannot reach in.
 //
-// The reference vanilla widget does the same thing for the same reason, and its
-// comment is the precedent this one follows.
+// ONE SHEET PER DOCUMENT, NOT ONE PER MODULE. A constructed sheet may only be adopted by
+// the document whose `CSSStyleSheet` built it, and the deferred isolation tier puts the
+// viewer in a frame's document. So the sheet is built from the target document's own
+// constructor and cached against that document.
+//
+// The string is text and is never handed to anything that parses markup.
+// `packages/eslint-config`'s `BANNED_FORMS` closes every such entry point repo-wide.
 //
 // ── FIVE RULES THAT ARE MECHANICALLY CHECKED, SO THEY ARE NOT PREFERENCES ──
 //
@@ -49,15 +54,20 @@
 /**
  * The viewer chrome stylesheet.
  *
- * Class names are prefixed `wn-` and namespaced by block, so a stylesheet an embedder
- * already ships cannot collide with them by accident. The viewer's chrome is in the
- * light DOM — it is the host's own surface rather than a widget's — so the prefix is
- * the whole isolation mechanism and it is deliberate rather than incidental.
+ * Class names are prefixed `wn-` and namespaced by block. The sheet is adopted only into
+ * the viewer's own shadow root, so the shadow boundary is the isolation mechanism: an
+ * embedder's stylesheet cannot reach these elements and these rules cannot reach the
+ * embedder's. Its look is tuned from outside through the `--wn-*` tokens alone, which
+ * inherit across the boundary.
  *
  * @type {string}
  */
 export const CHROME_CSS = `
-.wn-viewer {
+:host {
+  display: block;
+}
+
+.wn-stack {
   display: flex;
   flex-direction: column;
   /* Widget to widget in the viewer's single-column stack (UI-SPEC L-1, E9 overflow). */
@@ -204,32 +214,53 @@ export const CHROME_CSS = `
 }
 `;
 
+/** @type {WeakMap<Document, CSSStyleSheet | Readonly<{cssText: string}>>} */
+const sheets = new WeakMap();
+
 /**
- * Put the chrome stylesheet into a document or shadow root, once.
+ * The chrome stylesheet for one document, built once and cached against it.
  *
- * `textContent` on a style element. That is the assignment the header is about, and it
- * is written here — in one place, with a name — so that a caller never has a reason to
- * build the element itself and reach for something that parses.
+ * Built from `ownerDocument.defaultView.CSSStyleSheet`, never from a global, because a
+ * sheet is adoptable only by the document that constructed it.
  *
- * Idempotent by a data attribute rather than by a module-level flag, because two viewers
- * on one page are two calls and neither of them is wrong, while two viewers in two
- * documents must each get their own copy.
+ * WHERE THERE IS NO `CSSStyleSheet` (Node, a server renderer) this returns a frozen
+ * `{ cssText }`, as `@webnubs/widget-base`'s preference sheet does. It never falls back to
+ * a `<style>` element.
  *
- * @param {Document|ShadowRoot} root Where the stylesheet goes.
+ * @param {Document} ownerDocument
+ * @returns {CSSStyleSheet | Readonly<{cssText: string}>}
+ */
+export function chromeStyleSheet(ownerDocument) {
+  let sheet = sheets.get(ownerDocument);
+  if (sheet === undefined) {
+    const Sheet = ownerDocument?.defaultView?.CSSStyleSheet;
+    if (typeof Sheet === 'function') {
+      const built = new Sheet();
+      built.replaceSync(CHROME_CSS);
+      sheet = built;
+    } else {
+      sheet = Object.freeze({ cssText: CHROME_CSS });
+    }
+    sheets.set(ownerDocument, sheet);
+  }
+  return sheet;
+}
+
+/**
+ * Adopt the chrome stylesheet into one of the viewer's own shadow roots, once.
+ *
+ * Idempotent by identity: two calls on one root leave one sheet. A root with no
+ * `adoptedStyleSheets` (Node) is left alone, and so is a root in a document with no window
+ * (`document.implementation.createHTMLDocument`): such a document has no constructor to
+ * build a sheet it may adopt, and it renders nothing for a sheet to style.
+ *
+ * @param {ShadowRoot} shadowRoot
  * @returns {void}
  */
-export function attachChromeStyles(root) {
-  if (!root || typeof root.querySelector !== 'function') return;
-  if (root.querySelector('style[data-webnubs-viewer-chrome]')) return;
-
-  const ownerDocument = /** @type {Document} */ (
-    root.nodeType === 9 ? root : (root.ownerDocument ?? globalThis.document)
-  );
-
-  const style = ownerDocument.createElement('style');
-  style.setAttribute('data-webnubs-viewer-chrome', '');
-  style.textContent = CHROME_CSS;
-
-  const target = root.nodeType === 9 ? /** @type {Document} */ ((root).head ?? root) : root;
-  target.append(style);
+export function adoptChromeStyles(shadowRoot) {
+  if (!shadowRoot || !Array.isArray(shadowRoot.adoptedStyleSheets)) return;
+  const sheet = chromeStyleSheet(shadowRoot.ownerDocument);
+  if (typeof (/** @type {any} */ (sheet).replaceSync) !== 'function') return;
+  if (shadowRoot.adoptedStyleSheets.includes(/** @type {CSSStyleSheet} */ (sheet))) return;
+  shadowRoot.adoptedStyleSheets = [...shadowRoot.adoptedStyleSheets, /** @type {CSSStyleSheet} */ (sheet)];
 }

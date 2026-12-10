@@ -51,6 +51,42 @@ import { createScorm12Adapter } from '../../../telemetry-scorm12/src/index.js';
 import { createFakeScorm12Api } from '../../../telemetry-scorm12/test/fake-api.js';
 import { WidgetClass as McqWidgetClass } from '../../../../widgets/mcq/src/index.js';
 
+/**
+ * The viewer's stack inside a root it was handed: the wrapper in its shadow root, where
+ * every box, refusal, banner and widget lives. The live region stays in `root`.
+ *
+ * @param {Element} root
+ * @returns {Element}
+ */
+function stackOf(root) {
+  const wrapper = root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot?.querySelector('.wn-stack');
+  if (!wrapper) throw new Error('no viewer stack in this root');
+  return wrapper;
+}
+
+/** `Element.prototype.shadowRoot`'s own getter. */
+const shadowRootOf = /** @type {() => ShadowRoot | null} */ (
+  Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get
+);
+
+/**
+ * Every element in a tree, through every open shadow root.
+ *
+ * @param {Document | ShadowRoot | Element} node
+ * @returns {Element[]}
+ */
+function deepElements(node) {
+  const out = [];
+  for (const element of node.querySelectorAll('*')) {
+    out.push(element);
+    // Through the prototype's getter, so a test that records reads on an element's own
+    // properties does not see this walk as one.
+    const shadowRoot = shadowRootOf.call(element);
+    if (shadowRoot) out.push(...deepElements(shadowRoot));
+  }
+  return out;
+}
+
 const encoder = new TextEncoder();
 
 /** Distinct per fixture, so no case can register a tag name another case took. */
@@ -317,7 +353,7 @@ const envelope = (module, configs, { origin = 'primary', contentInstanceId } = {
 async function settle(turns = 10) {
   for (let turn = 0; turn < turns; turn += 1) {
     await new Promise((resolve) => setTimeout(resolve, 0));
-    for (const element of document.querySelectorAll('*')) {
+    for (const element of deepElements(document)) {
       const pending = /** @type {any} */ (element).updateComplete;
       if (pending !== undefined) await pending;
     }
@@ -326,7 +362,7 @@ async function settle(turns = 10) {
 
 /** Every MCQ element the viewer mounted inside a root, in mount order. */
 const mcqElements = (root) =>
-  [...root.querySelectorAll('.wn-mount > *')].filter(
+  [...stackOf(root).querySelectorAll('.wn-mount > *')].filter(
     (element) => /** @type {any} */ (element).renderRoot !== undefined,
   );
 
@@ -369,7 +405,7 @@ describe('criterion 1 — a learner opens content and the module is resolved, ve
     expect(origin.urls()).toHaveLength(1);
 
     // ── THE ELEMENT REGISTERED AND UPGRADED. ──
-    const element = root.querySelector('[data-upgraded]');
+    const element = stackOf(root).querySelector('[data-upgraded]');
     expect(element).not.toBeNull();
     expect(customElements.get(element.localName)).toBeTypeOf('function');
 
@@ -429,8 +465,8 @@ describe('criterion 1 — a learner opens content and the module is resolved, ve
 
     expect(stats.mounted).toBe(1);
     expect(stats.refused).toBe(1);
-    expect(bothRoot.querySelectorAll('[data-upgraded]')).toHaveLength(1);
-    expect(bothRoot.querySelectorAll('.wn-mount__notice')).toHaveLength(1);
+    expect(stackOf(bothRoot).querySelectorAll('[data-upgraded]')).toHaveLength(1);
+    expect(stackOf(bothRoot).querySelectorAll('.wn-mount__notice')).toHaveLength(1);
   });
 
   it('behaves identically from a mirror, differing only in the resolved URL', async () => {
@@ -887,7 +923,7 @@ describe('criterion 3 — the adapter derives the score, and an over-budget writ
     built.push(viewer);
     await viewer.boot();
 
-    const element = root.querySelector('[data-upgraded]');
+    const element = stackOf(root).querySelector('[data-upgraded]');
     const refused = await element.save({
       chosen: ['a', 'b', 'c', 'd'],
       note: 'far more than forty-eight encoded bytes of learner state',
@@ -915,7 +951,7 @@ describe('criterion 3 — the adapter derives the score, and an over-budget writ
 
     // ── AND THE LEARNER SEES IT. One banner, naming the widget by its installed title,
     // carrying no digit at all and nothing to make it go away. ──
-    const banner = root.querySelector('[data-wn-over-budget]');
+    const banner = stackOf(root).querySelector('[data-wn-over-budget]');
     expect(banner).not.toBeNull();
     expect(banner.textContent).toContain('Photosynthesis, revised');
     expect(banner.textContent).not.toMatch(/\d/);
@@ -949,10 +985,10 @@ describe('criterion 3 — the adapter derives the score, and an over-budget writ
     built.push(viewer);
     await viewer.boot();
 
-    const element = root.querySelector('[data-upgraded]');
+    const element = stackOf(root).querySelector('[data-upgraded]');
     expect(await element.save({ chosen: ['a'] })).toEqual({ ok: true });
     expect(api.store.get('cmi.suspend_data')).toBeTypeOf('string');
-    expect(root.querySelector('[data-wn-over-budget]')).toBeNull();
+    expect(stackOf(root).querySelector('[data-wn-over-budget]')).toBeNull();
   });
 });
 
@@ -1001,7 +1037,7 @@ describe('criterion 4 — announcements arrive through one region, in order, beh
     };
     root.append(heading);
 
-    const [alpha, beta] = [...root.querySelectorAll('[data-upgraded]')];
+    const [alpha, beta] = [...stackOf(root).querySelectorAll('[data-upgraded]')];
 
     // Focus first, then two announcements from two different widgets.
     viewer.internals.focusQueue.requestFocus(heading);
@@ -1054,7 +1090,7 @@ describe('criterion 5 — no widget names its parent or its position, and the vi
     built.push(viewer);
     await viewer.boot();
 
-    const elements = [...root.querySelectorAll('[data-upgraded]')];
+    const elements = [...stackOf(root).querySelectorAll('[data-upgraded]')];
     expect(elements).toHaveLength(2);
 
     // ONE IMPORT, ONE REGISTRATION, TWO INSTANCES.
@@ -1130,7 +1166,7 @@ describe('the container fence — asserted, rather than asserted to have been re
     // ── AND NO WIDGET WAS INSTANTIATED ON ANOTHER'S BEHALF: as many mounts as the envelope
     // declared, and no more. ──
     expect(stats.widgets).toBe(2);
-    expect(root.querySelectorAll('.wn-mount')).toHaveLength(2);
+    expect(stackOf(root).querySelectorAll('.wn-mount')).toHaveLength(2);
     expect(mcqElements(root)).toHaveLength(2);
 
     // ── AND NOTHING AGGREGATES. The viewer reports what it mounted and what it recorded;

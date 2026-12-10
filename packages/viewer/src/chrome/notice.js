@@ -85,7 +85,6 @@
 // This module imports the catalog and the stylesheet attachment. Nothing else.
 
 import VIEWER_EN from '../i18n/en.json' with { type: 'json' };
-import { attachChromeStyles } from './chrome.css.js';
 
 /** The class the chrome stylesheet scopes this surface to. */
 const NOTICE_CLASS = 'wn-notice';
@@ -164,7 +163,6 @@ export function createOverBudgetNotice({ root, announcer, focusQueue, strings = 
   }
 
   const ownerDocument = root.ownerDocument ?? globalThis.document;
-  attachChromeStyles(ownerDocument);
 
   /** The banner, while the condition holds. `null` when there is nothing to say. */
   let notice = null;

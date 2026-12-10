@@ -36,9 +36,9 @@
 // packaging or delivery fault and the copy says so, in the second person, and names who
 // to tell. A learner did not cause this and must not be told they might have.
 
+import { adoptChromeStyles } from './chrome.css.js';
 import { resolveElement } from '../register.js';
 import VIEWER_EN from '../i18n/en.json' with { type: 'json' };
-import { attachChromeStyles } from './chrome.css.js';
 import { applyPreferences, preferencesForElement } from './preferences.js';
 
 /**
@@ -499,6 +499,42 @@ export function createMountPoint({
 }
 
 /**
+ * The viewer's one element in the root a host hands it, and the shadow root it owns.
+ *
+ * ── THE WHOLE OF THE VIEWER'S FOOTPRINT IN A HOST PAGE ──
+ *
+ * Everything the viewer renders — the stack, every mount box, every refusal, the page-level
+ * notice and every widget element — lives inside this element's open shadow root. The host's
+ * stylesheets cannot select any of it and the chrome's rules cannot reach the host's page;
+ * the look is tuned from outside through the `--wn-*` tokens alone, which inherit across the
+ * boundary. Beyond this element the viewer writes only the fallback live region (A11Y-004:
+ * host-owned, in light DOM), the host-expected marker on `<html>` (`../marker.js`), and the
+ * hashed widget tags in the page's custom element registry.
+ *
+ * A PLAIN `div` AND NOT A CUSTOM ELEMENT, so the viewer adds nothing to the page's registry
+ * for its own chrome. `data-webnubs-viewer` is on the viewer's own element, for an inspector
+ * and a test to find it; nothing is written onto `root` itself.
+ *
+ * OPEN, because axe cannot traverse a closed root (MODULE-020's reason applies to the host's
+ * surface as much as to a widget's).
+ *
+ * @param {Element} root The node the host handed over.
+ * @returns {{host: HTMLDivElement, shadowRoot: ShadowRoot, wrapper: HTMLDivElement}}
+ */
+export function createStackHost(root) {
+  const ownerDocument = root.ownerDocument ?? globalThis.document;
+  const host = /** @type {HTMLDivElement} */ (ownerDocument.createElement('div'));
+  host.setAttribute('data-webnubs-viewer', '');
+  const shadowRoot = host.attachShadow({ mode: 'open' });
+  adoptChromeStyles(shadowRoot);
+  const wrapper = /** @type {HTMLDivElement} */ (ownerDocument.createElement('div'));
+  wrapper.className = 'wn-stack';
+  shadowRoot.append(wrapper);
+  root.append(host);
+  return { host, shadowRoot, wrapper };
+}
+
+/**
  * The viewer's single-column stack of mount points.
  *
  * ── WHY `empty` NEEDS AN OWNER ──
@@ -531,8 +567,6 @@ export function createMountPoint({
  */
 export function createWidgetStack({ container, refs, ...mountOptions }) {
   const ownerDocument = container.ownerDocument ?? globalThis.document;
-  attachChromeStyles(ownerDocument);
-  container.classList.add('wn-viewer');
 
   /**
    * The box each point renders into, index for index with `points`.

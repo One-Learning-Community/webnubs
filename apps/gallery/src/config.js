@@ -15,6 +15,34 @@ function originsFrom(href) {
 }
 
 /**
+ * The pinned module reference for one widget, from the install record.
+ *
+ * @param {{modules: ReadonlyArray<{path: string, integrity: string}>}} installRecord
+ * @param {string} name
+ * @returns {{origin: 'primary', path: string, integrity: string}}
+ */
+export function moduleRef(installRecord, name) {
+  return moduleRefFrom(new Map(installRecord.modules.map((entry) => [entry.path, entry])), name);
+}
+
+/**
+ * @param {Map<string, {path: string, integrity: string}>} byPath
+ * @param {string} name
+ * @returns {{origin: 'primary', path: string, integrity: string}}
+ */
+function moduleRefFrom(byPath, name) {
+  const path = WIDGET_MODULES.find((module) => module.name === name)?.path;
+  const installed = path === undefined ? undefined : byPath.get(path);
+  if (installed === undefined) {
+    throw new Error(
+      `the install record carries no module at "${path ?? name}". ` +
+        '`scripts/prepare-artifacts.mjs` installs every widget the gallery shows; run it again.',
+    );
+  }
+  return { origin: 'primary', path: `./${installed.path}`, integrity: installed.integrity };
+}
+
+/**
  * @param {{
  *   installRecord: {modules: ReadonlyArray<{path: string, integrity: string, title: string}>},
  *   href: string,
@@ -26,18 +54,7 @@ export function buildExampleConfig({ installRecord, href, example }) {
   const byPath = new Map(installRecord.modules.map((entry) => [entry.path, entry]));
   const [moduleName, slug] = example.id.split('/');
 
-  /** @param {string} name */
-  const moduleRef = (name) => {
-    const path = WIDGET_MODULES.find((module) => module.name === name)?.path;
-    const installed = path === undefined ? undefined : byPath.get(path);
-    if (installed === undefined) {
-      throw new Error(
-        `the install record carries no module at "${path ?? name}". ` +
-          '`scripts/prepare-artifacts.mjs` installs every widget the gallery shows; run it again.',
-      );
-    }
-    return { origin: 'primary', path: `./${installed.path}`, integrity: installed.integrity };
-  };
+  const refFor = (/** @type {string} */ name) => moduleRefFrom(byPath, name);
 
   /** @type {Map<string, unknown>} */
   const seeds = new Map();
@@ -54,7 +71,7 @@ export function buildExampleConfig({ installRecord, href, example }) {
   const add = (widgetId, name, config, seed, extra = {}) => {
     widgets.push({
       widgetId,
-      module: moduleRef(name),
+      module: refFor(name),
       config: resolveMedia(config, href),
       configVersion: 1,
       ...extra,

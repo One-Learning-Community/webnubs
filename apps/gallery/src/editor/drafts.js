@@ -1,0 +1,83 @@
+// One draft per widget, in this browser's local storage, and nowhere else.
+//
+// EVERY STORAGE CALL IS WRAPPED. Storage throws in private browsing, when it is full, and
+// when the browser blocks it; none of that should stop anyone editing. Drafts are simply
+// not kept then.
+//
+// A DRAFT THAT NO LONGER FITS IS SET ASIDE, NOT LOADED. One that does not parse, has
+// another storage version, or carries keys its widget's schema has no place for is
+// cleared, and `read` says so, so the page can tell the author. A draft that is merely
+// incomplete loads: that is what a draft is.
+
+import { unknownKeys } from './schema-walk.js';
+
+export const DRAFT_PREFIX = 'webnubs-editor:draft:';
+const VERSION = 1;
+
+/**
+ * @param {Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined} [storage]
+ */
+export function createDraftStore(storage = safeLocalStorage()) {
+  /** @param {() => any} action @param {any} fallback */
+  const attempt = (action, fallback) => {
+    try {
+      return storage === undefined ? fallback : action();
+    } catch {
+      return fallback;
+    }
+  };
+
+  const clear = (/** @type {string} */ widget) => {
+    attempt(() => storage?.removeItem(DRAFT_PREFIX + widget), undefined);
+  };
+
+  return Object.freeze({
+    /**
+     * @param {string} widget
+     * @param {object} formSchema
+     * @returns {{config: object} | {discarded: true} | null}
+     */
+    read(widget, formSchema) {
+      const raw = attempt(() => storage?.getItem(DRAFT_PREFIX + widget), null);
+      if (raw === null || raw === undefined) return null;
+      let parsed;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        clear(widget);
+        return { discarded: true };
+      }
+      const config = parsed?.config;
+      const fits =
+        parsed?.v === VERSION &&
+        config !== null &&
+        typeof config === 'object' &&
+        !Array.isArray(config) &&
+        unknownKeys(config, formSchema).length === 0;
+      if (!fits) {
+        clear(widget);
+        return { discarded: true };
+      }
+      return { config };
+    },
+
+    /**
+     * @param {string} widget
+     * @param {object} config
+     */
+    write(widget, config) {
+      attempt(() => storage?.setItem(DRAFT_PREFIX + widget, JSON.stringify({ v: VERSION, config })), undefined);
+    },
+
+    clear,
+  });
+}
+
+/** `localStorage` itself can throw on access, so even reaching for it is wrapped. */
+function safeLocalStorage() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}

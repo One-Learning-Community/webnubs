@@ -15,6 +15,7 @@
   "dependencies": {
     "@webnubs/demo-host": "workspace:*",
     "@webnubs/markdown": "workspace:*",
+    "@webnubs/studio-editor": "workspace:*",
     "@webnubs/viewer": "workspace:*",
     "@webnubs/widget-base": "workspace:*",
     "@webnubs/widget-container": "workspace:*",
@@ -26,11 +27,13 @@
     "@webnubs/widget-rating": "workspace:*",
     "@webnubs/widget-short-answer": "workspace:*",
     "@webnubs/widget-true-false": "workspace:*",
-    "lit": "catalog:"
+    "lit": "catalog:",
+    "vue": "catalog:"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
     "@playwright/test": "1.62.1",
+    "@vitejs/plugin-vue": "catalog:",
     "@webnubs/content-validate": "workspace:*",
     "vite": "8.2.1"
   }

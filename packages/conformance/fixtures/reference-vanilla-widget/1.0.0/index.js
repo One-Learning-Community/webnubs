@@ -108,9 +108,10 @@ const REVISION_PATTERN = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/;
 /**
  * The styles for the widget's own shadow root.
  *
- * A string handed to a style element's text content, never to anything that parses markup.
- * The distinction is the project's locked rich-text constraint and it applies to a
- * fixture's decoration exactly as it applies to a learner's content.
+ * A string handed to a constructed stylesheet's `replaceSync`, never to anything that parses
+ * markup, and never to a style element, which a strict `style-src` would refuse. The first
+ * distinction is the project's locked rich-text constraint and it applies to a fixture's
+ * decoration exactly as it applies to a learner's content.
  */
 const SHELL_STYLES = `
   :host { display: block; }
@@ -567,12 +568,14 @@ export class WidgetClass extends HTMLElement {
     // An adopted sheet rather than a style element: a host page under `style-src 'self'`
     // refuses a `<style>` element, and a content security policy does not govern a sheet
     // built in script. Built from this element's own document's window, because a sheet
-    // may be adopted only by the document that constructed it.
+    // may be adopted only by the document that constructed it. Appended to the adopted list
+    // rather than assigned over it, so a sheet something else adopted into this root first
+    // (widget-base's host-absent banner, for one) keeps its styles.
     const Sheet = this.ownerDocument.defaultView?.CSSStyleSheet;
     if (typeof Sheet === 'function') {
       const sheet = new Sheet();
       sheet.replaceSync(SHELL_STYLES);
-      this.shadowRoot.adoptedStyleSheets = [sheet];
+      this.shadowRoot.adoptedStyleSheets = [...this.shadowRoot.adoptedStyleSheets, sheet];
     }
 
     const control = document.createElement('button');

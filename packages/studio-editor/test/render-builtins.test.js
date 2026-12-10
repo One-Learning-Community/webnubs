@@ -568,3 +568,32 @@ describe('nothing truncates', () => {
     expect(truncated).toEqual([]);
   });
 });
+
+describe("the asset field's pick button", () => {
+  const assetField = () => document.querySelector('[data-wn-field="asset-ref"]');
+
+  it('is disabled, with the note, when the embedder supplied no picker', () => {
+    mount({ formSchema: completeSchema(), ready: true });
+
+    expect(assetField().querySelector('.wn-asset-ref__pick').disabled).toBe(true);
+    expect(assetField().querySelector('.wn-asset-ref__note')).not.toBeNull();
+  });
+
+  it("is enabled, without the note, and writes the picker's choice", async () => {
+    const changes = [];
+    mount({
+      formSchema: completeSchema(),
+      ready: true,
+      pickAsset: async () => ({ outcome: 'chosen', source: 'https://x.test/cover.svg' }),
+      onChange: (change) => changes.push(change),
+    });
+
+    const button = assetField().querySelector('.wn-asset-ref__pick');
+    expect(button.disabled).toBe(false);
+    expect(assetField().querySelector('.wn-asset-ref__note')).toBeNull();
+
+    button.click();
+    await expect.poll(() => assetField().querySelector('input').value).toBe('https://x.test/cover.svg');
+    expect(changes.at(-1)).toEqual({ pointer: '/cover', value: 'https://x.test/cover.svg' });
+  });
+});

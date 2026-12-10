@@ -7,9 +7,9 @@
 // beside it is the affordance, and it is the reason this is a separate field type
 // from `url` rather than the same one with a different label.
 //
-// THE TRIGGER IS DISABLED IN THIS BUILD, WITH ITS REASON RENDERED. Wiring it to the
-// authoring service is a later plan's work. It renders disabled and says so rather
-// than being omitted, because an author who cannot see the control cannot tell
+// THE TRIGGER WORKS WHEN THE EMBEDDER SUPPLIES A PICKER (`FormRoot`'s `pickAsset`),
+// and is otherwise DISABLED WITH ITS REASON RENDERED. The logic is in `asset-pick.js`.
+// Without a picker it renders disabled and says so rather than being omitted, because an author who cannot see the control cannot tell
 // whether asset picking is missing or whether they are looking in the wrong place —
 // and the two prompt very different messages to a support queue.
 //
@@ -23,14 +23,29 @@
 import { defineComponent } from 'vue';
 import FieldChrome from '../FieldChrome.vue';
 import { IconAdd } from '../icons.js';
-import { useChrome } from '../editor-context.js';
+import { useChrome, useEditor } from '../editor-context.js';
+import { canPick, pickInto } from './asset-pick.js';
 import { FIELD_PROPS, useField } from './use-field.js';
 
 export default defineComponent({
   name: 'WnAssetRefField',
   components: { FieldChrome, IconAdd },
   props: { ...FIELD_PROPS },
-  setup: (props) => ({ ...useField(props), chrome: useChrome() }),
+  setup(props) {
+    const editor = useEditor();
+    return {
+      ...useField(props),
+      chrome: useChrome(),
+      canPick: () => canPick(editor),
+      // A chosen source is written and then validated, as leaving the field would be,
+      // so the preview settles on it.
+      pick: (wrap) =>
+        pickInto(editor, (source) => {
+          wrap.onInput(source);
+          wrap.onBlur();
+        }),
+    };
+  },
 });
 </script>
 
@@ -61,12 +76,17 @@ export default defineComponent({
           @input="wrap.onInput($event.target.value)"
           @blur="wrap.onBlur()"
         />
-        <button class="wn-button wn-asset-ref__pick" type="button" disabled>
+        <button
+          class="wn-button wn-asset-ref__pick"
+          type="button"
+          :disabled="!canPick()"
+          @click="pick(wrap)"
+        >
           <IconAdd />
           <span>{{ chrome('studio.assetRef.pick') }}</span>
         </button>
       </div>
-      <p class="wn-asset-ref__note">{{ chrome('studio.assetRef.unavailable') }}</p>
+      <p v-if="!canPick()" class="wn-asset-ref__note">{{ chrome('studio.assetRef.unavailable') }}</p>
     </template>
   </FieldChrome>
 </template>

@@ -277,6 +277,11 @@ function setAtPointer(root, pointer, value) {
  * @param {{reducedMotion?: boolean, contrast?: string}} [options.preferences] What the
  *   embedder knows about the person at the keyboard. Omitted members are read from the
  *   platform's media features, which the host may do and a custom field may not.
+ * @param {(() => Promise<{outcome: string, source?: string}>) | null} [options.pickAsset]
+ *   The embedder's asset picker for built-in `asset-ref` fields. `null` leaves the
+ *   pick button disabled, with its note.
+ * @param {() => (Function | null)} [options.readPickAsset] Reads the current picker,
+ *   for an embedder whose picker can change after mount. Wins over `pickAsset`.
  * @returns {object} The context. Frozen: a field reads it and calls it, and never
  *   reassigns part of it.
  */
@@ -292,7 +297,12 @@ export function createEditorContext(options = {}) {
     schedule,
     installedWidget,
     preferences,
+    pickAsset = null,
   } = options;
+
+  // A picker, or a function that reads the current one. FormRoot hands in a reader so
+  // a prop that arrives after mount is still seen (the `validateField` lesson).
+  const readPickAsset = options.readPickAsset ?? (() => pickAsset);
 
   const readConfig = typeof config === 'function' ? config : () => config;
   const nextId = createFieldIds(discriminator);
@@ -586,6 +596,11 @@ export function createEditorContext(options = {}) {
     submit,
     register: (pointer) => mounted.add(pointer),
     unregister: (pointer) => mounted.delete(pointer),
+    /** The embedder's asset picker, or `null`. Read live, so a later prop is seen. */
+    get pickAsset() {
+      const picker = readPickAsset();
+      return typeof picker === 'function' ? picker : null;
+    },
   });
 }
 

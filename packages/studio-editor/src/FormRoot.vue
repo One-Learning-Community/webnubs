@@ -120,6 +120,12 @@ export default defineComponent({
     /** The validation seam. See `editor-context.js`. */
     validateField: { type: Function, default: null },
     /**
+     * The embedder's asset picker for built-in `asset-ref` fields:
+     * `() => Promise<{outcome: 'chosen', source} | {outcome: 'cancelled'}>`. With `null`
+     * the pick button stays disabled and says why. Read live, like `validateField`.
+     */
+    pickAsset: { type: Function, default: null },
+    /**
      * The migration chain, exactly as `@webnubs/migrate`'s `run()` returned it.
      *
      * RENDERED HERE RATHER THAN BY THE EMBEDDER, and the placement is the reason.
@@ -263,6 +269,7 @@ export default defineComponent({
       validateField: (pointer, value) =>
         props.validateField === null ? null : props.validateField(pointer, value),
       onChange: (change) => emit('change', change),
+      readPickAsset: () => props.pickAsset,
       discriminator: props.discriminator,
       // NOTHING IS ANNOUNCED WHILE THE FORM IS BUSY. The skeleton has no fields, so
       // there is nothing an author has changed and nothing to report; a message

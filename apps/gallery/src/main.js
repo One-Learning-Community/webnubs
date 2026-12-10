@@ -1,0 +1,157 @@
+// The page: a sidebar of examples, one example on stage at a time.
+//
+// ONE VIEWER AT A TIME, so the page has one live region, as a host must. Choosing an example
+// tears the viewer down and boots a fresh one: `createViewer` takes its content once and has
+// no setter, and a fresh store per boot means choosing an example again starts it over.
+
+import { createViewer } from '@webnubs/viewer';
+
+import { CATALOG, widgetOf, findExample } from './catalog.js';
+import { buildExampleConfig } from './config.js';
+import { INSTALL_RECORD_PATH } from './modules.js';
+import { createSeededAdapter } from './seeded-adapter.js';
+import { parseSelection, selectionHref } from './selection.js';
+
+const REPO = 'https://github.com/One-Learning-Community/webnubs/blob/main/';
+
+const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const nav = $('gallery-nav');
+const heading = $('stage-heading');
+const purpose = $('panel-purpose');
+const root = $('stage-viewer');
+const contentPanel = $('panel-content');
+const seedPanel = $('panel-seed');
+const readme = /** @type {HTMLAnchorElement} */ ($('panel-readme').querySelector('a'));
+const themeSelect = /** @type {HTMLSelectElement} */ ($('theme-select'));
+
+const installRecord = fetch(new URL(INSTALL_RECORD_PATH, location.href)).then((r) => r.json());
+
+/** @type {{destroy(): void} | null} */
+let viewer = null;
+/** Bumped by every boot; a boot that finds it moved on was overtaken and stops. */
+let generation = 0;
+
+function renderNav() {
+  const list = document.createElement('ul');
+  for (const entry of CATALOG) {
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'gallery-nav__widget';
+    name.textContent = entry.title;
+    const examples = document.createElement('ul');
+    for (const example of entry.examples) {
+      const link = document.createElement('a');
+      link.dataset.exampleId = example.id;
+      link.textContent = example.label;
+      const li = document.createElement('li');
+      li.append(link);
+      examples.append(li);
+    }
+    item.append(name, examples);
+    list.append(item);
+  }
+  nav.replaceChildren(list);
+}
+
+/** @param {{exampleId: string, theme: string}} selection */
+function reflect(selection) {
+  document.documentElement.dataset.theme = selection.theme;
+  themeSelect.value = selection.theme;
+  for (const link of nav.querySelectorAll('a[data-example-id]')) {
+    const a = /** @type {HTMLAnchorElement} */ (link);
+    a.href = selectionHref(location.href, {
+      exampleId: a.dataset.exampleId ?? '',
+      theme: selection.theme,
+    });
+    if (a.dataset.exampleId === selection.exampleId) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+}
+
+/**
+ * @param {HTMLElement} panel
+ * @param {unknown} value
+ */
+function fillPanel(panel, value) {
+  panel.hidden = value === undefined;
+  /** @type {HTMLElement} */ (panel.querySelector('code')).textContent =
+    value === undefined ? '' : JSON.stringify(value, null, 2);
+}
+
+/**
+ * @param {string} exampleId
+ * @param {{focus: boolean}} options
+ */
+async function boot(exampleId, { focus }) {
+  const mine = ++generation;
+  const example = /** @type {import('./catalog.js').Example} */ (findExample(exampleId));
+  const entry = /** @type {import('./catalog.js').WidgetEntry} */ (widgetOf(exampleId));
+
+  viewer?.destroy();
+  viewer = null;
+  root.replaceChildren();
+
+  heading.textContent = `${entry.title}: ${example.label}`;
+  purpose.textContent = entry.purpose;
+  readme.href = `${REPO}${entry.readme}`;
+  document.title = `${entry.title}: ${example.label} · WebNubs widget gallery`;
+  if (focus) heading.focus();
+
+  const record = await installRecord;
+  if (mine !== generation) return;
+
+  const { origins, manifest, content, seeds } = buildExampleConfig({
+    installRecord: record,
+    href: location.href,
+    example,
+  });
+
+  // A container's steps each have their own config; the panel shows the whole content then.
+  fillPanel(contentPanel, content.widgets.length === 1 ? content.widgets[0].config : content);
+  fillPanel(seedPanel, seeds.size === 0 ? undefined : Object.fromEntries(seeds));
+
+  const adapter = createSeededAdapter(seeds, {
+    onWrite: import.meta.env.DEV
+      ? (widgetId, value) => console.debug('[gallery] writeState', widgetId, JSON.stringify(value))
+      : undefined,
+  });
+
+  const created = createViewer({ origins, manifest, adapter, root, content });
+  viewer = created;
+  await created.boot();
+}
+
+function current() {
+  return parseSelection(location.href);
+}
+
+nav.addEventListener('click', (event) => {
+  const link = /** @type {HTMLElement} */ (event.target).closest('a[data-example-id]');
+  if (link === null || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const selection = {
+    exampleId: link.getAttribute('data-example-id') ?? '',
+    theme: current().theme,
+  };
+  history.pushState(null, '', selectionHref(location.href, selection));
+  reflect(selection);
+  void boot(selection.exampleId, { focus: true });
+});
+
+window.addEventListener('popstate', () => {
+  const selection = current();
+  reflect(selection);
+  void boot(selection.exampleId, { focus: true });
+});
+
+themeSelect.addEventListener('change', () => {
+  const selection = { exampleId: current().exampleId, theme: themeSelect.value };
+  history.replaceState(null, '', selectionHref(location.href, selection));
+  reflect(selection);
+});
+
+renderNav();
+const first = current();
+if (first.corrected) history.replaceState(null, '', selectionHref(location.href, first));
+reflect(first);
+await boot(first.exampleId, { focus: false });

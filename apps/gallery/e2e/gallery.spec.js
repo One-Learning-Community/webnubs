@@ -1,0 +1,131 @@
+// The built gallery, served under a sub-path, in a real browser: every example shows the state
+// its label claims, under the page's content policy, with nothing logged as an error.
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+import { CATALOG, FIRST_EXAMPLE_ID } from '../src/catalog.js';
+
+/** Collect policy violations and errors from before the first script runs. */
+async function watch(page) {
+  const errors = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.addInitScript(() => {
+    /** @type {any} */ (window).__violations = [];
+    document.addEventListener('securitypolicyviolation', (event) =>
+      /** @type {any} */ (window).__violations.push(
+        `${event.violatedDirective} ${event.sourceFile}`,
+      ),
+    );
+  });
+  return {
+    errors,
+    violations: () => page.evaluate(() => /** @type {any} */ (window).__violations),
+  };
+}
+
+const stage = (page) => page.locator('#stage-viewer');
+
+/** Wait until the viewer has mounted the example's widget. */
+async function mounted(page) {
+  await expect(stage(page).locator('.wn-mount').first()).toBeVisible();
+  await expect(stage(page).locator('[part]').first()).toBeAttached();
+}
+
+for (const entry of CATALOG) {
+  for (const example of entry.examples) {
+    test(`${example.id} shows "${example.label}"`, async ({ page }) => {
+      const { errors, violations } = await watch(page);
+      await page.goto(`./?example=${example.id}`);
+      await mounted(page);
+
+      const { present = [], absent = [], text = {}, value = {} } = example.expect;
+      for (const selector of present)
+        await expect(stage(page).locator(selector).first(), selector).toBeVisible();
+      for (const selector of absent)
+        await expect(stage(page).locator(selector), selector).toHaveCount(0);
+      for (const [selector, want] of Object.entries(text)) {
+        await expect(stage(page).locator(selector).first(), selector).toContainText(want);
+      }
+      for (const [selector, want] of Object.entries(value)) {
+        await expect(stage(page).locator(selector).first(), selector).toHaveValue(want);
+      }
+
+      await expect(stage(page).locator('.wn-mount__notice')).toHaveCount(0);
+      expect(await violations(), 'content policy violations').toEqual([]);
+      expect(errors, 'console errors').toEqual([]);
+    });
+  }
+}
+
+test('lands on the first example when the address names none', async ({ page }) => {
+  await page.goto('./');
+  await mounted(page);
+  await expect(page.locator(`a[data-example-id="${FIRST_EXAMPLE_ID}"]`)).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.locator('#stage-heading')).toHaveText('Multiple choice: Fresh');
+});
+
+test('corrects an address naming an unknown example or theme', async ({ page }) => {
+  await page.goto('./?example=nope&theme=neon');
+  await mounted(page);
+  expect(new URL(page.url()).search).toBe(`?example=${encodeURIComponent(FIRST_EXAMPLE_ID)}`);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'default');
+});
+
+test('keeps one viewer and one live region through rapid choices', async ({ page }) => {
+  await page.goto('./');
+  await mounted(page);
+  for (const id of ['rating/rated', 'flashcard/fresh', 'ordering/rearranged']) {
+    await page.locator(`a[data-example-id="${id}"]`).click({ noWaitAfter: true });
+  }
+  await expect(page.locator('#stage-heading')).toHaveText('Ordering: Rearranged, two out of place');
+  await mounted(page);
+  await expect(page.locator('[data-wn-live-region]')).toHaveCount(1);
+  await expect(stage(page).locator('.wn-mount')).toHaveCount(1);
+  await expect(stage(page).locator('[part~="item-label"]').first()).toContainText('looks up');
+});
+
+test('goes back to the previous example', async ({ page }) => {
+  await page.goto('./?example=rating/fresh');
+  await mounted(page);
+  await page.locator('a[data-example-id="true-false/fresh"]').click();
+  await expect(page.locator('#stage-heading')).toHaveText('True or false: Fresh');
+  await page.goBack();
+  await expect(page.locator('#stage-heading')).toHaveText('Rating: Fresh');
+  await mounted(page);
+  await expect(page.locator('#stage-heading')).toBeFocused();
+});
+
+test('keeps the theme in the address when chosen', async ({ page }) => {
+  await page.goto('./?example=mcq/fresh');
+  await page.selectOption('#theme-select', 'dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(new URL(page.url()).searchParams.get('theme')).toBe('dark');
+});
+
+for (const theme of ['default', 'dark']) {
+  for (const id of [
+    'mcq/answered-right',
+    'flashcard/fresh',
+    'container/fresh',
+    'matching/checked-right',
+  ]) {
+    test(`has no accessibility violations: ${id}, ${theme} theme`, async ({ page }) => {
+      await page.goto(`./?example=${id}&theme=${theme}`);
+      await mounted(page);
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      expect(
+        results.violations.map(
+          (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+        ),
+      ).toEqual([]);
+    });
+  }
+}

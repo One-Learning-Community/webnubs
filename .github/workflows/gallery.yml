@@ -1,0 +1,69 @@
+# Publish the widget gallery (apps/gallery) to GitHub Pages.
+#
+# BY HAND ONLY. It never runs on push: CI minutes are spent when someone decides the gallery
+# should change, not on every commit. Before the first run, enable Pages in the repository
+# settings with the source "GitHub Actions".
+#
+# The end-to-end suite runs before anything is published, so a widget change that broke an
+# example's saved state, or the page's content policy, stops the deploy rather than shipping.
+
+name: Gallery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable the pinned package manager
+        run: corepack enable
+
+      - name: Install the pinned Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install with a frozen lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the gallery and everything it installs
+        run: pnpm turbo run build --filter=@webnubs/gallery...
+
+      - name: Install the pinned Chromium
+        run: pnpm --filter @webnubs/gallery exec playwright install --with-deps chromium
+
+      - name: Check every example in a real browser
+        run: pnpm --filter @webnubs/gallery test:e2e
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: apps/gallery/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

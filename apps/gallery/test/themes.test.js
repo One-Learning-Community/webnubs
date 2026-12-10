@@ -1,0 +1,49 @@
+// The dark probe must reach every token the widgets and the gallery read. A token added to a
+// widget later fails this test by name, so the probe never quietly falls behind.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));
+const read = (path) => readFileSync(path, 'utf8');
+
+function sourcesUnder(dir) {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
+    .map((entry) => join(entry.parentPath, entry.name));
+}
+
+const tokensIn = (text) => [...text.matchAll(/var\((--wn-[a-z0-9-]+)/g)].map((m) => m[1]);
+
+const used = new Set([
+  ...readdirSync(join(REPO, 'widgets'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => sourcesUnder(join(REPO, 'widgets', entry.name, 'src')))
+    .flatMap((file) => tokensIn(read(file))),
+  ...tokensIn(read(join(REPO, 'apps/gallery/src/gallery.css'))),
+]);
+
+const themes = read(join(REPO, 'apps/gallery/src/themes.css'));
+
+/** The declarations of the `:root[data-theme=…]` block for a theme, either quote style. */
+function block(theme) {
+  const match = new RegExp(`:root\\[data-theme=['"]${theme}['"]\\]\\s*\\{([^}]*)\\}`).exec(themes);
+  return match === null ? '' : match[1];
+}
+
+describe('the dark probe theme', () => {
+  it('reads a sensible number of tokens (the scan works)', () => {
+    expect(used.size).toBeGreaterThan(30);
+  });
+
+  it('declares every token the widgets and the gallery read', () => {
+    const dark = block('dark');
+    const declared = new Set([...dark.matchAll(/(--wn-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+    expect([...used].filter((token) => !declared.has(token)).sort()).toEqual([]);
+  });
+
+  it('leaves the default theme to the widgets’ own values', () => {
+    expect(themes).not.toMatch(/data-theme=['"]default['"]/);
+  });
+});

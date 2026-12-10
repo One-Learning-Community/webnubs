@@ -1,0 +1,57 @@
+/* Themes are sets of --wn-* values on the document root. Widgets read them through their shadow
+   roots by inheritance, with their own defaults as the fallback, so the Default theme sets
+   nothing at all.
+
+   DARK IS A PROBE, NOT A FINISHED THEME. It exists to show what a theme can and cannot reach
+   today; what it cannot is listed in the gallery README under "Theming: what doesn't reach
+   yet". `test/themes.test.js` fails if a widget reads a token this block does not declare, so
+   non-colour tokens are declared too, at their default values. */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Colour */
+  --wn-surface: #14171c;
+  --wn-surface-panel: #1d2128;
+  --wn-surface-sunken: #262b33;
+  --wn-fg: #e8ebef;
+  --wn-fg-muted-strong: #b8c0cc;
+  --wn-border: #8a93a1;
+  --wn-border-subtle: #3a414c;
+  --wn-accent: #8db8ff;
+  --wn-accent-tint: #1b2a44;
+  --wn-on-accent: #0b1220;
+  --wn-danger: #ff9b92;
+  --wn-danger-tint: #3d1d1b;
+  --wn-on-danger: #1a0705;
+
+  /* Shape and spacing: the widgets' defaults, declared so the probe covers every token. */
+  --wn-border-width: 1px;
+  --wn-border-width-strong: 2px;
+  --wn-focus-ring-width: 2px;
+  --wn-focus-ring-offset: 2px;
+  --wn-invalid-rail-width: 3px;
+  --wn-radius: 4px;
+  --wn-space-xs: 4px;
+  --wn-space-sm: 8px;
+  --wn-space-md: 16px;
+  --wn-space-lg: 24px;
+  --wn-space-xl: 32px;
+  --wn-target-min: 44px;
+
+  /* Type */
+  --wn-font-size-body: 16px;
+  --wn-font-size-label: 14px;
+  --wn-font-size-heading: 20px;
+  --wn-font-weight-regular: 400;
+  --wn-font-weight-body: 400;
+  --wn-font-weight-label: 600;
+  --wn-font-weight-heading: 600;
+  --wn-line-height-body: 1.5;
+  --wn-line-height-label: 1.5;
+  --wn-line-height-heading: 1.2;
+
+  /* Motion */
+  --wn-motion-duration: 150ms;
+  --wn-motion-duration-flip: 240ms;
+}

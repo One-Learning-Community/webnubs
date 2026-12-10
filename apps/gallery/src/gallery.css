@@ -1,0 +1,186 @@
+/* The gallery's own chrome. Styled only through the same --wn-* tokens the widgets read, with
+   the widgets' defaults as fallbacks, so a theme restyles the page and the widgets together. */
+
+:root {
+  color-scheme: light dark;
+  background: var(--wn-surface, #ffffff);
+  color: var(--wn-fg, #16191d);
+  font-family: system-ui, sans-serif;
+  font-size: var(--wn-font-size-body, 16px);
+  line-height: var(--wn-line-height-body, 1.5);
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--wn-accent, #154a9e);
+}
+
+:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--wn-space-sm, 8px);
+  top: -100px;
+  padding: var(--wn-space-sm, 8px);
+  background: var(--wn-surface, #ffffff);
+}
+
+.skip-link:focus {
+  top: var(--wn-space-sm, 8px);
+}
+
+.gallery-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-lg, 24px);
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: var(--wn-space-lg, 24px) var(--wn-space-xl, 32px);
+  background: var(--wn-surface-panel, #f1f3f5);
+  border-bottom: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+}
+
+.gallery-header__text {
+  max-width: 48rem;
+}
+
+.gallery-header h1 {
+  margin: 0 0 var(--wn-space-sm, 8px);
+  font-size: calc(var(--wn-font-size-heading, 20px) * 1.4);
+  line-height: var(--wn-line-height-heading, 1.2);
+}
+
+.gallery-header p {
+  margin: 0 0 var(--wn-space-sm, 8px);
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+
+.gallery-header__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-md, 16px);
+}
+
+.gallery-header__controls {
+  display: flex;
+  gap: var(--wn-space-sm, 8px);
+  align-items: center;
+  font-weight: var(--wn-font-weight-label, 600);
+}
+
+select {
+  min-height: var(--wn-target-min, 44px);
+  padding: 0 var(--wn-space-sm, 8px);
+  font: inherit;
+  color: var(--wn-fg, #16191d);
+  background: var(--wn-surface, #ffffff);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 4px);
+}
+
+.gallery-layout {
+  display: grid;
+  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+}
+
+.gallery-nav {
+  padding: var(--wn-space-lg, 24px);
+  border-right: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+}
+
+.gallery-nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gallery-nav > ul > li {
+  margin-bottom: var(--wn-space-md, 16px);
+}
+
+.gallery-nav__widget {
+  display: block;
+  font-weight: var(--wn-font-weight-heading, 600);
+  margin-bottom: var(--wn-space-xs, 4px);
+}
+
+.gallery-nav a {
+  display: block;
+  padding: var(--wn-space-xs, 4px) var(--wn-space-sm, 8px);
+  border-radius: var(--wn-radius, 4px);
+  text-decoration: none;
+}
+
+.gallery-nav a:hover {
+  text-decoration: underline;
+}
+
+.gallery-nav a[aria-current='page'] {
+  background: var(--wn-accent, #154a9e);
+  color: var(--wn-on-accent, #ffffff);
+}
+
+.gallery-stage {
+  padding: var(--wn-space-lg, 24px) var(--wn-space-xl, 32px);
+  max-width: 52rem;
+}
+
+.gallery-stage h2 {
+  margin: 0 0 var(--wn-space-xs, 4px);
+  font-size: var(--wn-font-size-heading, 20px);
+  line-height: var(--wn-line-height-heading, 1.2);
+}
+
+.gallery-stage__purpose {
+  margin: 0 0 var(--wn-space-lg, 24px);
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+
+.gallery-stage__viewer {
+  margin-bottom: var(--wn-space-lg, 24px);
+}
+
+.gallery-panels details {
+  margin-bottom: var(--wn-space-sm, 8px);
+  border: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+  border-radius: var(--wn-radius, 4px);
+  background: var(--wn-surface-panel, #f1f3f5);
+}
+
+.gallery-panels summary {
+  padding: var(--wn-space-sm, 8px) var(--wn-space-md, 16px);
+  font-weight: var(--wn-font-weight-label, 600);
+  cursor: pointer;
+}
+
+.gallery-panels details > p,
+.gallery-panels pre {
+  margin: 0;
+  padding: 0 var(--wn-space-md, 16px) var(--wn-space-sm, 8px);
+}
+
+.gallery-panels pre {
+  overflow-x: auto;
+  font-size: var(--wn-font-size-label, 14px);
+}
+
+@media (max-width: 48rem) {
+  .gallery-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .gallery-nav {
+    border-right: 0;
+    border-bottom: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+  }
+
+  .gallery-stage {
+    padding: var(--wn-space-md, 16px);
+  }
+}

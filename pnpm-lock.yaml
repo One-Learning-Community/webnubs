@@ -78,6 +78,64 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
 
+  apps/gallery:
+    dependencies:
+      '@webnubs/demo-host':
+        specifier: workspace:*
+        version: link:../../packages/demo-host
+      '@webnubs/markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
+      '@webnubs/viewer':
+        specifier: workspace:*
+        version: link:../../packages/viewer
+      '@webnubs/widget-base':
+        specifier: workspace:*
+        version: link:../../packages/widget-base
+      '@webnubs/widget-container':
+        specifier: workspace:*
+        version: link:../../widgets/container
+      '@webnubs/widget-fill-blanks':
+        specifier: workspace:*
+        version: link:../../widgets/fill-blanks
+      '@webnubs/widget-flashcard':
+        specifier: workspace:*
+        version: link:../../widgets/flashcard
+      '@webnubs/widget-matching':
+        specifier: workspace:*
+        version: link:../../widgets/matching
+      '@webnubs/widget-mcq':
+        specifier: workspace:*
+        version: link:../../widgets/mcq
+      '@webnubs/widget-ordering':
+        specifier: workspace:*
+        version: link:../../widgets/ordering
+      '@webnubs/widget-rating':
+        specifier: workspace:*
+        version: link:../../widgets/rating
+      '@webnubs/widget-short-answer':
+        specifier: workspace:*
+        version: link:../../widgets/short-answer
+      '@webnubs/widget-true-false':
+        specifier: workspace:*
+        version: link:../../widgets/true-false
+      lit:
+        specifier: 'catalog:'
+        version: 3.3.3
+    devDependencies:
+      '@axe-core/playwright':
+        specifier: 4.13.0
+        version: 4.13.0(playwright-core@1.62.1)
+      '@playwright/test':
+        specifier: 1.62.1
+        version: 1.62.1
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
+      vite:
+        specifier: 8.2.1
+        version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
+
   apps/studio-harness:
     dependencies:
       '@webnubs/migrate':

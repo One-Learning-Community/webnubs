@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- No maximum-scale and no user-scalable=no: text must stay zoomable to 200%. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' blob: 'sha256-gTmCVBdnK7MDgF53Txzu+PyfpfnLWSucfkjLcZHnYhA='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>WebNubs widget gallery</title>
+    <link rel="stylesheet" href="./src/themes.css" />
+    <link rel="stylesheet" href="./src/gallery.css" />
+    <!--
+      The runtime every widget shares, supplied once by the page. The widget modules leave
+      these specifiers bare, so they resolve here, in top-level `imports`: a widget is imported
+      from a blob URL, whose opaque path no `scopes` prefix can match. The content policy above
+      admits this script by the hash of its exact text, and `test/page.test.js` fails, printing
+      the new policy, when the text changes.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "lit": "./vendor/lit.js",
+          "lit-html": "./vendor/lit-html.js",
+          "lit-element": "./vendor/lit-element.js",
+          "@lit/reactive-element": "./vendor/lit-reactive-element.js",
+          "@webnubs/widget-base": "./vendor/widget-base.js",
+          "@webnubs/widget-base/lit": "./vendor/widget-base-lit.js",
+          "@webnubs/widget-base/state": "./vendor/widget-base-state.js",
+          "@webnubs/widget-base/text": "./vendor/widget-base-text.js",
+          "@webnubs/widget-base/keys-single": "./vendor/widget-base-keys-single.js",
+          "@webnubs/widget-base/slots": "./vendor/widget-base-slots.js",
+          "@webnubs/widget-base/attempts": "./vendor/widget-base-attempts.js",
+          "@webnubs/widget-base/drag": "./vendor/widget-base-drag.js",
+          "@webnubs/markdown": "./vendor/markdown.js",
+          "@webnubs/markdown/tiers": "./vendor/markdown-tiers.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#stage-heading">Skip to the example</a>
+    <header class="gallery-header">
+      <div class="gallery-header__text">
+        <h1>WebNubs widget gallery</h1>
+        <p>
+          <strong>Grout</strong> is an open protocol for interactive learning content: any developer
+          can build a widget for it, in any toolchain. <strong>WebNubs</strong> is its reference
+          implementation. Every example below runs in the real reference viewer, which checks each
+          widget's bytes against what was installed before loading it.
+        </p>
+        <p class="gallery-header__links">
+          <a href="https://github.com/One-Learning-Community/webnubs">Source on GitHub</a>
+          <a href="https://github.com/One-Learning-Community/webnubs/tree/main/spec"
+            >The Grout specification</a
+          >
+        </p>
+      </div>
+      <div class="gallery-header__controls">
+        <label for="theme-select">Theme</label>
+        <select id="theme-select">
+          <option value="default">Default</option>
+          <option value="dark">Dark (rough probe)</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="gallery-layout">
+      <nav id="gallery-nav" class="gallery-nav" aria-label="Examples"></nav>
+
+      <main class="gallery-stage">
+        <h2 id="stage-heading" tabindex="-1">Loading…</h2>
+        <p id="panel-purpose" class="gallery-stage__purpose"></p>
+        <!-- The viewer owns this node and everything in it. -->
+        <div id="stage-viewer" class="gallery-stage__viewer"></div>
+        <div class="gallery-panels">
+          <details id="panel-content">
+            <summary>Content</summary>
+            <p>The configuration this widget received, as the viewer handed it over.</p>
+            <pre><code></code></pre>
+          </details>
+          <details id="panel-seed">
+            <summary>Saved state</summary>
+            <p>The saved work this example was restored from, read back by the widget itself.</p>
+            <pre><code></code></pre>
+          </details>
+          <p id="panel-readme"><a href="">Read this widget's documentation</a></p>
+        </div>
+      </main>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

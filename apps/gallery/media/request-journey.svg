@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img" aria-labelledby="t">
+  <title id="t">A request’s journey: browser, DNS resolver, server</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1f2933"/>
+    </marker>
+  </defs>
+  <rect width="640" height="300" fill="#ffffff"/>
+  <g font-family="system-ui, sans-serif" font-size="18" fill="#1f2933" text-anchor="middle">
+    <rect x="20" y="170" width="150" height="90" rx="10" fill="#eaf1fb" stroke="#154a9e" stroke-width="3"/>
+    <rect x="34" y="184" width="122" height="14" rx="3" fill="#154a9e"/>
+    <text x="95" y="236">Browser</text>
+
+    <rect x="245" y="20" width="150" height="80" rx="10" fill="#f4f5f7" stroke="#1f2933" stroke-width="3"/>
+    <text x="320" y="56">DNS</text>
+    <text x="320" y="80" font-size="15">resolver</text>
+
+    <rect x="470" y="170" width="150" height="90" rx="10" fill="#f4f5f7" stroke="#1f2933" stroke-width="3"/>
+    <rect x="490" y="186" width="110" height="10" rx="2" fill="#1f2933"/>
+    <rect x="490" y="204" width="110" height="10" rx="2" fill="#1f2933"/>
+    <text x="545" y="244">Server</text>
+
+    <path d="M120 165 L255 100" stroke="#1f2933" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+    <text x="150" y="120" font-size="15">1. name?</text>
+    <path d="M290 102 L150 168" stroke="#1f2933" stroke-width="3" stroke-dasharray="6 5" fill="none" marker-end="url(#arrow)"/>
+    <text x="268" y="150" font-size="15">2. address</text>
+
+    <path d="M175 200 L465 200" stroke="#154a9e" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+    <text x="320" y="192" font-size="15">3. request</text>
+    <path d="M465 236 L175 236" stroke="#154a9e" stroke-width="3" stroke-dasharray="6 5" fill="none" marker-end="url(#arrow)"/>
+    <text x="320" y="258" font-size="15">4. the page</text>
+  </g>
+</svg>

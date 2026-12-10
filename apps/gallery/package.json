@@ -1,0 +1,37 @@
+{
+  "name": "@webnubs/gallery",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The public gallery of the WebNubs widgets: every widget in real, restored states, one at a time, running the reference viewer under a strict content security policy. It doubles as the bench for theming work.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "prepare-artifacts": "node scripts/prepare-artifacts.mjs",
+    "dev": "node scripts/prepare-artifacts.mjs && vite",
+    "build": "node scripts/prepare-artifacts.mjs && vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@webnubs/demo-host": "workspace:*",
+    "@webnubs/markdown": "workspace:*",
+    "@webnubs/viewer": "workspace:*",
+    "@webnubs/widget-base": "workspace:*",
+    "@webnubs/widget-container": "workspace:*",
+    "@webnubs/widget-fill-blanks": "workspace:*",
+    "@webnubs/widget-flashcard": "workspace:*",
+    "@webnubs/widget-matching": "workspace:*",
+    "@webnubs/widget-mcq": "workspace:*",
+    "@webnubs/widget-ordering": "workspace:*",
+    "@webnubs/widget-rating": "workspace:*",
+    "@webnubs/widget-short-answer": "workspace:*",
+    "@webnubs/widget-true-false": "workspace:*",
+    "lit": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.62.1",
+    "@webnubs/content-validate": "workspace:*",
+    "vite": "8.2.1"
+  }
+}

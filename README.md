@@ -51,6 +51,10 @@ with `--help` for the options. The suite's own README, in `packages/conformance`
 
 ## The widgets
 
+See every widget working, in several states, in the
+[widget gallery](https://one-learning-community.github.io/webnubs/) (once published; its source
+is `apps/gallery`).
+
 | Package | What the learner does |
 | --- | --- |
 | `@webnubs/widget-mcq` | Picks one answer to a multiple-choice question. |

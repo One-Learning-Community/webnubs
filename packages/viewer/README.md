@@ -163,9 +163,11 @@ into its own shadow root, so your page can run `style-src 'self'` with no
 
 To change how widgets and the viewer look, set the `--wn-*` tokens on your root or
 any ancestor. They are the supported styling surface. Your selectors cannot reach
-inside the viewer's shadow root, but inheritance still crosses it: ordinary
-inherited properties such as `font-family`, `font-size`, `line-height`, `color` and
-`direction` flow in from your page wherever a widget does not set its own. And the
+inside the viewer's shadow root, but inheritance still crosses it. Font family and
+text colour do not: the viewer sets both on its stack, from `--wn-font-sans` and
+`--wn-fg`, so set those tokens rather than `font-family` or `color`. The other
+inherited properties, such as `font-size`, `line-height`, `letter-spacing` and
+`direction`, flow in from your page wherever a widget does not set its own. And the
 one element the viewer appends, the `div` with `data-webnubs-viewer`, sits in your
 tree, so your rules do apply to it: a rule such as `#viewer div { display: none }`
 hides everything.

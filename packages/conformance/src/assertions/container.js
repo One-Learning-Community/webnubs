@@ -467,8 +467,11 @@ async function observeContainer(page, widgetUrl, { containerProperties, mode }) 
         //
         // ON `document` RATHER THAN ON THE MOUNT POINT, because the discovery event is
         // composed and bubbling and the host is outside the widget's shadow root by
-        // construction. Detached in `restore` below, so a page this assertion opened twice
-        // does not answer discovery twice.
+        // construction. The harness mounts inside its own shadow root, so on `document` each
+        // event's `target` is retargeted to the harness's shadow host: the host still answers
+        // every widget (the grant goes back through the event), but the targets it records
+        // are not the widgets, and nothing here reads them. Detached in `restore` below, so
+        // a page this assertion opened twice does not answer discovery twice.
         try {
           detachHost = host.attach(document);
         } catch {

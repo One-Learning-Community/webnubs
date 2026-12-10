@@ -82,7 +82,8 @@
 // string, assigned once. Everything that IS a function of that set, the body's
 // `{widgetTitle}` fill and the list of rows, is still built from scratch on every call.
 //
-// This module imports the catalog and the stylesheet attachment. Nothing else.
+// This module imports the catalog. Nothing else: its styles come from the chrome sheet the
+// viewer adopts into its own shadow root.
 
 import VIEWER_EN from '../i18n/en.json' with { type: 'json' };
 

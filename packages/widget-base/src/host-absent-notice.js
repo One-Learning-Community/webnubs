@@ -208,6 +208,12 @@ function adoptNoticeStyles(root, ownerDocument) {
  * Called when discovery reported that a host was expected on this page and none answered.
  * The widget goes on rendering and stays fully usable — it is not the broken thing.
  *
+ * The banner's styles are a constructed sheet appended to the root's `adoptedStyleSheets`.
+ * A widget that later ASSIGNS that list (`root.adoptedStyleSheets = [own]`) drops the
+ * banner's sheet with it; append instead (`[...root.adoptedStyleSheets, own]`). A Lit
+ * widget is safe as it is: Lit adopts its styles when it creates the root, before any
+ * banner renders.
+ *
  * @param {ParentNode & {ownerDocument?: Document, host?: Element, firstChild?: ChildNode}} root
  *   The widget's own root. A shadow root ordinarily, and the element itself for a widget
  *   that renders into the light. Nodes are created from `root.ownerDocument` rather than

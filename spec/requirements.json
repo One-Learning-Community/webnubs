@@ -2674,7 +2674,7 @@
     "text": "A host MUST verify the content hash of each widget module against the manifest before that module is installed.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 814
+      "line": 821
     }
   },
   {
@@ -2687,7 +2687,7 @@
     "text": "A host MUST reject an install in which a computed module hash does not equal the hash recorded in the manifest, and report the mismatch to the administrator.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 821
+      "line": 828
     }
   },
   {
@@ -2700,7 +2700,7 @@
     "text": "A host MUST reject an install whose manifest records a hash in an algorithm the host does not implement, rather than proceeding without verifying that module.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 835
+      "line": 842
     }
   },
   {
@@ -2713,7 +2713,7 @@
     "text": "A host MAY additionally emit import-map integrity entries for the modules it supplies to the page.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 852
+      "line": 859
     }
   },
   {
@@ -2726,7 +2726,7 @@
     "text": "A host MUST NOT describe import-map integrity as the guarantee that widget modules are verified, because a browser without support for the integrity key ignores that key silently and loads the module anyway.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 863
+      "line": 870
     }
   },
   {
@@ -2739,7 +2739,7 @@
     "text": "An implementation MUST NOT describe a hash that no step in its pipeline verifies as either install-time verification or browser-enforced integrity.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 880
+      "line": 887
     }
   },
   {
@@ -2752,7 +2752,7 @@
     "text": "A host that claims browser-enforced integrity for lazily loaded widget modules MUST emit its import map from a blocking classic script that runs before the host module loads.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 895
+      "line": 902
     }
   },
   {
@@ -2765,7 +2765,7 @@
     "text": "A widget module URL recorded in a manifest MUST be absolute, immutable, and use the https scheme.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 918
+      "line": 925
     }
   },
   {
@@ -2778,7 +2778,7 @@
     "text": "A manifest MUST NOT pin the origin from which a widget module is served.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 931
+      "line": 938
     }
   },
   {
@@ -2791,7 +2791,7 @@
     "text": "A host MUST resolve widget module origins from configuration, with no origin written into implementation code.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 944
+      "line": 951
     }
   },
   {
@@ -2804,7 +2804,7 @@
     "text": "An integrity guarantee stated by an implementation or by this specification MUST name the point at which it is enforced and the behaviour when the mechanism is absent.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 958
+      "line": 965
     }
   },
   {
@@ -4156,7 +4156,7 @@
     "text": "A host MUST NOT depend on scoped custom element registries for the coexistence behaviour required by this section.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 768
+      "line": 775
     }
   },
   {

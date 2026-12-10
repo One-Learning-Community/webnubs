@@ -763,6 +763,13 @@ and fails there. The element's own root (`getRootNode()`, its shadow root's
 places. Host discovery already crosses the boundary, because the discovery event
 is composed (STANDALONE-003).
 
+The same boundary has a consequence for the host. A host that places widgets
+inside a shadow root of its own and listens for the discovery event outside that
+root, on `document` or on the element that hosts the root, sees `event.target`
+retargeted to that element, so every widget appears to be the same one. Such a
+host listens inside its shadow root, or reads the widget from
+`event.composedPath()[0]`.
+
 ## 7. Two rejected mechanisms
 
 #### MODULE-021

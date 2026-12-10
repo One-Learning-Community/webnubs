@@ -162,8 +162,13 @@ into its own shadow root, so your page can run `style-src 'self'` with no
 `'unsafe-inline'`.
 
 To change how widgets and the viewer look, set the `--wn-*` tokens on your root or
-any ancestor. Custom properties inherit across shadow boundaries; nothing else is
-meant to.
+any ancestor. They are the supported styling surface. Your selectors cannot reach
+inside the viewer's shadow root, but inheritance still crosses it: ordinary
+inherited properties such as `font-family`, `font-size`, `line-height`, `color` and
+`direction` flow in from your page wherever a widget does not set its own. And the
+one element the viewer appends, the `div` with `data-webnubs-viewer`, sits in your
+tree, so your rules do apply to it: a rule such as `#viewer div { display: none }`
+hides everything.
 
 Code that used to find widget elements with `document.querySelector` will not find
 them now. That is the point: the page and the widgets do not reach into each other.

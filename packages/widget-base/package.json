@@ -2,7 +2,7 @@
   "name": "@webnubs/widget-base",
   "version": "0.0.0",
   "type": "module",
-  "description": "The host-services channel as a widget uses it: discovery, the revision check, connect, and the capability grant. The main entry has no runtime dependency and imports no framework, so a plain HTMLElement implementer gets the whole channel without inheriting one — a claim a test checks rather than a sentence asserts. The Lit-free subpaths carry the per-nub protocol plumbing (./state, ./keys-single, ./text, ./slots, ./attempts, ./drag), host-provided like the channel itself.",
+  "description": "The host-services channel as a widget uses it: discovery, the revision check, connect, and the capability grant. The main entry has no runtime dependency and imports no framework, so a plain HTMLElement implementer gets the whole channel without inheriting one — a claim a test checks rather than a sentence asserts. It also carries the pushed preferences as one shared stylesheet and the class names that switch it on. The Lit-free subpaths carry the per-nub protocol plumbing (./state, ./keys-single, ./text, ./slots, ./attempts, ./drag), host-provided like the channel itself.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

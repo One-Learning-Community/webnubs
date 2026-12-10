@@ -63,6 +63,11 @@ export {
   renderHostAbsentNotice,
 } from './host-absent-notice.js';
 
+// The pushed preferences as one stylesheet and the class names that switch it on, so every
+// widget applies raised contrast and reduced motion the same way and none writes an inline
+// style. Framework-free, like everything else here.
+export { PREFERENCE_CSS, preferenceClasses, preferenceStyleSheet } from './preferences.js';
+
 import { PROTOCOL_REVISION } from './codes.js';
 import { createDefaultHost } from './default-host.js';
 import { acquireHost } from './discovery.js';

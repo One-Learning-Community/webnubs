@@ -178,17 +178,82 @@ describe('the banner renders inside the widget own root, above its content', () 
     // came from a create call and every string landed in `textContent`; nothing was ever
     // handed to a parser. The style element is the one apparent exception and is not one
     // — a stylesheet is not markup and a style element's text is not parsed as any.
-    expect(created).toEqual(['div', 'style', 'p', 'p']);
+    // No style element: a page under `style-src 'self'` would refuse one.
+    expect(created).toEqual(['div', 'p', 'p']);
   });
+});
 
-  it('scopes its styles to its own class and states them as text', () => {
-    const { root } = widgetRoot();
+describe('the banner styles arrive as an adopted sheet, never a style element', () => {
+  /** A stand-in for a window's `CSSStyleSheet`: records what it was given. */
+  class FakeSheet {
+    cssText = '';
+    replaceSync(/** @type {string} */ text) {
+      this.cssText = text;
+    }
+  }
+
+  /**
+   * A widget root that can adopt sheets, in a document with a window.
+   *
+   * @param {object} [ownerDocument] Shared, to put two widgets on one page.
+   */
+  function adoptingRoot(ownerDocument) {
+    const made = widgetRoot();
+    if (ownerDocument) {
+      made.root.ownerDocument = ownerDocument;
+    } else {
+      made.ownerDocument.defaultView = { CSSStyleSheet: FakeSheet };
+    }
+    made.root.adoptedStyleSheets = [];
+    made.root.getRootNode = () => made.root;
+    return made;
+  }
+
+  it('adopts a sheet scoped to its own class into the widget root, once', () => {
+    const { root } = adoptingRoot();
 
     renderHostAbsentNotice(root);
-    const style = root.children[0].children.find((n) => n.tagName === 'STYLE');
+    renderHostAbsentNotice(root);
 
-    expect(style).toBeDefined();
-    expect(style.textContent).toContain('.wn-host-absent');
+    expect(root.adoptedStyleSheets).toHaveLength(1);
+    expect(root.adoptedStyleSheets[0]).toBeInstanceOf(FakeSheet);
+    expect(root.adoptedStyleSheets[0].cssText).toContain('.wn-host-absent');
+    expect(everyNode(root).some((n) => n.tagName === 'STYLE')).toBe(false);
+  });
+
+  it('builds one sheet per document and shares it between widgets on the page', () => {
+    const first = adoptingRoot();
+    const second = adoptingRoot(first.ownerDocument);
+
+    renderHostAbsentNotice(first.root);
+    renderHostAbsentNotice(second.root);
+
+    expect(first.root.adoptedStyleSheets[0]).toBeInstanceOf(FakeSheet);
+    expect(second.root.adoptedStyleSheets[0]).toBe(first.root.adoptedStyleSheets[0]);
+  });
+
+  it('adopts into the root node of a light-DOM widget, not the document', () => {
+    const { ownerDocument } = adoptingRoot();
+    // A widget that renders into its own element, mounted inside somebody's shadow root.
+    const foreignShadowRoot = { adoptedStyleSheets: [], ownerDocument };
+    ownerDocument.adoptedStyleSheets = [];
+    const element = node('demo-widget', ownerDocument);
+    element.getRootNode = () => foreignShadowRoot;
+
+    renderHostAbsentNotice(element);
+
+    expect(foreignShadowRoot.adoptedStyleSheets).toHaveLength(1);
+    expect(ownerDocument.adoptedStyleSheets).toHaveLength(0);
+  });
+
+  it('adopts nothing, and throws nothing, where there is no CSSStyleSheet', () => {
+    const { root } = widgetRoot();
+    root.adoptedStyleSheets = [];
+    root.getRootNode = () => root;
+
+    expect(() => renderHostAbsentNotice(root)).not.toThrow();
+    expect(root.adoptedStyleSheets).toHaveLength(0);
+    expect(root.children[0].className).toBe('wn-host-absent');
   });
 });
 

@@ -31,11 +31,11 @@
 // applies to the substrate's own chrome exactly as it applies to a learner's content —
 // the moment an exception is made for "our own strings", the rule has become a habit.
 //
-// The styles are a string handed to a style element's text content, which is the same
-// distinction: a stylesheet is not markup and a style element's text is not parsed as
-// any. `packages/conformance/fixtures/reference-vanilla-widget` does it this way and this
-// file follows it deliberately, because a third party copying that fixture must not find
-// the substrate doing something the fixture is not allowed to.
+// The styles are a string handed to a constructed sheet's `replaceSync` and adopted, never
+// a style element: a stylesheet is not markup, and a sheet built in script is the one form
+// a strict `style-src` does not refuse. `packages/conformance/fixtures/reference-vanilla-widget`
+// does it this way and this file follows it deliberately, because a third party copying
+// that fixture must not find the substrate doing something the fixture is not allowed to.
 //
 // This module imports `./codes.js`. Nothing else, and no bare specifier — it is reachable
 // from the main entry, which a test walks.
@@ -160,6 +160,48 @@ const NOTICE_STYLES = `
  */
 const rendered = new WeakSet();
 
+/** @type {WeakMap<object, CSSStyleSheet>} One sheet per document. */
+const sheets = new WeakMap();
+
+/**
+ * Adopt the banner's styles into the node that holds the widget's root, once.
+ *
+ * AN ADOPTED SHEET AND NEVER A STYLE ELEMENT. A page under `style-src 'self'` refuses a
+ * `<style>` element and leaves the banner unstyled; a content security policy does not
+ * govern a sheet built in script.
+ *
+ * INTO `root.getRootNode()`: the widget's own shadow root ordinarily; for a widget that
+ * renders into the light, whatever tree it sits in — a host's shadow root when a host
+ * mounted it there, the document only when the widget was placed directly in a page. The
+ * rules are scoped to the banner's own class, so they style nothing else wherever they land.
+ *
+ * Built from the document's own window (`ownerDocument.defaultView`), never a global: a
+ * sheet may be adopted only by the document that constructed it, and this module reaches
+ * for no global (`test/no-lit-in-main.test.js`). Where there is no `CSSStyleSheet` (Node,
+ * a document with no window) nothing is adopted and the banner renders unstyled, which
+ * is still readable text in reading order.
+ *
+ * @param {any} root
+ * @param {any} ownerDocument
+ * @returns {void}
+ */
+function adoptNoticeStyles(root, ownerDocument) {
+  const target = typeof root?.getRootNode === 'function' ? root.getRootNode() : root;
+  if (!Array.isArray(target?.adoptedStyleSheets)) return;
+
+  let sheet = sheets.get(ownerDocument);
+  if (sheet === undefined) {
+    const Sheet = ownerDocument?.defaultView?.CSSStyleSheet;
+    if (typeof Sheet !== 'function') return;
+    sheet = new Sheet();
+    /** @type {CSSStyleSheet} */ (sheet).replaceSync(NOTICE_STYLES);
+    sheets.set(ownerDocument, /** @type {CSSStyleSheet} */ (sheet));
+  }
+
+  if (target.adoptedStyleSheets.includes(sheet)) return;
+  target.adoptedStyleSheets = [...target.adoptedStyleSheets, sheet];
+}
+
 /**
  * Render the host-absent banner into a widget's own root, above its content.
  *
@@ -188,9 +230,7 @@ export function renderHostAbsentNotice(root, strings = HOST_ABSENT_STRINGS) {
   notice.setAttribute('part', HOST_ABSENT_PART);
   notice.className = NOTICE_CLASS;
 
-  const style = ownerDocument.createElement('style');
-  style.textContent = NOTICE_STYLES;
-  notice.appendChild(style);
+  adoptNoticeStyles(root, ownerDocument);
 
   // Two paragraphs rather than a heading element, and the choice is worth stating because
   // the type role is called Heading. A widget cannot know its own place in a page's

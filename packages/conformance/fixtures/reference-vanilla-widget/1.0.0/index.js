@@ -564,8 +564,16 @@ export class WidgetClass extends HTMLElement {
   renderShell() {
     if (this.shadowRoot.childElementCount > 0) return;
 
-    const style = document.createElement('style');
-    style.textContent = SHELL_STYLES;
+    // An adopted sheet rather than a style element: a host page under `style-src 'self'`
+    // refuses a `<style>` element, and a content security policy does not govern a sheet
+    // built in script. Built from this element's own document's window, because a sheet
+    // may be adopted only by the document that constructed it.
+    const Sheet = this.ownerDocument.defaultView?.CSSStyleSheet;
+    if (typeof Sheet === 'function') {
+      const sheet = new Sheet();
+      sheet.replaceSync(SHELL_STYLES);
+      this.shadowRoot.adoptedStyleSheets = [sheet];
+    }
 
     const control = document.createElement('button');
     control.type = 'button';
@@ -577,7 +585,7 @@ export class WidgetClass extends HTMLElement {
     build.setAttribute('part', 'build');
     build.textContent = `build ${buildVersion}`;
 
-    this.shadowRoot.replaceChildren(style, control, build);
+    this.shadowRoot.replaceChildren(control, build);
   }
 
   /**

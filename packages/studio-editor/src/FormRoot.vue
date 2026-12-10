@@ -242,7 +242,7 @@ export default defineComponent({
      */
     publish: { type: Function, default: null },
   },
-  emits: ['change', 'submit', 'refused'],
+  emits: ['change', 'content', 'submit', 'refused'],
   setup(props, { emit }) {
     const editor = createEditorContext({
       // A getter, so the context reads the live prop rather than the object that
@@ -279,7 +279,15 @@ export default defineComponent({
        */
       validateField: (pointer, value) =>
         props.validateField === null ? null : props.validateField(pointer, value),
-      onChange: (change) => emit('change', change),
+      /*
+       * `change` is the one edit; `content` is the whole document with every edit so far
+       * folded in, the same fold publish uses. An embedder that shows or stores the
+       * document listens to `content` rather than keeping a second copy of that fold.
+       */
+      onChange: (change) => {
+        emit('change', change);
+        emit('content', editor.materialise(''));
+      },
       readPickAsset: () => props.pickAsset,
       discriminator: props.discriminator,
       // NOTHING IS ANNOUNCED WHILE THE FORM IS BUSY. The skeleton has no fields, so

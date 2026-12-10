@@ -597,3 +597,23 @@ describe("the asset field's pick button", () => {
     expect(changes.at(-1)).toEqual({ pointer: '/cover', value: 'https://x.test/cover.svg' });
   });
 });
+
+describe('the whole document after each change', () => {
+  it('emits `content` with the edited value folded into the config', async () => {
+    const documents = [];
+    mount({
+      formSchema: completeSchema(),
+      config: { cover: 'https://x.test/old.svg', homepage: 'https://x.test/' },
+      ready: true,
+      pickAsset: async () => ({ outcome: 'chosen', source: 'https://x.test/new.svg' }),
+      onContent: (content) => documents.push(content),
+    });
+
+    document.querySelector('[data-wn-field="asset-ref"] .wn-asset-ref__pick').click();
+    await expect.poll(() => documents.length).toBeGreaterThan(0);
+    expect(documents.at(-1)).toMatchObject({
+      cover: 'https://x.test/new.svg',
+      homepage: 'https://x.test/',
+    });
+  });
+});

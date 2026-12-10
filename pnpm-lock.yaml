@@ -157,15 +157,9 @@ importers:
         specifier: 'catalog:'
         version: 3.5.41(typescript@6.0.3)
     devDependencies:
-      '@size-limit/file':
-        specifier: 13.0.3
-        version: 13.0.3(size-limit@13.0.3)
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
         version: 6.0.8(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vue@3.5.41(typescript@6.0.3))
-      size-limit:
-        specifier: 13.0.3
-        version: 13.0.3
       vite:
         specifier: 8.2.1
         version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
@@ -461,9 +455,6 @@ importers:
         specifier: workspace:*
         version: link:../widget-base
     devDependencies:
-      '@size-limit/file':
-        specifier: 13.0.3
-        version: 13.0.3(size-limit@13.0.3)
       '@vitejs/plugin-vue':
         specifier: 'catalog:'
         version: 6.0.8(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vue@3.5.41(typescript@6.0.3))
@@ -473,9 +464,6 @@ importers:
       playwright:
         specifier: 1.62.1
         version: 1.62.1
-      size-limit:
-        specifier: 13.0.3
-        version: 13.0.3
       vite:
         specifier: 8.2.1
         version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)

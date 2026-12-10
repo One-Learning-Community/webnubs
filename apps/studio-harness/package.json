@@ -11,8 +11,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview",
-    "size": "size-limit"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@webnubs/migrate": "workspace:*",
@@ -21,8 +20,6 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",
-    "vite": "8.2.1",
-    "@size-limit/file": "13.0.3",
-    "size-limit": "13.0.3"
+    "vite": "8.2.1"
   }
 }

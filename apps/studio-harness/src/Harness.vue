@@ -242,7 +242,7 @@ export default defineComponent({
 <style>
 /*
  * The harness's own rules. They are NOT part of `@webnubs/studio-editor`'s stylesheet
- * or its byte budget — this is an application build — but they use the same token layer,
+ * — this is an application build — but they use the same token layer,
  * because a demonstration themed differently from the thing it demonstrates would be
  * demonstrating something else.
  */

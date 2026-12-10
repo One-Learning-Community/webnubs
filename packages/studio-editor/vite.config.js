@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
-// The studio's library build. Its job right now is to produce a number: the
-// enforced `size-limit` budget has to be measured from the bundler that actually
-// ships, and the research's 30,337 B figure came from esbuild.
+// The studio's library build: the component entry, built by the bundler that
+// actually ships, so what a studio page costs can be read off it when anyone asks.
+// There is no byte budget on it; the studio is an authoring tool, and the budgets
+// that protect learners are the widgets'.
 //
 // It deliberately does NOT call `createWidgetBuildConfig` from
 // `@webnubs/build-config`, and the reason is worth stating because reusing it
@@ -26,14 +27,12 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
     // Named rather than inherited, for the reason `@webnubs/build-config` gives:
-    // an inherited default moves with the bundler version, and a moved default
-    // moves the measured size with it — turning the budget below into a number
-    // nobody can reproduce.
+    // an inherited default moves with the bundler version, and the output with it.
     minify: 'oxc',
     lib: {
       // `src/components.js`, and this is the moment `size/entry.js` was deleted.
       //
-      // That file existed because the budget had to be measured against something
+      // That file existed because the size had to be measured against something
       // and the barrel did not yet reach the render library. An earlier change recorded its
       // deletion criterion as "when the barrel imports `FormKitSchema` transitively"
       // — which was UNREACHABLE AS WRITTEN, because the layout adapter must not
@@ -44,7 +43,7 @@ export default defineConfig({
       // The real criterion was the arrival of an entry that legitimately imports the
       // render library, and this plan is it: `src/components.js` pulls in the form
       // root, which pulls in `FormKitSchema`. So the measured entry is now a
-      // published entry, the budget is measured against what actually ships, and
+      // published entry, the build measures what actually ships, and
       // there is no second answer to the same question.
       entry: 'src/components.js',
       formats: ['es'],

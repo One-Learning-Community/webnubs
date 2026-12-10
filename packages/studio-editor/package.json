@@ -32,7 +32,6 @@
   ],
   "scripts": {
     "build": "vite build",
-    "size": "size-limit",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
@@ -46,11 +45,9 @@
     "@webnubs/widget-base": "workspace:*"
   },
   "devDependencies": {
-    "@size-limit/file": "13.0.3",
     "@vitejs/plugin-vue": "catalog:",
     "@vitest/browser-playwright": "4.1.10",
     "playwright": "1.62.1",
-    "size-limit": "13.0.3",
     "vite": "8.2.1",
     "vitest": "4.1.10",
     "vitest-browser-vue": "2.1.0",

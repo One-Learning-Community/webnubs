@@ -19,8 +19,7 @@
 // for the transformations; import from here to render them.
 //
 // The one consequence worth stating: THIS ENTRY, NOT THE ROOT, IS WHAT A STUDIO PAGE
-// ACTUALLY COSTS. It is what transitively imports `FormKitSchema`, so it is what the
-// byte budget in `.size-limit.json` is measured against.
+// ACTUALLY COSTS. It is what transitively imports `FormKitSchema`.
 
 export { default as FormRoot } from './FormRoot.vue';
 export { default as FieldChrome } from './FieldChrome.vue';

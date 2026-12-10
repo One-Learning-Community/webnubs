@@ -786,13 +786,32 @@ export async function assertWorksInForeignShadowRoot(context, widgetUrl) {
           // Through the platform's own getters, never through the element's properties,
           // so a widget cannot answer for itself what it rendered.
           const shadowRootOf = Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get;
-          const childCount = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes')?.get;
 
-          /** Whether a mounted element rendered anything, read through the platform. */
+          const textOf = Object.getOwnPropertyDescriptor(Node.prototype, 'textContent')?.get;
+          const querySelectorAll = Element.prototype.querySelectorAll;
+          const fragmentQuery = DocumentFragment.prototype.querySelectorAll;
+
+          /**
+           * What a mounted element rendered: how many elements, and what text, through its
+           * own open shadow root and every open root nested in it. WHAT, not WHETHER: Lit
+           * leaves template markers in a root that rendered nothing, so "has any child" is
+           * true for every Lit widget and could never fail one.
+           */
           const rendered = (element) => {
+            let elements = 0;
+            let text = '';
+            const visit = (root, query) => {
+              for (const node of query.call(root, '*')) {
+                elements += 1;
+                const inner = shadowRootOf?.call(node) ?? null;
+                if (inner) visit(inner, fragmentQuery);
+              }
+              text += ` ${textOf?.call(root) ?? ''}`;
+            };
             const own = shadowRootOf?.call(element) ?? null;
-            const nodes = childCount?.call(own ?? element);
-            return nodes !== undefined && nodes.length > 0;
+            if (own) visit(own, fragmentQuery);
+            else visit(element, querySelectorAll);
+            return { elements, text: text.replace(/\s+/g, ' ').trim() };
           };
           const discovered = (host, element) =>
             host.records.discoveries.some((entry) => entry.target === element && entry.answered);
@@ -820,26 +839,42 @@ export async function assertWorksInForeignShadowRoot(context, widgetUrl) {
     }
 
     const detail = { light: probe.light, shadow: probe.shadow };
-    if (!probe.light.rendered) {
-      return cantTell(
-        id,
-        'the widget rendered nothing even in a light-tree container, so there is nothing to ' +
-          'compare the foreign shadow root against.',
-      );
-    }
-    if (probe.shadow.rendered === probe.light.rendered && probe.shadow.discovered === probe.light.discovered) {
-      return pass(id, detail);
+    if (probe.light.rendered.elements === 0) {
+      return cantTell(id, {
+        ...detail,
+        reason:
+          'the widget rendered no element even in a light-tree container, so there is nothing ' +
+          'to compare the foreign shadow root against.',
+      });
     }
 
+    // Both copies got identical inputs from identical hosts, so a working widget renders
+    // the same thing in both places and finds its host from both.
     const differences = [];
-    if (!probe.shadow.rendered) differences.push('it rendered nothing');
-    if (probe.light.discovered && !probe.shadow.discovered) differences.push('it never found its host');
+    const { light, shadow } = probe;
+    if (shadow.rendered.elements !== light.rendered.elements) {
+      differences.push(
+        `it rendered ${shadow.rendered.elements} element(s) there against ${light.rendered.elements} in a light tree`,
+      );
+    }
+    if (shadow.rendered.text !== light.rendered.text) {
+      differences.push('its rendered text differed from the light-tree copy');
+    }
+    if (shadow.discovered !== light.discovered) {
+      differences.push(
+        shadow.discovered
+          ? 'it found its host there but not in a light tree'
+          : 'it never found its host there, though it did in a light tree',
+      );
+    }
+    if (differences.length === 0) return pass(id, detail);
+
     return fail(id, {
       ...detail,
       reason:
-        `inside a shadow root it does not own, ${differences.join(' and ')}, where the same widget ` +
-        'in a light-tree container did not fail. MODULE-030 requires a widget to work in both. ' +
-        'The usual cause is a widget finding itself through the document — document.querySelector, ' +
+        `inside a shadow root it does not own, the widget behaved differently: ${differences.join('; ')}. ` +
+        'MODULE-030 requires a widget to work there exactly as in a light tree. The usual cause ' +
+        'is a widget finding itself or its parts through the document — document.querySelector, ' +
         'document.activeElement or document.elementFromPoint — which cannot see into a shadow ' +
         'root. Use the element itself and its own root instead.',
     });

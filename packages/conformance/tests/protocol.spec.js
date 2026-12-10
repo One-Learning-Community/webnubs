@@ -391,6 +391,8 @@ const THROWING_FOCUS = '/fixtures/throwing-focus-widget/index.js';
 // MODULE-030's negative control: finds itself through `document`, so it renders nothing
 // inside a shadow root it does not own.
 const DOCUMENT_BOUND = '/fixtures/document-bound-widget/index.js';
+// The same defect in a widget that always renders a shell, as a Lit widget does.
+const SHELL_BOUND = '/fixtures/shell-bound-widget/index.js';
 
 /**
  * The negative control for harness resilience: conformant everywhere except that
@@ -1456,7 +1458,8 @@ test.describe('element contract', () => {
   test('MODULE-030 — a widget works inside a shadow root it does not own', async ({ context }) => {
     const result = await assertWorksInForeignShadowRoot(context, BUILD_A);
     expectOutcome(result, 'pass');
-    expect(result.detail.shadow.rendered).toBe(true);
+    expect(result.detail.shadow.rendered.elements).toBeGreaterThan(0);
+    expect(result.detail.shadow.rendered).toEqual(result.detail.light.rendered);
   });
 
   test('MODULE-030 — a widget that looks for a host finds it from inside one, too', async ({
@@ -1473,8 +1476,16 @@ test.describe('element contract', () => {
   }) => {
     const result = await assertWorksInForeignShadowRoot(context, DOCUMENT_BOUND);
     expectOutcome(result, 'fail');
-    expect(result.detail.light.rendered).toBe(true);
-    expect(result.detail.shadow.rendered).toBe(false);
+    expect(result.detail.light.rendered.elements).toBeGreaterThan(0);
+    expect(result.detail.shadow.rendered.elements).toBe(0);
+  });
+
+  test('MODULE-030 — negative control: a widget that always renders a shell but fills it through the document fails', async ({
+    context,
+  }) => {
+    const result = await assertWorksInForeignShadowRoot(context, SHELL_BOUND);
+    expectOutcome(result, 'fail');
+    expect(String(result.detail.reason)).not.toMatch(/, ,/);
   });
 
   test('the harness mounts inside a foreign open shadow root, and in the light tree on request', async ({

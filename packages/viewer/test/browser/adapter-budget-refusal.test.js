@@ -57,29 +57,6 @@ function stackOf(root) {
   return wrapper;
 }
 
-/** `Element.prototype.shadowRoot`'s own getter. */
-const shadowRootOf = /** @type {() => ShadowRoot | null} */ (
-  Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get
-);
-
-/**
- * Every element in a tree, through every open shadow root.
- *
- * @param {Document | ShadowRoot | Element} node
- * @returns {Element[]}
- */
-function deepElements(node) {
-  const out = [];
-  for (const element of node.querySelectorAll('*')) {
-    out.push(element);
-    // Through the prototype's getter, so a test that records reads on an element's own
-    // properties does not see this walk as one.
-    const shadowRoot = shadowRootOf.call(element);
-    if (shadowRoot) out.push(...deepElements(shadowRoot));
-  }
-  return out;
-}
-
 const encoder = new TextEncoder();
 
 /** Distinct per fixture, so no case registers a tag name another case took. */

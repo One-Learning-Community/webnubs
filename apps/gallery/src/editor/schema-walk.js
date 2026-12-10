@@ -84,3 +84,25 @@ export function labelKeyAt(formSchema, pointer) {
   const label = own(own(current, 'x-grout'), 'label');
   return typeof label === 'string' ? label : null;
 }
+
+/**
+ * What the status line calls the field at a pointer: its label, and for a field inside a
+ * list, which item, counted from one ("Cards, item 2: Image"). Two cards with the same
+ * problem would otherwise read as one problem listed twice.
+ *
+ * @param {any} formSchema
+ * @param {string} pointer
+ * @param {(key: string) => string} resolve The widget's field catalog resolver.
+ * @returns {string}
+ */
+export function entryLabel(formSchema, pointer, resolve) {
+  const field = labelKeyAt(formSchema, pointer);
+  if (field === null) return pointer;
+  const tokens = pointer.slice(1).split('/');
+  const items = tokens.flatMap((token, index) => {
+    if (!/^\d+$/.test(token)) return [];
+    const list = labelKeyAt(formSchema, `/${tokens.slice(0, index).join('/')}`);
+    return list === null ? [] : [`${resolve(list)}, item ${Number(token) + 1}`];
+  });
+  return [...items, resolve(field)].join(': ');
+}

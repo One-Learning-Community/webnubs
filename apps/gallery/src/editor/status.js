@@ -34,7 +34,10 @@ const REQUIRED_NAME = /required property "([^"]*)"/;
  *   Its faults are listed under invalid with `envelope: true`, since their pointers are
  *   into the document rather than the form.
  * @returns {{missing: Array<{pointer: string, labelKey: string | null}>,
- *   invalid: Array<{pointer: string, message: string, envelope?: true}>, valid: boolean}}
+ *   invalid: Array<{pointer: string, message: string, envelope?: true, required?: true}>,
+ *   valid: boolean}} `required` marks a value the schema requires only in some cases (an
+ *   image's description, once there is an image), which the gate's "missing" list cannot
+ *   know about, so the page can word it as missing rather than show the validator's text.
  */
 export function editorStatus(config, formSchema, metadata, envelope) {
   const missing = deriveNeedsAttention(config, formSchema).map(({ pointer, labelKey }) => ({
@@ -56,19 +59,31 @@ export function editorStatus(config, formSchema, metadata, envelope) {
   const errors = reported
     .filter((error) => !insideListRule(error.instancePath))
     .map((error) => {
+      // A text emptied below its minimum is, to an author, a value they have not given.
+      if (error.keyword === 'minLength' && error.value === '') {
+        return {
+          pointer: error.instancePath,
+          message: error.message,
+          required: /** @type {const} */ (true),
+        };
+      }
       if (error.keyword !== 'required')
         return { pointer: error.instancePath, message: error.message };
       const name = REQUIRED_NAME.exec(error.message)?.[1];
       return name === undefined
         ? { pointer: error.instancePath, message: error.message }
-        : { pointer: `${error.instancePath}/${escape(name)}`, message: error.message };
+        : {
+            pointer: `${error.instancePath}/${escape(name)}`,
+            message: error.message,
+            required: /** @type {const} */ (true),
+          };
     });
 
   const isInside = (/** @type {string} */ inner, /** @type {string} */ outer) =>
     inner.startsWith(`${outer}/`);
   const listed = new Set(missing.map((entry) => entry.pointer));
 
-  /** @type {Array<{pointer: string, message: string, envelope?: true}>} */
+  /** @type {Array<{pointer: string, message: string, envelope?: true, required?: true}>} */
   const invalid = [];
   for (const error of errors) {
     if (listed.has(error.pointer)) continue;

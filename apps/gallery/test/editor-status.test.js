@@ -100,3 +100,25 @@ describe('editorStatus and a rule about a whole list', () => {
     expect(status.invalid.map((entry) => entry.pointer)).toEqual(['/options']);
   });
 });
+
+describe('editorStatus and a value required only sometimes', () => {
+  it('marks the entry as a missing value, so the page can say it is required', () => {
+    const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
+    delete config.cards[1].alt;
+    const status = editorStatus(config, flashcardSchema, editorMetadata(config, PAGE));
+    expect(status.invalid).toEqual([
+      expect.objectContaining({ pointer: '/cards/1/alt', required: true }),
+    ]);
+  });
+});
+
+describe('editorStatus and an emptied text', () => {
+  it('marks a text emptied below its minimum as a missing value', () => {
+    const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
+    config.cards[1].alt = '';
+    const status = editorStatus(config, flashcardSchema, editorMetadata(config, PAGE));
+    expect(status.invalid).toEqual([
+      expect.objectContaining({ pointer: '/cards/1/alt', required: true }),
+    ]);
+  });
+});

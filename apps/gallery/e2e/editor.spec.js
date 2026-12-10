@@ -165,6 +165,17 @@ test('a picked image gets its credit, and the preview shows it', async ({ page, 
   await expect(preview(page).locator('[part~="card-image"]').first()).toHaveAttribute('src', image);
 });
 
+test('a description cleared from an image names the card and says it is required', async ({
+  page,
+}) => {
+  await editFromGallery(page, 'flashcard/fresh');
+  await control(page, '/cards/1/alt').fill('');
+  await control(page, '/cards/1/alt').press('Tab');
+  await expect(status(page).locator('li')).toHaveText([
+    'Cards, item 2: Image description is required.',
+  ]);
+});
+
 test('a cancelled picker writes nothing', async ({ page }) => {
   await editFromGallery(page, 'flashcard/fresh');
   await field(page, '/cards/0/image').getByRole('button', { name: 'Choose an asset' }).click();

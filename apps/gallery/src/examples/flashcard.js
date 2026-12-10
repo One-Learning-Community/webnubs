@@ -41,14 +41,14 @@ export default {
       id: 'flashcard/fresh',
       label: 'Fresh',
       config,
-      expect: { text: { '[part~="position"]': '1' } },
+      expect: { text: { '[part~="position"]': 'Card 1 of 4' } },
     },
     {
       id: 'flashcard/part-way',
       label: 'Part way through',
       config,
       seed: { v: 1, i: 2 },
-      expect: { text: { '[part~="position"]': '3' } },
+      expect: { text: { '[part~="position"]': 'Card 3 of 4' } },
     },
   ],
 };

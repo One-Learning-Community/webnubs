@@ -25,7 +25,10 @@ export default {
       label: 'Answered: wrong',
       config,
       seed: { stateVersion: 1, payload: { attempt: 1, response: true, checked: true, best: 0 } },
-      expect: { present: ['[part~="verdict"]', '[part~="feedback"]'] },
+      expect: {
+        text: { '[part~="verdict"]': 'Not quite. The statement is false.' },
+        present: ['[part~="verdict"]', '[part~="feedback"]'],
+      },
     },
   ],
 };

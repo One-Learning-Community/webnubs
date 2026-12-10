@@ -43,6 +43,11 @@ jobs:
       - name: Build the gallery and everything it installs
         run: pnpm turbo run build --filter=@webnubs/gallery...
 
+      # The unit tests decode every seed and validate every config, and print the policy to
+      # paste in when the import map's hash changes.
+      - name: Run the gallery's unit tests
+        run: pnpm vitest run --project=node apps/gallery
+
       - name: Install the pinned Chromium
         run: pnpm --filter @webnubs/gallery exec playwright install --with-deps chromium
 

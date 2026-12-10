@@ -53,7 +53,10 @@ export default {
           key: KEY,
         },
       },
-      expect: { present: ['[part~="mark"]', '[part~="summary"]'] },
+      expect: {
+        text: { '[part~="summary"]': '2 of 3 correct' },
+        present: ['[part~="mark"]', '[part~="summary"]'],
+      },
     },
   ],
 };

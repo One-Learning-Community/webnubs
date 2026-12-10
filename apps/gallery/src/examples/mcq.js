@@ -60,6 +60,7 @@ export default {
       config: singleAnswer,
       seed: { v: 1, s: ['ip'], a: 1, d: 1, h: 1 },
       expect: {
+        text: { '[part~="verdict"]': 'Passed' },
         present: ['[part~="verdict"]', '[part~="feedback"]'],
         absent: ['[part~="submit"]'],
       },

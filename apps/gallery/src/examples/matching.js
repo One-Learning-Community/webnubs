@@ -36,7 +36,10 @@ export default {
         stateVersion: 1,
         payload: { responses: [3, 0, 2, 1], attempts: 1, checked: true, best: 1, key: KEY },
       },
-      expect: { present: ['[part~="mark"]', '[part~="summary"]'] },
+      expect: {
+        text: { '[part~="summary"]': '4 of 4 correct' },
+        present: ['[part~="mark"]', '[part~="summary"]'],
+      },
     },
   ],
 };

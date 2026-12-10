@@ -21,6 +21,9 @@ const used = new Set([
     .filter((entry) => entry.isDirectory())
     .flatMap((entry) => sourcesUnder(join(REPO, 'widgets', entry.name, 'src')))
     .flatMap((file) => tokensIn(read(file))),
+  // The viewer's own chrome and the shared widget runtime render on the stage too.
+  ...sourcesUnder(join(REPO, 'packages/viewer/src')).flatMap((file) => tokensIn(read(file))),
+  ...sourcesUnder(join(REPO, 'packages/widget-base/src')).flatMap((file) => tokensIn(read(file))),
   ...tokensIn(read(join(REPO, 'apps/gallery/src/gallery.css'))),
 ]);
 

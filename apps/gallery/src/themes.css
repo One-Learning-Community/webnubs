@@ -37,9 +37,12 @@
   --wn-space-md: 16px;
   --wn-space-lg: 24px;
   --wn-space-xl: 32px;
+  --wn-space-2xl: 48px;
+  --wn-mount-skeleton-block-size: 160px;
   --wn-target-min: 44px;
 
   /* Type */
+  --wn-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --wn-font-size-body: 16px;
   --wn-font-size-label: 14px;
   --wn-font-size-heading: 20px;

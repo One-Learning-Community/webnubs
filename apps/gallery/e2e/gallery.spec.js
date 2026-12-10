@@ -129,3 +129,17 @@ for (const theme of ['default', 'dark']) {
     });
   }
 }
+
+test('keeps the learner’s work when the skip link and Back move within one example', async ({
+  page,
+}) => {
+  await page.goto('./?example=rating/fresh');
+  await mounted(page);
+  await stage(page).locator('[part~="point"]').nth(2).click();
+  await expect(stage(page).locator('[part~="point"] input:checked')).toHaveCount(1);
+  await page.keyboard.press('Tab');
+  await page.locator('.skip-link').press('Enter');
+  await page.goBack();
+  await page.waitForTimeout(300);
+  await expect(stage(page).locator('[part~="point"] input:checked')).toHaveCount(1);
+});

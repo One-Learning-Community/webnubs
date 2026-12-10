@@ -84,6 +84,7 @@ function fillPanel(panel, value) {
  */
 async function boot(exampleId, { focus }) {
   const mine = ++generation;
+  onStage = exampleId;
   const example = /** @type {import('./catalog.js').Example} */ (findExample(exampleId));
   const entry = /** @type {import('./catalog.js').WidgetEntry} */ (widgetOf(exampleId));
 
@@ -138,9 +139,13 @@ nav.addEventListener('click', (event) => {
   void boot(selection.exampleId, { focus: true });
 });
 
+/** The example on stage, so moving within it (the skip link, then Back) reboots nothing. */
+let onStage = '';
+
 window.addEventListener('popstate', () => {
   const selection = current();
   reflect(selection);
+  if (selection.exampleId === onStage) return;
   void boot(selection.exampleId, { focus: true });
 });
 

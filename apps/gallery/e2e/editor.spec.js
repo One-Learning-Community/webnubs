@@ -109,13 +109,40 @@ test('a draft is not replaced without asking', async ({ page }) => {
   await control(page, '/stem').press('Tab');
 
   await editFromGallery(page, 'mcq/answered-right');
-  await expect(page.getByText('You have a draft of this widget.')).toBeVisible();
+  await expect(page.locator('#editor-conflict-text')).toHaveText(
+    'You have a draft of this widget.',
+  );
   await expect(control(page, '/stem')).toHaveValue('My own question');
+
+  await expect(page.getByRole('status')).toHaveText('You have a draft of this widget.');
 
   await page.getByRole('button', { name: 'Replace with Answered: right' }).click();
   await expect(control(page, '/stem')).toHaveValue(QUESTION);
   await expect(page.getByText('You have a draft of this widget.')).toHaveCount(0);
   await expect(page.locator('#editor-from')).toHaveValue('mcq/answered-right');
+  await expect(page.locator('#editor-from')).toBeFocused();
+});
+
+test('keeping the draft leaves focus on the starting-point choice', async ({ page }) => {
+  await editFromGallery(page, 'mcq/fresh');
+  await control(page, '/stem').fill('My own question');
+  await control(page, '/stem').press('Tab');
+
+  await editFromGallery(page, 'mcq/answered-right');
+  await page.getByRole('button', { name: 'Keep my draft' }).click();
+  await expect(control(page, '/stem')).toHaveValue('My own question');
+  await expect(page.locator('#editor-from')).toHaveValue('mcq/fresh');
+  await expect(page.locator('#editor-from')).toBeFocused();
+});
+
+test('says so when a widget cannot be loaded', async ({ page }) => {
+  await page.route('**/assets/form-schema-*.js', (route) => route.abort());
+  await page.goto('./editor.html?widget=mcq&from=mcq/fresh');
+  await expect(page.getByRole('alert')).toHaveText(
+    'The editor couldn’t load this widget. Reload the page to try again.',
+  );
+  // The aborted request is itself logged as an error; that one is expected here.
+  watched.errors.length = 0;
 });
 
 test('a picked image gets its credit, and the preview shows it', async ({ page, baseURL }) => {
@@ -151,14 +178,22 @@ test('a stored draft that no longer fits is set aside, with a note', async ({ pa
   await page.evaluate(() =>
     localStorage.setItem(
       'webnubs-editor:draft:mcq',
-      JSON.stringify({ v: 1, config: { stem: 'Old', retired: true }, from: 'mcq/fresh' }),
+      JSON.stringify({
+        v: 1,
+        configVersion: 1,
+        config: { stem: 'Old', retired: true },
+        from: 'mcq/fresh',
+      }),
     ),
   );
   await page.goto('./editor.html?widget=mcq&from=mcq/fresh');
   await ready(page);
   await expect(
-    page.getByText('Your saved draft no longer fits this widget, so it was set aside.'),
+    page.getByText('Your saved draft no longer fits this widget, so it was set aside.').first(),
   ).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(
+    'Your saved draft no longer fits this widget, so it was set aside.',
+  );
   await expect(control(page, '/stem')).toHaveValue(QUESTION);
 });
 

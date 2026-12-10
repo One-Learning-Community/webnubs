@@ -8,7 +8,7 @@
 // widget, another starting point, a kept or replaced draft, Start over — because it holds
 // the author's edits itself, and a new `config` alone would sit underneath them.
 
-import { computed, defineComponent, onMounted, ref, shallowRef } from 'vue';
+import { computed, defineComponent, nextTick, onMounted, ref, shallowRef } from 'vue';
 import { createResolver, focusField } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
 import { createSeam } from '../../../studio-harness/src/editor-seam.js';
@@ -56,6 +56,11 @@ export default defineComponent({
     const installRecord = shallowRef(null);
     const installFailed = ref(false);
     const picker = ref(null);
+    const fromSelect = ref(null);
+    const loadFailed = ref(false);
+
+    /** Back to the starting-point choice, once the notice holding focus has gone. */
+    const focusStart = () => nextTick(() => fromSelect.value?.focus());
 
     const entry = computed(() => findEditable(widget.value));
     const labelOf = (id) =>
@@ -82,11 +87,21 @@ export default defineComponent({
      */
     async function open(name, start) {
       const editable = findEditable(name);
-      const [formSchema, catalog, element] = await Promise.all([
-        editable.loadSchema(),
-        editable.loadCatalog(),
-        editable.loadElement(),
-      ]);
+      let formSchema, catalog, element;
+      try {
+        [formSchema, catalog, element] = await Promise.all([
+          editable.loadSchema(),
+          editable.loadCatalog(),
+          editable.loadElement(),
+        ]);
+      } catch (error) {
+        // A chunk that is gone (say, after a redeploy) or a network failure. Say so,
+        // rather than leave the form's loading placeholder up for good.
+        console.error('[editor] a widget did not load.', error);
+        loadFailed.value = true;
+        return;
+      }
+      loadFailed.value = false;
       const tag = registerWidget(element);
 
       widget.value = name;
@@ -183,6 +198,18 @@ export default defineComponent({
       discarded,
       installFailed,
       picker,
+      fromSelect,
+      loadFailed,
+      // Said once, politely, through a region that is always on the page: the notices
+      // themselves appear and disappear, and a region that arrives with its message is
+      // one many screen readers never read.
+      announcement: computed(() =>
+        conflict.value !== null
+          ? 'You have a draft of this widget.'
+          : discarded.value
+            ? 'Your saved draft no longer fits this widget, so it was set aside.'
+            : '',
+      ),
       status,
       metadata,
       catalogs: computed(() => ({ field: { bundle: loaded.value?.catalog ?? {} } })),
@@ -201,7 +228,10 @@ export default defineComponent({
 
       onContent(content) {
         current.value = content;
-        drafts.write(widget.value, content, from.value);
+        drafts.write(widget.value, content, {
+          from: from.value,
+          configVersion: loaded.value?.formSchema.configVersion,
+        });
       },
       // Another widget opens on its own draft if it has one, and on Blank if not.
       chooseWidget(event) {
@@ -213,6 +243,7 @@ export default defineComponent({
       keepDraft() {
         conflict.value = null;
         writeAddress();
+        focusStart();
       },
       replaceDraft() {
         const target = conflict.value.from;
@@ -221,6 +252,7 @@ export default defineComponent({
         from.value = target;
         show(startingConfig(widget.value, target, globalThis.location.href));
         writeAddress();
+        focusStart();
       },
       startOver() {
         drafts.clear(widget.value);
@@ -245,7 +277,7 @@ export default defineComponent({
       </div>
       <div class="editor-toolbar__field">
         <label for="editor-from">Start from</label>
-        <select id="editor-from" :value="from" @change="chooseStart">
+        <select id="editor-from" ref="fromSelect" :value="from" @change="chooseStart">
           <option value="blank">Blank</option>
           <option v-for="example in entry?.examples ?? []" :key="example.id" :value="example.id">
             {{ example.label }}
@@ -254,6 +286,12 @@ export default defineComponent({
       </div>
       <button type="button" class="editor-button" @click="startOver">Start over</button>
     </div>
+
+    <p role="status" class="visually-hidden">{{ announcement }}</p>
+
+    <p v-if="loadFailed" role="alert" class="editor-notice">
+      The editor couldn’t load this widget. Reload the page to try again.
+    </p>
 
     <div v-if="conflict" class="editor-notice" role="group" aria-labelledby="editor-conflict-text">
       <p id="editor-conflict-text">You have a draft of this widget.</p>
@@ -266,6 +304,7 @@ export default defineComponent({
     </p>
 
     <FormRoot
+      v-if="!loadFailed"
       :key="formKey"
       layout="side-by-side"
       :ready="loaded !== null"

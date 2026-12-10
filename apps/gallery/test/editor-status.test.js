@@ -88,3 +88,15 @@ describe('editorStatus with the envelope', () => {
     expect(editorStatus(example.config, mcqSchema, {}, envelope).valid).toBe(true);
   });
 });
+
+describe('editorStatus and a rule about a whole list', () => {
+  it('names the list when no mcq option is marked correct, not each option', () => {
+    const fresh = /** @type {any} */ (findExample('mcq/fresh')).config;
+    const config = {
+      ...fresh,
+      options: fresh.options.map((/** @type {any} */ option) => ({ ...option, correct: false })),
+    };
+    const status = editorStatus(config, mcqSchema, {});
+    expect(status.invalid.map((entry) => entry.pointer)).toEqual(['/options']);
+  });
+});

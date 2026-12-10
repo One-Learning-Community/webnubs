@@ -36,7 +36,7 @@ describe('createDraftStore', () => {
 
   it('reads back what it wrote', () => {
     const store = createDraftStore(memoryStorage());
-    store.write('mcq', { stem: 'Hello' });
+    store.write('mcq', { stem: 'Hello' }, { configVersion: 1 });
     expect(store.read('mcq', mcqSchema)).toEqual({ config: { stem: 'Hello' } });
   });
 
@@ -47,7 +47,7 @@ describe('createDraftStore', () => {
   it('clears a draft', () => {
     const storage = memoryStorage();
     const store = createDraftStore(storage);
-    store.write('mcq', { stem: 'Hello' });
+    store.write('mcq', { stem: 'Hello' }, { configVersion: 1 });
     store.clear('mcq');
     expect(storage.map.has(KEY)).toBe(false);
   });
@@ -80,13 +80,16 @@ describe('createDraftStore', () => {
 
   it('discards a draft whose config is not an object', () => {
     const storage = memoryStorage();
-    storage.setItem(KEY, JSON.stringify({ v: 1, config: [1] }));
+    storage.setItem(KEY, JSON.stringify({ v: 1, configVersion: 1, config: [1] }));
     expect(createDraftStore(storage).read('mcq', mcqSchema)).toEqual({ discarded: true });
   });
 
   it('discards a draft with a key the schema does not have', () => {
     const storage = memoryStorage();
-    storage.setItem(KEY, JSON.stringify({ v: 1, config: { stem: 'Hi', bogus: 1 } }));
+    storage.setItem(
+      KEY,
+      JSON.stringify({ v: 1, configVersion: 1, config: { stem: 'Hi', bogus: 1 } }),
+    );
     expect(createDraftStore(storage).read('mcq', mcqSchema)).toEqual({ discarded: true });
     expect(storage.map.has(KEY)).toBe(false);
   });
@@ -94,7 +97,10 @@ describe('createDraftStore', () => {
   it('discards a draft with an unknown key inside a repeated item', () => {
     const storage = memoryStorage();
     const config = { cards: [{ id: 'a', front: 'x', back: 'y', colour: 'red' }] };
-    storage.setItem('webnubs-editor:draft:flashcard', JSON.stringify({ v: 1, config }));
+    storage.setItem(
+      'webnubs-editor:draft:flashcard',
+      JSON.stringify({ v: 1, configVersion: 1, config }),
+    );
     expect(createDraftStore(storage).read('flashcard', flashcardSchema)).toEqual({
       discarded: true,
     });
@@ -103,7 +109,10 @@ describe('createDraftStore', () => {
   it('loads a draft that is only incomplete', () => {
     const storage = memoryStorage();
     const config = { cards: [{ id: 'a', front: 'x', back: '', image: 'https://x.test/a.svg' }] };
-    storage.setItem('webnubs-editor:draft:flashcard', JSON.stringify({ v: 1, config }));
+    storage.setItem(
+      'webnubs-editor:draft:flashcard',
+      JSON.stringify({ v: 1, configVersion: 1, config }),
+    );
     expect(createDraftStore(storage).read('flashcard', flashcardSchema)).toEqual({ config });
   });
 });
@@ -111,7 +120,43 @@ describe('createDraftStore', () => {
 describe('what a draft started from', () => {
   it('is kept with the draft', () => {
     const store = createDraftStore(memoryStorage());
-    store.write('mcq', { stem: 'Hello' }, 'mcq/fresh');
+    store.write('mcq', { stem: 'Hello' }, { from: 'mcq/fresh', configVersion: 1 });
     expect(store.read('mcq', mcqSchema)).toEqual({ config: { stem: 'Hello' }, from: 'mcq/fresh' });
+  });
+});
+
+describe('a draft written against another revision of the schema', () => {
+  it('is set aside when its config revision differs', () => {
+    const storage = memoryStorage();
+    storage.setItem(KEY, JSON.stringify({ v: 1, configVersion: 0, config: { stem: 'Hi' } }));
+    expect(createDraftStore(storage).read('mcq', mcqSchema)).toEqual({ discarded: true });
+  });
+
+  it('is set aside when it records no config revision', () => {
+    const storage = memoryStorage();
+    storage.setItem(KEY, JSON.stringify({ v: 1, config: { stem: 'Hi' } }));
+    expect(createDraftStore(storage).read('mcq', mcqSchema)).toEqual({ discarded: true });
+  });
+
+  it('is set aside when a value has the wrong type', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      'webnubs-editor:draft:flashcard',
+      JSON.stringify({ v: 1, configVersion: 1, config: { cards: 'x' } }),
+    );
+    expect(createDraftStore(storage).read('flashcard', flashcardSchema)).toEqual({
+      discarded: true,
+    });
+  });
+
+  it('records the revision it was written against', () => {
+    const storage = memoryStorage();
+    createDraftStore(storage).write('mcq', { stem: 'Hi' }, { from: 'blank', configVersion: 1 });
+    expect(JSON.parse(storage.map.get(KEY))).toEqual({
+      v: 1,
+      configVersion: 1,
+      from: 'blank',
+      config: { stem: 'Hi' },
+    });
   });
 });

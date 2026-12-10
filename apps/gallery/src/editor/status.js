@@ -20,6 +20,9 @@ import { deriveNeedsAttention } from '@webnubs/studio-editor';
  */
 const escape = (property) => property.replaceAll('~', '~0').replaceAll('/', '~1');
 
+/** Keywords that judge a list by trying a subschema against each item. */
+const CONTAINS = new Set(['contains', 'minContains', 'maxContains']);
+
 /** The name in `Instance does not have required property "x".` */
 const REQUIRED_NAME = /required property "([^"]*)"/;
 
@@ -39,14 +42,27 @@ export function editorStatus(config, formSchema, metadata, envelope) {
     labelKey,
   }));
 
-  const errors = validate(config, formSchema, { metadata }).errors.map((error) => {
-    if (error.keyword !== 'required')
-      return { pointer: error.instancePath, message: error.message };
-    const name = REQUIRED_NAME.exec(error.message)?.[1];
-    return name === undefined
-      ? { pointer: error.instancePath, message: error.message }
-      : { pointer: `${error.instancePath}/${escape(name)}`, message: error.message };
-  });
+  const reported = validate(config, formSchema, { metadata }).errors;
+
+  // A `contains` rule ("at least one option is correct") is checked by trying its subschema
+  // against every item, and each failed try is reported as an error inside that item. Those
+  // are probes, not problems: the rule about the list is the one to show.
+  const listRules = new Set(
+    reported.filter((error) => CONTAINS.has(error.keyword)).map((error) => error.instancePath),
+  );
+  const insideListRule = (/** @type {string} */ pointer) =>
+    [...listRules].some((rule) => pointer.startsWith(`${rule}/`));
+
+  const errors = reported
+    .filter((error) => !insideListRule(error.instancePath))
+    .map((error) => {
+      if (error.keyword !== 'required')
+        return { pointer: error.instancePath, message: error.message };
+      const name = REQUIRED_NAME.exec(error.message)?.[1];
+      return name === undefined
+        ? { pointer: error.instancePath, message: error.message }
+        : { pointer: `${error.instancePath}/${escape(name)}`, message: error.message };
+    });
 
   const isInside = (/** @type {string} */ inner, /** @type {string} */ outer) =>
     inner.startsWith(`${outer}/`);

@@ -5,9 +5,13 @@
 // not kept then.
 //
 // A DRAFT THAT NO LONGER FITS IS SET ASIDE, NOT LOADED. One that does not parse, has
-// another storage version, or carries keys its widget's schema has no place for is
+// another storage version, was written against another config revision of its widget,
+// carries keys the schema has no place for, or holds a value of the wrong type is
 // cleared, and `read` says so, so the page can tell the author. A draft that is merely
-// incomplete loads: that is what a draft is.
+// incomplete loads: that is what a draft is. (Missing values are `required` errors and
+// out-of-range ones are others; only `type` marks a draft the form could not show.)
+
+import { validate } from '@webnubs/content-validate';
 
 import { unknownKeys } from './schema-walk.js';
 
@@ -34,7 +38,7 @@ export function createDraftStore(storage = safeLocalStorage()) {
   return Object.freeze({
     /**
      * @param {string} widget
-     * @param {object} formSchema
+     * @param {{configVersion?: number}} formSchema
      * @returns {{config: object, from?: string} | {discarded: true} | null}
      */
     read(widget, formSchema) {
@@ -50,10 +54,12 @@ export function createDraftStore(storage = safeLocalStorage()) {
       const config = parsed?.config;
       const fits =
         parsed?.v === VERSION &&
+        parsed.configVersion === formSchema.configVersion &&
         config !== null &&
         typeof config === 'object' &&
         !Array.isArray(config) &&
-        unknownKeys(config, formSchema).length === 0;
+        unknownKeys(config, formSchema).length === 0 &&
+        !validate(config, formSchema, {}).errors.some((error) => error.keyword === 'type');
       if (!fits) {
         clear(widget);
         return { discarded: true };
@@ -64,12 +70,18 @@ export function createDraftStore(storage = safeLocalStorage()) {
     /**
      * @param {string} widget
      * @param {object} config
-     * @param {string} [from] What the draft started from, so reopening that same
-     *   starting point does not ask whether to replace the draft with it.
+     * @param {{from?: string, configVersion?: number}} [about] `from` is what the draft
+     *   started from, so reopening that same starting point does not ask whether to
+     *   replace the draft with it. `configVersion` is the widget's config revision the
+     *   draft was written against.
      */
-    write(widget, config, from) {
+    write(widget, config, { from, configVersion } = {}) {
       attempt(
-        () => storage?.setItem(DRAFT_PREFIX + widget, JSON.stringify({ v: VERSION, config, from })),
+        () =>
+          storage?.setItem(
+            DRAFT_PREFIX + widget,
+            JSON.stringify({ v: VERSION, configVersion, from, config }),
+          ),
         undefined,
       );
     },

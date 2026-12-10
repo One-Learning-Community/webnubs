@@ -1,7 +1,7 @@
 # 03 — Module topology and distribution
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.4.0-draft` — **Draft**
+**Version:** `0.5.0-draft` — **Draft**
 **Requirement ID section prefixes:** `MODULE`, `INTEGRITY`
 
 This document specifies what a widget module is, what it exports, who registers
@@ -743,6 +743,25 @@ impossible to run, which means an accessibility claim about it rests on nothing.
 Since accessibility conformance is a gate rather than a grade, an untestable
 widget is a non-conformant one, and it is cheaper to say so as a structural
 requirement than to discover it as an unexplained empty result.
+
+#### MODULE-030
+
+> A widget **MUST** function when its element is inserted into a shadow root
+> that the widget does not own, exactly as it functions when its element is
+> inserted into a document's light tree.
+
+**Target:** widget
+
+Rationale (non-normative): a host may place every widget inside a shadow root of
+its own, so that neither the host's page nor the host's chrome can reach the
+other: the page's styles cannot select a widget's element and the page's
+scripts cannot find it through `document`. A widget that finds itself through
+the document — `document.querySelector`, `document.activeElement` read as its
+own focus, `document.elementFromPoint` for hit-testing — works in a light tree
+and fails there. The element's own root (`getRootNode()`, its shadow root's
+`activeElement` and `elementFromPoint`) answers the same questions in both
+places. Host discovery already crosses the boundary, because the discovery event
+is composed (STANDALONE-003).
 
 ## 7. Two rejected mechanisms
 

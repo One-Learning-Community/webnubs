@@ -412,7 +412,7 @@ describe('criterion 1 — a learner opens content and the module is resolved, ve
     // ── AND THE HOST ATTACHED: the handshake was answered, with this host's revision, and
     // the grant carries exactly the four declarable names. ──
     expect(element.discovered.answered).toBe(true);
-    expect(element.discovered.version).toBe('0.4.0-draft');
+    expect(element.discovered.version).toBe('0.5.0-draft');
     expect(Object.keys(element.services)).toEqual([
       'readState',
       'writeState',

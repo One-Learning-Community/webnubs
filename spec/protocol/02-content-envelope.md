@@ -1,7 +1,7 @@
 # 02 — Content envelope
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.4.0-draft` — **Draft**
+**Version:** `0.5.0-draft` — **Draft**
 **Requirement ID section prefix:** `ENVELOPE`
 
 This document specifies the content envelope: the JSON document that names which

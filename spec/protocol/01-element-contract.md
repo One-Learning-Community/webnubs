@@ -1,7 +1,7 @@
 # 01 — Element contract
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.4.0-draft` — **Draft**
+**Version:** `0.5.0-draft` — **Draft**
 **Requirement ID section prefixes:** `LIFECYCLE`, `FOCUS`
 
 This document defines the contract a widget element satisfies: the states it

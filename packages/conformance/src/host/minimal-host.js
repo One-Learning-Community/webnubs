@@ -91,7 +91,7 @@ export const DISCOVERY_EVENT_TYPE = 'webnubs:host';
  * past, and the input that makes the newer-host-runs-older-widget path testable
  * at all.
  */
-export const HOST_REVISION = '0.4.0-draft';
+export const HOST_REVISION = '0.5.0-draft';
 
 /**
  * The four services a widget may declare, and therefore may call (CHANNEL-008).

@@ -1,7 +1,7 @@
 # 00 — Conformance
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.4.0-draft` — **Draft**
+**Version:** `0.5.0-draft` — **Draft**
 **Requirement ID section prefix:** `CONFORM`
 
 This document defines what it means to conform to this specification, fixes the

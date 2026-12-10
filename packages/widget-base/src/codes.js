@@ -45,7 +45,7 @@ export const HOST_EVENT_TYPE = 'webnubs:host';
  * line for the channel would mean "conformant to 0.4" named two different
  * things depending on which document a reader had open.
  *
- * It reads `0.4.0-draft` because that is what `spec/README.md` and every
+ * It reads `0.5.0-draft` because that is what `spec/README.md` and every
  * `spec/protocol/*.md` carry. It had drifted one minor behind them, which is the
  * exact defect the paragraph above describes, discovered by comparing the two
  * rather than by anything failing. Moving it is not a compatibility event:
@@ -59,7 +59,7 @@ export const HOST_EVENT_TYPE = 'webnubs:host';
  * testable at all. Bumping the two in step deletes the only case that exercises
  * it.
  */
-export const PROTOCOL_REVISION = '0.4.0-draft';
+export const PROTOCOL_REVISION = '0.5.0-draft';
 
 /**
  * The page-level attribute that says a host was expected here (D-15).

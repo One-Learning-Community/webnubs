@@ -1,7 +1,7 @@
 # 05 — Telemetry
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.4.0-draft` — **Draft**
+**Version:** `0.5.0-draft` — **Draft**
 **Requirement ID section prefix:** `TELEMETRY`
 
 This document specifies what a widget may say about what a learner did: a closed

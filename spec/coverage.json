@@ -709,32 +709,32 @@
     {
       "id": "INTEGRITY-005",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/tests/blob-csp.spec.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:844."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/tests/blob-csp.spec.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:863."
     },
     {
       "id": "INTEGRITY-006",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:861 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:880 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-007",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:876 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:895 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-008",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:899 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:918 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-009",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/origins.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:912."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/origins.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:931."
     },
     {
       "id": "INTEGRITY-010",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is apps/viewer-harness/test/config.test.js, packages/viewer/test/browser/viewer-boot.test.js, packages/viewer/test/no-hardcoded-origin.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:925."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is apps/viewer-harness/test/config.test.js, packages/viewer/test/browser/viewer-boot.test.js, packages/viewer/test/no-hardcoded-origin.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:944."
     },
     {
       "id": "INTEGRITY-011",
@@ -1064,7 +1064,7 @@
     {
       "id": "MODULE-021",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:749 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:768 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-022",

@@ -92,7 +92,7 @@ describe('container-tracer-end-to-end', () => {
     // that never spoke. ──
     for (const leaf of leaves) {
       expect(leaf.discovered.answered).toBe(true);
-      expect(leaf.discovered.version).toBe('0.4.0-draft');
+      expect(leaf.discovered.version).toBe('0.5.0-draft');
     }
 
     // ── BEFORE ANY SCORE, THE READOUT IS ABSENT FROM THE DOM ENTIRELY (CONTAINER-014,

@@ -1,7 +1,7 @@
 # 10 — Host services channel
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.4.0-draft` — **Draft**
+**Version:** `0.5.0-draft` — **Draft**
 **Requirement ID section prefix:** `CHANNEL`
 
 A widget and a host have to find each other, agree that they can talk, agree what

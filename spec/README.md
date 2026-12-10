@@ -1,6 +1,6 @@
 # Grout Interactive Content Protocol
 
-**Version:** `0.4.0-draft`
+**Version:** `0.5.0-draft`
 **Status:** **Draft**
 
 An open protocol for interactive learning content: a custom-element contract that
@@ -63,7 +63,7 @@ start narrower:
 
 ## Versions
 
-The text's revision is the one in each document's header, `0.4.0-draft` at
+The text's revision is the one in each document's header, `0.5.0-draft` at
 present. It is the value a host announces during discovery (CHANNEL-003) and the
 value a widget compares against (CHANNEL-004). The npm package version is a
 separate number: every package in this project is `0.0.0` until the package

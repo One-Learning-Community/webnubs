@@ -127,7 +127,7 @@ const HOST_EVENT_TYPE = 'webnubs:host';
  * widget's fault. The parity assertion in the boot test is what keeps that from happening
  * quietly.
  */
-const VIEWER_PROTOCOL_REVISION = '0.4.0-draft';
+const VIEWER_PROTOCOL_REVISION = '0.5.0-draft';
 
 /**
  * The four services a widget may declare and therefore may call (CHANNEL-008).

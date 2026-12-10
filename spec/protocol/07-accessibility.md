@@ -1,7 +1,7 @@
 # 07 — Accessibility
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.4.0-draft` — **Draft**
+**Version:** `0.5.0-draft` — **Draft**
 **Requirement ID section prefix:** `A11Y`
 
 This document specifies the accessibility patterns that follow from putting

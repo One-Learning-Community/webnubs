@@ -148,6 +148,7 @@ const EVERY_EMITTABLE_ID = Object.freeze([
   'MODULE-017',
   'MODULE-018',
   'MODULE-020',
+  'MODULE-030',
   'FOCUS-001',
   'FOCUS-002',
   'FOCUS-005',

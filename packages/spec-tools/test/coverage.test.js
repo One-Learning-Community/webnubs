@@ -363,7 +363,8 @@ describe('the coverage join', () => {
     //     nothing, so the case could not demonstrate what it documents. It can now. The gap
     //     it records — that a raised ceiling is caught by a reviewer and not by a machine —
     //     is demonstrable for the first time.
-    expect(run.stdout).toContain('405 normative');
+    // 406 since MODULE-030 (2026-12-10: widgets work inside a foreign shadow root).
+    expect(run.stdout).toContain('406 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

@@ -74,6 +74,7 @@ import { fileURLToPath } from 'node:url';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+import { HOST_REVISION } from '../src/host/minimal-host.js';
 import { startServer } from '../src/server.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -411,7 +412,7 @@ async function mountList(
   await page.goto(`${harness.url}/harness.html`);
 
   await page.evaluate(
-    async ({ authored, wantHost, wantSpacer, wantKeys }) => {
+    async ({ authored, wantHost, wantSpacer, wantKeys, hostRevision }) => {
       globalThis.__spoken = [];
       globalThis.__keys = [];
 
@@ -424,7 +425,7 @@ async function mountList(
           (event) => {
             const detail = event.detail;
             if (detail === null || typeof detail !== 'object') return;
-            detail.version = '0.4.0-draft';
+            detail.version = hostRevision;
             detail.connect = async () =>
               Object.freeze({
                 announce: (text) => globalThis.__spoken.push(text),
@@ -471,7 +472,13 @@ async function mountList(
         document.body.append(filler);
       }
     },
-    { authored: config, wantHost: host, wantSpacer: spacer, wantKeys: watchKeys },
+    {
+      authored: config,
+      wantHost: host,
+      wantSpacer: spacer,
+      wantKeys: watchKeys,
+      hostRevision: HOST_REVISION,
+    },
   );
 
   // ── ANTI-VACUITY, AND IT IS THE FIRST THING RATHER THAN THE LAST. Every assertion in every

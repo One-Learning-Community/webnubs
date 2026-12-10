@@ -208,6 +208,34 @@ async function withMountedWidget(page, widgetUrl, probeName) {
         'asked through it, and asking through the element under test instead would derive a ' +
         'verdict from a method the graded party can declare. Nothing was observed.';
 
+      // FOCUS READ FROM THE WIDGET'S OWN TREE, NOT FROM THE DOCUMENT'S (MODULE-030). The
+      // widget is mounted inside a shadow root it does not own, so `document.activeElement`
+      // names that root's host whatever happens inside it. Two reads replace it, both
+      // through platform getters rather than the element's own properties:
+      //
+      //   `deepActive()` follows focus through every open shadow root to the element that
+      //   actually holds it — the "did focus move at all" question.
+      //   `activeAt(element)` is the active element in the element's own tree, which is the
+      //   element itself when focus is anywhere inside its shadow root — the "is focus
+      //   inside the widget" question, exactly as `document.activeElement` answered it when
+      //   the widget sat in the light tree.
+      const shadowRootGetter = Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get;
+      const getRootNode = Node.prototype.getRootNode;
+      const isConnectedGetter = Object.getOwnPropertyDescriptor(Node.prototype, 'isConnected')?.get;
+      const deepActive = () => {
+        let node = document.activeElement;
+        for (let depth = 0; node && depth < 32; depth += 1) {
+          const inner = shadowRootGetter?.call(node) ?? null;
+          if (!inner || !inner.activeElement) break;
+          node = inner.activeElement;
+        }
+        return node;
+      };
+      const activeAt = (node) => {
+        const root = getRootNode.call(node);
+        return root && 'activeElement' in root ? root.activeElement : null;
+      };
+
       // The catch-all. Everything below is inside it, the harness's own imports
       // included, because the property wanted here is "no path throws" and a
       // property assembled from anticipated cases is not that property. A widget
@@ -386,7 +414,7 @@ async function withMountedWidget(page, widgetUrl, probeName) {
         }
 
         if (probe === 'focusContract') {
-          const before = document.activeElement;
+          const before = deepActive();
           let returned;
           try {
             // Only the call itself. Narrow on purpose: this field may only ever be
@@ -397,7 +425,8 @@ async function withMountedWidget(page, widgetUrl, probeName) {
             return { focusThrew: describe(error) };
           }
           const isThenable = Boolean(returned) && typeof returned.then === 'function';
-          const after = document.activeElement;
+          const after = deepActive();
+          const afterInOwnTree = activeAt(element);
 
           // The arity read, taken through the element's own `focus` property.
           // FOCUS-001's verdict is derived from it, so it is guarded narrowly and
@@ -434,7 +463,9 @@ async function withMountedWidget(page, widgetUrl, probeName) {
           // disposition this file gives every other read the widget did not author.
           const contains = pristineContains();
           if (contains === null) return { probeError: CONTAINS_UNAVAILABLE };
-          const focusIsInside = after === element || contains.call(element, after);
+          const focusIsInside =
+            afterInOwnTree === element ||
+            (afterInOwnTree !== null && contains.call(element, afterInOwnTree));
 
           // THE ONE READ NO VERDICT DEPENDS ON, AND IT GETS A DIFFERENT TREATMENT
           // ON PURPOSE. This decorates the pass detail and nothing branches on it,
@@ -512,15 +543,17 @@ async function withMountedWidget(page, widgetUrl, probeName) {
           // widget targets nothing, detects nothing, and reads no property of the
           // harness.
           //
-          // ASKED OF `document` RATHER THAN OF THE MOUNT POINT, because the
+          // ASKED OF THE DOCUMENT RATHER THAN OF THE MOUNT POINT, because the
           // document is the question FOCUS-002 asks — its fourth enumerated case is
           // "not connected to the document", and a `remove()` that detached the
           // element from the mount point and reattached it elsewhere in the page
           // would satisfy a mount-scoped check while leaving the element connected.
-          // `document` is unforgeable on `window` and the containment primitive is
-          // the pristine one, so neither half of this read is reachable from the
-          // widget's prototype chain.
-          if (contains.call(document, element)) {
+          // Through `Node.prototype`'s `isConnected` getter rather than
+          // `document.contains`: the widget sits inside a shadow root (MODULE-030),
+          // which `contains` does not cross, and the platform getter is not reachable
+          // from the widget's prototype chain.
+          if (isConnectedGetter === undefined) return { probeError: CONTAINS_UNAVAILABLE };
+          if (isConnectedGetter.call(element)) {
             return {
               widgetProbeThrew: {
                 property: 'remove',
@@ -532,14 +565,14 @@ async function withMountedWidget(page, widgetUrl, probeName) {
             };
           }
 
-          const before = document.activeElement;
+          const before = deepActive();
           let returned;
           try {
             returned = element.focus();
           } catch (error) {
             return { focusThrew: describe(error) };
           }
-          const after = document.activeElement;
+          const after = deepActive();
           return {
             type: typeof returned,
             returned: typeof returned === 'boolean' ? returned : null,
@@ -666,6 +699,150 @@ export async function assertOpenShadowRoot(context, widgetUrl) {
         'the conformance suite is built on, so the automated tier cannot run against it. Use ' +
         "attachShadow({ mode: 'open' }).",
     );
+  });
+}
+
+// Covers: MODULE-030
+//
+// A host may place every widget inside a shadow root of its own, and the reference
+// viewer does. A widget that finds itself through the document works in a light tree
+// and silently fails there. So the same widget is mounted twice on one page — once in a
+// light-tree container, once inside a shadow root the widget does not own, each with a
+// minimal host listening beside it — and the two are compared. The requirement is that
+// the second behaves exactly as the first, so the verdict is a comparison: whether each
+// rendered, and whether each found its host.
+//
+// A widget that renders nothing even in the light tree gives nothing to compare, and
+// that is `cantTell`, not a pass.
+/**
+ * @param {import('@playwright/test').BrowserContext} context
+ * @param {string} widgetUrl
+ * @returns {Promise<object>}
+ */
+export async function assertWorksInForeignShadowRoot(context, widgetUrl) {
+  const id = 'MODULE-030';
+  return withHarnessPage(context, id, async (page) => {
+    const evaluated = await evaluateGuarded(
+      page,
+      async ({ url, registerModule, hostModule }) => {
+        const describe = (error) => {
+          try {
+            const message = error === null || error === undefined ? null : error.message;
+            if (typeof message === 'string' && message !== '') return message.slice(0, 400);
+          } catch {
+            // The value's own accessor threw; try coercion.
+          }
+          try {
+            const coerced = String(error);
+            if (typeof coerced === 'string' && coerced !== '') return coerced.slice(0, 400);
+          } catch {
+            // Coercion threw too.
+          }
+          return 'a thrown value whose own description could not be read';
+        };
+
+        try {
+          const { resolveElement } = await import(registerModule);
+          const { createMinimalHost } = await import(hostModule);
+
+          // The harness's foreign shadow root, and a light-tree container beside it.
+          const shadowMount = window.__webnubs.mount;
+          const shadowRootNode = shadowMount.getRootNode();
+          if (!(shadowRootNode instanceof window.__webnubs.pristine.ShadowRoot)) {
+            return { probeError: 'the harness mount is not inside a shadow root' };
+          }
+          const lightMount = document.createElement('div');
+          document.body.append(lightMount);
+
+          // ONE HOST PER PLACE, each listening at its own mount, so each widget's
+          // discovery is answered by the host beside it and recorded there.
+          const lightHost = createMinimalHost();
+          const shadowHost = createMinimalHost();
+          lightHost.attach(lightMount);
+          shadowHost.attach(shadowMount);
+
+          let lightElement;
+          let shadowElement;
+          try {
+            const tagName = await resolveElement(url);
+            lightElement = lightHost.mount(tagName, lightMount);
+            shadowElement = shadowHost.mount(tagName, shadowMount);
+          } catch (error) {
+            return { mountError: describe(error) };
+          }
+
+          // Let both render: every update the widgets schedule, and a few frames.
+          for (let turn = 0; turn < 5; turn += 1) {
+            await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+            for (const element of [lightElement, shadowElement]) {
+              try {
+                if (element.updateComplete) await element.updateComplete;
+              } catch {
+                // A rejected update is observed below as whatever rendered.
+              }
+            }
+          }
+
+          // Through the platform's own getters, never through the element's properties,
+          // so a widget cannot answer for itself what it rendered.
+          const shadowRootOf = Object.getOwnPropertyDescriptor(Element.prototype, 'shadowRoot')?.get;
+          const childCount = Object.getOwnPropertyDescriptor(Node.prototype, 'childNodes')?.get;
+
+          /** Whether a mounted element rendered anything, read through the platform. */
+          const rendered = (element) => {
+            const own = shadowRootOf?.call(element) ?? null;
+            const nodes = childCount?.call(own ?? element);
+            return nodes !== undefined && nodes.length > 0;
+          };
+          const discovered = (host, element) =>
+            host.records.discoveries.some((entry) => entry.target === element && entry.answered);
+
+          const result = {
+            light: { rendered: rendered(lightElement), discovered: discovered(lightHost, lightElement) },
+            shadow: { rendered: rendered(shadowElement), discovered: discovered(shadowHost, shadowElement) },
+          };
+          lightMount.remove();
+          return result;
+        } catch (error) {
+          return { probeError: describe(error) };
+        }
+      },
+      { url: widgetUrl, registerModule: REGISTER_MODULE, hostModule: MINIMAL_HOST_MODULE },
+    );
+
+    if (evaluated.harnessError) {
+      return cantTell(id, `the page-side evaluation never completed: ${evaluated.harnessError}`);
+    }
+    const probe = evaluated.value;
+    if (probe.mountError) return cantTell(id, `the widget could not be mounted: ${probe.mountError}`);
+    if (probe.probeError) {
+      return cantTell(id, `the probe could not observe the widget: ${probe.probeError}`);
+    }
+
+    const detail = { light: probe.light, shadow: probe.shadow };
+    if (!probe.light.rendered) {
+      return cantTell(
+        id,
+        'the widget rendered nothing even in a light-tree container, so there is nothing to ' +
+          'compare the foreign shadow root against.',
+      );
+    }
+    if (probe.shadow.rendered === probe.light.rendered && probe.shadow.discovered === probe.light.discovered) {
+      return pass(id, detail);
+    }
+
+    const differences = [];
+    if (!probe.shadow.rendered) differences.push('it rendered nothing');
+    if (probe.light.discovered && !probe.shadow.discovered) differences.push('it never found its host');
+    return fail(id, {
+      ...detail,
+      reason:
+        `inside a shadow root it does not own, ${differences.join(' and ')}, where the same widget ` +
+        'in a light-tree container did not fail. MODULE-030 requires a widget to work in both. ' +
+        'The usual cause is a widget finding itself through the document — document.querySelector, ' +
+        'document.activeElement or document.elementFromPoint — which cannot see into a shadow ' +
+        'root. Use the element itself and its own root instead.',
+    });
   });
 }
 

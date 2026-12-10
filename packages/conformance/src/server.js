@@ -675,8 +675,33 @@ const INSTRUMENTATION_SOURCE = `
     })
   };
 
+  // WHERE A WIDGET IS MOUNTED: INSIDE A SHADOW ROOT THE WIDGET DOES NOT OWN (MODULE-030).
+  // A host may place every widget inside a shadow root of its own, and the reference
+  // viewer does, so the suite grades every widget there. ?mount=light on the harness
+  // URL keeps the light-tree mount, because other hosts still mount there and a widget
+  // must work in both places. The shadow root is attached on first read, by the harness
+  // and never by a widget, and it is open so the accessibility tier can traverse it.
+  var lightMount = false;
+  try {
+    lightMount = new URLSearchParams(window.location.search).get('mount') === 'light';
+  } catch {}
   Object.defineProperty(harness, 'mount', {
-    get: function () { return document.getElementById('webnubs-mount'); }
+    get: function () {
+      if (lightMount) return document.getElementById('webnubs-mount');
+      var shadowHost = document.getElementById('webnubs-shadow-host');
+      if (shadowHost === null) return null;
+      var shadowRoot = shadowHost.shadowRoot;
+      if (shadowRoot === null) {
+        shadowRoot = shadowHost.attachShadow({ mode: 'open' });
+        var inner = document.createElement('div');
+        inner.id = 'webnubs-mount';
+        shadowRoot.append(inner);
+      }
+      return shadowRoot.getElementById('webnubs-mount');
+    }
+  });
+  Object.defineProperty(harness, 'mountMode', {
+    get: function () { return lightMount ? 'light' : 'shadow'; }
   });
 
   // A getter with no setter, and defineProperty's defaults make it neither writable
@@ -816,7 +841,7 @@ const mount = async () => {
   try {
     const tagName = await resolveElement(WIDGET_URL);
     const element = document.createElement(tagName);
-    document.getElementById('webnubs-mount').append(element);
+    window.__webnubs.mount.append(element);
     state.tagName = tagName;
   } catch (error) {
     // Recorded, never rethrown. This runs from a message handler, where a throw is

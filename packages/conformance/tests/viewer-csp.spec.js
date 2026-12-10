@@ -97,6 +97,15 @@ const WITHOUT_BLOB = "script-src 'self' 'unsafe-inline'; object-src 'none'";
 const WITH_BLOB = "script-src 'self' 'unsafe-inline' blob:; object-src 'none'";
 
 /**
+ * The positive control's policy with a strict style policy added: `style-src 'self'` and
+ * no `'unsafe-inline'`. The viewer must mount and style its chrome under it, because its
+ * stylesheet is a constructed sheet adopted into its own shadow root, which a content
+ * security policy does not govern.
+ */
+const WITH_BLOB_STRICT_STYLE =
+  "script-src 'self' 'unsafe-inline' blob:; style-src 'self'; object-src 'none'";
+
+/**
  * A widget module in the shape the viewer's registration cache requires: a suggested tag
  * name and an element class (`MODULE-011`).
  *
@@ -185,6 +194,10 @@ document.addEventListener('securitypolicyviolation', (event) => {
 
 globalThis.__viewerCsp = { started: false };
 
+// The viewer renders everything inside its own shadow root, in the one element it adds.
+const stackRoot = () =>
+  document.querySelector('#viewer > [data-webnubs-viewer]')?.shadowRoot ?? null;
+
 (async () => {
   const { createViewer } = await import('${SRC_PREFIX}index.js');
   const { importVerifiedModule } = await import('${SRC_PREFIX}integrity.js');
@@ -267,7 +280,8 @@ globalThis.__viewerCsp = { started: false };
     violations,
     blobImport: stats.blobImport,
     mounted: stats.mounted,
-    upgraded: document.querySelectorAll('[data-upgraded]').length,
+    upgraded: stackRoot()?.querySelectorAll('[data-upgraded]').length ?? 0,
+    stackDisplay: stackRoot() ? getComputedStyle(stackRoot().querySelector('.wn-stack')).display : null,
   };
 })().catch((error) => {
   globalThis.__viewerCsp = { started: true, done: true, driverFailed: String(error) };
@@ -428,6 +442,22 @@ test.describe('the viewer under a content-security-policy', () => {
     // second address, so an empty log there would mean the page never reached the
     // network at all rather than that the boot path declined to.
     expect(requested).toContain(VERIFY_PATH);
+  });
+
+  test('mounts and styles the viewer under a strict style policy', async ({ page }) => {
+    const { recorded } = await loadUnderPolicy(page, WITH_BLOB_STRICT_STYLE);
+
+    expect(recorded.started).toBe(true);
+    expect(recorded.mounted).toBe(1);
+    expect(recorded.upgraded).toBe(1);
+    expect(
+      recorded.violations.filter((entry) => entry.directive.startsWith('style-src')),
+      'the viewer inserted a style the policy refused. Its chrome must arrive as a ' +
+        'constructed sheet adopted into its own shadow root, which style-src does not govern.',
+    ).toEqual([]);
+    // AND THE CHROME APPLIED. An absent violation is also what a viewer that styled
+    // nothing at all would produce.
+    expect(recorded.stackDisplay).toBe('flex');
   });
 
   test('mounts the widget under the same policy plus blob:', async ({ page }) => {

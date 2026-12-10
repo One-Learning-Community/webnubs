@@ -92,6 +92,15 @@ A selector is a **nested array**, not a string, and it is carried exactly as the
 engine reported it. Each segment is one hop of a path that crosses a shadow
 boundary — joining them produces a selector that matches nothing.
 
+## Where your widget is mounted
+
+The suite mounts your widget inside an open shadow root that your widget does not own,
+because a host may do that and the reference viewer does (MODULE-030). A widget that finds
+itself through `document` (`document.querySelector`, `document.activeElement`,
+`document.elementFromPoint`) works in a page's light tree and fails there. Use the element
+itself and its own root. One check also mounts the widget in an ordinary light-tree
+container and compares the two.
+
 ## Giving the widget content
 
 The suite invents no content. A widget run with no configuration is graded as it

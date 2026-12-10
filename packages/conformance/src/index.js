@@ -56,6 +56,7 @@ export {
   assertFocusContract,
   assertFocusDeclines,
   assertOpenShadowRoot,
+  assertWorksInForeignShadowRoot,
 } from './assertions/element-contract.js';
 
 export {
@@ -139,6 +140,7 @@ import {
   assertFocusContract,
   assertFocusDeclines,
   assertOpenShadowRoot,
+  assertWorksInForeignShadowRoot,
 } from './assertions/element-contract.js';
 import {
   assertMainModuleDoesNotRegister,
@@ -215,6 +217,7 @@ export const EMITTABLE_REQUIREMENTS = Object.freeze({
   assertSingleSubstrateCopy: Object.freeze(['MODULE-006', 'MODULE-028']),
   assertTwoPinnedVersionsCoexist: Object.freeze(['MODULE-017', 'MODULE-018']),
   assertOpenShadowRoot: Object.freeze(['MODULE-020']),
+  assertWorksInForeignShadowRoot: Object.freeze(['MODULE-030']),
   assertFocusContract: Object.freeze(['FOCUS-001', 'FOCUS-005']),
   assertFocusDeclines: Object.freeze(['FOCUS-002']),
   assertSidecarRegisters: Object.freeze(['STANDALONE-008']),
@@ -469,6 +472,7 @@ export async function runProtocolSuite(
     ...(await assertSingleSubstrateCopy(context, substrateUrls)),
     await assertTwoPinnedVersionsCoexist(context, widgetUrl, compareUrl),
     await assertOpenShadowRoot(context, widgetUrl),
+    await assertWorksInForeignShadowRoot(context, widgetUrl),
     await assertFocusContract(context, widgetUrl),
     await assertFocusDeclines(context, widgetUrl),
     await assertSidecarRegisters(context, { sidecarUrl, suggestedTagName }),

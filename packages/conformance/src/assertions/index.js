@@ -30,6 +30,7 @@ export {
   assertFocusContract,
   assertFocusDeclines,
   assertOpenShadowRoot,
+  assertWorksInForeignShadowRoot,
 } from './element-contract.js';
 
 export { assertMainModuleDoesNotRegister, assertSidecarRegisters } from './standalone.js';

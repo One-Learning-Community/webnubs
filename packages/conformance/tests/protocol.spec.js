@@ -39,6 +39,7 @@ import {
   assertFocusContract,
   assertFocusDeclines,
   assertOpenShadowRoot,
+  assertWorksInForeignShadowRoot,
 } from '../src/assertions/element-contract.js';
 import { CONTAINER_REQUIREMENTS, assertContainerContract } from '../src/assertions/container.js';
 import {
@@ -387,6 +388,9 @@ const SUGGESTED_TAG_NAME = 'webnubs-trivial';
  * the throw crossed `page.evaluate` and ended the process.
  */
 const THROWING_FOCUS = '/fixtures/throwing-focus-widget/index.js';
+// MODULE-030's negative control: finds itself through `document`, so it renders nothing
+// inside a shadow root it does not own.
+const DOCUMENT_BOUND = '/fixtures/document-bound-widget/index.js';
 
 /**
  * The negative control for harness resilience: conformant everywhere except that
@@ -1447,6 +1451,55 @@ test.describe('a suite run in a wedged browser is repeated once in a fresh one',
 test.describe('element contract', () => {
   test('MODULE-020 — the shadow root is open, read at runtime', async ({ context }) => {
     expectOutcome(await assertOpenShadowRoot(context, BUILD_A), 'pass');
+  });
+
+  test('MODULE-030 — a widget works inside a shadow root it does not own', async ({ context }) => {
+    const result = await assertWorksInForeignShadowRoot(context, BUILD_A);
+    expectOutcome(result, 'pass');
+    expect(result.detail.shadow.rendered).toBe(true);
+  });
+
+  test('MODULE-030 — a widget that looks for a host finds it from inside one, too', async ({
+    context,
+  }) => {
+    const result = await assertWorksInForeignShadowRoot(context, REFERENCE_VANILLA);
+    expectOutcome(result, 'pass');
+    expect(result.detail.shadow.discovered).toBe(true);
+    expect(result.detail.light.discovered).toBe(true);
+  });
+
+  test('MODULE-030 — negative control: a widget that finds itself through the document fails', async ({
+    context,
+  }) => {
+    const result = await assertWorksInForeignShadowRoot(context, DOCUMENT_BOUND);
+    expectOutcome(result, 'fail');
+    expect(result.detail.light.rendered).toBe(true);
+    expect(result.detail.shadow.rendered).toBe(false);
+  });
+
+  test('the harness mounts inside a foreign open shadow root, and in the light tree on request', async ({
+    page,
+  }) => {
+    await page.goto('/harness.html');
+    expect(
+      await page.evaluate(() => {
+        const mount = window.__webnubs.mount;
+        const root = mount.getRootNode();
+        return {
+          mode: window.__webnubs.mountMode,
+          inShadow: root instanceof ShadowRoot && root.mode === 'open',
+          hostId: root instanceof ShadowRoot ? root.host.id : null,
+        };
+      }),
+    ).toEqual({ mode: 'shadow', inShadow: true, hostId: 'webnubs-shadow-host' });
+
+    await page.goto('/harness.html?mount=light');
+    expect(
+      await page.evaluate(() => ({
+        mode: window.__webnubs.mountMode,
+        inDocument: window.__webnubs.mount.getRootNode() === document,
+      })),
+    ).toEqual({ mode: 'light', inDocument: true });
   });
 
   test('FOCUS-001 — focus is synchronous, boolean, and honest', async ({ context }) => {

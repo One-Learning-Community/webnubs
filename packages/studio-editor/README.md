@@ -52,3 +52,22 @@ one member, `pickAsset`, and adding a second is a specification minor rather tha
 to that file. `authoring/host.js` grants it, reusing `@webnubs/widget-base`'s channel,
 transport and failure codes unchanged; the picker itself is a construction argument, so an
 embedder supplies their own media library and this package never grows one.
+
+The same picker can serve the built-in `asset-ref` field. Pass it to the form root as
+`pickAsset`: a function returning a promise of `{outcome: 'chosen', source}` or
+`{outcome: 'cancelled'}` (`PICK_OUTCOME`). With it, the field's "Choose an asset" button is
+enabled and a chosen source is written into the field and validated as if the author had
+left it. Without it, the button stays disabled and says asset picking is unavailable. A
+picker that rejects writes nothing; the text control is still there.
+
+## What the form root tells an embedder, and how it lays itself out
+
+- `change` fires for each edit, with `{pointer, value}`.
+- `content` fires after each edit with the whole config, every edit so far folded in: the
+  same fold publish uses. Listen to it to show or store the document being edited rather
+  than keeping a second copy of that fold.
+- `layout` is `'stacked'` (the default) or `'side-by-side'`. Stacked puts the preview
+  beside the form only when the editor's own container is at least 1152px wide, so the form
+  keeps its full measure. Side by side does it from 60rem, for a page whose point is
+  watching the preview change. Both are container queries, so a narrow pane on a wide
+  screen still stacks. The form comes first in document order either way.

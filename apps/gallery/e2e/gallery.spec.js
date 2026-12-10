@@ -47,7 +47,7 @@ for (const entry of CATALOG) {
       for (const selector of absent)
         await expect(stage(page).locator(selector), selector).toHaveCount(0);
       for (const [selector, want] of Object.entries(text)) {
-        await expect(stage(page).locator(selector).first(), selector).toContainText(want);
+        await expect(stage(page).locator(selector).first(), selector).toHaveText(want);
       }
       for (const [selector, want] of Object.entries(value)) {
         await expect(stage(page).locator(selector).first(), selector).toHaveValue(want);
@@ -59,6 +59,14 @@ for (const entry of CATALOG) {
     });
   }
 }
+
+test('says so when the widgets cannot be loaded', async ({ page }) => {
+  await page.route('**/install-record.json', (route) => route.fulfill({ status: 404 }));
+  await page.goto('./');
+  await expect(page.locator('#stage-viewer [role="alert"]')).toHaveText(
+    'The gallery could not load its widgets. Reload the page to try again.',
+  );
+});
 
 test('lands on the first example when the address names none', async ({ page }) => {
   await page.goto('./');

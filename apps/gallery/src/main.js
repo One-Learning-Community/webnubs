@@ -24,7 +24,23 @@ const seedPanel = $('panel-seed');
 const readme = /** @type {HTMLAnchorElement} */ ($('panel-readme').querySelector('a'));
 const themeSelect = /** @type {HTMLSelectElement} */ ($('theme-select'));
 
-const installRecord = fetch(new URL(INSTALL_RECORD_PATH, location.href)).then((r) => r.json());
+const installRecord = fetch(new URL(INSTALL_RECORD_PATH, location.href)).then((response) => {
+  if (!response.ok) throw new Error(`${INSTALL_RECORD_PATH}: HTTP ${response.status}`);
+  return response.json();
+});
+// Handled where it is awaited; this keeps an early failure from logging as unhandled first.
+installRecord.catch(() => {});
+
+/** Put a message on the stage in place of the example, for a load that failed. */
+function showLoadFailure() {
+  const message = document.createElement('p');
+  message.className = 'gallery-load-failure';
+  message.setAttribute('role', 'alert');
+  message.textContent = 'The gallery could not load its widgets. Reload the page to try again.';
+  root.replaceChildren(message);
+  fillPanel(contentPanel, undefined);
+  fillPanel(seedPanel, undefined);
+}
 
 /** @type {{destroy(): void} | null} */
 let viewer = null;
@@ -98,7 +114,15 @@ async function boot(exampleId, { focus }) {
   document.title = `${entry.title}: ${example.label} · WebNubs widget gallery`;
   if (focus) heading.focus();
 
-  const record = await installRecord;
+  let record;
+  try {
+    record = await installRecord;
+  } catch (error) {
+    if (mine !== generation) return;
+    console.error('[gallery] the install record did not load.', error);
+    showLoadFailure();
+    return;
+  }
   if (mine !== generation) return;
 
   const { origins, manifest, content, seeds } = buildExampleConfig({

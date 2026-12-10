@@ -184,3 +184,12 @@ select {
     padding: var(--wn-space-md, 16px);
   }
 }
+
+.gallery-load-failure {
+  margin: 0;
+  padding: var(--wn-space-md);
+  border: var(--wn-border-width) solid var(--wn-border-subtle);
+  border-radius: var(--wn-radius);
+  background: var(--wn-surface-panel);
+  color: var(--wn-fg);
+}

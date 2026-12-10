@@ -52,7 +52,9 @@ describe('editorDocument', () => {
   it("passes the envelope's structure check and the widget's own schema", () => {
     expect(validateEnvelopeStructure(envelope).valid).toBe(true);
     for (const entry of envelope.widgets) {
-      expect(validate(entry.config, flashcardSchema, { metadata: envelope.metadata }).valid).toBe(true);
+      expect(validate(entry.config, flashcardSchema, { metadata: envelope.metadata }).valid).toBe(
+        true,
+      );
     }
   });
 

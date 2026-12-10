@@ -13,7 +13,11 @@ const PAGE = 'https://one-learning-community.github.io/webnubs/editor.html';
 describe('editorStatus', () => {
   it('lists the missing required fields of a blank mcq, and is not valid', () => {
     const status = editorStatus({}, mcqSchema, {});
-    expect(status.missing.map((entry) => entry.pointer)).toEqual(['/stem', '/options', '/multipleAnswer']);
+    expect(status.missing.map((entry) => entry.pointer)).toEqual([
+      '/stem',
+      '/options',
+      '/multipleAnswer',
+    ]);
     expect(status.missing[0].labelKey).toBe('mcq.stem.label');
     expect(status.invalid).toEqual([]);
     expect(status.valid).toBe(false);
@@ -49,7 +53,10 @@ describe('editorStatus', () => {
   // mcq's question has no minimum length, so an empty one is valid content. True or
   // false's statement has one, and is the field the browser test clears.
   it('lists a cleared statement under invalid, with a message', () => {
-    const config = { .../** @type {any} */ (findExample('true-false/fresh')).config, statement: '' };
+    const config = {
+      .../** @type {any} */ (findExample('true-false/fresh')).config,
+      statement: '',
+    };
     const status = editorStatus(config, trueFalseSchema, {});
     expect(status.missing).toEqual([]);
     expect(status.invalid.map((entry) => entry.pointer)).toEqual(['/statement']);

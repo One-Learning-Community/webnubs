@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { importMapFor } from '@webnubs/demo-host';
 
-import { GALLERY_POLICY } from '../src/modules.js';
+import { EDITOR_POLICY, GALLERY_POLICY } from '../src/modules.js';
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
 
@@ -64,3 +64,69 @@ describe('the gallery page', () => {
     },
   );
 });
+
+describe('the editor page', () => {
+  const html = read('editor.html');
+
+  it('carries exactly the editor policy, with no inline script to admit', () => {
+    expect(policies(html)).toEqual([EDITOR_POLICY]);
+    expect(EDITOR_POLICY).toBe(
+      "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+        "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; " +
+        "form-action 'none'; object-src 'none'",
+    );
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>\s*\S/);
+  });
+
+  it('is a build input beside the gallery', () => {
+    expect(read('vite.config.js')).toMatch(/editor: 'editor\.html'/);
+  });
+});
+
+/**
+ * Every source module behind a built page's scripts, read from the source maps of the
+ * page's entry and everything it imports, statically or dynamically.
+ *
+ * @param {string} page
+ * @returns {string[]}
+ */
+function sourcesBehind(page) {
+  const dist = new URL('../dist/', import.meta.url);
+  const entries = [...read(`dist/${page}`).matchAll(/<script[^>]*src="\.\/([^"]+)"/g)].map(
+    (m) => new URL(m[1], dist),
+  );
+  const seen = new Set();
+  const sources = [];
+  const queue = [...entries];
+  while (queue.length > 0) {
+    const file = /** @type {URL} */ (queue.pop());
+    if (seen.has(file.href)) continue;
+    seen.add(file.href);
+    const code = readFileSync(file, 'utf8');
+    for (const m of code.matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+\.js)["']/g)) {
+      queue.push(new URL(m[1], file));
+    }
+    const map = new URL(`${file.href}.map`);
+    if (existsSync(map)) sources.push(...JSON.parse(readFileSync(map, 'utf8')).sources);
+  }
+  return sources;
+}
+
+describe.runIf(existsSync(new URL('../dist/editor.html', import.meta.url)))(
+  'the built pages',
+  () => {
+    it('keep Vue and the studio editor out of the gallery page', () => {
+      const gallery = sourcesBehind('index.html');
+      expect(gallery.length).toBeGreaterThan(0);
+      expect(
+        gallery.filter((source) => /\/vue\/|@vue\/|studio-editor|@formkit/.test(source)),
+      ).toEqual([]);
+    });
+
+    it('do put them behind the editor page, so the check above can fail', () => {
+      const editor = sourcesBehind('editor.html');
+      expect(editor.some((source) => /@vue\//.test(source))).toBe(true);
+      expect(editor.some((source) => /studio-editor/.test(source))).toBe(true);
+    });
+  },
+);

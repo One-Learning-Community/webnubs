@@ -35,7 +35,7 @@ export function createDraftStore(storage = safeLocalStorage()) {
     /**
      * @param {string} widget
      * @param {object} formSchema
-     * @returns {{config: object} | {discarded: true} | null}
+     * @returns {{config: object, from?: string} | {discarded: true} | null}
      */
     read(widget, formSchema) {
       const raw = attempt(() => storage?.getItem(DRAFT_PREFIX + widget), null);
@@ -58,15 +58,20 @@ export function createDraftStore(storage = safeLocalStorage()) {
         clear(widget);
         return { discarded: true };
       }
-      return { config };
+      return typeof parsed.from === 'string' ? { config, from: parsed.from } : { config };
     },
 
     /**
      * @param {string} widget
      * @param {object} config
+     * @param {string} [from] What the draft started from, so reopening that same
+     *   starting point does not ask whether to replace the draft with it.
      */
-    write(widget, config) {
-      attempt(() => storage?.setItem(DRAFT_PREFIX + widget, JSON.stringify({ v: VERSION, config })), undefined);
+    write(widget, config, from) {
+      attempt(
+        () => storage?.setItem(DRAFT_PREFIX + widget, JSON.stringify({ v: VERSION, config, from })),
+        undefined,
+      );
     },
 
     clear,

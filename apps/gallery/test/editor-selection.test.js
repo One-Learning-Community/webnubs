@@ -18,7 +18,11 @@ describe('parseEditorSelection', () => {
 
   it('round-trips Blank', () => {
     const href = editorHref(PAGE, { widget: 'rating', from: 'blank' });
-    expect(parseEditorSelection(href)).toEqual({ widget: 'rating', from: 'blank', corrected: false });
+    expect(parseEditorSelection(href)).toEqual({
+      widget: 'rating',
+      from: 'blank',
+      corrected: false,
+    });
   });
 
   it('opens mcq, Blank, with no address and nothing to correct', () => {

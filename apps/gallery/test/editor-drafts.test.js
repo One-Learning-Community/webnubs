@@ -107,3 +107,11 @@ describe('createDraftStore', () => {
     expect(createDraftStore(storage).read('flashcard', flashcardSchema)).toEqual({ config });
   });
 });
+
+describe('what a draft started from', () => {
+  it('is kept with the draft', () => {
+    const store = createDraftStore(memoryStorage());
+    store.write('mcq', { stem: 'Hello' }, 'mcq/fresh');
+    expect(store.read('mcq', mcqSchema)).toEqual({ config: { stem: 'Hello' }, from: 'mcq/fresh' });
+  });
+});

@@ -35,6 +35,8 @@ describe('EDITABLE', () => {
 
 describe('registerWidget', () => {
   it('returns the suggested name, and defines nothing where there is no registry', () => {
-    expect(registerWidget({ suggestedTagName: 'webnubs-x', WidgetClass: class {} })).toBe('webnubs-x');
+    expect(registerWidget({ suggestedTagName: 'webnubs-x', WidgetClass: class {} })).toBe(
+      'webnubs-x',
+    );
   });
 });

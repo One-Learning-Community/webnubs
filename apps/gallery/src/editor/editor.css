@@ -1,0 +1,189 @@
+/* The editor's own chrome. Tokens only, with the widgets' defaults as fallbacks, as in
+   gallery.css. Default theme only: the editor has no theme switcher. */
+
+:root {
+  background: var(--wn-surface, #ffffff);
+  color: var(--wn-fg, #16191d);
+  font-family: system-ui, sans-serif;
+  font-size: var(--wn-font-size-body, 16px);
+  line-height: var(--wn-line-height-body, 1.5);
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--wn-accent, #154a9e);
+}
+
+:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--wn-space-sm, 8px);
+  top: -100px;
+  padding: var(--wn-space-sm, 8px);
+  background: var(--wn-surface, #ffffff);
+}
+
+.skip-link:focus {
+  top: var(--wn-space-sm, 8px);
+}
+
+.editor-header {
+  padding: var(--wn-space-lg, 24px) var(--wn-space-xl, 32px);
+  background: var(--wn-surface-panel, #f1f3f5);
+  border-bottom: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+}
+
+.editor-header h1 {
+  margin: 0 0 var(--wn-space-sm, 8px);
+  font-size: calc(var(--wn-font-size-heading, 20px) * 1.4);
+  line-height: var(--wn-line-height-heading, 1.2);
+}
+
+.editor-header p {
+  margin: 0 0 var(--wn-space-sm, 8px);
+}
+
+#editor-main {
+  display: block;
+  padding: var(--wn-space-lg, 24px) var(--wn-space-md, 16px);
+}
+
+#editor-main:focus {
+  outline: none;
+}
+
+.editor {
+  max-width: 90rem;
+  margin-inline: auto;
+}
+
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-md, 16px);
+  align-items: flex-end;
+  padding-inline: var(--wn-space-md, 16px);
+  margin-block-end: var(--wn-space-md, 16px);
+}
+
+.editor-toolbar__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wn-space-xs, 4px);
+  min-width: 0;
+}
+
+.editor-toolbar select {
+  max-width: 100%;
+  font: inherit;
+  padding: var(--wn-space-xs, 4px) var(--wn-space-sm, 8px);
+}
+
+.editor-button {
+  font: inherit;
+  padding: var(--wn-space-xs, 4px) var(--wn-space-md, 16px);
+}
+
+.editor-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-sm, 8px);
+  align-items: center;
+  margin: 0 var(--wn-space-md, 16px) var(--wn-space-md, 16px);
+  padding: var(--wn-space-sm, 8px) var(--wn-space-md, 16px);
+  background: var(--wn-surface-panel, #f1f3f5);
+  border-inline-start: 4px solid var(--wn-accent, #154a9e);
+}
+
+.editor-notice p {
+  margin: 0;
+}
+
+.editor-document {
+  padding-inline: var(--wn-space-md, 16px);
+  margin-block-start: var(--wn-space-xl, 32px);
+}
+
+.editor-document h2 {
+  font-size: var(--wn-font-size-heading, 20px);
+  line-height: var(--wn-line-height-heading, 1.2);
+}
+
+.editor-document h3 {
+  margin-block: var(--wn-space-sm, 8px) 0;
+  font-size: var(--wn-font-size-body, 16px);
+}
+
+.editor-document ul {
+  margin-block: var(--wn-space-xs, 4px);
+}
+
+.editor-link {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wn-accent, #154a9e);
+  text-decoration: underline;
+  text-align: start;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.editor-document pre {
+  overflow: auto;
+  padding: var(--wn-space-md, 16px);
+  background: var(--wn-surface-panel, #f1f3f5);
+  font-size: 0.875em;
+}
+
+.asset-picker {
+  max-width: min(36rem, calc(100vw - 2rem));
+  border: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+  padding: var(--wn-space-lg, 24px);
+}
+
+.asset-picker h2 {
+  margin-block-start: 0;
+  font-size: var(--wn-font-size-heading, 20px);
+}
+
+.asset-picker__list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--wn-space-sm, 8px);
+}
+
+.asset-picker__choice {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: var(--wn-space-xs, 4px) var(--wn-space-md, 16px);
+  width: 100%;
+  font: inherit;
+  text-align: start;
+  padding: var(--wn-space-sm, 8px);
+}
+
+.asset-picker__choice img {
+  grid-row: span 2;
+  width: 6rem;
+  height: auto;
+}
+
+.asset-picker__credit {
+  color: var(--wn-fg-muted, #4a525c);
+  font-size: 0.875em;
+}
+
+.asset-picker__cancel {
+  font: inherit;
+  padding: var(--wn-space-xs, 4px) var(--wn-space-md, 16px);
+}

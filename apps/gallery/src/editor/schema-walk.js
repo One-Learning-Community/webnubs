@@ -45,7 +45,8 @@ export function unknownKeys(config, formSchema) {
     if (resolved === null || typeof resolved !== 'object') return;
     if (Array.isArray(value)) {
       const items = own(resolved, 'items');
-      if (items !== undefined) value.forEach((item, index) => walk(item, items, `${pointer}/${index}`));
+      if (items !== undefined)
+        value.forEach((item, index) => walk(item, items, `${pointer}/${index}`));
       return;
     }
     if (value === null || typeof value !== 'object') return;
@@ -61,4 +62,25 @@ export function unknownKeys(config, formSchema) {
 
   walk(config, formSchema, '');
   return found;
+}
+
+/**
+ * The catalog key of the label the form shows for the field at a pointer.
+ *
+ * @param {any} formSchema
+ * @param {string} pointer
+ * @returns {string | null}
+ */
+export function labelKeyAt(formSchema, pointer) {
+  let current = deref(formSchema, formSchema);
+  for (const token of pointer.slice(1).split('/')) {
+    const key = token.replaceAll('~1', '/').replaceAll('~0', '~');
+    current = deref(
+      formSchema,
+      /^\d+$/.test(key) ? own(current, 'items') : own(own(current, 'properties'), key),
+    );
+    if (current === undefined) return null;
+  }
+  const label = own(own(current, 'x-grout'), 'label');
+  return typeof label === 'string' ? label : null;
 }

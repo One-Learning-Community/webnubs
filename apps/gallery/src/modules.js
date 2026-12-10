@@ -79,3 +79,22 @@ export const GALLERY_POLICY = [
   "form-action 'none'",
   "object-src 'none'",
 ].join('; ');
+
+/**
+ * The editor page's content security policy. Stricter than the gallery's: the editor
+ * bundles the widgets it previews instead of importing verified bytes from blob URLs, and
+ * has no import map, so `script-src` is the page's own files and nothing else. Styles allow
+ * `'unsafe-inline'` for the gallery's recorded reason. `test/page.test.js` holds
+ * `editor.html` to this.
+ */
+export const EDITOR_POLICY = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "font-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "object-src 'none'",
+].join('; ');

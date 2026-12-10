@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- No maximum-scale and no user-scalable=no: text must stay zoomable to 200%. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>WebNubs editor</title>
+    <link rel="stylesheet" href="./src/themes.css" />
+    <link rel="stylesheet" href="./src/editor/editor.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#editor-main">Skip to the editor</a>
+    <header class="editor-header">
+      <h1>WebNubs editor</h1>
+      <p>Change what a widget says and watch it change. Nothing leaves this browser.</p>
+      <p><a href="./">Back to the gallery</a></p>
+    </header>
+    <main id="editor-main" tabindex="-1">
+      <div id="editor"></div>
+    </main>
+    <script type="module" src="./src/editor/main.js"></script>
+  </body>
+</html>

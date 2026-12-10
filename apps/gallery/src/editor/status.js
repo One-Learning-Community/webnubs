@@ -40,7 +40,8 @@ export function editorStatus(config, formSchema, metadata, envelope) {
   }));
 
   const errors = validate(config, formSchema, { metadata }).errors.map((error) => {
-    if (error.keyword !== 'required') return { pointer: error.instancePath, message: error.message };
+    if (error.keyword !== 'required')
+      return { pointer: error.instancePath, message: error.message };
     const name = REQUIRED_NAME.exec(error.message)?.[1];
     return name === undefined
       ? { pointer: error.instancePath, message: error.message }

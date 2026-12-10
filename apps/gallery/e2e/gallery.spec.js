@@ -151,3 +151,19 @@ test('keeps the learner’s work when the skip link and Back move within one exa
   await page.waitForTimeout(300);
   await expect(stage(page).locator('[part~="point"] input:checked')).toHaveCount(1);
 });
+
+test.describe('at phone width', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  for (const entry of CATALOG) {
+    for (const example of entry.examples) {
+      test(`${example.id} fits without scrolling sideways`, async ({ page }) => {
+        await page.goto(`./?example=${example.id}`);
+        await mounted(page);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBe(0);
+      });
+    }
+  }
+});

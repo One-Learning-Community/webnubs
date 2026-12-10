@@ -172,7 +172,9 @@ select {
 
 @media (max-width: 48rem) {
   .gallery-layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …), not 1fr: a bare 1fr can't shrink below its widest content, so one
+       long unbreakable line in a widget widened the whole page past the screen. */
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .gallery-nav {

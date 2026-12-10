@@ -2,9 +2,8 @@ const config = {
   statement:
     'Your browser talks to the website using the same `https://` connection for every site you visit.',
   answer: false,
-  trueFeedback: 'Not quite. The browser opens a separate connection to each server it talks to.',
-  falseFeedback:
-    'Right. Each server gets its own connection, set up when the browser first contacts it.',
+  trueFeedback: 'The browser opens a separate connection to each server it talks to.',
+  falseFeedback: 'Each server gets its own connection, set up when the browser first contacts it.',
   maxAttempts: 2,
 };
 

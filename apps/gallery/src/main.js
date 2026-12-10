@@ -22,6 +22,8 @@ const root = $('stage-viewer');
 const contentPanel = $('panel-content');
 const seedPanel = $('panel-seed');
 const readme = /** @type {HTMLAnchorElement} */ ($('panel-readme').querySelector('a'));
+const editPanel = $('panel-edit');
+const edit = /** @type {HTMLAnchorElement} */ (editPanel.querySelector('a'));
 const themeSelect = /** @type {HTMLSelectElement} */ ($('theme-select'));
 
 const installRecord = fetch(new URL(INSTALL_RECORD_PATH, location.href)).then((response) => {
@@ -111,6 +113,10 @@ async function boot(exampleId, { focus }) {
   heading.textContent = `${entry.title}: ${example.label}`;
   purpose.textContent = entry.purpose;
   readme.href = `${REPO}${entry.readme}`;
+  // The editor opens this example's content. Not the container: editing one means
+  // assembling child widgets, which the editor does not do yet.
+  editPanel.hidden = entry.module === 'container';
+  edit.setAttribute('href', `editor.html?widget=${entry.module}&from=${exampleId}`);
   document.title = `${entry.title}: ${example.label} · WebNubs widget gallery`;
   if (focus) heading.focus();
 

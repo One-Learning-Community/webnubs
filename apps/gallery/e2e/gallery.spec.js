@@ -54,6 +54,15 @@ for (const entry of CATALOG) {
       }
 
       await expect(stage(page).locator('.wn-mount__notice')).toHaveCount(0);
+      const edit = page.locator('#panel-edit');
+      if (entry.module === 'container') {
+        await expect(edit).toBeHidden();
+      } else {
+        await expect(edit.getByRole('link', { name: 'Edit this' })).toHaveAttribute(
+          'href',
+          `editor.html?widget=${entry.module}&from=${example.id}`,
+        );
+      }
       expect(await violations(), 'content policy violations').toEqual([]);
       expect(errors, 'console errors').toEqual([]);
     });

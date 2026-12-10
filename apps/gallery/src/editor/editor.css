@@ -138,7 +138,9 @@ a {
 }
 
 .editor-document pre {
-  overflow: auto;
+  /* Wrapped rather than scrolled: a scrolling region needs a keyboard stop of its own. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: var(--wn-space-md, 16px);
   background: var(--wn-surface-panel, #f1f3f5);
   font-size: 0.875em;

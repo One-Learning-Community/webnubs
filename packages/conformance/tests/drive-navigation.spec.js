@@ -67,7 +67,7 @@ async function mountControls(page, shape) {
 
   await page.evaluate((kind) => {
     globalThis.__driven = [];
-    const mount = document.getElementById('webnubs-mount');
+    const mount = window.__webnubs.mount;
 
     const record = (name) => globalThis.__driven.push(name);
 

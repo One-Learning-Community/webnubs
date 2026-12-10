@@ -130,7 +130,7 @@ async function mountQuestion(page) {
   await page.goto(`${harness.url}/harness.html`);
 
   await page.evaluate(async (question) => {
-    const mount = document.getElementById('webnubs-mount');
+    const mount = window.__webnubs.mount;
 
     const namespace = await import(globalThis.__webnubs.widgetUrl);
     customElements.define(namespace.suggestedTagName, namespace.WidgetClass);
@@ -152,7 +152,9 @@ async function mountQuestion(page) {
   // that never touched a widget. ──
   await expect(page.locator('#question')).toBeAttached();
   const optionCount = await page.evaluate(
-    () => document.getElementById('question').renderRoot.querySelectorAll('.option').length,
+    () =>
+      window.__webnubs.mount.querySelector('#question').renderRoot.querySelectorAll('.option')
+        .length,
   );
   expect(optionCount, 'the widget mounted but rendered no options').toBe(QUESTION.options.length);
 }

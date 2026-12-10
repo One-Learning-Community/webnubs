@@ -300,7 +300,7 @@ async function mountQuestion(page, { answer } = {}) {
 
   await page.evaluate(
     async ({ question, chosen }) => {
-      const mount = document.getElementById('webnubs-mount');
+      const mount = window.__webnubs.mount;
 
       const namespace = await import(globalThis.__webnubs.widgetUrl);
       customElements.define(namespace.suggestedTagName, namespace.WidgetClass);
@@ -331,7 +331,9 @@ async function mountQuestion(page, { answer } = {}) {
   // colour to measure, no marker to compare. ──
   await expect(page.locator('#question')).toBeAttached();
   const optionCount = await page.evaluate(
-    () => document.getElementById('question').renderRoot.querySelectorAll('.option').length,
+    () =>
+      window.__webnubs.mount.querySelector('#question').renderRoot.querySelectorAll('.option')
+        .length,
   );
   expect(optionCount, 'the widget mounted but rendered no options').toBe(QUESTION.options.length);
 }
@@ -383,7 +385,7 @@ async function analyse(page) {
  */
 function readColours(page) {
   return page.evaluate(() => {
-    const element = document.getElementById('question');
+    const element = window.__webnubs.mount.querySelector('#question');
     const root = element.renderRoot;
 
     // ALPHA IS PARSED WITH A REGULAR EXPRESSION RATHER THAN BY SPLITTING ON A COMMA, and

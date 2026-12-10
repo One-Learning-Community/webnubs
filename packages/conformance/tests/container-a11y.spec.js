@@ -234,7 +234,7 @@ async function mountContainer(
       element.contrast = 'no-preference';
       element.slots = authored.map((place) => ({ slotId: place.slotId, label: place.slotLabel }));
       if (gating !== null) element.slotAvailability = gating;
-      document.getElementById('webnubs-mount').append(element);
+      window.__webnubs.mount.append(element);
 
       // THE CHILDREN GO IN THE CONTAINER'S LIGHT DOM AND ARE ASSIGNED BY `slot`, which is what
       // CONTAINER-004 puts on the host. Their labels are set before connection so each child's
@@ -293,7 +293,7 @@ async function mountContainer(
   // mount helper so that no case can reach an assertion without having passed it. ──
   await expect(page.locator('#container')).toBeAttached();
   const rendered = await page.evaluate(() => {
-    const root = document.getElementById('container').renderRoot;
+    const root = window.__webnubs.mount.querySelector('#container').renderRoot;
     return {
       band: root.querySelector('.band') !== null,
       heading: root.querySelector('.step-heading') !== null,
@@ -301,7 +301,7 @@ async function mountContainer(
       steps: root.querySelectorAll('.step').length,
       hidden: root.querySelectorAll('.step.is-hidden').length,
       controls: root.querySelectorAll('button.step-control').length,
-      leaves: document.querySelectorAll('[data-leaf]').length,
+      leaves: window.__webnubs.mount.querySelectorAll('[data-leaf]').length,
     };
   });
 
@@ -568,10 +568,10 @@ test.describe('a non-current step is genuinely hidden — the SL-2 backstop, on 
     // availability, both of which require it to exist. Hidden from assistive technology is not
     // removed. ──
     const child = await page.evaluate(() => {
-      const leaf = document.querySelector('[data-leaf="1"]');
+      const leaf = window.__webnubs.mount.querySelector('[data-leaf="1"]');
       return {
         connected: leaf !== null && leaf.isConnected,
-        insideContainer: document.getElementById('container').contains(leaf),
+        insideContainer: window.__webnubs.mount.querySelector('#container').contains(leaf),
         controlText: leaf?.shadowRoot?.querySelector('button')?.textContent ?? null,
       };
     });
@@ -585,8 +585,10 @@ test.describe('a non-current step is genuinely hidden — the SL-2 backstop, on 
     // CHILD (SL-2, CS-2). Read off computed style rather than off a class name, so a stylesheet
     // that stopped applying the rule fails here instead of passing on a class. ──
     const mechanism = await page.evaluate(() => {
-      const wrapper = [...document.getElementById('container').renderRoot.querySelectorAll('.step')][1];
-      const leaf = document.querySelector('[data-leaf="1"]');
+      const wrapper = [
+        ...window.__webnubs.mount.querySelector('#container').renderRoot.querySelectorAll('.step'),
+      ][1];
+      const leaf = window.__webnubs.mount.querySelector('[data-leaf="1"]');
       return {
         wrapperDisplay: getComputedStyle(wrapper).display,
         childHidden: leaf.hasAttribute('hidden'),
@@ -616,7 +618,9 @@ test.describe('a non-current step is genuinely hidden — the SL-2 backstop, on 
     const showWith = async (declarations) =>
       page.evaluate((css) => {
         const wrapper = [
-          ...document.getElementById('container').renderRoot.querySelectorAll('.step'),
+          ...window.__webnubs.mount
+            .querySelector('#container')
+            .renderRoot.querySelectorAll('.step'),
         ][1];
         wrapper.removeAttribute('style');
         for (const [property, value] of Object.entries(css)) wrapper.style[property] = value;
@@ -640,9 +644,9 @@ test.describe('a non-current step is genuinely hidden — the SL-2 backstop, on 
     // AND RESTORING THE MECHANISM RESTORES THE ABSENCE, so the two readings above are about the
     // mechanism rather than about something that changed once and stayed changed.
     await page.evaluate(() => {
-      [...document.getElementById('container').renderRoot.querySelectorAll('.step')][1].removeAttribute(
-        'style',
-      );
+      [
+        ...window.__webnubs.mount.querySelector('#container').renderRoot.querySelectorAll('.step'),
+      ][1].removeAttribute('style');
     });
     expect(await ariaTree(page)).not.toContain(HIDDEN);
   });
@@ -716,7 +720,7 @@ test.describe('a non-current step is genuinely hidden — the SL-2 backstop, on 
     // statement about a walk that reaches nothing rather than about what the container hides. ──
     await page.evaluate(() => {
       [
-        ...document.getElementById('container').renderRoot.querySelectorAll('.step'),
+        ...window.__webnubs.mount.querySelector('#container').renderRoot.querySelectorAll('.step'),
       ][1].style.display = 'block';
     });
     const shown = await tabWalk(page, chord);
@@ -764,8 +768,9 @@ test.describe('the container under an accessibility engine, in four states', () 
     // never do anything would be chrome that misdescribes what the widget does.
     const controls = await page.evaluate(
       () =>
-        document.getElementById('container').renderRoot.querySelectorAll('button.step-control')
-          .length,
+        window.__webnubs.mount
+          .querySelector('#container')
+          .renderRoot.querySelectorAll('button.step-control').length,
     );
     expect(controls, 'a one-step container rendered step controls (SQ-5)').toBe(0);
   });
@@ -781,7 +786,10 @@ test.describe('the container under an accessibility engine, in four states', () 
     expect(analysis.passedNodes).toBeGreaterThanOrEqual(PASSED_NODE_FLOOR);
 
     const marker = await page.evaluate(
-      () => document.getElementById('container').renderRoot.querySelector('.step-locked') !== null,
+      () =>
+        window.__webnubs.mount
+          .querySelector('#container')
+          .renderRoot.querySelector('.step-locked') !== null,
     );
     expect(marker, 'an unavailable step rendered no Locked marker').toBe(true);
   });
@@ -799,7 +807,7 @@ test.describe('the container under an accessibility engine, in four states', () 
       element.id = 'container';
       element.contentLanguage = 'en';
       element.slots = [];
-      document.getElementById('webnubs-mount').append(element);
+      window.__webnubs.mount.append(element);
       await element.updateComplete;
     });
 
@@ -838,10 +846,10 @@ test.describe('E1 — the slot region holds a child bigger than itself, on three
     await mountContainer(page, { oversized: 'tall' });
 
     const measured = await page.evaluate(() => {
-      const root = document.getElementById('container').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#container').renderRoot;
       const region = root.querySelector('.slot-region');
       const style = getComputedStyle(region);
-      const block = document.getElementById('oversized');
+      const block = window.__webnubs.mount.querySelector('#oversized');
       return {
         overflowX: style.overflowX,
         overflowY: style.overflowY,
@@ -898,8 +906,8 @@ test.describe('E1 — the slot region holds a child bigger than itself, on three
     // `clientHeight` could be an identity that holds for any element the browser lays out
     // normally, and the case would be asserting arithmetic rather than a design decision. ──
     const scrolled = await page.evaluate(() => {
-      const region = document
-        .getElementById('container')
+      const region = window.__webnubs.mount
+        .querySelector('#container')
         .renderRoot.querySelector('.slot-region');
       region.style.blockSize = '120px';
       region.style.overflowY = 'auto';
@@ -927,10 +935,10 @@ test.describe('E1 — the slot region holds a child bigger than itself, on three
     await mountContainer(page, { oversized: 'wide' });
 
     const measured = await page.evaluate(() => {
-      const root = document.getElementById('container').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#container').renderRoot;
       const region = root.querySelector('.slot-region');
       const style = getComputedStyle(region);
-      const block = document.getElementById('oversized');
+      const block = window.__webnubs.mount.querySelector('#oversized');
       return {
         overflowX: style.overflowX,
         regionScrollWidth: region.scrollWidth,
@@ -987,7 +995,7 @@ test.describe('E2 — a long authored slot label at 320px, on three engines', ()
 
     const where = `[${testInfo.project.name}]`;
     const measured = await page.evaluate(() => {
-      const root = document.getElementById('container').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#container').renderRoot;
       const heading = root.querySelector('.step-heading');
       const status = root.querySelector('.step-status');
       const style = getComputedStyle(heading);
@@ -1058,8 +1066,8 @@ test.describe('E2 — a long authored slot label at 320px, on three engines', ()
     // this, "it wrapped" would be a claim about a string that happened to fit and "it did not
     // truncate" a claim about a rule nobody had tried to break. ──
     const truncated = await page.evaluate(() => {
-      const heading = document
-        .getElementById('container')
+      const heading = window.__webnubs.mount
+        .querySelector('#container')
         .renderRoot.querySelector('.step-heading');
       heading.style.whiteSpace = 'nowrap';
       heading.style.overflow = 'hidden';
@@ -1100,7 +1108,9 @@ test.describe('E2 — a long authored slot label at 320px, on three engines', ()
     const where = `[${testInfo.project.name}]`;
     const controls = await page.evaluate(() =>
       [
-        ...document.getElementById('container').renderRoot.querySelectorAll('button.step-control'),
+        ...window.__webnubs.mount
+          .querySelector('#container')
+          .renderRoot.querySelectorAll('button.step-control'),
       ].map((control) => {
         const box = control.getBoundingClientRect();
         return {

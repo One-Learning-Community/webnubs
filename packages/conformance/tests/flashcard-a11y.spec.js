@@ -242,8 +242,7 @@ function composite(foreground, background, opacity) {
 }
 
 /** @param {{r: number, g: number, b: number}} rgb */
-const describe = ({ r, g, b }) =>
-  `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
+const describe = ({ r, g, b }) => `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
 
 /** @type {{url: string, close: () => Promise<void>} | null} */
 let harness = null;
@@ -285,7 +284,7 @@ async function mountDeck(page, { flip = false, reducedMotion = false, deck = DEC
 
   await page.evaluate(
     async ({ config, shouldFlip, motion }) => {
-      const mount = document.getElementById('webnubs-mount');
+      const mount = window.__webnubs.mount;
 
       const namespace = await import(globalThis.__webnubs.widgetUrl);
       customElements.define(namespace.suggestedTagName, namespace.WidgetClass);
@@ -321,7 +320,7 @@ async function mountDeck(page, { flip = false, reducedMotion = false, deck = DEC
   // having passed it. ──
   await expect(page.locator('#deck')).toBeAttached();
   const rendered = await page.evaluate(() => {
-    const root = document.getElementById('deck').renderRoot;
+    const root = window.__webnubs.mount.querySelector('#deck').renderRoot;
     return {
       card: root.querySelector('.card') !== null,
       faces: root.querySelectorAll('.face').length,
@@ -400,7 +399,7 @@ async function analyse(page) {
  */
 function readColours(page) {
   return page.evaluate(() => {
-    const element = document.getElementById('deck');
+    const element = window.__webnubs.mount.querySelector('#deck');
     const root = element.renderRoot;
 
     // ALPHA IS PARSED WITH A REGULAR EXPRESSION RATHER THAN BY SPLITTING ON A COMMA, and
@@ -690,7 +689,10 @@ test.describe('the rendered Flashcard, analysed and measured', () => {
     // ANTI-VACUITY: the dimmed state is actually on screen, and it is actually dimmed. At
     // full opacity every assertion below is the ordinary undimmed measurement wearing this
     // test's name, and it would stay green through a change that removed the dim entirely.
-    expect(dimmedLabel, 'no control reported the disabled state, so nothing here is dimmed').toBeDefined();
+    expect(
+      dimmedLabel,
+      'no control reported the disabled state, so nothing here is dimmed',
+    ).toBeDefined();
     expect(dimmedBoundary, 'no control BOUNDARY reported the disabled state').toBeDefined();
     expect(litBoundary, 'no undimmed control boundary was found to compare against').toBeDefined();
     expect(
@@ -740,7 +742,11 @@ test.describe('the rendered Flashcard, analysed and measured', () => {
     // neighbour, or the state is not being signalled visually at all and the opacity above
     // was measured on something that is not the disabled state. ──
     const litRatio = contrast(
-      composite(parseRgb(litBoundary.colour), parseRgb(litBoundary.background), litBoundary.opacity),
+      composite(
+        parseRgb(litBoundary.colour),
+        parseRgb(litBoundary.background),
+        litBoundary.opacity,
+      ),
       parseRgb(litBoundary.background),
     );
     expect(

@@ -346,7 +346,7 @@ async function mountScale(page, { answer = false, config = SCALE } = {}) {
 
   await page.evaluate(
     async ({ authored, shouldAnswer }) => {
-      const mount = document.getElementById('webnubs-mount');
+      const mount = window.__webnubs.mount;
 
       const namespace = await import(globalThis.__webnubs.widgetUrl);
       customElements.define(namespace.suggestedTagName, namespace.WidgetClass);
@@ -376,7 +376,7 @@ async function mountScale(page, { answer = false, config = SCALE } = {}) {
   // half is checked only for the documents that claim to be scales. ──
   await expect(page.locator('#scale')).toBeAttached();
   const rendered = await page.evaluate(() => {
-    const root = document.getElementById('scale').renderRoot;
+    const root = window.__webnubs.mount.querySelector('#scale').renderRoot;
     return {
       scale: root.querySelector('fieldset.scale') !== null,
       legend: root.querySelector('legend.prompt') !== null,
@@ -473,7 +473,7 @@ async function analyse(page) {
  */
 function readColours(page) {
   return page.evaluate(() => {
-    const element = document.getElementById('scale');
+    const element = window.__webnubs.mount.querySelector('#scale');
     const root = element.renderRoot;
 
     // ALPHA IS PARSED WITH A REGULAR EXPRESSION RATHER THAN BY SPLITTING ON A COMMA, and
@@ -781,7 +781,7 @@ test.describe('the rendered Rating scale, analysed and measured', () => {
     ]) {
       await mountScale(page, { config });
       const regions = await page.evaluate(() => {
-        const root = document.getElementById('scale').renderRoot;
+        const root = window.__webnubs.mount.querySelector('#scale').renderRoot;
         return [
           ...root.querySelectorAll(
             '[aria-live], [role="alert"], [role="status"], [role="log"], [role="marquee"], [role="timer"], output',
@@ -817,7 +817,7 @@ test.describe('the rendered Rating scale, analysed and measured', () => {
     // only. ──
     await page.keyboard.press('Tab');
     const afterTab = await page.evaluate(() => {
-      const root = document.getElementById('scale').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#scale').renderRoot;
       const active = root.activeElement;
       return { tag: active?.localName ?? null, value: active?.value ?? null };
     });
@@ -849,14 +849,14 @@ test.describe('the rendered Rating scale, analysed and measured', () => {
     // radio group, which is the platform's behaviour and the reason this widget emits a
     // response at each stop — see `renderPoint`'s docstring. ──
     await page.evaluate(() => {
-      document
-        .getElementById('scale')
+      window.__webnubs.mount
+        .querySelector('#scale')
         .renderRoot.querySelectorAll('input[type="radio"]')[0]
         .focus();
     });
 
     const focused = await page.evaluate(() => {
-      const root = document.getElementById('scale').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#scale').renderRoot;
       const active = root.activeElement;
       return {
         value: active?.value ?? null,
@@ -882,7 +882,7 @@ test.describe('the rendered Rating scale, analysed and measured', () => {
 
     await page.keyboard.press('ArrowRight');
     const afterArrow = await page.evaluate(() => {
-      const root = document.getElementById('scale').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#scale').renderRoot;
       const active = root.activeElement;
       return {
         value: active?.value ?? null,

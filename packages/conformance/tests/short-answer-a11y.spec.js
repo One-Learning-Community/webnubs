@@ -406,7 +406,7 @@ async function mountField(page, { config = QUESTION, answer = null, submitEmpty 
 
   await page.evaluate(
     async ({ authored, value, empty }) => {
-      const mount = document.getElementById('webnubs-mount');
+      const mount = window.__webnubs.mount;
 
       const namespace = await import(globalThis.__webnubs.widgetUrl);
       if (customElements.get(namespace.suggestedTagName) === undefined) {
@@ -447,7 +447,7 @@ async function mountField(page, { config = QUESTION, answer = null, submitEmpty 
   // checked only for the documents that claim to be questions. ──
   await expect(page.locator('#field')).toBeAttached();
   const rendered = await page.evaluate(() => {
-    const root = document.getElementById('field').renderRoot;
+    const root = window.__webnubs.mount.querySelector('#field').renderRoot;
     return {
       form: root.querySelector('form.entry') !== null,
       prompt: root.querySelector('.prompt') !== null,
@@ -571,7 +571,7 @@ async function analyse(page) {
  */
 function readColours(page) {
   return page.evaluate(() => {
-    const element = document.getElementById('field');
+    const element = window.__webnubs.mount.querySelector('#field');
     const root = element.renderRoot;
 
     // ALPHA IS PARSED WITH A REGULAR EXPRESSION RATHER THAN BY SPLITTING ON A COMMA, and the
@@ -733,7 +733,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     // confirmation would hold child ELEMENTS and the engine's `image-alt` rule would have fired
     // above — which is why the violation assertion and this one are in the same case. ──
     const rendering = await page.evaluate(() => {
-      const root = document.getElementById('field').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#field').renderRoot;
       const cell = root.querySelector('.recorded-answer');
       return {
         text: cell?.textContent ?? null,
@@ -899,7 +899,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     // the measurements below are about them. A refusal that were only a red box would pass every
     // contrast assertion in this file and tell a learner nothing. ──
     const refusal = await page.evaluate(() => {
-      const root = document.getElementById('field').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#field').renderRoot;
       const hint = root.querySelector('.hint');
       return {
         text: hint?.textContent.trim() ?? null,
@@ -981,7 +981,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     await mountField(page);
 
     const wiring = await page.evaluate(() => {
-      const root = document.getElementById('field').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#field').renderRoot;
       const input = root.querySelector('input.field');
       const label = root.querySelector('label.field-label');
       const prompt = root.querySelector('.prompt');
@@ -1117,7 +1117,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     ]) {
       await mountField(page, options);
       const regions = await page.evaluate(() => {
-        const root = document.getElementById('field').renderRoot;
+        const root = window.__webnubs.mount.querySelector('#field').renderRoot;
         return [
           ...root.querySelectorAll(
             '[aria-live], [role="alert"], [role="status"], [role="log"], [role="marquee"], [role="timer"], output',
@@ -1142,7 +1142,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     // with no code here to review or to get wrong. ──
     await page.keyboard.press('Tab');
     const afterFirstTab = await page.evaluate(() => {
-      const active = document.getElementById('field').renderRoot.activeElement;
+      const active = window.__webnubs.mount.querySelector('#field').renderRoot.activeElement;
       return active === null ? null : `${active.localName}.${active.className}`;
     });
     expect(
@@ -1169,7 +1169,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     // on macOS only. ──
     await page.keyboard.press('Tab');
     const afterSecondTab = await page.evaluate(() => {
-      const active = document.getElementById('field').renderRoot.activeElement;
+      const active = window.__webnubs.mount.querySelector('#field').renderRoot.activeElement;
       return active === null ? null : `${active.localName}.${active.className}`;
     });
 
@@ -1201,7 +1201,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     await page.keyboard.press('Enter');
 
     const submitted = await page.evaluate(() => {
-      const root = document.getElementById('field').renderRoot;
+      const root = window.__webnubs.mount.querySelector('#field').renderRoot;
       const active = root.activeElement;
       return {
         recorded: root.querySelector('.recorded-answer')?.textContent ?? null,

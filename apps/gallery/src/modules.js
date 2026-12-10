@@ -62,11 +62,11 @@ export const MEDIA_DIR = 'media';
  * cannot send headers, so a meta tag is the only way to carry it; `frame-ancestors` cannot be
  * set that way and is therefore absent.
  *
- * STYLES ALLOW `'unsafe-inline'`, AND THAT IS A RECORDED GAP, NOT A PREFERENCE. Two parts of
- * the reference implementation write inline styles: the viewer inserts its chrome stylesheet as
- * a `<style>` element, and the multiple-choice widget binds a `style` attribute to carry host
- * preferences. Under `style-src 'self'` both are refused. Inline styles cannot run code, so
- * scripts stay strict; the README's theming gap list names both for fixing.
+ * STYLES ALLOW `'unsafe-inline'`, AND THAT IS A RECORDED GAP, NOT A PREFERENCE. The viewer
+ * inserts its chrome stylesheet as a `<style>` element, which `style-src 'self'` refuses. (The
+ * widgets no longer bind inline preference styles; they use widget-base's shared stylesheet.)
+ * Inline styles cannot run code, so scripts stay strict; the README's theming gap list names
+ * the chrome stylesheet for fixing.
  */
 export const GALLERY_POLICY = [
   "default-src 'none'",

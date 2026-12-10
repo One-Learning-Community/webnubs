@@ -25,6 +25,16 @@
   --wn-danger-tint: #3d1d1b;
   --wn-on-danger: #1a0705;
 
+  /* Raised contrast: what this theme becomes when the learner asks for more contrast. Muted
+     text and borders already become full-strength text without these; they only push the
+     theme further. Every text pair clears the 7:1 floor; the lowest is danger on the sunken
+     surface at 8.33:1 (fg 14.23–21:1, accent 8.4–12.39:1, danger 8.33–12.29:1 across
+     surface, panel, sunken and both tints; on-accent 11.05:1, on-danger 11.41:1). */
+  --wn-contrast-more-fg: #ffffff;
+  --wn-contrast-more-surface: #000000;
+  --wn-contrast-more-accent: #a9c8ff;
+  --wn-contrast-more-danger: #ffb3ab;
+
   /* Shape and spacing: the widgets' defaults, declared so the probe covers every token. */
   --wn-border-width: 1px;
   --wn-border-width-strong: 2px;

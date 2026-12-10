@@ -101,19 +101,18 @@ them through their shadow roots with their own defaults as fallback, so most of 
 with no widget changes. The **Dark** option is a rough probe, made to find where that stops
 being true. It does not try to be a finished theme. What it found:
 
-1. **Raised contrast overrides the theme, half-way.** When the visitor asks for more contrast,
-   each widget writes `--wn-fg: #000000` and `--wn-surface: #ffffff` into its own `style`
-   attribute (for example `widgets/mcq/src/index.js` around line 951; the same block is in every
-   widget). The other colour tokens still come from the theme, so under a dark theme the muted
-   text (`--wn-fg-muted-strong`) and verdict text land on forced white at 1.3–1.8:1. axe flags
-   it in mcq, ordering, flashcard and container. Fixing it means the raised-contrast values
-   become a set the theme can supply (or override as a whole), not two hard-coded colours.
-2. **Inline styles block a strict style policy.** That same preference block is bound as a
-   `style` attribute, and the viewer inserts its chrome stylesheet as a `<style>` element
-   (`packages/viewer/src/chrome/chrome.css.js`, `attachChromeStyles`). Under
-   `style-src 'self'` both are refused, so the gallery allows `'unsafe-inline'` for styles
-   (scripts stay strict). Constructable stylesheets for the chrome and custom properties set
-   through `element.style` for preferences would remove the need.
+1. **Fixed: raised contrast now keeps the theme.** It used to force `--wn-fg: #000000` and
+   `--wn-surface: #ffffff` while every other colour came from the theme, which put dark-theme
+   muted and verdict text on white at 1.3–1.8:1. Now widget-base's shared preferences
+   stylesheet keeps the theme's text and surface, makes muted text and borders full-strength,
+   and lets a theme tune the result with `--wn-contrast-more-fg`, `-surface`, `-accent` and
+   `-danger`; the Dark probe sets all four. The browser tests run axe on every example in both
+   themes with raised contrast on.
+2. **The viewer's chrome stylesheet blocks a strict style policy.** The viewer inserts its
+   chrome stylesheet as a `<style>` element (`packages/viewer/src/chrome/chrome.css.js`,
+   `attachChromeStyles`), which `style-src 'self'` refuses, so the gallery allows
+   `'unsafe-inline'` for styles (scripts stay strict). The widgets no longer write inline
+   preference styles; a constructable stylesheet for the chrome would remove the need.
 3. **The defaults disagree between widgets.** The fallback for `--wn-motion-duration` is 120ms
    in some widgets and 150ms in others; `--wn-surface` falls back to `#ffffff`, `Canvas` or
    `transparent`, and `--wn-fg` to `#16191d`, `CanvasText` or `inherit`, depending on the widget

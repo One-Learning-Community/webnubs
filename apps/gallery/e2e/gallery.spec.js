@@ -147,6 +147,59 @@ for (const theme of ['default', 'dark']) {
   }
 }
 
+/**
+ * Every widget root on the page, through any depth of shadow roots: its class list and whether
+ * it carries an inline style.
+ */
+const widgetRoots = (page) =>
+  page.evaluate(() => {
+    const found = [];
+    const walk = (root) => {
+      for (const element of root.querySelectorAll('*')) {
+        if (element.shadowRoot === null) continue;
+        for (const inner of element.shadowRoot.children) {
+          if (!inner.classList.contains('root')) continue;
+          found.push({ classes: inner.className, styled: inner.hasAttribute('style') });
+        }
+        walk(element.shadowRoot);
+      }
+    };
+    walk(document);
+    return found;
+  });
+
+// Raised contrast keeps the theme and raises it, so every example passes in both themes when
+// the learner asks for more contrast. The widgets get the preference from the viewer, which
+// reads the media feature; the first assertion proves it arrived, so a pass is not a page that
+// simply never raised anything.
+for (const theme of ['default', 'dark']) {
+  for (const entry of CATALOG) {
+    for (const example of entry.examples) {
+      test(`raised contrast has no accessibility violations: ${example.id}, ${theme} theme`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ contrast: 'more' });
+        await page.goto(`./?example=${example.id}&theme=${theme}`);
+        await mounted(page);
+        const roots = await widgetRoots(page);
+        expect(roots.length).toBeGreaterThan(0);
+        expect(roots.filter((root) => !root.classes.split(' ').includes('contrast-more'))).toEqual(
+          [],
+        );
+        expect(roots.filter((root) => root.styled)).toEqual([]);
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .analyze();
+        expect(
+          results.violations.map(
+            (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+          ),
+        ).toEqual([]);
+      });
+    }
+  }
+}
+
 test('keeps the learner’s work when the skip link and Back move within one example', async ({
   page,
 }) => {

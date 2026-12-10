@@ -463,6 +463,8 @@ export function createViewer({
    * spoken once the page has stopped assembling itself.
    */
   let booted = false;
+  /** Set by `destroy()`; a boot still in flight checks it after every wait and stops. */
+  let destroyed = false;
 
   const announcer = createAnnouncer(region, {
     ...(schedule === undefined ? {} : { schedule }),
@@ -1448,6 +1450,7 @@ export function createViewer({
     preferences: () => currentPreferences,
     push: pushHostValues,
     resolve: resolveMountRef,
+    live: () => !destroyed,
   });
 
   // The boxes the stack created, in mount order, joined back to the entries they render.
@@ -1613,6 +1616,7 @@ export function createViewer({
             preferences: () => currentPreferences,
             push: pushHostValues,
             resolve: resolveMountRef,
+            live: () => !destroyed,
           }),
         );
       }
@@ -1636,6 +1640,7 @@ export function createViewer({
     async boot() {
       // ── 4. THE PROBE, ONCE, BEFORE ANY WIDGET IS FETCHED ──
       blobImport = await probe();
+      if (destroyed) return this.stats();
 
       if (blobImport === false) {
         logger.error(
@@ -1651,6 +1656,9 @@ export function createViewer({
       }
 
       await stack.mountAll();
+      // A viewer torn down while its widgets loaded stops here: its boxes are gone, and the
+      // children and the announcer's gate belong to a page it no longer hosts.
+      if (destroyed) return this.stats();
 
       // AFTER THE STACK AND BEFORE `booted`, WHICH IS THE ANNOUNCER'S GATE. A container's
       // children are part of the page assembling itself, so holding the gate over them is
@@ -1675,6 +1683,7 @@ export function createViewer({
      * branch, which is the one claim that would be false.
      */
     destroy() {
+      destroyed = true;
       root.removeEventListener(HOST_EVENT_TYPE, answerDiscovery);
 
       // The media-feature subscription is a resource on the same terms the discovery

@@ -1141,3 +1141,37 @@ describe('the container fence — asserted, rather than asserted to have been re
     }
   });
 });
+
+describe('a viewer torn down while it is still booting', () => {
+  it('stops: no widget element is created for a box that left the page', async () => {
+    // A host that swaps content tears the first viewer down and boots a second, and nothing
+    // guarantees the first boot finished. The first viewer's boxes go with `destroy()`, so a
+    // boot that carried on would build widgets into detached boxes on behalf of a page that
+    // no longer has it.
+    const origin = createOrigin({ base: 'https://cdn.example.test/' });
+    const published = await origin.publish();
+    const root = viewerRoot();
+
+    const viewer = createViewer({
+      origins: { primary: origin.base },
+      root,
+      content: envelope(published, [{}]),
+      fetchImpl: origin.fetchImpl,
+      logger: recordingLogger(),
+    });
+
+    const booting = viewer.boot();
+    const boxes = [...root.children];
+    expect(boxes.length).toBeGreaterThan(0);
+    viewer.destroy();
+    await booting;
+
+    for (const box of boxes) {
+      expect(box.isConnected).toBe(false);
+      // Any element with a hyphen in its name is a custom element; the viewer suffixes tags,
+      // so the suggested name alone would miss it.
+      const widgets = [...box.querySelectorAll('*')].filter((el) => el.localName.includes('-'));
+      expect(widgets).toEqual([]);
+    }
+  });
+});

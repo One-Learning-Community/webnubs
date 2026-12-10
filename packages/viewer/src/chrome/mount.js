@@ -186,6 +186,7 @@ const preferencesFromTheElement = (element) => preferencesForElement(element);
  *   push?: (element: Element, ref: object) => void,
  *   strings?: Readonly<Record<string, string>>,
  *   knownConfigVersion?: number,
+ *   live?: () => boolean,
  * }} options
  * @returns {{mount: () => Promise<string>, state: () => string}}
  */
@@ -213,6 +214,13 @@ export function createMountPoint({
   push = () => {},
   strings = VIEWER_CHROME_EN,
   knownConfigVersion,
+  /**
+   * Whether the viewer that owns this point still owns the page. Asked once the module has
+   * arrived, because that wait is the one a teardown lands in: a viewer destroyed mid-boot
+   * has removed this point's box, and building a widget into it would do work for a page
+   * that no longer has a host. Always true for a point nobody configured.
+   */
+  live = () => true,
 }) {
   const ownerDocument = container.ownerDocument ?? globalThis.document;
   let current = IDLE;
@@ -411,6 +419,7 @@ export function createMountPoint({
 
       try {
         const tagName = await resolve(ref);
+        if (!live()) return current;
         const element = ownerDocument.createElement(tagName);
 
         // The widget's own inert JSON, handed over as a property (ENVELOPE-018/019). A

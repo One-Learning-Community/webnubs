@@ -1523,7 +1523,13 @@ describe('where the preview sits', () => {
       name: 'LayoutHarness',
       setup: () => () =>
         h('div', { style: `inline-size: ${width}px` }, [
-          h(FormRoot, { formSchema: SCHEMA, config: CONTENT, ready: true, previewTag: tag, ...props }),
+          h(FormRoot, {
+            formSchema: SCHEMA,
+            config: CONTENT,
+            ready: true,
+            previewTag: tag,
+            ...props,
+          }),
         ]),
     });
     return render(Harness);

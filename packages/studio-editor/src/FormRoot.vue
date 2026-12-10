@@ -469,7 +469,10 @@ export default defineComponent({
 </script>
 
 <template>
-  <div class="wn-studio wn-editor" :class="{ 'wn-editor--side-by-side': layout === 'side-by-side' }">
+  <div
+    class="wn-studio wn-editor"
+    :class="{ 'wn-editor--side-by-side': layout === 'side-by-side' }"
+  >
     <!--
       THE ONE LIVE REGION (A11Y-004, UI-SPEC A-4), and it is outside the three
       mutually exclusive whole-form states rather than inside one of them. A region

@@ -27,7 +27,10 @@ describe('pickInto', () => {
 
   it('writes nothing when the picker is cancelled', async () => {
     const onInput = vi.fn();
-    await pickInto(editorWith(async () => ({ outcome: PICK_OUTCOME.cancelled })), onInput);
+    await pickInto(
+      editorWith(async () => ({ outcome: PICK_OUTCOME.cancelled })),
+      onInput,
+    );
     expect(onInput).not.toHaveBeenCalled();
   });
 
@@ -42,7 +45,10 @@ describe('pickInto', () => {
 
   it('writes nothing for a chosen answer without a string source', async () => {
     const onInput = vi.fn();
-    await pickInto(editorWith(async () => ({ outcome: PICK_OUTCOME.chosen })), onInput);
+    await pickInto(
+      editorWith(async () => ({ outcome: PICK_OUTCOME.chosen })),
+      onInput,
+    );
     expect(onInput).not.toHaveBeenCalled();
   });
 

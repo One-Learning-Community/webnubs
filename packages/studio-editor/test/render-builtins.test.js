@@ -593,7 +593,9 @@ describe("the asset field's pick button", () => {
     expect(assetField().querySelector('.wn-asset-ref__note')).toBeNull();
 
     button.click();
-    await expect.poll(() => assetField().querySelector('input').value).toBe('https://x.test/cover.svg');
+    await expect
+      .poll(() => assetField().querySelector('input').value)
+      .toBe('https://x.test/cover.svg');
     expect(changes.at(-1)).toEqual({ pointer: '/cover', value: 'https://x.test/cover.svg' });
   });
 });

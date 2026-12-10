@@ -86,7 +86,9 @@ export default defineComponent({
           <span>{{ chrome('studio.assetRef.pick') }}</span>
         </button>
       </div>
-      <p v-if="!canPick()" class="wn-asset-ref__note">{{ chrome('studio.assetRef.unavailable') }}</p>
+      <p v-if="!canPick()" class="wn-asset-ref__note">
+        {{ chrome('studio.assetRef.unavailable') }}
+      </p>
     </template>
   </FieldChrome>
 </template>

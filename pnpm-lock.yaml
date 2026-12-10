@@ -105,6 +105,9 @@ importers:
 
   apps/viewer-harness:
     dependencies:
+      '@webnubs/demo-host':
+        specifier: workspace:*
+        version: link:../../packages/demo-host
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -178,6 +181,21 @@ importers:
       vitest:
         specifier: 4.1.10
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
+
+  packages/demo-host:
+    dependencies:
+      '@webnubs/markdown':
+        specifier: workspace:*
+        version: link:../markdown
+      '@webnubs/widget-base':
+        specifier: workspace:*
+        version: link:../widget-base
+      lit:
+        specifier: 'catalog:'
+        version: 3.3.3
+      vite:
+        specifier: 8.2.1
+        version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
 
   packages/eslint-config:
     dependencies:

@@ -280,7 +280,7 @@ describe('viewer-harness config', () => {
     // above do. Asserted rather than assumed, because "the script imports the constant" is
     // a fact about today's script.
     const script = readFileSync(join(APP_ROOT, 'scripts/prepare-artifacts.mjs'), 'utf8');
-    expect(script).toContain('HOST_PROVIDED_MODULES');
+    expect(script).toContain('buildHostProvidedModules');
   });
 
   it('maps every subpath @webnubs/widget-base exports', () => {
@@ -307,7 +307,8 @@ describe('viewer-harness config', () => {
     // The application's `vite.config.js` names the two pages as its input. Merged into the
     // vendor build, that input replaced the library entries: the step emitted the pages into
     // `vendor/`, emptied every host-provided module out of it and exited 0.
-    const script = readFileSync(join(APP_ROOT, 'scripts/prepare-artifacts.mjs'), 'utf8');
+    // The vendor build lives in `@webnubs/demo-host`, which the harness's script calls.
+    const script = readFileSync(join(APP_ROOT, '../../packages/demo-host/src/install.js'), 'utf8');
     expect(script).toContain('configFile: false');
   });
 
@@ -360,7 +361,10 @@ describe('viewer-harness config', () => {
       // rather than a preparation step that did not finish.
       expect(script).toContain(module.path.split('/').pop());
     }
-    expect(script).toContain('pnpm --filter');
+    // The refusal of a missing build, naming the command, is the shared `installWidget`'s.
+    expect(
+      readFileSync(join(APP_ROOT, '../../packages/demo-host/src/install.js'), 'utf8'),
+    ).toContain('pnpm --filter');
   });
 
   it('writes and reads the install record at one path', () => {

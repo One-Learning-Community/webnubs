@@ -35,7 +35,7 @@
 // resolving them independently can produce a second copy of the substrate that satisfies
 // every version range. Resolving them from `lit`'s own location guarantees the exact
 // module graph `lit` itself loads, and resolving them under browser conditions
-// (`scripts/browser-entry.mjs`) picks the build a browser loads, not Node's (F-93).
+// (`@webnubs/demo-host`'s `browserEntry`) picks the build a browser loads, not Node's (F-93).
 //
 // ── THIS HOST BUNDLES `@webnubs/markdown` FROM SOURCE, AND THAT IS NOT THE BUG IT LOOKS
 //    LIKE ──
@@ -81,14 +81,17 @@
 // and the page reads it back over the network. A digest typed into source is a digest
 // somebody has to remember to update.
 
-import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
 
-import { browserEntry } from './browser-entry.mjs';
+import {
+  buildHostProvidedModules,
+  copyAsset,
+  installWidget,
+  writeInstallRecord,
+} from '@webnubs/demo-host';
 
 import {
   DECK_IMAGE_PATH,
@@ -154,10 +157,7 @@ const INSTALLABLE = new Map([
     // built — and the field is filled in rather than left out so the map has no special case.
     'host-probe',
     {
-      dist: join(
-        WORKSPACE_ROOT,
-        'packages/conformance/fixtures/host-probe/grout-host-probe.js',
-      ),
+      dist: join(WORKSPACE_ROOT, 'packages/conformance/fixtures/host-probe/grout-host-probe.js'),
       title: 'Grout host conformance probe',
       packageName: '@webnubs/conformance',
     },
@@ -165,180 +165,39 @@ const INSTALLABLE = new Map([
 ]);
 
 /**
- * Build the shared runtime this page publishes, as one file per specifier.
- *
- * @returns {Promise<void>}
- */
-async function buildHostProvidedModules() {
-  const litEntry = fileURLToPath(import.meta.resolve('lit'));
-
-  /** @type {Record<string, string>} */
-  const entry = {};
-  /** @type {Array<{find: RegExp, replacement: string}>} */
-  const alias = [];
-  for (const module of HOST_PROVIDED_MODULES) {
-    const stem = module.file.replace(/\.js$/, () => '');
-    // Lit's parts from Lit's own location, under BROWSER conditions: resolving them with Node's
-    // require applied the `node` condition, which shipped @lit/reactive-element's node build and
-    // its DOM shim (F-93).
-    const resolved =
-      module.resolvedFrom === 'lit'
-        ? browserEntry(module.specifier, litEntry)
-        : fileURLToPath(import.meta.resolve(module.specifier));
-    entry[stem] = resolved;
-    // EVERY INTERNAL IMPORT IS PINNED TO THE SAME FILE THE ENTRY POINTS AT, and this is a
-    // measured correction rather than belt-and-braces. Without it the bundler resolved
-    // `@lit/reactive-element` twice — once from this script and once from inside
-    // `lit-element`, through two different store paths — and emitted TWO `ReactiveElement`
-    // classes: one in the `@lit/reactive-element` entry and one in the chunk `lit` and
-    // `lit-element` share. Both satisfy every version range, both look right, and
-    // `instanceof` is false across them, which is precisely the failure MODULE-001 exists
-    // to prevent and the failure this whole import map exists to demonstrate the absence
-    // of. Anchored on both ends, so `lit` does not also match `lit-html`.
-    //
-    // EMITTED FOR EVERY ROW, INCLUDING THE ONES THAT DO NOT NEED IT, AND THAT IS A CHOICE.
-    // The Markdown rows carry no class identity, and `src/parse.js` reaches its tier table
-    // through a RELATIVE sibling import that no alias participates in — so a duplicate
-    // resolution there would be a wasted byte rather than a broken `instanceof`, and the
-    // alias buys nothing. It is emitted anyway so the loop has no special case: a
-    // conditional here would mean the next row's author has to know which kind of member
-    // theirs is, and the cost of getting the substrate branch wrong is the failure this
-    // whole file exists to prevent. Uniformity is cheaper than that judgement call.
-    alias.push({
-      find: new RegExp(`^${module.specifier.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`),
-      replacement: resolved,
-    });
-  }
-
-  await build({
-    root: APP_ROOT,
-    // THE APPLICATION'S OWN `vite.config.js` IS NOT READ HERE. It names the two pages as
-    // `rollupOptions.input`, and merged into this build that input replaced `lib.entry`: the
-    // step built the pages into `vendor/`, emptied everything else out of it, and exited 0.
-    // Every option this build needs is written below.
-    configFile: false,
-    logLevel: 'warn',
-    // The output directory is INSIDE the public directory, which is the arrangement Vite
-    // warns about — a public directory it would otherwise copy verbatim. Nothing is being
-    // copied here; this build is what fills that directory. `false` says so.
-    publicDir: false,
-    resolve: { alias },
-    build: {
-      target: 'es2022',
-      outDir: join(PUBLIC_ROOT, VENDOR_DIR),
-      emptyOutDir: true,
-      // NOT MINIFIED, AND THAT IS THE POINT OF A HARNESS. This page exists so a person can
-      // open it and look at what happened; a minified substrate makes every stack trace on
-      // it useless, and nothing about a demonstration page needs the bytes.
-      minify: false,
-      sourcemap: true,
-      lib: { entry, formats: ['es'] },
-      rollupOptions: {
-        // Nothing is external. This IS the layer that supplies the shared runtime, so there
-        // is nobody above it to supply anything.
-        external: [],
-        output: {
-          entryFileNames: '[name].js',
-          chunkFileNames: 'shared-[name].js',
-        },
-      },
-    },
-  });
-}
-
-/**
- * Copy one built widget module in and digest the bytes that were written.
- *
- * ONE MISSING BUILD IS REFUSED RATHER THAN SKIPPED, and with two widgets installed that
- * matters more than it did with one. A page published without a module serves mount points
- * that all refuse, which looks exactly like an integrity failure — the most expensive
- * possible way to discover that a build step did not run — and a page published with ONE of
- * two modules looks like a page where one widget is broken, which is worse: it looks like a
- * defect in the widget rather than in the run that installed it.
- *
- * @param {{name: string, path: string}} module One row of `WIDGET_MODULES`.
- * @returns {{path: string, integrity: string, title: string}} The install record entry.
- */
-function installWidget(module) {
-  const source = INSTALLABLE.get(module.name);
-  if (source === undefined) {
-    throw new Error(
-      `src/config.js configures a widget module named "${module.name}" and this script has ` +
-        'no row for it, so there is nothing to install and nothing to digest. Add a row to ' +
-        'INSTALLABLE naming the built artifact and the name it is installed under.',
-    );
-  }
-
-  if (!existsSync(source.dist)) {
-    throw new Error(
-      `there is no built widget module at ${source.dist}.\n` +
-        `Run \`pnpm --filter ${source.packageName} build\` first, or run this through ` +
-        '`pnpm build`, whose task graph builds a package’s dependencies before the package.',
-    );
-  }
-
-  const target = join(PUBLIC_ROOT, module.path);
-  mkdirSync(dirname(target), { recursive: true });
-  copyFileSync(source.dist, target);
-
-  // Digested from the bytes that were just written rather than from the source they were
-  // copied from, so the record describes what this page will actually serve.
-  const bytes = readFileSync(target);
-  const integrity = `sha256-${createHash('sha256').update(bytes).digest('hex')}`;
-
-  return { path: module.path, integrity, title: source.title };
-}
-
-/**
- * Install every configured module and write the record of having installed them.
+ * Install every configured module and write the record of having installed them. The copy,
+ * the digest and the refusal of a missing build are `@webnubs/demo-host`'s `installWidget`.
  *
  * @returns {void}
  */
 function installWidgets() {
-  const modules = WIDGET_MODULES.map((module) => installWidget(module));
+  const modules = WIDGET_MODULES.map((module) => {
+    const source = INSTALLABLE.get(module.name);
+    if (source === undefined) {
+      throw new Error(
+        `src/config.js configures a widget module named "${module.name}" and this script has ` +
+          'no row for it, so there is nothing to install and nothing to digest. Add a row to ' +
+          'INSTALLABLE naming the built artifact and the name it is installed under.',
+      );
+    }
+    return installWidget({ ...source, path: module.path }, PUBLIC_ROOT);
+  });
 
-  writeFileSync(
-    join(PUBLIC_ROOT, INSTALL_RECORD_PATH),
-    `${JSON.stringify(
-      {
-        $comment:
-          'The install record: what an administrator deliberately installed, keyed by the ' +
-          'digest of the bytes. Written by scripts/prepare-artifacts.mjs. Do not edit.',
-        modules,
-      },
-      null,
-      2,
-    )}\n`,
-    'utf8',
-  );
+  writeInstallRecord(PUBLIC_ROOT, INSTALL_RECORD_PATH, modules, 'scripts/prepare-artifacts.mjs');
 }
 
 /**
  * Put the deck's one image where this page can serve it.
  *
  * A COPY RATHER THAN A FILE LEFT IN `public/`, because `public/` is rebuilt from scratch on
- * every run — see below for why. The address the content names is derived from the page's
- * own at boot, so this file and that address agree through `DECK_IMAGE_PATH` and nowhere
- * else.
+ * every run — see below for why. THE SOURCE PATH AND THE SERVED PATH ARE THE SAME STRING,
+ * deliberately: `media/` at the application root is what `media/` under the published
+ * document holds, so there is one constant rather than a pair that can drift.
  *
  * @returns {void}
  */
 function installDeckImage() {
-  // THE SOURCE PATH AND THE SERVED PATH ARE THE SAME STRING, deliberately: `media/` at the
-  // application root is what `media/` under the published document holds, so there is one
-  // constant rather than a pair that can drift.
-  const source = join(APP_ROOT, DECK_IMAGE_PATH);
-  if (!existsSync(source)) {
-    throw new Error(
-      `there is no image at ${source}. The deck's card that carries one would render the ` +
-        'image-unavailable line instead, which is a real state of the widget and not the ' +
-        'one this page is published to show.',
-    );
-  }
-
-  const target = join(PUBLIC_ROOT, DECK_IMAGE_PATH);
-  mkdirSync(dirname(target), { recursive: true });
-  copyFileSync(source, target);
+  copyAsset(join(APP_ROOT, DECK_IMAGE_PATH), PUBLIC_ROOT, DECK_IMAGE_PATH);
 }
 
 // `public/` is rebuilt from scratch every time. A stale widget beside a fresh install record
@@ -346,7 +205,7 @@ function installDeckImage() {
 rmSync(PUBLIC_ROOT, { recursive: true, force: true });
 mkdirSync(PUBLIC_ROOT, { recursive: true });
 
-await buildHostProvidedModules();
+await buildHostProvidedModules({ appRoot: APP_ROOT, outDir: join(PUBLIC_ROOT, VENDOR_DIR) });
 installWidgets();
 installDeckImage();
 

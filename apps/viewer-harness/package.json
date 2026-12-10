@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@webnubs/demo-host": "workspace:*",
     "@webnubs/markdown": "workspace:*",
     "@webnubs/telemetry-scorm12": "workspace:*",
     "@webnubs/viewer": "workspace:*",

@@ -1,11 +1,11 @@
-// scripts/browser-entry.mjs: the harness's vendor build resolves Lit's parts the way a browser
+// src/browser-entry.js: the shared vendor build resolves Lit's parts the way a browser
 // does. createRequire(lit).resolve applied Node's `node` condition, so public/vendor shipped
 // @lit/reactive-element's node build and @lit-labs/ssr-dom-shim with it (F-93).
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
-import { browserEntry } from '../scripts/browser-entry.mjs';
+import { browserEntry } from '../src/browser-entry.js';
 
 const LIT = createRequire(import.meta.url).resolve('lit');
 
@@ -29,11 +29,13 @@ describe('browserEntry', () => {
 });
 
 describe('the vendor build', () => {
-  // The fix for F-93 is in prepare-artifacts.mjs's wiring, not only in browserEntry: a build that
+  // The fix for F-93 is in install.js's wiring, not only in browserEntry: a build that
   // resolved Lit's parts with Node's require again would pass every case above and ship the shim.
   it('resolves the rows it takes through Lit with browserEntry, never with Node’s require', () => {
-    const script = readFileSync(new URL('../scripts/prepare-artifacts.mjs', import.meta.url), 'utf8');
-    expect(script).toMatch(/resolvedFrom === 'lit'\s*\?\s*browserEntry\(module\.specifier, litEntry\)/);
+    const script = readFileSync(new URL('../src/install.js', import.meta.url), 'utf8');
+    expect(script).toMatch(
+      /resolvedFrom === 'lit'\s*\?\s*browserEntry\(module\.specifier, litEntry\)/,
+    );
     expect(script).not.toMatch(/createRequire\(/);
   });
 });

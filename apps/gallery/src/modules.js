@@ -62,16 +62,16 @@ export const MEDIA_DIR = 'media';
  * cannot send headers, so a meta tag is the only way to carry it; `frame-ancestors` cannot be
  * set that way and is therefore absent.
  *
- * STYLES ALLOW `'unsafe-inline'`, AND THAT IS A RECORDED GAP, NOT A PREFERENCE. The viewer
- * inserts its chrome stylesheet as a `<style>` element, which `style-src 'self'` refuses. (The
- * widgets no longer bind inline preference styles; they use widget-base's shared stylesheet.)
- * Inline styles cannot run code, so scripts stay strict; the README's theming gap list names
- * the chrome stylesheet for fixing.
+ * STYLES ARE `'self'` ONLY. The viewer's chrome and every widget's styles are constructed
+ * sheets adopted into shadow roots, which a content security policy does not govern, and the
+ * page's own CSS is a file. So nothing on the page needs `'unsafe-inline'`, and the e2e run
+ * fails on any style violation. The Vite dev server injects CSS as `<style>` elements, so it
+ * alone serves a relaxed copy (`vite.config.js`, `apply: 'serve'`).
  */
 export const GALLERY_POLICY = [
   "default-src 'none'",
   "script-src 'self' blob: '{{IMPORTMAP_HASH}}'",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "font-src 'self'",
@@ -83,14 +83,14 @@ export const GALLERY_POLICY = [
 /**
  * The editor page's content security policy. Stricter than the gallery's: the editor
  * bundles the widgets it previews instead of importing verified bytes from blob URLs, and
- * has no import map, so `script-src` is the page's own files and nothing else. Styles allow
- * `'unsafe-inline'` for the gallery's recorded reason. `test/page.test.js` holds
+ * has no import map, so `script-src` is the page's own files and nothing else. Styles are
+ * `'self'` only, for the gallery's reason; the editor's Vue styles are built into a file. `test/page.test.js` holds
  * `editor.html` to this.
  */
 export const EDITOR_POLICY = [
   "default-src 'none'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "font-src 'self'",

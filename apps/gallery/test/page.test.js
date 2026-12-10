@@ -51,6 +51,21 @@ describe('the gallery page', () => {
     expect(GALLERY_POLICY).toMatch(/script-src 'self' blob: /);
   });
 
+  it('allows no inline style on either page', () => {
+    for (const policy of [GALLERY_POLICY, EDITOR_POLICY]) {
+      expect(policy.split('; ')).toContain("style-src 'self'");
+      expect(policy).not.toMatch(/unsafe-inline/);
+    }
+    expect(html).not.toMatch(/unsafe-inline/);
+    expect(read('editor.html')).not.toMatch(/unsafe-inline/);
+  });
+
+  it('relaxes the style policy for the dev server only', () => {
+    const config = read('vite.config.js');
+    expect(config).toMatch(/apply: 'serve'/);
+    expect(config).toMatch(/style-src 'self' 'unsafe-inline'/);
+  });
+
   it('builds relocatably, so it serves from a sub-path', () => {
     expect(read('vite.config.js')).toMatch(/base: '\.\/'/);
   });
@@ -71,7 +86,7 @@ describe('the editor page', () => {
   it('carries exactly the editor policy, with no inline script to admit', () => {
     expect(policies(html)).toEqual([EDITOR_POLICY]);
     expect(EDITOR_POLICY).toBe(
-      "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+      "default-src 'none'; script-src 'self'; style-src 'self'; " +
         "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; " +
         "form-action 'none'; object-src 'none'",
     );

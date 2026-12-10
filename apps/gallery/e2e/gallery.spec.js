@@ -69,6 +69,23 @@ for (const entry of CATALOG) {
   }
 }
 
+test('puts no style element anywhere in the stage, at any depth', async ({ page }) => {
+  await page.goto(`./?example=${FIRST_EXAMPLE_ID}`);
+  await mounted(page);
+  const found = await page.evaluate(() => {
+    const styles = [];
+    const walk = (root) => {
+      for (const element of root.querySelectorAll('*')) {
+        if (element.localName === 'style') styles.push(element.textContent.slice(0, 60));
+        if (element.shadowRoot) walk(element.shadowRoot);
+      }
+    };
+    walk(/** @type {Element} */ (document.getElementById('stage-viewer')));
+    return styles;
+  });
+  expect(found).toEqual([]);
+});
+
 test('says so when the widgets cannot be loaded', async ({ page }) => {
   await page.route('**/install-record.json', (route) => route.fulfill({ status: 404 }));
   await page.goto('./');

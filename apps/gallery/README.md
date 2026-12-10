@@ -108,11 +108,12 @@ being true. It does not try to be a finished theme. What it found:
    and lets a theme tune the result with `--wn-contrast-more-fg`, `-surface`, `-accent` and
    `-danger`; the Dark probe sets all four. The browser tests run axe on every example in both
    themes with raised contrast on.
-2. **The viewer's chrome stylesheet blocks a strict style policy.** The viewer inserts its
-   chrome stylesheet as a `<style>` element (`packages/viewer/src/chrome/chrome.css.js`,
-   `attachChromeStyles`), which `style-src 'self'` refuses, so the gallery allows
-   `'unsafe-inline'` for styles (scripts stay strict). The widgets no longer write inline
-   preference styles; a constructable stylesheet for the chrome would remove the need.
+2. **Fixed: both pages run a strict style policy.** The viewer used to insert its chrome
+   stylesheet as a `<style>` element, so the pages allowed `'unsafe-inline'` for styles. Now
+   the viewer renders everything inside its own shadow root and adopts its stylesheet there,
+   and widget-base's host-absent notice does the same, so both pages carry `style-src 'self'`
+   and the browser tests fail on any policy violation. Only the Vite dev server, which injects
+   CSS as `<style>` elements, serves a relaxed copy.
 3. **The defaults disagree between widgets.** The fallback for `--wn-motion-duration` is 120ms
    in some widgets and 150ms in others; `--wn-surface` falls back to `#ffffff`, `Canvas` or
    `transparent`, and `--wn-fg` to `#16191d`, `CanvasText` or `inherit`, depending on the widget

@@ -29,7 +29,7 @@ const EXPORTS = Object.entries(manifest.exports);
 const LIT_FREE = EXPORTS.filter(([key]) => key !== './lit' && key !== './package.json');
 
 /** The literal names built so far, extended as each subpath lands. */
-const BUILT_SO_FAR = ['.', './state', './keys-single', './text'];
+const BUILT_SO_FAR = ['.', './state', './keys-single', './text', './core'];
 
 const SPECIFIER_PATTERNS = [/\bfrom\s*['"]([^'"]+)['"]/g, /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g];
 

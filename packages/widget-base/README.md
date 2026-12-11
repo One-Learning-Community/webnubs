@@ -26,6 +26,7 @@ measure would have leaked.
 | `./slots`       | A slot-and-bank activity: the seeded bank order, move-on-choose, select sync   |
 | `./attempts`    | A multi-item scored attempt: limits, scoring, telemetry, retry, its payload    |
 | `./drag`        | Pointer dragging (mouse, touch, pen) that writes slot selects                  |
+| `./core`        | The widget core: all per-widget protocol wiring, used by the adapters          |
 
 Every subpath is host-provided. A widget build externalises it, a host serves it,
 and each subpath costs a host one import-map entry, mapped by its exact name. The
@@ -40,6 +41,38 @@ specifier at all and never reaches `src/lit.js`, so a host with no bundler serve
 `src/` verbatim and a plain `HTMLElement` nub uses it without inheriting a
 framework. `test/subpaths-import-nothing.test.js` asserts that for every subpath
 the exports map carries, and `test/no-lit-in-main.test.js` for the main entry.
+
+## `./core`
+
+The widget core: every piece of per-widget protocol wiring, written once and imported by the
+framework adapters (`./lit`, `./solid`). A widget built on an adapter never imports it directly.
+A plain `HTMLElement` widget can hold one itself.
+
+```js
+import { HOST_INPUTS, createWidgetCore } from '@webnubs/widget-base/core';
+
+const core = createWidgetCore(element, definition, adapter);
+```
+
+- `definition`: `name` (the suggested tag name), `capabilities`, and optionally `schema` with
+  `validate`, `catalog`, `catalogPrefix`, `state` (`{ version, encode, decode }`) and
+  `focusTarget`.
+- `adapter`: `requestRender()`, `root()`, `save()` (the current model) and `restore(model)`.
+- The adapter calls `connected()`, `disconnected()` and `rendered()` at those moments, and asks
+  `view()` what to draw: `'refused'`, `'empty'`, `'invalid'` or `'ready'`.
+- The widget calls `save()`, `record(verb, payload)`, `announce(text)`, `beginAttempt()`,
+  `endAttempt()`, `noteAction()`, `focusAfterRender(selector)` and `text(key, values)`, and reads
+  `language`, `dir`, `rootClass` and `services`.
+
+What it does without being asked: connects to the host and refuses an incompatible one; checks
+config against the schema once per config object; reads the saved record when the host and a
+valid config exist, ignores it if the learner has already acted, reports a discarded record
+(`webnubs-state-discarded` and a console line); bounds every read and write by the class's
+`stateDeadlineMs`; renews the call lifetime on reconnect and aborts it on disconnect; applies a
+pending focus after render; draws the host-absent notice. A definition with no `state` reads and
+writes nothing, and one with no `schema` accepts any config.
+
+The core defines no property on the element, so an adapter keeps it in a private field.
 
 ## Preferences (in `.`)
 
@@ -123,7 +156,7 @@ once. It needs no Lit and no DOM beyond an `EventTarget` for the discard report.
 - `createRestore(element, {ready, apply})` reads the stored record once when
   `ready()`, re-reads after a read the lifetime aborted (a move), and drops a read
   issued before `reset()` (F-87). It returns `{request, reset, hostConnected,
-  hostUpdated}`, the shape of Lit's `ReactiveController`, so a Lit element calls
+hostUpdated}`, the shape of Lit's `ReactiveController`, so a Lit element calls
   `addController`; a plain element calls `request()`. It reads `services`,
   `stateScope`, `calls.signal` and `constructor.stateDeadlineMs` off the element,
   and hands `apply` only a found value. It reads nothing while `calls` is aborted,
@@ -319,7 +352,7 @@ the payload inside it and the telemetry a checked attempt produces.
 - `retryResponses(responses, judged)` keeps what is right, clears what is wrong,
   and returns `{responses, firstCleared}` (-1 when nothing was cleared).
 - `encodeAttemptPayload(model)` and `decodeAttemptPayload(payload, {count, key,
-  isResponse})` are the strict `{responses, attempts, checked, best, key}` rules:
+isResponse})` are the strict `{responses, attempts, checked, best, key}` rules:
   exact keys; the nub's `key` must match (it names what the responses were made
   against); exactly `count` responses, each `null` or accepted by `isResponse`;
   `attempts` an integer of at least 1; `checked` a boolean that implies a `best`;

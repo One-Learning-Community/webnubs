@@ -1,0 +1,383 @@
+// The widget core, with no framework and no DOM: the element is an EventTarget carrying the
+// host-set inputs, and the adapter is a recorder. Everything the core does for a widget is
+// observable from here, which is the claim this file exists to check.
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HOST_EVENT_TYPE, PROTOCOL_REVISION } from '../src/codes.js';
+import { HOST_INPUTS, createWidgetCore } from '../src/core.js';
+
+const STORED = { stateVersion: 1, payload: { count: 3 } };
+
+const turns = async (n = 6) => {
+  for (let i = 0; i < n; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+};
+
+class FakeElement extends EventTarget {
+  static stateDeadlineMs = 40;
+  constructor(inputs = {}) {
+    super();
+    Object.assign(this, HOST_INPUTS, { contentInstanceId: 'i-1', widgetId: 'w-1' }, inputs);
+    this.isConnected = true;
+  }
+}
+
+/** A host on the element's own event path, recording every call. */
+function attachHost(element, options = {}) {
+  const host = { reads: [], writes: [], events: [], announcements: [], signals: [] };
+  const services = {
+    readState(scope) {
+      host.reads.push(scope);
+      return Promise.resolve(
+        options.stored === undefined
+          ? { ok: true, found: false }
+          : { ok: true, found: true, value: options.stored },
+      );
+    },
+    writeState(scope, value, init) {
+      host.writes.push({ scope, value });
+      host.signals.push(init?.signal);
+      if (options.write === 'never') return new Promise(() => {});
+      if (options.write === 'fail') return Promise.resolve({ ok: false, code: 'quota' });
+      return Promise.resolve({ ok: true });
+    },
+    recordEvent(event) {
+      host.events.push(event);
+      if (options.throws) throw new Error('defective host');
+    },
+    announce(text) {
+      host.announcements.push(text);
+      if (options.throws) throw new Error('defective host');
+    },
+  };
+  element.addEventListener(HOST_EVENT_TYPE, (event) => {
+    event.detail.version = options.revision ?? PROTOCOL_REVISION;
+    event.detail.connect = async () => services;
+    event.stopPropagation();
+  });
+  return host;
+}
+
+function fakeRoot(selectors = {}) {
+  const root = { activeElement: null };
+  root.querySelector = (selector) => selectors[selector] ?? null;
+  for (const target of Object.values(selectors)) {
+    target.focus = () => {
+      root.activeElement = target;
+    };
+  }
+  return root;
+}
+
+function recorder(root = fakeRoot()) {
+  const adapter = {
+    renders: 0,
+    restored: [],
+    model: { count: 0 },
+    requestRender() {
+      adapter.renders += 1;
+    },
+    root: () => root,
+    save: () => adapter.model,
+    restore(model) {
+      adapter.restored.push(model);
+    },
+  };
+  return adapter;
+}
+
+const counterState = {
+  version: 1,
+  encode: (model) => ({ count: model.count }),
+  decode: (payload) => (Number.isInteger(payload.count) ? { count: payload.count } : undefined),
+};
+
+const schema = { type: 'object', required: ['prompt'] };
+const validate = (config, against) => ({
+  valid: against === schema && typeof config?.prompt === 'string',
+});
+
+const catalog = {
+  'acme-counter.greeting': 'Hello {who}',
+  'acme-counter.empty.heading': 'Nothing yet',
+  'acme-counter.diagnostic.discarded': 'Discarded ({reason}).',
+  'acme-counter.diagnostic.notSaved': 'Not saved ({code}).',
+};
+
+const definition = (extra = {}) => ({
+  name: 'acme-counter',
+  capabilities: ['readState', 'writeState', 'recordEvent', 'announce'],
+  schema,
+  validate,
+  catalog,
+  state: counterState,
+  ...extra,
+});
+
+async function started(inputs, def = definition(), hostOptions, root) {
+  const element = new FakeElement({ config: { prompt: 'p' }, ...inputs });
+  const host = attachHost(element, hostOptions);
+  const adapter = recorder(root);
+  const core = createWidgetCore(element, def, adapter);
+  core.connected();
+  await turns();
+  core.rendered();
+  await turns();
+  return { element, host, adapter, core };
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('HOST_INPUTS', () => {
+  it('names the six host-set inputs with their defaults', () => {
+    expect(HOST_INPUTS).toEqual({
+      config: null,
+      contentLanguage: 'en',
+      reducedMotion: false,
+      contrast: 'normal',
+      contentInstanceId: '',
+      widgetId: '',
+    });
+    expect(Object.isFrozen(HOST_INPUTS)).toBe(true);
+  });
+});
+
+describe('what to show', () => {
+  it('shows the empty notice before config arrives', async () => {
+    const { core } = await started({ config: null });
+    expect(core.view()).toBe('empty');
+  });
+
+  it('shows the error notice for a config the schema refuses', async () => {
+    const { core } = await started({ config: { nope: 1 } });
+    expect(core.view()).toBe('invalid');
+  });
+
+  it('shows the activity for a valid config', async () => {
+    const { core } = await started();
+    expect(core.view()).toBe('ready');
+  });
+
+  it('treats any config as valid when the widget declares no schema', async () => {
+    const { core } = await started(
+      { config: {} },
+      definition({ schema: undefined, validate: undefined }),
+    );
+    expect(core.view()).toBe('ready');
+  });
+
+  it('follows a config the host replaces at runtime', async () => {
+    const { element, core } = await started();
+    element.config = { nope: 1 };
+    expect(core.view()).toBe('invalid');
+    element.config = { prompt: 'again' };
+    expect(core.view()).toBe('ready');
+  });
+
+  it('refuses an incompatible host, naming both revisions', async () => {
+    const { core } = await started({}, definition(), { revision: '9.0.0' });
+    expect(core.mode).toBe('incompatible');
+    expect(core.view()).toBe('refused');
+    expect(core.refusalText()).toContain('9.0.0');
+    expect(core.refusalText()).toContain(PROTOCOL_REVISION);
+  });
+
+  it('asks the adapter to render once the host has answered', async () => {
+    const { adapter, core } = await started();
+    expect(core.mode).toBe('host');
+    expect(adapter.renders).toBeGreaterThan(0);
+  });
+});
+
+describe('saved state', () => {
+  it('restores a stored record into the widget', async () => {
+    const { adapter, host } = await started({}, definition(), { stored: STORED });
+    expect(host.reads).toEqual([{ contentInstanceId: 'i-1', widgetId: 'w-1' }]);
+    expect(adapter.restored).toEqual([{ count: 3 }]);
+  });
+
+  it('a restore that lands after the learner acted changes nothing', async () => {
+    const element = new FakeElement({ config: { prompt: 'p' } });
+    attachHost(element, { stored: STORED });
+    const adapter = recorder();
+    const core = createWidgetCore(element, definition(), adapter);
+    core.connected();
+    core.noteAction();
+    await turns();
+    core.rendered();
+    await turns();
+    expect(adapter.restored).toEqual([]);
+  });
+
+  it('reports a discarded record with an event and the catalog diagnostic', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const element = new FakeElement({ config: { prompt: 'p' } });
+    const reasons = [];
+    element.addEventListener('webnubs-state-discarded', (event) =>
+      reasons.push(event.detail.reason),
+    );
+    attachHost(element, { stored: { stateVersion: 7, payload: {} } });
+    const adapter = recorder();
+    const core = createWidgetCore(element, definition(), adapter);
+    core.connected();
+    await turns();
+    core.rendered();
+    await turns();
+    expect(reasons).toEqual(['unknown-version']);
+    expect(warn).toHaveBeenCalledWith('[acme-counter] Discarded (unknown-version).');
+    expect(adapter.restored).toEqual([]);
+  });
+
+  it('falls back to a fixed English diagnostic when the catalog has no key', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await started({}, definition({ catalog: {} }), { stored: { bogus: true } });
+    expect(warn).toHaveBeenCalledWith(
+      '[acme-counter] Stored learner state was discarded (uninterpretable). The activity has started from a clean state.',
+    );
+  });
+
+  it('writes the encoded record under the state scope', async () => {
+    const { adapter, core, host } = await started();
+    adapter.model = { count: 5 };
+    await expect(core.save()).resolves.toEqual({ ok: true });
+    expect(host.writes).toEqual([
+      {
+        scope: { contentInstanceId: 'i-1', widgetId: 'w-1' },
+        value: { stateVersion: 1, payload: { count: 5 } },
+      },
+    ]);
+  });
+
+  it('warns with the catalog text when a write fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { core } = await started({}, definition(), { write: 'fail' });
+    await core.save();
+    expect(warn).toHaveBeenCalledWith('[acme-counter] Not saved (quota).');
+  });
+
+  it("bounds a write by the element class's deadline", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { core } = await started({}, definition(), { write: 'never' });
+    const answer = await core.save();
+    expect(answer.ok).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('a definition with no state reads and writes nothing', async () => {
+    const { core, host } = await started({}, definition({ state: undefined }));
+    const answer = await core.save();
+    expect(answer.ok).toBe(false);
+    expect(host.reads).toEqual([]);
+    expect(host.writes).toEqual([]);
+  });
+
+  it('a reconnect renews the lifetime before the restore reads', async () => {
+    const { core, host } = await started();
+    core.disconnected();
+    core.connected();
+    await turns();
+    await core.save();
+    const signal = host.signals.at(-1);
+    expect(signal?.aborted).toBe(false);
+  });
+
+  it('a disconnection aborts a write in flight', async () => {
+    const { core, host } = await started({}, definition(), { write: 'never' });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const pending = core.save();
+    core.disconnected();
+    expect(host.signals.at(-1)?.aborted).toBe(true);
+    await pending;
+  });
+});
+
+describe('text, language and preferences', () => {
+  it('resolves catalog text under the widget name, with values', async () => {
+    const { core } = await started();
+    expect(core.text('greeting', { who: 'Ana' })).toBe('Hello Ana');
+  });
+
+  it('follows the pushed language and direction', async () => {
+    const { element, core } = await started();
+    expect(core.language).toBe('en');
+    expect(core.dir).toBe('ltr');
+    element.contentLanguage = 'ar';
+    expect(core.language).toBe('ar');
+    expect(core.dir).toBe('rtl');
+  });
+
+  it('puts the pushed preferences on the root class', async () => {
+    const { element, core } = await started();
+    expect(core.rootClass).toBe('root');
+    element.reducedMotion = true;
+    element.contrast = 'more';
+    expect(core.rootClass.split(' ').sort()).toEqual(['contrast-more', 'reduced-motion', 'root']);
+  });
+});
+
+describe('telemetry and announcements', () => {
+  it('records attempt.started once per attempt', async () => {
+    const { core, host } = await started();
+    expect(core.beginAttempt()).toBe(true);
+    expect(core.beginAttempt()).toBe(false);
+    core.endAttempt();
+    expect(core.beginAttempt()).toBe(true);
+    expect(host.events.map((event) => event.verb)).toEqual(['attempt.started', 'attempt.started']);
+  });
+
+  it('passes events and announcements to the host', async () => {
+    const { core, host } = await started();
+    core.record('item.responded', { itemId: 'x' });
+    core.announce('Done.');
+    expect(host.events).toEqual([{ verb: 'item.responded', payload: { itemId: 'x' } }]);
+    expect(host.announcements).toEqual(['Done.']);
+  });
+
+  it('a throwing host costs a warning, never an exception', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { core } = await started({}, definition(), { throws: true });
+    expect(() => core.record('item.responded', {})).not.toThrow();
+    expect(() => core.announce('x')).not.toThrow();
+    expect(warn).toHaveBeenCalled();
+  });
+});
+
+describe('focus', () => {
+  it('focus() reports false when the target is missing', async () => {
+    const { core } = await started(
+      {},
+      definition({ focusTarget: '.action' }),
+      undefined,
+      fakeRoot(),
+    );
+    expect(core.focus()).toBe(false);
+  });
+
+  it('focus() moves focus to the declared target and reports it landed', async () => {
+    const action = {};
+    const root = fakeRoot({ '.action': action });
+    const { core } = await started({}, definition({ focusTarget: '.action' }), undefined, root);
+    expect(core.focus()).toBe(true);
+    expect(root.activeElement).toBe(action);
+  });
+
+  it('focus() reports false when the element is not connected', async () => {
+    const root = fakeRoot({ '.action': {} });
+    const { core, element } = await started(
+      {},
+      definition({ focusTarget: '.action' }),
+      undefined,
+      root,
+    );
+    element.isConnected = false;
+    expect(core.focus()).toBe(false);
+  });
+
+  it('focusAfterRender applies on the next render', async () => {
+    const feedback = {};
+    const root = fakeRoot({ '.feedback': feedback });
+    const { core } = await started({}, definition(), undefined, root);
+    core.focusAfterRender('.feedback');
+    expect(root.activeElement).toBe(null);
+    core.rendered();
+    expect(root.activeElement).toBe(feedback);
+  });
+});

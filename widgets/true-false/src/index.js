@@ -15,7 +15,7 @@
 // by the specifiers a host maps, never bundled. Nothing is read from the environment
 // (A11Y-012), and there is no live region (A11Y-005): announcements go through the host.
 
-import { css, html, nothing } from 'lit';
+import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { httpsOnly, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
@@ -31,6 +31,7 @@ import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './i18n/en.json' with { type: 'json' };
 import { trueFalseState } from './state.js';
+import { STYLES } from './styles.js';
 
 /** The tag name this module suggests to a host (MODULE-011, MODULE-012). */
 export const suggestedTagName = 'webnubs-true-false';
@@ -56,92 +57,7 @@ const markdown = (source) =>
 
 // No media query anywhere: reduced motion and contrast arrive as pushed properties and are
 // applied as custom properties on the root region (A11Y-011, A11Y-012).
-const styles = css`
-  :host {
-    display: block;
-  }
-  .root {
-    color: var(--wn-fg, inherit);
-    background: var(--wn-surface, transparent);
-  }
-  .statement {
-    margin: 0 0 0.75em;
-  }
-  .attempts {
-    margin: 0 0 0.5em;
-  }
-  .options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5em;
-    margin: 0 0 0.75em;
-  }
-  .option {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5em;
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    padding: 0.5em 1em;
-    border: var(--wn-border-width, 1px) solid currentColor;
-    border-radius: var(--wn-radius, 4px);
-    cursor: pointer;
-    transition: background-color var(--wn-motion-duration, 150ms);
-  }
-  .option[aria-checked='true'] {
-    border-width: calc(var(--wn-border-width, 1px) + 1px);
-    font-weight: bold;
-  }
-  .option[aria-disabled='true'] {
-    cursor: default;
-  }
-  .mark {
-    display: inline-block;
-    inline-size: 0.9em;
-    block-size: 0.9em;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-    box-sizing: border-box;
-  }
-  .option[aria-checked='true'] .mark {
-    background: currentColor;
-    box-shadow: inset 0 0 0 2px var(--wn-surface, #ffffff);
-  }
-  .action {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    padding: 0.5em 1em;
-    font: inherit;
-    color: inherit;
-    background: var(--wn-surface, transparent);
-    border: var(--wn-border-width, 1px) solid currentColor;
-    border-radius: var(--wn-radius, 4px);
-    cursor: pointer;
-    transition: background-color var(--wn-motion-duration, 150ms);
-  }
-  .option:focus-visible,
-  .action:focus-visible,
-  .feedback:focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: 2px;
-  }
-  .needs-answer {
-    margin: 0.75em 0 0;
-  }
-  .feedback {
-    margin: 0 0 0.75em;
-  }
-  .verdict {
-    margin: 0 0 0.25em;
-    font-weight: bold;
-  }
-  .choice-feedback {
-    margin: 0;
-  }
-  .notice p {
-    margin: 0 0 0.5em;
-  }
-`;
+const styles = unsafeCSS(STYLES);
 
 // ── The element ──────────────────────────────────────────────────────────────────────────
 

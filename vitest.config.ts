@@ -184,6 +184,8 @@ const BROWSER_INCLUDE = [
   'widgets/fill-blanks/test/browser/**/*.test.js',
   'widgets/matching/test/browser/**/*.test.js',
   'widgets/true-false/test/browser/**/*.test.js',
+  // The Solid build of true-false, which also runs the Lit build tests against itself.
+  'widgets/true-false-solid/test/browser/**/*.test.js',
   'packages/markdown/test/math.test.js',
   'packages/markdown/test/no-html.test.js',
   'packages/markdown-lit/test/rendering-stability.test.js',
@@ -240,6 +242,7 @@ export default defineConfig({
       './widgets/fill-blanks/vitest.config.ts',
       './widgets/matching/vitest.config.ts',
       './widgets/true-false/vitest.config.ts',
+      './widgets/true-false-solid/vitest.config.ts',
     ],
   },
 });

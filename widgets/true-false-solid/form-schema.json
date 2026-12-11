@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:true-false",
+  "title": "True or false",
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["statement", "answer"],
+  "properties": {
+    "statement": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "webnubs-true-false.statement.label",
+        "description": "webnubs-true-false.statement.description",
+        "field": "markdown-inline",
+        "order": 10
+      }
+    },
+    "answer": {
+      "$comment": "Required and deliberately without a default: the author must decide whether the statement is true. A default would publish a guess as the answer key.",
+      "type": "boolean",
+      "x-grout": {
+        "label": "webnubs-true-false.answer.label",
+        "description": "webnubs-true-false.answer.description",
+        "field": "boolean",
+        "order": 20
+      }
+    },
+    "trueFeedback": {
+      "type": "string",
+      "x-grout": {
+        "label": "webnubs-true-false.trueFeedback.label",
+        "description": "webnubs-true-false.trueFeedback.description",
+        "field": "markdown-inline",
+        "order": 30
+      }
+    },
+    "falseFeedback": {
+      "type": "string",
+      "x-grout": {
+        "label": "webnubs-true-false.falseFeedback.label",
+        "description": "webnubs-true-false.falseFeedback.description",
+        "field": "markdown-inline",
+        "order": 40
+      }
+    },
+    "maxAttempts": {
+      "$comment": "Optional, and absence means unlimited. There is no sentinel value for unlimited.",
+      "type": "integer",
+      "minimum": 1,
+      "x-grout": {
+        "label": "webnubs-true-false.maxAttempts.label",
+        "description": "webnubs-true-false.maxAttempts.description",
+        "field": "number",
+        "order": 50
+      }
+    }
+  }
+}

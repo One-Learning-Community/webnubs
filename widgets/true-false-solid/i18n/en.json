@@ -1,0 +1,12 @@
+{
+  "webnubs-true-false.statement.label": "Statement",
+  "webnubs-true-false.statement.description": "The statement the learner judges as true or false. Write it as a claim, not a question. Inline Markdown: emphasis, code and https links.",
+  "webnubs-true-false.answer.label": "The statement is true",
+  "webnubs-true-false.answer.description": "Turn this on if the statement is true, and leave it off if it is false. This is the answer key.",
+  "webnubs-true-false.trueFeedback.label": "Feedback when the learner answers True",
+  "webnubs-true-false.trueFeedback.description": "Optional. Shown after the learner checks an answer of True, whether or not it is correct. Inline Markdown.",
+  "webnubs-true-false.falseFeedback.label": "Feedback when the learner answers False",
+  "webnubs-true-false.falseFeedback.description": "Optional. Shown after the learner checks an answer of False, whether or not it is correct. Inline Markdown.",
+  "webnubs-true-false.maxAttempts.label": "Maximum attempts",
+  "webnubs-true-false.maxAttempts.description": "Optional. How many times the learner may check an answer. Leave it empty to allow unlimited attempts. The best result is kept."
+}

@@ -61,7 +61,7 @@ const LOADERS = {
 
 /** @type {ReadonlyArray<Editable>} */
 export const EDITABLE = Object.freeze(
-  CATALOG.filter((entry) => entry.module in LOADERS).map((entry) => {
+  CATALOG.filter((entry) => entry.editable !== false && entry.module in LOADERS).map((entry) => {
     const load = LOADERS[entry.module];
     return Object.freeze({
       name: entry.module,

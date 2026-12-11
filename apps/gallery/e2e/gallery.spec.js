@@ -55,7 +55,7 @@ for (const entry of CATALOG) {
 
       await expect(stage(page).locator('.wn-mount__notice')).toHaveCount(0);
       const edit = page.locator('#panel-edit');
-      if (entry.module === 'container') {
+      if (entry.module === 'container' || entry.editable === false) {
         await expect(edit).toBeHidden();
       } else {
         await expect(edit.getByRole('link', { name: 'Edit this' })).toHaveAttribute(

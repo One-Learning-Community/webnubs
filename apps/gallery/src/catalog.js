@@ -9,6 +9,7 @@ import ordering from './examples/ordering.js';
 import rating from './examples/rating.js';
 import shortAnswer from './examples/short-answer.js';
 import trueFalse from './examples/true-false.js';
+import trueFalseSolid from './examples/true-false-solid.js';
 
 /**
  * @typedef {{present?: string[], absent?: string[], text?: Record<string, string>,
@@ -19,7 +20,7 @@ import trueFalse from './examples/true-false.js';
  * @typedef {{widgetId: string, module: string, label: string, config: object, seed?: unknown}} Child
  * @typedef {{id: string, label: string, config: object, seed?: unknown, children?: Child[],
  *   expect: Expectation}} Example
- * @typedef {{module: string, title: string, purpose: string, readme: string,
+ * @typedef {{module: string, title: string, purpose: string, readme: string, editable?: false,
  *   examples: Example[]}} WidgetEntry
  */
 
@@ -27,6 +28,7 @@ import trueFalse from './examples/true-false.js';
 export const CATALOG = Object.freeze([
   mcq,
   trueFalse,
+  trueFalseSolid,
   shortAnswer,
   fillBlanks,
   matching,

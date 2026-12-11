@@ -22,6 +22,8 @@ const PUBLISHED = 'https://one-learning-community.github.io/webnubs/';
 const DECODERS = {
   mcq: async (seed, config) => (await state('mcq')).decodeState(seed, config.options),
   'true-false': async (seed) => (await state('true-false')).decodeState(seed),
+  // The Solid build reads the Lit widget's saved records.
+  'true-false-solid': async (seed) => (await state('true-false')).decodeState(seed),
   'short-answer': async (seed) => (await state('short-answer')).decodeState(seed),
   ordering: async (seed, config) =>
     (await state('ordering')).decodeState(
@@ -126,6 +128,16 @@ describe('the gallery catalog', () => {
         }
       }
     }
+  });
+
+  it('shows the Solid true-false beside the Lit one, with the same configs and saved states', () => {
+    const lit = CATALOG.find((entry) => entry.module === 'true-false');
+    const solid = CATALOG.find((entry) => entry.module === 'true-false-solid');
+    expect(solid, 'a true-false-solid entry').toBeDefined();
+    expect(CATALOG.indexOf(solid)).toBe(CATALOG.indexOf(lit) + 1);
+    expect(solid.examples.map((e) => [e.label, e.config, e.seed])).toEqual(
+      lit.examples.map((e) => [e.label, e.config, e.seed]),
+    );
   });
 
   it('reads like real content, not placeholders', () => {

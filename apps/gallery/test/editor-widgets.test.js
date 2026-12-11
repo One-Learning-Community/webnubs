@@ -4,16 +4,20 @@ import { CATALOG } from '../src/catalog.js';
 import { EDITABLE, findEditable, registerWidget } from '../src/editor/widgets.js';
 
 describe('EDITABLE', () => {
-  it('is the eight widgets in catalog order, without the container', () => {
+  it('is the eight widgets in catalog order, without the container and the Solid build', () => {
     expect(EDITABLE.map((entry) => entry.name)).toEqual(
-      CATALOG.map((entry) => entry.module).filter((name) => name !== 'container'),
+      CATALOG.map((entry) => entry.module).filter(
+        (name) => name !== 'container' && name !== 'true-false-solid',
+      ),
     );
     expect(EDITABLE).toHaveLength(8);
   });
 
   it('titles each with the catalog title', () => {
     expect(EDITABLE.map((entry) => entry.title)).toEqual(
-      CATALOG.filter((entry) => entry.module !== 'container').map((entry) => entry.title),
+      CATALOG.filter((entry) => entry.editable !== false && entry.module !== 'container').map(
+        (entry) => entry.title,
+      ),
     );
   });
 

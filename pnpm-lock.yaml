@@ -125,6 +125,9 @@ importers:
       '@webnubs/widget-true-false':
         specifier: workspace:*
         version: link:../../widgets/true-false
+      '@webnubs/widget-true-false-solid':
+        specifier: workspace:*
+        version: link:../../widgets/true-false-solid
       lit:
         specifier: 'catalog:'
         version: 3.3.3

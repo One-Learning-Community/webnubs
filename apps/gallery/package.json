@@ -27,6 +27,7 @@
     "@webnubs/widget-rating": "workspace:*",
     "@webnubs/widget-short-answer": "workspace:*",
     "@webnubs/widget-true-false": "workspace:*",
+    "@webnubs/widget-true-false-solid": "workspace:*",
     "lit": "catalog:",
     "vue": "catalog:"
   },

@@ -7,7 +7,7 @@ page and the widgets together, which makes the gallery the bench for theming wor
 It is a real host, not a mock-up:
 
 - **The real install path.** `scripts/prepare-artifacts.mjs` builds the shared runtime into
-  `public/vendor/`, copies the nine built widget modules into `public/widgets/`, and writes the
+  `public/vendor/`, copies the ten built widget modules into `public/widgets/`, and writes the
   install record of their digests (the steps are `@webnubs/demo-host`'s). The reference viewer
   fetches each module, checks its bytes against that record, and only then loads it.
 - **Real saved state.** An answered example is a widget that read its saved work back through

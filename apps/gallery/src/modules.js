@@ -3,7 +3,7 @@
 // Read by `scripts/prepare-artifacts.mjs` in Node and by the page in the browser, so it holds
 // data only: no Node import, no DOM.
 
-/** The nine widgets, in the order the install record lists them. */
+/** The ten widgets, in the order the install record lists them. */
 const NAMES = [
   'container',
   'fill-blanks',
@@ -14,6 +14,7 @@ const NAMES = [
   'rating',
   'short-answer',
   'true-false',
+  'true-false-solid',
 ];
 
 const TITLES = {
@@ -26,6 +27,7 @@ const TITLES = {
   rating: 'Rating',
   'short-answer': 'Short answer',
   'true-false': 'True or false',
+  'true-false-solid': 'True or false, built with Solid',
 };
 
 /**

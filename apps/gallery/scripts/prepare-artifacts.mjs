@@ -1,6 +1,6 @@
 // The gallery's install step: what an administrator does before the page is served.
 //
-// The shared runtime goes into `public/vendor/`, each of the nine built widget modules is
+// The shared runtime goes into `public/vendor/`, each of the ten built widget modules is
 // copied into `public/widgets/` and digested, the digests are written to the install record
 // the page hands its viewer, and the example images are copied into `public/media/`. The
 // steps are `@webnubs/demo-host`'s; why each one exists is in the viewer harness's script,

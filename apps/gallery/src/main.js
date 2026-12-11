@@ -114,8 +114,9 @@ async function boot(exampleId, { focus }) {
   purpose.textContent = entry.purpose;
   readme.href = `${REPO}${entry.readme}`;
   // The editor opens this example's content. Not the container: editing one means
-  // assembling child widgets, which the editor does not do yet.
-  editPanel.hidden = entry.module === 'container';
+  // assembling child widgets, which the editor does not do yet. Nor an entry marked
+  // `editable: false`.
+  editPanel.hidden = entry.module === 'container' || entry.editable === false;
   edit.setAttribute('href', `editor.html?widget=${entry.module}&from=${exampleId}`);
   document.title = `${entry.title}: ${example.label} · WebNubs widget gallery`;
   if (focus) heading.focus();

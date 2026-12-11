@@ -170,6 +170,7 @@ const NODE_INCLUDE = [
 // measurement is recorded in `packages/markdown-lit/vitest.config.ts` beside the include.
 const BROWSER_INCLUDE = [
   'packages/widget-base/test/default-host-preferences.test.js',
+  'packages/widget-base/test/lit-adapter.test.js',
   'packages/viewer/test/browser/**/*.test.js',
   'widgets/mcq/test/browser/**/*.test.js',
   'widgets/flashcard/test/browser/**/*.test.js',

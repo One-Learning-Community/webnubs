@@ -551,6 +551,8 @@ describe('the detectors fire against a manufactured violation', () => {
     const substrateSources = [
       readFileSync(fromLit.resolve('@lit/reactive-element'), 'utf8'),
       readFileSync(resolve(PACKAGE_ROOT, '../../packages/widget-base/src/lit.js'), 'utf8'),
+      // The Lit entry reaches the host through the core, so an inlined substrate carries both.
+      readFileSync(resolve(PACKAGE_ROOT, '../../packages/widget-base/src/core.js'), 'utf8'),
     ].join('\n');
     const missing = SUBSTRATE_SOURCE_FRAGMENTS.filter(
       (fragment) => !substrateSources.includes(fragment),

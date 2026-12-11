@@ -59,14 +59,12 @@ describe('the Lit entry is copyable by someone with no compiler', () => {
   });
 
   it('names no specifier beyond lit and its own package', () => {
+    // `lit`, plus the package's own modules by relative path. The core carries the protocol
+    // wiring, so the Lit entry reaches it relatively, never by a bare specifier of its own.
     const specifiers = [...code.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)].map(([, s]) => s);
-
-    // Exactly two import sites, which is the boundary D-12 draws expressed as an
-    // enumeration. A third specifier here is how the Lit entry stops being a thin base
-    // class and starts being a second implementation of the channel.
-    expect(specifiers).toHaveLength(2);
-    expect(specifiers.filter((s) => s !== 'lit' && !s.startsWith('.'))).toEqual([]);
+    expect(specifiers.filter((s) => s !== 'lit' && !s.startsWith('./'))).toEqual([]);
     expect(specifiers).toContain('lit');
+    expect(specifiers).toContain('./core.js');
   });
 
   it('imports no string-injecting directive', () => {
@@ -118,38 +116,25 @@ describe('the Lit entry is copyable by someone with no compiler', () => {
     expect(code).toMatch(/static protocolRevision\s*=\s*PROTOCOL_REVISION/);
   });
 
-  it('acquires a host exactly once, on connection', () => {
-    const connected = /connectedCallback\(\)\s*\{([\s\S]*?)\n {2}\}/.exec(code);
-
-    expect(connected).not.toBeNull();
-    expect(connected[1]).toContain('super.connectedCallback()');
-    expect(connected[1]).toContain('connectHost(');
+  it('connects the core to the lifecycle: connect, disconnect and after each render', () => {
+    // The host is acquired and torn down by the core (`./core.js`, tested in core.test.js);
+    // what this file must do is tell it when.
+    expect(code).toMatch(/hostConnected:\s*\(\)\s*=>\s*core\.connected\(\)/);
+    expect(code).toMatch(/hostDisconnected:\s*\(\)\s*=>\s*core\.disconnected\(\)/);
+    expect(code).toMatch(/hostUpdated:\s*\(\)\s*=>\s*core\.rendered\(\)/);
   });
 
-  it('tears the connection down on disconnection', () => {
-    // LIFECYCLE-014 One pending service call is a deadline, a pending-map
-    // entry, and an abort listener at once; a widget that disconnects without closing
-    // leaks all three per call.
-    const declarations = [...code.matchAll(/^ {2}disconnectedCallback\(\)/gm)];
-    expect(declarations).toHaveLength(1);
-
-    const disconnected = /disconnectedCallback\(\)\s*\{([\s\S]*?)\n {2}\}/.exec(code);
-    expect(disconnected).not.toBeNull();
-    expect(disconnected[1]).toMatch(/close\(\)/);
-
-    // The super call is present and is deliberately not elided to satisfy a line count:
-    // `ReactiveElement` disconnects its own controllers there, so omitting it would
-    // introduce the very leak this test exists to assert against.
-    expect(disconnected[1]).toContain('super.disconnectedCallback()');
+  it('keeps the core private, so no subclass field can collide with it', () => {
+    expect(code).toMatch(/^ {2}#core;/m);
+    expect(code).not.toMatch(
+      /this\.(calls|restore|configGate|stateScope|attemptUnderway|learnerActed|pendingFocus)\b/,
+    );
   });
 
   it('renders the refusal notice from a Lit template', () => {
-    // CHANNEL-005 and D-04. The notice is built from a tagged template, never from a
-    // string handed to a directive that parses markup, and it names both revisions.
-    expect(code).toMatch(/mode === 'incompatible'/);
+    expect(code).toMatch(/view\(\) === 'refused'/);
     expect(code).toMatch(/html`/);
-    expect(code).toMatch(/hostRevision/);
-    expect(code).toMatch(/widgetRevision/);
+    expect(code).toMatch(/refusalText\(\)/);
   });
 
   it('keeps the notice free of anything aimed past the reader', () => {

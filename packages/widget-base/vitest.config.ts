@@ -62,7 +62,10 @@ export default defineConfig({
   test: {
     name: 'widget-base',
     dir: REPO_ROOT,
-    include: ['packages/widget-base/test/default-host-preferences.test.js'],
+    include: [
+      'packages/widget-base/test/default-host-preferences.test.js',
+      'packages/widget-base/test/lit-adapter.test.js',
+    ],
     browser: {
       enabled: true,
       headless: true,

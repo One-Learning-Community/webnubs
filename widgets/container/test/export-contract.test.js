@@ -73,10 +73,7 @@ const CEM = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'custom-elements.json'), 
  * paragraph that explains a prohibition as a violation of it — the failure the Rating hit, the Ordering hit again, and the shared comment stripper exists for. This file needs no stripper
  * because it never reads a commented source.
  */
-const BUILT = readFileSync(
-  join(PACKAGE_ROOT, 'dist', 'webnubs-widget-container.js'),
-  'utf8',
-);
+const BUILT = readFileSync(join(PACKAGE_ROOT, 'dist', 'webnubs-widget-container.js'), 'utf8');
 
 /**
  * The module a consumer gets, resolved through the published `exports` map.
@@ -107,8 +104,7 @@ beforeAll(async () => {
 const DECLARABLE = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
 
 /** A pinned URL, only ever used as the diagnostic string the host puts in its refusals. */
-const PINNED =
-  'https://cdn.webnubs.invalid/widget-container/1.0.0/webnubs-widget-container.js';
+const PINNED = 'https://cdn.webnubs.invalid/widget-container/1.0.0/webnubs-widget-container.js';
 
 /**
  * Every module specifier the built file names, in the three positions a specifier can occupy.
@@ -376,8 +372,21 @@ describe('the reactive surface, declared the plain way', () => {
     // be a base-class property that silently stopped being reactive and a refusal notice that
     // stopped re-rendering when the connection resolved.
     const base = Object.getPrototypeOf(widget.WidgetClass);
-    expect(Object.keys(base.properties)).toContain('connection');
-    expect(Object.keys(widget.WidgetClass.properties)).not.toContain('connection');
+    // The base's own reactive surface is the six host inputs (the connection now re-renders
+    // through the core). A redeclaration here must keep them properties, never attributes.
+    const HOST_INPUTS = [
+      'config',
+      'contentLanguage',
+      'reducedMotion',
+      'contrast',
+      'contentInstanceId',
+      'widgetId',
+    ];
+    expect(Object.keys(base.properties)).toEqual(expect.arrayContaining(HOST_INPUTS));
+    for (const name of HOST_INPUTS) {
+      const own = widget.WidgetClass.properties[name];
+      if (own !== undefined) expect(`${name}: ${own.attribute}`).toBe(`${name}: false`);
+    }
   });
 
   it('never overrides the shadow root mode', () => {
@@ -468,8 +477,9 @@ describe('custom-elements.json describes THIS module and not another', () => {
 
   it('declares exactly the parts the element renders, in both directions', () => {
     const declared = CEM.modules[0].declarations[0].cssParts.map((part) => part.name).sort();
-    const rendered = [...new Set([...BUILT.matchAll(/part="([a-z-]+)"/g)].map(([, name]) => name))]
-      .sort();
+    const rendered = [
+      ...new Set([...BUILT.matchAll(/part="([a-z-]+)"/g)].map(([, name]) => name)),
+    ].sort();
     expect(declared).toEqual(rendered);
   });
 
@@ -493,6 +503,8 @@ describe('those scans report a violation when there is one — proven, not assum
     const substrateSources = [
       readFileSync(fromLit.resolve('@lit/reactive-element'), 'utf8'),
       readFileSync(resolve(PACKAGE_ROOT, '../../packages/widget-base/src/lit.js'), 'utf8'),
+      // The Lit entry reaches the host through the core, so an inlined substrate carries both.
+      readFileSync(resolve(PACKAGE_ROOT, '../../packages/widget-base/src/core.js'), 'utf8'),
     ].join('\n');
 
     const missing = SUBSTRATE_SOURCE_FRAGMENTS.filter(
@@ -540,8 +552,13 @@ describe('those scans report a violation when there is one — proven, not assum
     // The both-directions assertions above are `toEqual` over two derived lists. If either
     // derivation silently returned nothing they would compare nothing and agree, so each derivation
     // is exercised here on an input whose answer is known.
-    const parts = [...new Set([...'<p part="score"><p part="notice">'.matchAll(/part="([a-z-]+)"/g)]
-      .map(([, name]) => name))].sort();
+    const parts = [
+      ...new Set(
+        [...'<p part="score"><p part="notice">'.matchAll(/part="([a-z-]+)"/g)].map(
+          ([, name]) => name,
+        ),
+      ),
+    ].sort();
     expect(parts).toEqual(['notice', 'score']);
     expect(parts).not.toEqual(
       CEM.modules[0].declarations[0].cssParts.map((part) => part.name).sort(),

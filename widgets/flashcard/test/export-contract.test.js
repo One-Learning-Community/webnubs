@@ -238,8 +238,21 @@ describe('the compiler-independence disciplines', () => {
     // the failure would be a base-class property that silently stopped being reactive and a
     // refusal notice that stopped re-rendering when the connection resolved.
     const base = Object.getPrototypeOf(widget.WidgetClass);
-    expect(Object.keys(base.properties)).toContain('connection');
-    expect(Object.keys(widget.WidgetClass.properties)).not.toContain('connection');
+    // The base's own reactive surface is the six host inputs (the connection now re-renders
+    // through the core). A redeclaration here must keep them properties, never attributes.
+    const HOST_INPUTS = [
+      'config',
+      'contentLanguage',
+      'reducedMotion',
+      'contrast',
+      'contentInstanceId',
+      'widgetId',
+    ];
+    expect(Object.keys(base.properties)).toEqual(expect.arrayContaining(HOST_INPUTS));
+    for (const name of HOST_INPUTS) {
+      const own = widget.WidgetClass.properties[name];
+      if (own !== undefined) expect(`${name}: ${own.attribute}`).toBe(`${name}: false`);
+    }
   });
 
   it('never overrides the shadow root mode', () => {

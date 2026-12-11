@@ -180,6 +180,19 @@ describe('what to show', () => {
     expect(core.refusalText()).toContain(PROTOCOL_REVISION);
   });
 
+  it("checks the host against the definition's revision when it states one", async () => {
+    const { core } = await started({}, definition({ revision: '9.0.0' }));
+    expect(core.mode).toBe('incompatible');
+    expect(core.refusalText()).toContain('needs version 9.0.0');
+  });
+
+  it("exposes the connection's lifetime signal", async () => {
+    const { core } = await started();
+    expect(core.hostSignal).toBeInstanceOf(AbortSignal);
+    core.disconnected();
+    expect(core.hostSignal.aborted).toBe(true);
+  });
+
   it('asks the adapter to render once the host has answered', async () => {
     const { adapter, core } = await started();
     expect(core.mode).toBe('host');

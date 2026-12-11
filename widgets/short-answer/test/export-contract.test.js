@@ -204,7 +204,9 @@ describe('the capability declaration', () => {
     // THE STATE CALLS GO THROUGH `@webnubs/widget-base/state`'s BOUNDED HELPERS since F-18, which
     // make the call on this widget's services. Either spelling is the capability exercised at a
     // real call site rather than only declared.
-    expect(CODE).toMatch(/services\.readState\s*\(|readStateBounded\(\s*services\b|createRestore\(\s*this\b/);
+    expect(CODE).toMatch(
+      /services\.readState\s*\(|readStateBounded\(\s*services\b|createRestore\(\s*this\b/,
+    );
     expect(CODE).toMatch(/services\.writeState\s*\(|writeStateBounded\(\s*services\b/);
     expect(CODE).toMatch(/services\.recordEvent\s*\(|recordEventOrWarn\(\s*(this\.)?services\b/);
     expect(CODE).toMatch(/services\.announce\s*\(/);
@@ -518,8 +520,21 @@ describe('the compiler-independence disciplines', () => {
     // would be a base-class property that silently stopped being reactive and a refusal notice
     // that stopped re-rendering when the connection resolved.
     const base = Object.getPrototypeOf(widget.WidgetClass);
-    expect(Object.keys(base.properties)).toContain('connection');
-    expect(Object.keys(widget.WidgetClass.properties)).not.toContain('connection');
+    // The base's own reactive surface is the six host inputs (the connection now re-renders
+    // through the core). A redeclaration here must keep them properties, never attributes.
+    const HOST_INPUTS = [
+      'config',
+      'contentLanguage',
+      'reducedMotion',
+      'contrast',
+      'contentInstanceId',
+      'widgetId',
+    ];
+    expect(Object.keys(base.properties)).toEqual(expect.arrayContaining(HOST_INPUTS));
+    for (const name of HOST_INPUTS) {
+      const own = widget.WidgetClass.properties[name];
+      if (own !== undefined) expect(`${name}: ${own.attribute}`).toBe(`${name}: false`);
+    }
   });
 
   it('never overrides the shadow root mode', () => {
@@ -598,7 +613,9 @@ describe('no learner value reaches a markup sink — the structural half', () =>
     const calls = sinkCalls(CODE);
     expect(calls.map(({ sink }) => sink).sort()).toEqual(['parseBlock', 'renderMarkdown']);
     expect(calls.find(({ sink }) => sink === 'parseBlock').args.trim()).toBe('source');
-    expect(calls.find(({ sink }) => sink === 'renderMarkdown').args).toContain('parseBlock(source)');
+    expect(calls.find(({ sink }) => sink === 'renderMarkdown').args).toContain(
+      'parseBlock(source)',
+    );
 
     const callers = CODE.match(/this\.renderPrompt\s*\([^)]*\)[^)]*\)/g) ?? [];
     expect(callers).toHaveLength(1);
@@ -631,7 +648,12 @@ describe('no clamp on the learner’s answer — the file it would be written in
   it('does not measure its own state anywhere, which is the step before the clamp', () => {
     // A widget that could count its own bytes is a widget one line from cutting them. Neither
     // file names the encoder, the budget constant, or the shared measurement helper.
-    for (const measure of ['TextEncoder', 'measureStateBytes', 'STATE_BUDGET_BYTES', 'byteLength']) {
+    for (const measure of [
+      'TextEncoder',
+      'measureStateBytes',
+      'STATE_BUDGET_BYTES',
+      'byteLength',
+    ]) {
       expect(CODE, measure).not.toContain(measure);
       expect(STATE_CODE, measure).not.toContain(measure);
     }
@@ -1141,7 +1163,9 @@ describe('the runtime catalog and the resolver in front of it', () => {
   it('resolves nothing through the prototype chain', () => {
     for (const key of ['toString', 'constructor', 'valueOf', '__proto__', 'hasOwnProperty']) {
       expect(widget.resolveText('en', key)).toBe(key);
-      expect(widget.resolveText(key, 'shortAnswer.error.heading')).toBe('shortAnswer.error.heading');
+      expect(widget.resolveText(key, 'shortAnswer.error.heading')).toBe(
+        'shortAnswer.error.heading',
+      );
     }
   });
 
@@ -1149,9 +1173,9 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // The unreached-branch decision, asserted rather than described. `resolveText` is a published
     // export whose contract four widgets share; a copy that silently ignored a `count` would be a
     // different function under the same name, and the caller that found out would be a host.
-    expect(
-      widget.resolveText('en', 'shortAnswer.example', { count: 2, values: { n: 2 } }),
-    ).toBe('shortAnswer.example');
+    expect(widget.resolveText('en', 'shortAnswer.example', { count: 2, values: { n: 2 } })).toBe(
+      'shortAnswer.example',
+    );
     expect(widget.resolveText('en', 'shortAnswer.error.heading', { count: 1 })).toBe(
       'This question could not be loaded',
     );
@@ -1264,9 +1288,14 @@ describe('the custom elements manifest agrees with the module', () => {
     expect(event.type.text).toBe('CustomEvent<{reason: string}>');
 
     const [, enumerated] = event.description.match(/closed set: ([^.]+)\./) ?? [];
-    expect(enumerated, 'the description must enumerate the reasons in one parseable clause')
-      .toBeTypeOf('string');
-    const described = enumerated.split(',').map((reason) => reason.trim()).sort();
+    expect(
+      enumerated,
+      'the description must enumerate the reasons in one parseable clause',
+    ).toBeTypeOf('string');
+    const described = enumerated
+      .split(',')
+      .map((reason) => reason.trim())
+      .sort();
 
     const [, declared] = STATE_CODE.match(/DISCARD_REASONS = Object\.freeze\(\[([^\]]*)\]/) ?? [];
     expect(declared, 'the codec must declare its reasons as one frozen literal').toBeTypeOf(
@@ -1296,9 +1325,12 @@ describe('the custom elements manifest agrees with the module', () => {
     ]);
 
     const damagedManifest = 'The reasons are a closed set: a, b, c, d. And then prose.';
-    expect(damagedManifest.match(/closed set: ([^.]+)\./)[1].split(',').map((r) => r.trim())).toEqual(
-      ['a', 'b', 'c', 'd'],
-    );
+    expect(
+      damagedManifest
+        .match(/closed set: ([^.]+)\./)[1]
+        .split(',')
+        .map((r) => r.trim()),
+    ).toEqual(['a', 'b', 'c', 'd']);
   });
 
   it('describes no method, because the module defines none', () => {

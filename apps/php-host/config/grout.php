@@ -191,6 +191,7 @@ return [
         '@webnubs/widget-base/slots' => ['file' => 'widget-base-slots'],
         '@webnubs/widget-base/attempts' => ['file' => 'widget-base-attempts'],
         '@webnubs/widget-base/drag' => ['file' => 'widget-base-drag'],
+        '@webnubs/widget-base/core' => ['file' => 'widget-base-core'],
         '@webnubs/markdown' => ['file' => 'markdown'],
         '@webnubs/markdown/tiers' => ['file' => 'markdown-tiers'],
     ],

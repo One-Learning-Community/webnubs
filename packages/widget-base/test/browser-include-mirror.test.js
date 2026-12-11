@@ -56,6 +56,12 @@ const REPO_ROOT = resolve(HERE, '../../..');
  */
 const ENTRY = 'packages/widget-base/test/default-host-preferences.test.js';
 
+/**
+ * Every file the project names. The adapters' tests joined the media-feature test because an
+ * adapter's rendering and focus are properties of a live document; each is still a named file.
+ */
+const ENTRIES = [ENTRY, 'packages/widget-base/test/lit-adapter.test.js'];
+
 /** Two entries from projects this file has nothing to do with, so a wrong parse shows. */
 const VIEWER_CONVENTION = 'packages/viewer/test/browser/**/*.test.js';
 const MARKDOWN_ENTRY = 'packages/markdown/test/math.test.js';
@@ -102,8 +108,8 @@ describe('both include lists were actually parsed', () => {
 });
 
 describe('the widget-base project and the root browser list carry one identical string', () => {
-  it('includes exactly one entry, and that entry is the file', () => {
-    expect(packageInclude).toEqual([ENTRY]);
+  it('includes exactly the named files', () => {
+    expect(packageInclude).toEqual(ENTRIES);
   });
 
   it('excludes that same string from the node project', () => {
@@ -111,23 +117,27 @@ describe('the widget-base project and the root browser list carry one identical 
     // matches `packages/*/test/**/*.test.{js,ts}` and runs a second time under `node`,
     // where `document` is undefined and `vitest/browser` throws on import — a failure
     // attributed to the test rather than to the config.
-    expect(rootBrowserInclude).toContain(ENTRY);
-    expect(rootBrowserInclude.filter((entry) => entry === ENTRY)).toHaveLength(1);
+    for (const entry of ENTRIES) {
+      expect(rootBrowserInclude).toContain(entry);
+      expect(rootBrowserInclude.filter((listed) => listed === entry)).toHaveLength(1);
+    }
   });
 
   it('names a file that exists, rather than a path that selects nothing', () => {
     // The check a glob cannot have. A named path with a typo mirrors perfectly and
     // selects the empty set, and a green run of zero tests is character-for-character the
     // report of a passing suite.
-    expect(existsSync(resolve(REPO_ROOT, ENTRY))).toBe(true);
+    for (const entry of ENTRIES) expect(existsSync(resolve(REPO_ROOT, entry))).toBe(true);
   });
 
   it('states a file rather than a glob, which is this project’s whole convention', () => {
     // Guards the SHAPE. A change to `packages/widget-base/test/browser/**/*.test.js`
     // would satisfy every assertion above by editing this file's constant, and would move
     // the package to the directory convention with no argument written down anywhere.
-    expect(ENTRY.endsWith('.test.js')).toBe(true);
-    expect(ENTRY).not.toContain('*');
+    for (const entry of ENTRIES) {
+      expect(entry.endsWith('.test.js')).toBe(true);
+      expect(entry).not.toContain('*');
+    }
   });
 
   it('does not collide with any directory convention', () => {

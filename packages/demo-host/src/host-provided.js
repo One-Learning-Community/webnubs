@@ -86,6 +86,11 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
     file: 'widget-base-drag.js',
     resolvedFrom: 'self',
   }),
+  Object.freeze({
+    specifier: '@webnubs/widget-base/core',
+    file: 'widget-base-core.js',
+    resolvedFrom: 'self',
+  }),
   // ── THE MARKDOWN PARSER, SUPPLIED THE WAY THE SUBSTRATE IS ──
   //
   // A widget that renders a rich-text field imports `@webnubs/markdown` as a bare specifier

@@ -53,6 +53,8 @@ const FALLBACK = Object.freeze({
  * @property {string} name The widget's suggested tag name: the log prefix, and the catalog prefix
  *   unless `catalogPrefix` says otherwise.
  * @property {readonly string[]} capabilities The services it calls (CHANNEL-007).
+ * @property {string} [revision] The protocol revision it was written against; defaults to this
+ *   package's.
  * @property {object} [schema] Its form schema; with none, any non-null config is valid.
  * @property {(config: unknown, schema: object) => {valid: boolean}} [validate] Required with a schema.
  * @property {Record<string, string>} [catalog] Its runtime catalog, in English.
@@ -179,7 +181,7 @@ export function createWidgetCore(element, definition, adapter) {
       // so it is renewed before anything reads (F-81).
       if (lifetime.signal.aborted) lifetime = new AbortController();
       connectHost(element, {
-        revision: PROTOCOL_REVISION,
+        revision: definition.revision ?? PROTOCOL_REVISION,
         capabilities,
         name,
       }).then((answered) => {
@@ -214,6 +216,11 @@ export function createWidgetCore(element, definition, adapter) {
 
     get services() {
       return services();
+    },
+
+    /** The connection's lifetime signal, aborted when the connection closes. */
+    get hostSignal() {
+      return connection?.signal;
     },
 
     view() {

@@ -19,6 +19,7 @@ import litPlugin from 'eslint-plugin-lit';
 import litA11yPlugin from 'eslint-plugin-lit-a11y';
 import vuePlugin from 'eslint-plugin-vue';
 import solidPlugin from 'eslint-plugin-solid';
+import jsxA11yPlugin from 'eslint-plugin-jsx-a11y-x';
 import tseslint from 'typescript-eslint';
 
 // Re-exported so a consumer composing this config can add environment globals for
@@ -88,6 +89,15 @@ export const BANNED_FORMS = Object.freeze([
     message:
       'innerHTML is banned. Build DOM, never markup — a sanitiser on the way in is ' +
       `the denylist-you-patch-forever model this project rejects. ${AST_TO_LIT}`,
+  },
+  {
+    id: 'litPropertyBinding',
+    // Lit's `.innerHTML=${x}` is a property binding written inside the template text, not a
+    // member expression, so the two selectors above cannot see it. Matches the text that
+    // precedes the expression: a `.innerHTML=` or `.outerHTML=` with nothing after the `=`.
+    selector:
+      "TaggedTemplateExpression[tag.name='html'] > TemplateLiteral > TemplateElement[value.raw=/\\.(inner|outer)HTML\\s*=\\s*[\"']?$/]",
+    message: `A Lit .innerHTML or .outerHTML property binding is banned, for the same reason as the member form. ${AST_TO_LIT}`,
   },
   {
     id: 'outerHTML',
@@ -389,13 +399,26 @@ export default [
     // half is the sink JSX adds: `innerHTML` written as a prop (or Solid's `prop:innerHTML`) is
     // the member assignment the ban list already names, in attribute form. `no-restricted-syntax`
     // is restated in full because flat config replaces a rule's options rather than merging them.
+    //
+    // `.tsx` is parsed by typescript-eslint's parser, the one the `.ts` files already use, with
+    // no `project`, so no type-aware rule runs and no tsconfig is needed.
+    //
+    // Accessibility: `eslint-plugin-jsx-a11y-x` stands where `eslint-plugin-lit-a11y` stands for
+    // Lit templates. It is the ESLint-community fork of `eslint-plugin-jsx-a11y`, used because
+    // upstream 6.10.2 peers ESLint <=9 and this config is on ESLint 10. When upstream supports
+    // ESLint 10, swap back: change the import and the `jsx-a11y-x/` rule prefix to `jsx-a11y/`.
+    // Gaps stated, not hidden: `solid-js/html` tagged templates are linted by neither this
+    // plugin nor `eslint-plugin-solid`. Lit's `.innerHTML=${}` binding is caught by the
+    // `BANNED_FORMS` selectors on the template's text, not here.
     name: '@webnubs/eslint-config/jsx',
-    files: ['**/*.jsx'],
-    plugins: { solid: solidPlugin },
+    files: ['**/*.{jsx,tsx}'],
+    plugins: { solid: solidPlugin, 'jsx-a11y-x': jsxA11yPlugin },
     languageOptions: {
+      parser: tseslint.parser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
     rules: {
+      ...jsxA11yPlugin.configs.recommended.rules,
       'no-restricted-syntax': [
         'error',
         ...restrictedSyntax,

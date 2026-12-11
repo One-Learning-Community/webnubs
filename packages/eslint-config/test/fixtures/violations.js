@@ -11,6 +11,7 @@
 
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import katex from 'katex';
+import { html } from 'lit';
 
 export function everyBannedForm(el, markup, tex, range, frame) {
   const a = unsafeHTML(markup); //                            unsafeHTML
@@ -28,5 +29,6 @@ export function everyBannedForm(el, markup, tex, range, frame) {
   const d = katex.renderToString(tex); //                     katexRenderToString
   const e = katex.__renderToDomTree(tex).toMarkup(); //       toMarkup
 
-  return [a, b, c, d, e, f, g];
+  const h = html`<div .innerHTML=${markup}></div>`; //        litPropertyBinding
+  return [a, b, c, d, e, f, g, h];
 }

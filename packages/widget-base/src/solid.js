@@ -208,6 +208,7 @@ export function defineSolidWidget(definition, Component, options = {}) {
       const core = this.#core;
       const api = this.#api();
       this.#dispose = render(() => {
+        let componentMounted = false;
         const view = createMemo(() => {
           this.#version();
           return core.view();
@@ -225,6 +226,11 @@ export function defineSolidWidget(definition, Component, options = {}) {
           if (shown === 'empty' || shown === 'invalid') {
             return notice(shown === 'empty' ? 'empty' : 'error');
           }
+          // A component that comes back after a notice is a new instance with fresh signals.
+          // Read the stored record again, so the learner's saved work comes back with it (the
+          // Lit base keeps its fields across the same swap).
+          if (componentMounted) untrack(() => core.reset());
+          componentMounted = true;
           return untrack(() => Component(api));
         });
         const wrapper = document.createElement('div');

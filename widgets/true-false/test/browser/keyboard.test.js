@@ -91,6 +91,21 @@ describe('one tab stop (A11Y-013)', () => {
     expect(stops(element)).toEqual([options(element)[FALSE]]);
   });
 
+  test('Try again after choosing False puts focus on True, the reset stop', async () => {
+    // The stop resets to True when the new attempt clears the choice, and the focus move that
+    // Try again asks for lands on the stop as it is AFTER that reset, not before it.
+    recordingHost();
+    const element = await mount(VALID);
+    await choose(element, FALSE);
+    one(element, '.check').click();
+    await settle(element);
+    one(element, '.retry').click();
+    await settle(element);
+    expect(checkedStates(element)).toEqual(['false', 'false']);
+    expect(focused(element)).toBe(options(element)[TRUE]);
+    expect(stops(element)).toEqual([options(element)[TRUE]]);
+  });
+
   test('Tab enters the group at one option and leaves it at the next control', async () => {
     recordingHost();
     const element = await mount(VALID);

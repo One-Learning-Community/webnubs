@@ -98,7 +98,11 @@ export class WebNubsElement extends LitElement {
     this.addController({
       hostConnected: () => core.connected(),
       hostDisconnected: () => core.disconnected(),
-      hostUpdated: () => core.rendered(),
+      // A microtask later, not now: Lit calls `hostUpdated` BEFORE the element's own
+      // `updated()`, and a widget syncs DOM there (true-false resets its tab stop). The focus
+      // move a learner action asked for must land on the DOM as that sync leaves it. The
+      // Solid adapter defers the same step the same way.
+      hostUpdated: () => queueMicrotask(() => core.rendered()),
     });
   }
 

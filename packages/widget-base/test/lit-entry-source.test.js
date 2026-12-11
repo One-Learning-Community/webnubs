@@ -121,7 +121,11 @@ describe('the Lit entry is copyable by someone with no compiler', () => {
     // what this file must do is tell it when.
     expect(code).toMatch(/hostConnected:\s*\(\)\s*=>\s*core\.connected\(\)/);
     expect(code).toMatch(/hostDisconnected:\s*\(\)\s*=>\s*core\.disconnected\(\)/);
-    expect(code).toMatch(/hostUpdated:\s*\(\)\s*=>\s*core\.rendered\(\)/);
+    // A microtask after the render, so the after-render step (a pending focus move) sees the
+    // DOM as the element's own `updated()` leaves it; Lit runs `hostUpdated` before that.
+    expect(code).toMatch(
+      /hostUpdated:\s*\(\)\s*=>\s*queueMicrotask\(\(\)\s*=>\s*core\.rendered\(\)\)/,
+    );
   });
 
   it('keeps the core private, so no subclass field can collide with it', () => {

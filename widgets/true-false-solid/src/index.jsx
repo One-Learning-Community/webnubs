@@ -143,7 +143,8 @@ function TrueFalse(w) {
 
   // Authored text is parsed once per source string, so a re-render for any other reason (a
   // contrast change, a language change) keeps the same nodes, and focus on a link inside them.
-  const statement = createMemo(() => markdown(readOwn(w.config(), 'statement')));
+  const statementSource = createMemo(() => readOwn(w.config(), 'statement'));
+  const statement = createMemo(() => markdown(statementSource()));
   const authoredFeedback = createMemo(() => {
     const authored = readOwn(w.config(), response() ? 'trueFeedback' : 'falseFeedback');
     return typeof authored === 'string' && authored !== '' ? authored : null;
@@ -171,7 +172,7 @@ function TrueFalse(w) {
   createEffect(() => {
     const stop = response() === false ? 1 : 0;
     checked();
-    if (group.contains(group.getRootNode().activeElement)) return;
+    if (group.matches(':focus-within')) return;
     optionList().forEach((option, index) => {
       option.tabIndex = index === stop ? 0 : -1;
     });

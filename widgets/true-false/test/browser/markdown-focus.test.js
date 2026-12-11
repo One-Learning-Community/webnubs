@@ -41,3 +41,22 @@ test('the same authored text in two places renders in both', async () => {
   expect(one(element, '.statement strong')?.textContent).toBe('100 °C');
   expect(one(element, '.feedback strong')?.textContent).toBe('100 °C');
 });
+
+test('focus on a link in the statement survives the host setting an equal config again', async () => {
+  // A host may hand over a new config object whose statement is unchanged (an authoring
+  // preview does on every keystroke elsewhere in the form). The statement is the same text,
+  // so it keeps its nodes and the learner keeps focus.
+  recordingHost();
+  const statement = 'Water boils at 100 °C, says [the source](https://example.org/boiling).';
+  const element = await mount({ ...VALID, statement });
+  const link = one(element, '.statement a');
+  link.focus();
+  expect(element.shadowRoot.activeElement).toBe(link);
+
+  element.config = { ...VALID, statement, maxAttempts: 3 };
+  await settle(element);
+
+  expect(one(element, '.attempts')).not.toBeNull();
+  expect(element.shadowRoot.activeElement).toBe(link);
+  expect(link.isConnected).toBe(true);
+});

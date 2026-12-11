@@ -17,7 +17,7 @@ catalog:
   '@lit/reactive-element': ^2.1.0
   # Exact pin, for Lit's reason: Solid is host-provided, one copy per page, and two resolved
   # copies are two reactive graphs. Solid 1.x, not 2.x: 2.0 changes authors' component code
-  # (see docs/superpowers/specs/2026-12-10-widget-core-design.md), and a 2.x adapter is later work.
+  # (the widget-core design notes), and a 2.x adapter is later work.
   solid-js: 1.9.20
   # Exact pin. typescript-eslint@8.67.0's peer range is `>=4.8.4 <6.1.0`; a 6.1+/7.x
   # resolution silently disables the type-aware lint rules that enforce the

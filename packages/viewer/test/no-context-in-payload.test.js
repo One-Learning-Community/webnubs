@@ -225,13 +225,15 @@ function widgetSourceDirs(omit = []) {
  *
  * `.json` is included as well as `.js` because a widget's locale catalogue is source it
  * ships, and a `"parent":` key in one would be a forbidden property declared in the one
- * file type the `.js` walk would step over.
+ * file type the `.js` walk would step over. `.jsx` is included because a Solid widget's source
+ * is JSX (`widgets/true-false-solid/src/index.jsx`), and a walk that stepped over it would
+ * report that widget clean having read none of it.
  *
  * @param {ReadonlyArray<string>} dirs
  * @returns {string[]}
  */
 function widgetSourceFiles(dirs) {
-  return dirs.flatMap((dir) => filesUnder(dir, ['.js', '.json'])).sort();
+  return dirs.flatMap((dir) => filesUnder(dir, ['.js', '.jsx', '.json'])).sort();
 }
 
 const TELEMETRY_TYPES = resolve(REPO, 'packages/protocol-types/src/telemetry.ts');
@@ -474,16 +476,21 @@ describe('no-context-in-payload', () => {
       expect(scanForContextFields(ordinary, 'ordinary')).toEqual([]);
     });
 
-    it('scans all nine widget packages, the container included (CONTAINER-024)', () => {
+    it('scans all ten widget packages, the container included (CONTAINER-024)', () => {
       const dirs = widgetSourceDirs();
       const files = widgetSourceFiles(dirs);
 
       // A read that found nothing would make both assertions below pass having scanned
       // nothing, and would look exactly like a clean widget line.
-      expect(dirs).toHaveLength(9);
+      expect(dirs).toHaveLength(10);
       expect(files.length).toBeGreaterThan(10);
       expect(dirs.some((dir) => dir.endsWith(join('widgets', 'container', 'src')))).toBe(true);
       expect(files.some((file) => file.includes(join('widgets', 'container', 'src')))).toBe(true);
+    });
+
+    it('scans JSX source too, so a Solid widget is not stepped over', () => {
+      const files = widgetSourceFiles(widgetSourceDirs());
+      expect(files).toContain(join(WIDGETS, 'true-false-solid', 'src', 'index.jsx'));
     });
 
     it('would stop seeing the container if the container left the set, so its membership is load-bearing', () => {

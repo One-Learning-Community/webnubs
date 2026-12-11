@@ -227,6 +227,21 @@ describe('a widget on the new contract', () => {
     expect(one(element, '.prompt')?.textContent).toBe('b');
   });
 
+  it('keeps the learner work across a valid, invalid, valid config swap', async () => {
+    recordingHost();
+    const element = await mount(Tally, { config: { prompt: 'a' } });
+    one(element, '.action').click();
+    one(element, '.action').click();
+    await settle(element);
+    expect(one(element, '.status')?.textContent).toBe('Count 2');
+    element.config = { other: 1 };
+    await settle(element);
+    element.config = { prompt: 'b' };
+    await settle(element);
+    expect(one(element, '.prompt')?.textContent).toBe('b');
+    expect(one(element, '.status')?.textContent).toBe('Count 2');
+  });
+
   it('follows a language the host changes at runtime', async () => {
     recordingHost();
     const element = await mount(Tally, { config: { prompt: 'a' } });

@@ -5,5 +5,5 @@
   "__NUB_NAME__.empty.heading": "This activity has no content yet",
   "__NUB_NAME__.empty.body": "Nothing has been configured for this activity, so there is nothing to do here yet.",
   "__NUB_NAME__.error.heading": "This activity could not be loaded",
-  "__NUB_NAME__.error.body": "The activity was published in a form it cannot read, so it has not been shown. This is a packaging fault, not a problem with your work. Ask an administrator to check the content."
+  "__NUB_NAME__.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know."
 }

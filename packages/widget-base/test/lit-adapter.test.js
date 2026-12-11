@@ -128,6 +128,15 @@ afterEach(() => {
 });
 
 describe('a widget on the new contract', () => {
+  it('answers checkConfig as a static, creating no DOM', () => {
+    const before = document.querySelectorAll('*').length;
+    expect(Tally.checkConfig({ prompt: 'Count' })).toEqual([]);
+    expect(Tally.checkConfig({ nope: 1 }, { locale: 'en' })).toEqual([
+      { pointer: '', message: expect.stringMatching(/\S/) },
+    ]);
+    expect(document.querySelectorAll('*').length).toBe(before);
+  });
+
   it("a subclass's own text() and renderNotice() do not change the notices", async () => {
     recordingHost();
     class Own extends Tally {

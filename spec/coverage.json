@@ -787,11 +787,6 @@
       "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:151 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
-      "id": "LIFECYCLE-010",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:168 with nothing behind it yet; this entry is the debt, not a discharge of it."
-    },
-    {
       "id": "LIFECYCLE-011",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:180 with nothing behind it yet; this entry is the debt, not a discharge of it."
@@ -872,29 +867,9 @@
       "citation": "Reviewed across the whole of spec/protocol/: no requirement names a vendor-specific extension point, diagnostic code, or product. Same shape as LIFECYCLE-025, a property of the prose, verifiable only by reading it."
     },
     {
-      "id": "LIFECYCLE-027",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:192; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
-    },
-    {
-      "id": "LIFECYCLE-028",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:211; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
-    },
-    {
-      "id": "LIFECYCLE-029",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:226; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
-    },
-    {
-      "id": "LIFECYCLE-030",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:240; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
-    },
-    {
       "id": "LIFECYCLE-031",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:254; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
+      "citation": "No conformance assertion emits this identifier: it targets a host, and the suite grades widgets. The reference host implements it in two places, each tested: the viewer's checkConfigWith treats a throw or a malformed answer as a refusal (packages/viewer/test/check.test.js), and @webnubs/studio-editor's FormRoot refuses to publish on a widget's problems (packages/studio-editor/test/publish-gate.test.js). Requirement prose at spec/protocol/01-element-contract.md:254."
     },
     {
       "id": "MATH-001",

@@ -183,9 +183,9 @@ describe('ordering-notices', () => {
       'This question could not be loaded',
     );
     expect(one(element, '.notice-body').textContent.trim()).toBe(
-      'The question was published in a form this activity cannot read, so it has not been ' +
-        'shown. This is a packaging fault, not a problem with your work. ' +
-        'Ask an administrator to check the content.',
+      "This activity can't be shown because its settings aren't complete or valid. " +
+        "This isn't a problem with your work. " +
+        'Please let your instructor or the site administrator know.',
     );
   });
 
@@ -307,7 +307,7 @@ describe('ordering-notices', () => {
     const element = track(await mount({ itemId: 'broken', prompt: 'x', items: 'not an array' }));
     const body = one(element, '.notice-body').textContent.toLowerCase();
 
-    expect(body).toContain('not a problem with your work');
+    expect(body).toContain("isn't a problem with your work");
     expect(body).not.toContain('your answer');
     expect(body).not.toContain('your order');
     expect(body).not.toContain('you arranged');

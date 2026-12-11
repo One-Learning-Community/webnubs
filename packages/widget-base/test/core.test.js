@@ -167,6 +167,31 @@ describe('what to show', () => {
     expect(core.view()).toBe('ready');
   });
 
+  it('shows the error notice for a config an extra check refuses', async () => {
+    const { core } = await started(
+      { config: { prompt: 'Count' } },
+      definition({ extraChecks: () => [{ pointer: '/prompt', key: 'check.prompt' }] }),
+    );
+    expect(core.view()).toBe('invalid');
+    expect(core.isValidConfig()).toBe(false);
+  });
+
+  it('shows the activity when the only schema error is one the host decides', async () => {
+    const { core } = await started(
+      { config: { prompt: 'Count' } },
+      definition({
+        validate: () => ({
+          valid: false,
+          errors: [
+            { instancePath: '/image', keyword: 'asset-ref', value: 'x', message: 'unresolved' },
+          ],
+        }),
+        hostDecidedKeywords: ['asset-ref'],
+      }),
+    );
+    expect(core.view()).toBe('ready');
+  });
+
   it('follows a config the host replaces at runtime', async () => {
     const { element, core } = await started();
     element.config = { nope: 1 };

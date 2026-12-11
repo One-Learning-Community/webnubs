@@ -114,6 +114,7 @@ export class WidgetClass extends WebNubsElement {
   // No config: a blank root. Too few points: the empty notice, before the schema is consulted.
   static unconfigured = 'blank';
   static empty = hasTooFewPoints;
+  static emptyPointer = '/points';
   // The record is `{v: 1, p: <pointId>}`, kept as it was saved. A point the scale no longer has
   // is a discard, never a snap to a neighbour (STATE-005); `state.js` carries the argument.
   static state = {

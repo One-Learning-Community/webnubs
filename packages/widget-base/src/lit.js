@@ -32,6 +32,7 @@
 import { LitElement, html, nothing } from 'lit';
 
 import { PROTOCOL_REVISION } from './codes.js';
+import { createConfigCheck } from './check.js';
 import { HOST_INPUTS, NOTICE_PARTS, createWidgetCore } from './core.js';
 import { preferenceStyleSheet } from './preferences.js';
 
@@ -41,6 +42,35 @@ function definerOf(object, name) {
   while (proto !== null && !Object.hasOwn(proto, name)) proto = Object.getPrototypeOf(proto);
   return proto;
 }
+
+/**
+ * The core's definition, read from a widget class's statics.
+ *
+ * @param {Record<string, any>} widget The widget's class.
+ * @param {string} [fallbackName] Its tag name, when it declares no `widgetName`.
+ * @returns {import('./core.js').WidgetDefinition}
+ */
+function definitionOf(widget, fallbackName) {
+  return {
+    name: widget.widgetName ?? fallbackName,
+    capabilities: widget.capabilities,
+    revision: widget.protocolRevision,
+    schema: widget.schema,
+    validate: widget.validate,
+    catalog: widget.catalog,
+    catalogPrefix: widget.catalogPrefix,
+    state: widget.state,
+    unconfigured: widget.unconfigured,
+    empty: widget.empty,
+    emptyPointer: widget.emptyPointer,
+    extraChecks: widget.extraChecks,
+    hostDecidedKeywords: widget.hostDecidedKeywords,
+    focusTarget: widget.focusTarget,
+  };
+}
+
+/** Each widget class's config check, built once on first ask. */
+const checks = new WeakMap();
 
 /** Classes already told that they use the retired contract, so each is told once. */
 const toldRetired = new WeakSet();
@@ -82,6 +112,25 @@ export class WebNubsElement extends LitElement {
     return super.finalizeStyles([styles ?? [], preferenceStyleSheet()]);
   }
 
+  /**
+   * The widget's verdict on a config, for a host to ask before publishing (LIFECYCLE-027..029):
+   * `[]`, or one `{pointer, message}` per problem. Built from the same statics as the render
+   * gate, so the two agree (LIFECYCLE-030). Static, synchronous, and needs no element or
+   * document. Call it on the class: `WidgetClass.checkConfig(config, {locale})`.
+   *
+   * @param {unknown} config
+   * @param {{locale?: string}} [options]
+   * @returns {Array<{pointer: string, message: string}>}
+   */
+  static checkConfig(config, options) {
+    let check = checks.get(this);
+    if (check === undefined) {
+      check = createConfigCheck(definitionOf(this, 'widget'));
+      checks.set(this, check);
+    }
+    return check(config, options);
+  }
+
   #core;
 
   #memos = new Map();
@@ -102,28 +151,12 @@ export class WebNubsElement extends LitElement {
           'renderActivity() instead.',
       );
     }
-    this.#core = createWidgetCore(
-      this,
-      {
-        name: widget.widgetName ?? this.localName,
-        capabilities: widget.capabilities,
-        revision: widget.protocolRevision,
-        schema: widget.schema,
-        validate: widget.validate,
-        catalog: widget.catalog,
-        catalogPrefix: widget.catalogPrefix,
-        state: widget.state,
-        unconfigured: widget.unconfigured,
-        empty: widget.empty,
-        focusTarget: widget.focusTarget,
-      },
-      {
-        requestRender: () => this.requestUpdate(),
-        root: () => this.renderRoot ?? null,
-        save: () => this.saveState(),
-        restore: (model) => this.restoreState(model),
-      },
-    );
+    this.#core = createWidgetCore(this, definitionOf(widget, this.localName), {
+      requestRender: () => this.requestUpdate(),
+      root: () => this.renderRoot ?? null,
+      save: () => this.saveState(),
+      restore: (model) => this.restoreState(model),
+    });
     const core = this.#core;
     this.addController({
       hostConnected: () => core.connected(),

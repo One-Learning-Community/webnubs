@@ -1504,6 +1504,8 @@ describe('the runtime catalog and the resolver in front of it', () => {
     const BASE_KEYS = [
       'empty.heading',
       'empty.body',
+      // The config check's `empty` problem (LIFECYCLE-028), asked for by the base.
+      'check.empty',
       'error.heading',
       'error.body',
       'diagnostic.discarded',
@@ -1518,8 +1520,13 @@ describe('the runtime catalog and the resolver in front of it', () => {
     expect(direct.length).toBeGreaterThan(0);
     expect(announced.sort()).toEqual(['announce.moved', 'announce.refused']);
     expect(controls).toHaveLength(4);
+    // The config check's own problem keys (`extraChecks`), resolved as written.
+    const checks = [...CODE.matchAll(/key: '(check\.[A-Za-z.]+)'/g)].map((match) => match[1]);
+    expect(checks).toEqual(['check.items.duplicateId']);
     const asked = new Set(
-      [...direct, ...announced, ...controls, ...BASE_KEYS].map((key) => `${PREFIX}${key}`),
+      [...direct, ...announced, ...controls, ...checks, ...BASE_KEYS].map(
+        (key) => `${PREFIX}${key}`,
+      ),
     );
     const held = new Set(keys().map(stem));
     expect([...asked].sort()).toEqual([...held].sort());
@@ -1537,6 +1544,8 @@ describe('the runtime catalog and the resolver in front of it', () => {
         'ordering.announce.moved.other',
         'ordering.announce.refused.one',
         'ordering.announce.refused.other',
+        'ordering.check.empty',
+        'ordering.check.items.duplicateId',
         'ordering.diagnostic.discarded',
         'ordering.diagnostic.notSaved',
         'ordering.empty.body',

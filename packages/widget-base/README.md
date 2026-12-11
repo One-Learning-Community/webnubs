@@ -69,6 +69,18 @@ What a widget declares:
   `'blank'` (the root with nothing in it), `'invalid'` (the error notice) or `'ready'`.
 - `empty`, a function of the config that returns true when a valid-looking config gives the
   learner nothing to do (too few items, say). The empty notice shows instead of the activity.
+  `emptyPointer` names the field that is short (`/options`) for the check below, and the
+  catalog's `check.empty` says what to add.
+- `extraChecks(config)`, the rules a schema cannot state, asked once the schema passes. It
+  returns `[{ pointer, key, values }]`; each `key` is resolved as `check.<…>` through the
+  catalog. A problem here shows the error notice, exactly like a schema error.
+- `hostDecidedKeywords`, schema error keywords the widget leaves to its host (flashcard's
+  `asset-ref`), counted by neither the render gate nor the check.
+
+What the class answers a host with: `WidgetClass.checkConfig(config, { locale })` returns `[]`
+or one `{ pointer, message }` per problem (LIFECYCLE-027..030 in the element contract). It is
+built from the declarations above, the same function the render gate uses, so a config it
+accepts is a config the widget shows. It needs no element and no document.
 
 What a widget writes (Lit names; Solid passes the same two through `w.state({ save, restore })`):
 

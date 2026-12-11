@@ -36,6 +36,8 @@ export {
   PROTOCOL_REVISION,
 } from './codes.js';
 
+export { createConfigCheck } from './check.js';
+
 export { isCompatible, parseRevision } from './version.js';
 
 export { buildGrant } from './grant.js';

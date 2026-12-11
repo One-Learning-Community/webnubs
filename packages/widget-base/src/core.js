@@ -19,7 +19,6 @@ import {
   STATE_DEADLINE_MS,
   announceOrWarn,
   beginAttempt,
-  createConfigGate,
   createRestore,
   decodeStateRecord,
   encodeStateRecord,
@@ -27,6 +26,7 @@ import {
   reportStateDiscard,
   writeStateBounded,
 } from './state.js';
+import { createConfigCheck } from './check.js';
 import { createTextResolver, directionFor } from './text.js';
 import { PROTOCOL_REVISION } from './codes.js';
 
@@ -78,6 +78,15 @@ const FALLBACK = Object.freeze({
  * @property {(config: unknown) => boolean} [empty] True when a config, present, gives a learner
  *   nothing to do (too few points, no cards). Shown as the empty notice, and checked before the
  *   schema, so the sharper sentence wins over the generic error. Never called without a config.
+ * @property {string} [emptyPointer] Where `checkConfig` puts the `empty` problem: a JSON Pointer to
+ *   the field that is short (`/options`), `""` by default. Its message is the catalog's
+ *   `check.empty`.
+ * @property {(config: unknown) => ReadonlyArray<{pointer: string, key: string, values?: object}>} [extraChecks]
+ *   The rules a schema cannot state, asked only once the schema passes. Each problem's `key`
+ *   is resolved as `check.<…>` through the catalog with `values`. Part of validity: a problem
+ *   here shows the error notice and is reported by `checkConfig` (LIFECYCLE-030).
+ * @property {readonly string[]} [hostDecidedKeywords] Schema error keywords the widget leaves to
+ *   its host (flashcard: `asset-ref`). Neither the render gate nor `checkConfig` counts them.
  * @property {string | ((root: ShadowRoot) => Element | null)} [focusTarget] What `focus()` focuses.
  */
 
@@ -196,7 +205,12 @@ export function createWidgetCore(element, definition, adapter) {
     prefix: definition.catalogPrefix ?? `${name}.`,
     defaultLocale: DEFAULT_LOCALE,
   });
-  const configGate = schema === undefined ? null : createConfigGate(validate);
+  // The render gate is the config check without its `empty` step, which `configView` asks
+  // first and shows as its own notice: one function, so render and a host's `checkConfig`
+  // cannot disagree (LIFECYCLE-030).
+  const validityCheck = createConfigCheck({ ...definition, empty: undefined });
+  let checked;
+  let checkedValid = false;
 
   let connection = null;
   let lifetime = new AbortController();
@@ -213,7 +227,11 @@ export function createWidgetCore(element, definition, adapter) {
   const hasConfig = () => element.config !== null && element.config !== undefined;
   const isValidConfig = () => {
     if (!hasConfig()) return false;
-    return configGate === null ? true : configGate(element.config, schema);
+    if (checked !== element.config) {
+      checkedValid = validityCheck(element.config).length === 0;
+      checked = element.config;
+    }
+    return checkedValid;
   };
 
   /**

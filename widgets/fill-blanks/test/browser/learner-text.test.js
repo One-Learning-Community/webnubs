@@ -264,7 +264,8 @@ describe('fill-blanks-no-markdown-path', () => {
     'const answers = parsed.ok ? parsed.blanks : [];',
     'return { parsed, presentation, bank, answers, key };',
     'const { answers, presentation, bank, key } = activityOf(config);',
-    'valid: validate(config, schema).valid === true && parsedOf(config).ok,',
+    'const parsed = parsedOf(config);',
+    "return parsed.ok ? [] : [{ pointer: '/passage', key: `check.passage.${parsed.reason}` }];",
     'write: (model, config) => encodeState({ ...model, key: activityOf(config).key }),',
     'this.activityFor = undefined;',
     'this.derived = undefined;',
@@ -299,8 +300,8 @@ describe('fill-blanks-no-markdown-path', () => {
     "readOwn(config, 'passage'),",
     'function stateContextOf(config) {',
     'const { answers, presentation, bank, key } = activityOf(config);',
-    'static validate = (config, schema) => ({',
-    'valid: validate(config, schema).valid === true && parsedOf(config).ok,',
+    'static extraChecks = (config) => {',
+    'const parsed = parsedOf(config);',
     'write: (model, config) => encodeState({ ...model, key: activityOf(config).key }),',
     'read: (value, config) => decodeState(value, stateContextOf(config)),',
     'if (this.activityFor !== this.config) {',
@@ -418,7 +419,8 @@ describe('fill-blanks-no-markdown-path', () => {
     // and `class="segment"`.
     expect_('segment tokens', count(code, /\bsegment\b/g) === 9);
     expect_('position tokens', count(code, /\bposition\b/g) === 2);
-    expect_('passage tokens', count(code, /\bpassage\b/g) === 7);
+    // Plus two in the config check: its `/passage` pointer and its `check.passage.` key.
+    expect_('passage tokens', count(code, /\bpassage\b/g) === 9);
     expect_('LINKS tokens', count(code, /\bLINKS\b/g) === 3);
 
     // (h) THE CLASS-LEVEL GUARDS. Learner input, the config and the chain from the config to the

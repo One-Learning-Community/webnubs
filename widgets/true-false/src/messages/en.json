@@ -11,7 +11,7 @@
   "webnubs-true-false.empty.heading": "This activity has no content yet",
   "webnubs-true-false.empty.body": "Nothing has been configured for this activity, so there is nothing to do here yet.",
   "webnubs-true-false.error.heading": "This activity could not be loaded",
-  "webnubs-true-false.error.body": "The activity was published in a form it cannot read, so it has not been shown. This is a packaging fault, not a problem with your work. Ask an administrator to check the content.",
+  "webnubs-true-false.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "webnubs-true-false.diagnostic.discarded": "Stored learner state was discarded ({reason}). The activity has started from a clean state.",
   "webnubs-true-false.diagnostic.notSaved": "Learner state was not saved ({code})."
 }

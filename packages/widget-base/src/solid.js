@@ -35,6 +35,7 @@
 import { createEffect, createMemo, createRenderEffect, createSignal, untrack } from 'solid-js';
 import { insert, render } from 'solid-js/web';
 
+import { createConfigCheck } from './check.js';
 import { HOST_INPUTS, NOTICE_PARTS, createWidgetCore } from './core.js';
 import { preferenceStyleSheet } from './preferences.js';
 import { STATE_DEADLINE_MS } from './state.js';
@@ -71,8 +72,22 @@ function el(tag, attributes, kids = []) {
 export function defineSolidWidget(definition, Component, options = {}) {
   const sheets = [...toSheets(options.styles ?? []), preferenceStyleSheet()];
 
+  const check = createConfigCheck(definition);
+
   class SolidWidget extends HTMLElement {
     static capabilities = definition.capabilities;
+
+    /**
+     * The widget's verdict on a config, for a host to ask before publishing
+     * (LIFECYCLE-027..029). Built from the definition the render gate reads, so the two agree.
+     *
+     * @param {unknown} config
+     * @param {{locale?: string}} [options]
+     * @returns {Array<{pointer: string, message: string}>}
+     */
+    static checkConfig(config, options) {
+      return check(config, options);
+    }
 
     /** The deadline on every state read and write, in milliseconds (CHANNEL-014). */
     static stateDeadlineMs = STATE_DEADLINE_MS;

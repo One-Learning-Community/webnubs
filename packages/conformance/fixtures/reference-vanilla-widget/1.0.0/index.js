@@ -374,6 +374,17 @@ function readScopePart(element, property, attribute) {
 }
 
 export class WidgetClass extends HTMLElement {
+  /**
+   * This widget's verdict on a configuration (LIFECYCLE-027..029): it reads none, so it refuses
+   * none. The Lit twin's base answers the same for a widget with no schema that shows its
+   * activity before a configuration, and the twins must agree on every verdict.
+   *
+   * @returns {Array<{pointer: string, message: string}>}
+   */
+  static checkConfig() {
+    return [];
+  }
+
   constructor() {
     super();
 

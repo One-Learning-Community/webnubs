@@ -19,7 +19,7 @@
   "webnubs-matching.empty.heading": "This activity has no content yet",
   "webnubs-matching.empty.body": "Nothing has been configured for this activity, so there is nothing to do here yet.",
   "webnubs-matching.error.heading": "This activity could not be loaded",
-  "webnubs-matching.error.body": "The activity was published in a form it cannot read, so it has not been shown. This is a packaging fault, not a problem with your work. Ask an administrator to check the content.",
+  "webnubs-matching.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "webnubs-matching.diagnostic.discarded": "Stored learner state was discarded ({reason}). The activity has started from a clean state.",
   "webnubs-matching.diagnostic.notSaved": "Learner state was not saved ({code})."
 }

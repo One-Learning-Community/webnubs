@@ -47,7 +47,9 @@ const TRANSPORT_FAILURE = Object.freeze({ ok: false, code: 'transport' });
 
 const TEXT = Object.freeze({
     noContent: 'This estimation activity has no content yet.',
-    badSettings: 'This estimation activity cannot be shown because its settings are not valid.',
+    badSettings:
+        "This estimation activity can't be shown because its settings aren't complete or valid. " +
+        "This isn't a problem with your work. Please let your instructor or the site administrator know.",
     label: 'Your estimate',
     check: 'Check answer',
     retry: 'Try again',
@@ -210,17 +212,50 @@ function isPlainObject(value) {
     return proto === Object.prototype || proto === null;
 }
 
+/** What is wrong with a config, for the author (LIFECYCLE-028): one problem per field. */
+const PROBLEMS = Object.freeze({
+    root: 'The settings must be an object with a prompt, an answer and a tolerance.',
+    prompt: 'Write the question the learner estimates.',
+    answer: 'Give the correct answer as a number.',
+    tolerance: 'Give the tolerance as a number of zero or more.',
+    unit: 'The unit must be text.',
+    unknown: 'This setting is not one the estimation activity has.',
+});
+
+/**
+ * Every problem with a config, `[]` when it is usable. The one rule set: `validateConfig` (the
+ * render gate) and `checkConfig` (what a host asks) both read it, so they cannot disagree
+ * (LIFECYCLE-030).
+ */
+function configProblems(value) {
+    if (!isPlainObject(value)) return [{ pointer: '', message: PROBLEMS.root }];
+    const problems = [];
+    const { prompt, answer, tolerance, unit } = value;
+    if (typeof prompt !== 'string' || prompt.trim() === '')
+        problems.push({ pointer: '/prompt', message: PROBLEMS.prompt });
+    if (typeof answer !== 'number' || !Number.isFinite(answer))
+        problems.push({ pointer: '/answer', message: PROBLEMS.answer });
+    if (typeof tolerance !== 'number' || !Number.isFinite(tolerance) || tolerance < 0) {
+        problems.push({ pointer: '/tolerance', message: PROBLEMS.tolerance });
+    }
+    if (unit !== undefined && typeof unit !== 'string')
+        problems.push({ pointer: '/unit', message: PROBLEMS.unit });
+    for (const key of Object.keys(value)) {
+        if (!CONFIG_KEYS.includes(key))
+            problems.push({ pointer: `/${escapePointer(key)}`, message: PROBLEMS.unknown });
+    }
+    return problems;
+}
+
+/** One JSON Pointer reference token (RFC 6901). */
+function escapePointer(token) {
+    return token.replaceAll('~', '~0').replaceAll('/', '~1');
+}
+
 /** A validated copy of the config, or null when it is not valid. */
 function validateConfig(value) {
-    if (!isPlainObject(value)) return null;
-    for (const key of Object.keys(value)) if (!CONFIG_KEYS.includes(key)) return null;
-
+    if (configProblems(value).length > 0) return null;
     const { prompt, answer, tolerance, unit } = value;
-    if (typeof prompt !== 'string' || prompt.trim() === '') return null;
-    if (typeof answer !== 'number' || !Number.isFinite(answer)) return null;
-    if (typeof tolerance !== 'number' || !Number.isFinite(tolerance) || tolerance < 0) return null;
-    if (unit !== undefined && typeof unit !== 'string') return null;
-
     return Object.freeze({ prompt, answer, tolerance, unit: (unit ?? '').trim() });
 }
 
@@ -359,6 +394,16 @@ function make(tag, attributes = {}, text) {
 // ---------------------------------------------------------------------------------------------
 
 export class WidgetClass extends HTMLElement {
+    /**
+     * This activity's verdict on a config, for a host to ask before publishing (LIFECYCLE-027):
+     * `[]`, or `{pointer, message}` per problem. Static, synchronous, no document needed. The
+     * messages are English; `options.locale` is accepted and, with one language, unused.
+     */
+    static checkConfig(config, options) {
+        void options;
+        return configProblems(config).map((problem) => ({ ...problem }));
+    }
+
     #rawConfig = undefined;
     #config = null;
     #configState = 'none';

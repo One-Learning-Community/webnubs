@@ -19,7 +19,10 @@
   "webnubs-fill-blanks.empty.heading": "This activity has no content yet",
   "webnubs-fill-blanks.empty.body": "Nothing has been configured for this activity, so there is nothing to do here yet.",
   "webnubs-fill-blanks.error.heading": "This activity could not be loaded",
-  "webnubs-fill-blanks.error.body": "The activity was published in a form it cannot read, so it has not been shown. This is a packaging fault, not a problem with your work. Ask an administrator to check the content.",
+  "webnubs-fill-blanks.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "webnubs-fill-blanks.diagnostic.discarded": "Stored learner state was discarded ({reason}). The activity has started from a clean state.",
-  "webnubs-fill-blanks.diagnostic.notSaved": "Learner state was not saved ({code})."
+  "webnubs-fill-blanks.diagnostic.notSaved": "Learner state was not saved ({code}).",
+  "webnubs-fill-blanks.check.passage.no-blanks": "The passage has no blanks. Mark each blank with double braces, like {{answer}}.",
+  "webnubs-fill-blanks.check.passage.unclosed": "A blank in the passage is opened with {{ but never closed with }}. Write each blank as {{answer}}.",
+  "webnubs-fill-blanks.check.passage.empty-blank": "A blank in the passage has no answer between its braces. Write each blank as {{answer}}, with alternatives as {{answer|other}}."
 }

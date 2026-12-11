@@ -159,6 +159,10 @@ const ASSERTION_FILES = [
   // chunk it sits in, so a helper above the covers comment would land in the file preamble and
   // its identifier would be attributed to nothing. That is `telemetry.js`'s shape exactly.
   'container.js',
+  // `config-check.js` owns the configuration gate's four identifiers from ONE covers comment
+  // above its one exported assertion; `grade` and the probe below it are plain functions, so
+  // the ownership scan attributes their emissions to that assertion.
+  'config-check.js',
 ].map((name) => join(PACKAGE_ROOT, 'src/assertions', name));
 /** Where `runProtocolSuite` lists the assertions a run actually executes. */
 const SUITE_FILE = join(PACKAGE_ROOT, 'src/index.js');

@@ -228,31 +228,10 @@ function hasNoCards(config) {
  * question and answering it in passing inside a widget would be the wrong place.
  */
 const HOST_DECIDED_KEYWORD = 'asset-ref';
-
-/**
- * Whether a verdict describes a deck this widget will render.
- *
- * VALID, OR INVALID ONLY IN THE ONE WAY THIS WIDGET IS NOT THE JUDGE OF. Every other error —
- * a missing card identifier, a front that is not a string, an image with no description — is
- * fatal, and a PARTIAL DECK IS NEVER RENDERED. A learner studying the three of five cards that
- * happened to parse is studying content nobody published.
- *
- * THE IMAGE-DESCRIPTION RULE STAYS FULLY FATAL, and that is the point of drawing the line
- * here rather than around constraints in general: the schema's presence-conditional makes the
- * description required once the asset is set, so content carrying an undescribed image fails
- * validation and the deck renders the error state. That is what makes the automated
- * image-description rule structurally unfailable for this widget rather than passing by
- * accident, and it is untouched by this exception.
- *
- * @param {{valid?: boolean, errors?: ReadonlyArray<{keyword?: string}>}|undefined} verdict
- * @returns {boolean}
- */
-function isDeckUsable(verdict) {
-  if (verdict === undefined) return false;
-  if (verdict.valid === true) return true;
-  const errors = Array.isArray(verdict.errors) ? verdict.errors : [];
-  return errors.length > 0 && errors.every((error) => error?.keyword === HOST_DECIDED_KEYWORD);
-}
+// Every other error (a missing card identifier, a front that is not a string, an image with no
+// description) is fatal, and a partial deck is never rendered. The image-description rule stays
+// fully fatal: the schema's presence-conditional requires the description once the asset is
+// set, which is what makes the automated image-description rule unfailable for this widget.
 
 /**
  * The deck's cards, as an array, without trusting the configuration to have one.
@@ -293,9 +272,10 @@ export class WidgetClass extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
   static schema = formSchema;
+  static validate = validate;
   // The deck-level verdict: valid, or invalid only in the one way this widget is not the judge
-  // of (`HOST_DECIDED_KEYWORD`). The base reads `valid` only, so the carve-out is made here.
-  static validate = (config, schema) => ({ valid: isDeckUsable(validate(config, schema)) });
+  // of (`HOST_DECIDED_KEYWORD`). Neither the render gate nor `checkConfig` counts it.
+  static hostDecidedKeywords = Object.freeze([HOST_DECIDED_KEYWORD]);
   static catalog = en;
   // This widget's catalog keys already carry their own namespace (`flashcard.empty.heading`).
   static catalogPrefix = 'flashcard.';
@@ -303,6 +283,7 @@ export class WidgetClass extends WebNubsElement {
   // consulted, so the sentence naming the exact problem is not replaced by the generic one.
   static unconfigured = 'blank';
   static empty = hasNoCards;
+  static emptyPointer = '/cards';
   // The record is `{v: 1, i: <index>}`, kept as it was saved. A restored index that no longer
   // addresses a card is a discard to a clean start, never a clamp to the last card (E5
   // `partial`); `state.js` carries the argument.

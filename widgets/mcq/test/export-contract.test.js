@@ -591,6 +591,8 @@ describe('the string resolver', () => {
     const BASE_KEYS = [
       'empty.heading',
       'empty.body',
+      // The config check's `empty` problem (LIFECYCLE-028), asked for by the base.
+      'check.empty',
       'error.heading',
       'error.body',
       'diagnostic.discarded',

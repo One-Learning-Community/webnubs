@@ -123,6 +123,15 @@ afterEach(() => {
 });
 
 describe('defineSolidWidget', () => {
+  it('answers checkConfig as a static, creating no DOM', () => {
+    const before = document.querySelectorAll('*').length;
+    expect(Base.checkConfig({ prompt: 'Count' })).toEqual([]);
+    expect(Base.checkConfig({ nope: 1 }, { locale: 'en' })).toEqual([
+      { pointer: '', message: expect.stringMatching(/\S/) },
+    ]);
+    expect(document.querySelectorAll('*').length).toBe(before);
+  });
+
   it('shows the host-absent banner when no host answers', async () => {
     document.documentElement.setAttribute(HOST_EXPECTED_ATTRIBUTE, '');
     try {

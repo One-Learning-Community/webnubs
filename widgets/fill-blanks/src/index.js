@@ -162,14 +162,18 @@ class WebnubsFillBlanks extends WebNubsElement {
   static capabilities = capabilities;
   static schema = formSchema;
 
+  static validate = validate;
+
   /**
-   * Schema first, then the one rule a schema without `pattern` cannot state: the passage's
-   * markers. No blank, an unclosed `{{` or an empty blank is an unusable config, and the nub
-   * shows its notice rather than a partial activity (LIFECYCLE-010, FORM-026).
+   * The one rule a schema without `pattern` cannot state: the passage's markers. No blank, an
+   * unclosed `{{` or an empty blank is an unusable config, so the nub shows its notice rather
+   * than a partial activity (LIFECYCLE-010, FORM-026), and `checkConfig` tells the author which
+   * of the three it is, at the passage (LIFECYCLE-028).
    */
-  static validate = (config, schema) => ({
-    valid: validate(config, schema).valid === true && parsedOf(config).ok,
-  });
+  static extraChecks = (config) => {
+    const parsed = parsedOf(config);
+    return parsed.ok ? [] : [{ pointer: '/passage', key: `check.passage.${parsed.reason}` }];
+  };
   static catalog = en;
 
   /**

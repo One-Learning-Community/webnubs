@@ -31,5 +31,5 @@
 
   "//error": "UI-SPEC E5 `error`: the container's own refusal, rendered when the structure it was handed is not one it can lay out at all — a slot list that is not a list, or a place in it with no usable identifier. It is NOT the notice a learner sees when a CHILD fails: that is the viewer's M-2 surface at the child's own mount point inside the slot, the container renders normally around it, and it does not renumber (SL-3). Nor is it the notice for a structurally refused container, which is never mounted and renders nothing of its own (CW-8). C-2: the consequence — `it has not been shown` — is stated before the cause.",
   "container.error.heading": "This activity could not be loaded",
-  "container.error.body": "It was published in a form this activity cannot read, so it has not been shown. This is a packaging fault, not a problem with your work. Ask an administrator to check the content."
+  "container.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know."
 }

@@ -364,7 +364,10 @@ describe('the coverage join', () => {
     //     it records — that a raised ceiling is caught by a reviewer and not by a machine —
     //     is demonstrable for the first time.
     // 406 since MODULE-030 (2026-12-10: widgets work inside a foreign shadow root).
-    expect(run.stdout).toContain('406 normative');
+    // 410 since 2026-12-11: `LIFECYCLE-027`..`-031`, a widget's optional `checkConfig`, were
+    // minted in `spec/protocol/01-element-contract.md` §2.3. Four move this number; `-027` is
+    // the MAY that permits the method, so `extract.js` records it `normative: false`.
+    expect(run.stdout).toContain('410 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

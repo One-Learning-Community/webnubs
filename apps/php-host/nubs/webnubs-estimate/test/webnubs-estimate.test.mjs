@@ -41,7 +41,9 @@ const CORRECT = 'Correct. Your estimate is within the accepted range.';
 const INCORRECT = 'Not quite. Your estimate is outside the accepted range.';
 const INVALID = 'Enter a number, for example 42 or 3.5.';
 const NO_CONTENT = 'This estimation activity has no content yet.';
-const BAD_SETTINGS = 'This estimation activity cannot be shown because its settings are not valid.';
+const BAD_SETTINGS =
+    "This estimation activity can't be shown because its settings aren't complete or valid. " +
+    "This isn't a problem with your work. Please let your instructor or the site administrator know.";
 
 const EARTH = {
     prompt: 'Estimate the distance around the Earth at the equator.',
@@ -635,6 +637,40 @@ for (const engine of ENGINES) {
             await t.close();
         });
 
+        it('T11: checkConfig answers what render refuses, with pointers (LIFECYCLE-027..030)', async () => {
+            const t = await open(browser);
+            const answers = await t.page.evaluate(async () => {
+                await import('https://olc.test/standalone/register.js');
+                const Widget = customElements.get('webnubs-estimate');
+                const ask = (config) => Widget.checkConfig(config, { locale: 'en' });
+                return {
+                    valid: ask({ prompt: 'How far?', answer: 5, tolerance: 1, unit: 'km' }),
+                    empty: ask({}),
+                    prompt: ask({ prompt: ' ', answer: 1, tolerance: 0 }),
+                    answer: ask({ prompt: 'x', answer: '5', tolerance: 0 }),
+                    tolerance: ask({ prompt: 'x', answer: 5, tolerance: -1 }),
+                    unit: ask({ prompt: 'x', answer: 5, tolerance: 0, unit: 7 }),
+                    extra: ask({ prompt: 'x', answer: 5, tolerance: 0, extra: true }),
+                    none: ask(null),
+                    array: ask([1, 2]),
+                };
+            });
+            const pointers = (problems) => problems.map((problem) => problem.pointer);
+            assert.deepEqual(answers.valid, []);
+            assert.deepEqual(pointers(answers.empty), ['/prompt', '/answer', '/tolerance']);
+            assert.deepEqual(pointers(answers.prompt), ['/prompt']);
+            assert.deepEqual(pointers(answers.answer), ['/answer']);
+            assert.deepEqual(pointers(answers.tolerance), ['/tolerance']);
+            assert.deepEqual(pointers(answers.unit), ['/unit']);
+            assert.deepEqual(pointers(answers.extra), ['/extra']);
+            assert.deepEqual(pointers(answers.none), ['']);
+            assert.deepEqual(pointers(answers.array), ['']);
+            for (const problems of Object.values(answers)) {
+                for (const problem of problems) assert.match(problem.message, /\S/);
+            }
+            await t.close();
+        });
+
         it('T8: with no host on the page it still renders and judges', async () => {
             const t = await open(browser);
             await host(t.page, { answer: false });
@@ -692,7 +728,10 @@ for (const engine of ENGINES) {
             const announced = (await calls(t.page, 'announce')).map((entry) => entry.text);
             assert.equal(announced.includes(NOT_SAVED), false, 'the not-saved note was announced');
 
-            await t.page.locator('webnubs-estimate').getByRole('button', { name: 'Try again' }).click();
+            await t.page
+                .locator('webnubs-estimate')
+                .getByRole('button', { name: 'Try again' })
+                .click();
             assert.equal((await view(t.page)).note, null, 'Try again did not hide the note');
 
             await host(t.page, { write: 'ok' });
@@ -741,7 +780,10 @@ for (const engine of ENGINES) {
             assert.equal(v.documentActive, 'outside', 'restore moved focus');
             assert.equal(await traffic(t.page), 0, 'restore emitted an event or an announcement');
 
-            await t.page.locator('webnubs-estimate').getByRole('button', { name: 'Try again' }).click();
+            await t.page
+                .locator('webnubs-estimate')
+                .getByRole('button', { name: 'Try again' })
+                .click();
             const events = (await calls(t.page, 'recordEvent')).map((entry) => entry.event);
             assert.deepEqual(events, [{ verb: 'attempt.started', payload: {} }]);
             await t.close();
@@ -772,7 +814,9 @@ for (const engine of ENGINES) {
                 );
                 const report = await t.page.evaluate(() => ({
                     discards: window.__olc.discards,
-                    warnings: window.__olc.warnings.filter((w) => w.startsWith('[webnubs-estimate]')),
+                    warnings: window.__olc.warnings.filter((w) =>
+                        w.startsWith('[webnubs-estimate]'),
+                    ),
                 }));
                 seen += 1;
                 assert.equal(
@@ -1039,7 +1083,10 @@ for (const engine of ENGINES) {
             await judge(t.page, '41000', { retry: false });
             await settle(t.page);
             await analyse('correct, with the not-saved note');
-            await t.page.locator('webnubs-estimate').getByRole('button', { name: 'Try again' }).click();
+            await t.page
+                .locator('webnubs-estimate')
+                .getByRole('button', { name: 'Try again' })
+                .click();
             await host(t.page, { write: 'ok' });
             await judge(t.page, '50000', { retry: false });
             await settle(t.page);

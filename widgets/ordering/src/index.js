@@ -376,19 +376,23 @@ function hasTooFewItems(config) {
  * that comment says it means. A second discard reason would have papered over the ambiguity;
  * removing the case removes it.
  *
- * A packaging fault is what this is, so it takes the packaging notice rather than a third one.
- * "The question was published in a form this activity cannot read" is true of a list with two
- * items called the same thing, and inventing a specific sentence would be claiming this is a
- * different KIND of mistake from the others that notice covers. It is not.
+ * It takes the error notice rather than a third one: to a learner it is the same kind of
+ * mistake as the others that notice covers. The author is told which item through
+ * `checkConfig`, at the repeat's pointer.
  *
  * @param {unknown} config
- * @returns {boolean}
+ * @returns {number} The index of the first item whose id repeats an earlier one, or -1.
  */
-function hasDuplicateItemIds(config) {
-  const ids = itemsOf(config)
-    .map((item) => readOwn(item, 'id'))
-    .filter((id) => typeof id === 'string');
-  return new Set(ids).size !== ids.length;
+function duplicateItemId(config) {
+  const seen = new Set();
+  const items = itemsOf(config);
+  for (let index = 0; index < items.length; index += 1) {
+    const id = readOwn(items[index], 'id');
+    if (typeof id !== 'string') continue;
+    if (seen.has(id)) return index;
+    seen.add(id);
+  }
+  return -1;
 }
 
 /**
@@ -420,13 +424,18 @@ export class WidgetClass extends WebNubsElement {
   static capabilities = capabilities;
   static schema = formSchema;
 
+  static validate = validate;
+
   /**
-   * Schema first, then the one rule a schema cannot state: two items sharing an identifier
-   * (`hasDuplicateItemIds` argues it). Both are part of validity, as they were before the core.
+   * The one rule a schema cannot state: two items sharing an identifier (`duplicateItemId`
+   * argues it). Part of validity, as it was before the core, and reported at the repeat.
    */
-  static validate = (config, schema) => ({
-    valid: validate(config, schema).valid === true && !hasDuplicateItemIds(config),
-  });
+  static extraChecks = (config) => {
+    const repeat = duplicateItemId(config);
+    return repeat === -1
+      ? []
+      : [{ pointer: `/items/${repeat}/id`, key: 'check.items.duplicateId' }];
+  };
   static catalog = en;
   static catalogPrefix = 'ordering.';
 
@@ -435,6 +444,7 @@ export class WidgetClass extends WebNubsElement {
 
   /** Too few items shows the empty notice, checked before the schema verdict. */
   static empty = hasTooFewItems;
+  static emptyPointer = '/items';
 
   /**
    * The widget keeps its own record, `{v: 1, o: [ids]}`, byte for byte as before the core: the

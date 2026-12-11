@@ -69,6 +69,8 @@ export {
 // does below.
 export { assertUnscoredResult } from './assertions/telemetry.js';
 
+export { CONFIG_CHECK_REQUIREMENTS, assertConfigCheck } from './assertions/config-check.js';
+
 // The container tier's one assertion. It returns EIGHT results rather than one, and a
 // consumer wiring it into their own runner has to spread it the way `runProtocolSuite` does
 // below. It is named here for the same reason `assertAutomatedAccessibility` is: the
@@ -151,6 +153,7 @@ import {
   assertReorderOperation,
 } from './assertions/accessibility.js';
 import { assertUnscoredResult } from './assertions/telemetry.js';
+import { assertConfigCheck } from './assertions/config-check.js';
 import { CONTAINER_REQUIREMENTS, assertContainerContract } from './assertions/container.js';
 // Five of the seven channel assertions, and not the two cross-run ones. See the
 // re-export block above for why the other two are absent from this list.
@@ -220,6 +223,14 @@ export const EMITTABLE_REQUIREMENTS = Object.freeze({
   assertWorksInForeignShadowRoot: Object.freeze(['MODULE-030']),
   assertFocusContract: Object.freeze(['FOCUS-001', 'FOCUS-005']),
   assertFocusDeclines: Object.freeze(['FOCUS-002']),
+  // FOUR FROM ONE PAGE: nothing interactive before a configuration, and the three things a
+  // declared `checkConfig` must be. LIFECYCLE-027 is absent because it is a MAY.
+  assertConfigCheck: Object.freeze([
+    'LIFECYCLE-010',
+    'LIFECYCLE-028',
+    'LIFECYCLE-029',
+    'LIFECYCLE-030',
+  ]),
   assertSidecarRegisters: Object.freeze(['STANDALONE-008']),
   assertMainModuleDoesNotRegister: Object.freeze(['STANDALONE-009']),
   assertDiscoveryHandshake: Object.freeze(['CHANNEL-001', 'CHANNEL-006']),
@@ -475,6 +486,11 @@ export async function runProtocolSuite(
     await assertWorksInForeignShadowRoot(context, widgetUrl),
     await assertFocusContract(context, widgetUrl),
     await assertFocusDeclines(context, widgetUrl),
+    // SPREAD, BECAUSE THIS ONE RETURNS FOUR, from one page: the operator's configuration is
+    // one of the configurations `checkConfig` is asked about.
+    ...(await assertConfigCheck(context, widgetUrl, {
+      config: widgetConfig === null ? undefined : widgetConfig,
+    })),
     await assertSidecarRegisters(context, { sidecarUrl, suggestedTagName }),
     await assertMainModuleDoesNotRegister(context, { mainUrl: widgetUrl }),
     await assertDiscoveryHandshake(context, widgetUrl, run),

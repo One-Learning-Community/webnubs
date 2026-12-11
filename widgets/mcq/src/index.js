@@ -272,6 +272,7 @@ export class WidgetClass extends WebNubsElement {
 
   // Zero options has its own stated message and is checked before the schema verdict.
   static empty = hasNoOptions;
+  static emptyPointer = '/options';
 
   /**
    * The widget keeps its own inline record, `{v, s?, a, d?, h?}`, around `./state.js`. Both

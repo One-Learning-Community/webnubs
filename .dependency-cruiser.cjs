@@ -338,7 +338,8 @@ module.exports = {
         'iframe, so a widget acquiring an Ajv edge is the failure in its purest form, ' +
         'and until 2026-08-17 it was the one tier the rule could not see. ' +
         '`markdown-lit` joins the packages alternation for the same reason `markdown` ' +
-        'is already in it — it renders into a widget’s shadow root. ' +
+        'is already in it — it renders into a widget’s shadow root; `markdown-dom` ' +
+        'joins for the same reason. ' +
         'A `from` naming a directory the validator is not pointed at cannot fire, so ' +
         'the root `gate:boundary-depcruise` script scans `widgets` as well as ' +
         '`packages` and `spec`; the two must be changed together. ' +
@@ -359,7 +360,7 @@ module.exports = {
       severity: 'error',
       from: {
         path: [
-          '^packages/(studio-editor|content-validate|viewer|markdown|markdown-lit)/',
+          '^packages/(studio-editor|content-validate|viewer|markdown|markdown-lit|markdown-dom)/',
           '^widgets/',
         ],
       },

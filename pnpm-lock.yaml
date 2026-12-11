@@ -342,6 +342,21 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
 
+  packages/markdown-dom:
+    devDependencies:
+      '@vitest/browser-playwright':
+        specifier: 4.1.10
+        version: 4.1.10(playwright@1.62.1)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vitest@4.1.10)
+      '@webnubs/markdown':
+        specifier: workspace:*
+        version: link:../markdown
+      '@webnubs/markdown-lit':
+        specifier: workspace:*
+        version: link:../markdown-lit
+      lit:
+        specifier: 'catalog:'
+        version: 3.3.3
+
   packages/markdown-lit:
     dependencies:
       '@webnubs/markdown':

@@ -1,0 +1,33 @@
+{
+  "name": "@webnubs/markdown-dom",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "A parsed Markdown tree to DOM nodes, through a closed exhaustive renderer that imports no framework. No markup string is formed, there is no branch for raw-markup nodes, an unrecognised type fails loudly, and no address is emitted that the caller's URL policy has not approved. Any framework that can hold a DOM node can render it.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/markdown-dom"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": "./src/render.js",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "@webnubs/markdown": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/markdown": "workspace:*",
+    "@webnubs/markdown-lit": "workspace:*",
+    "lit": "catalog:"
+  }
+}

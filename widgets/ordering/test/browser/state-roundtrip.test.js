@@ -227,26 +227,21 @@ describe('ordering-state-roundtrip', () => {
     // which is data loss wearing a helpful expression.
     const config = orderingConfig();
     host.detach();
-    host = recordingHost();
-
-    /** @type {(value: object) => void} */
-    let release = () => {};
-    const slow = new Promise((resolve) => {
-      release = resolve;
+    host = recordingHost({
+      stored: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      read: 'held',
     });
+
+    // The read is held open by the host for as long as this test says, so the in-flight window
+    // is one this test opens and closes rather than one it races.
     const element = track(await mount(config));
-    element.services.readState = () => slow;
-    element.restore.reset();
-    element.restore.request();
+    // The read was issued and is being held: without this the case passes with no read at all.
+    expect(host.reads).toHaveLength(1);
 
     await moveEarlierByLabel(element, 'Boil the water');
     const theirs = renderedLabels(element);
 
-    release({
-      ok: true,
-      found: true,
-      value: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
-    });
+    host.releaseRead();
     await settle(element);
 
     expect(renderedLabels(element)).toEqual(theirs);
@@ -261,25 +256,17 @@ describe('ordering-state-roundtrip', () => {
     // the outcome rather than the plumbing.
     const config = orderingConfig();
     host.detach();
-    host = recordingHost();
-
-    /** @type {(value: object) => void} */
-    let release = () => {};
-    const slow = new Promise((resolve) => {
-      release = resolve;
+    host = recordingHost({
+      stored: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      read: 'held',
     });
+
     const element = track(await mount(config));
-    element.services.readState = () => slow;
-    element.restore.reset();
-    element.restore.request();
+    expect(host.reads).toHaveLength(1);
 
     expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
 
-    release({
-      ok: true,
-      found: true,
-      value: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
-    });
+    host.releaseRead();
     await settle(element);
 
     expect(renderedLabels(element)).toEqual([
@@ -288,6 +275,35 @@ describe('ordering-state-roundtrip', () => {
       'Wait three minutes',
       'Pour it over the leaves',
     ]);
+  });
+});
+
+describe('ordering-state-race', () => {
+  it('ordering-state-race keeps the submitted starting order when a held read lands after a submit with no move', async () => {
+    // THE RACE OUTCOME THE CORE CHANGED. Before the core a read landing after a submit with no
+    // move was applied, because only a move counted as "the learner has arranged"; the core's
+    // learnerActed rule counts the submit too, so a late stored order never replaces an
+    // arrangement the learner has already committed to.
+    host.detach();
+    host = recordingHost({
+      stored: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      read: 'held',
+    });
+    const element = track(await mount(orderingConfig()));
+    // The read was issued and is being held: without this the case passes with no read at all.
+    expect(host.reads).toHaveLength(1);
+
+    one(element, 'button.submit').click();
+    await settle(element);
+    expect(one(element, '.recorded')).not.toBeNull();
+    expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
+
+    host.releaseRead();
+    await settle(element);
+
+    expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
+    expect(one(element, '.recorded')).not.toBeNull();
+    expect(host.writes).toEqual([]);
   });
 });
 

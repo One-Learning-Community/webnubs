@@ -1,5 +1,14 @@
-// The reference Ordering widget's module: the three exports a host resolves, the element a
-// learner rearranges, and the string resolver every display string goes through.
+// The reference Ordering widget's module: the three exports a host resolves and the element a
+// learner rearranges.
+//
+// Everything that is protocol rather than this widget (the host connection, the host-set
+// properties, the empty and error notices, the root wrapper with language, direction and
+// preferences, saving and restoring, the call lifetime, telemetry plumbing and `focus()`) is the
+// base class's: `WebNubsElement` from `@webnubs/widget-base/lit`. What is here is the list: the
+// rows, the move controls, the submit and the score.
+//
+// Lit, `@webnubs/widget-base` and `@webnubs/markdown` are host-provided (MODULE-001): imported
+// by the specifiers a host maps, never bundled. `@webnubs/markdown-dom` is bundled.
 //
 // WHAT THIS WIDGET IS FOR, IN THIS PROJECT'S TERMS. It is the first widget here whose SCORE IS
 // A DISTANCE rather than a count, and the first whose telemetry `response` is a LIST rather
@@ -31,16 +40,6 @@
 // derived from the pinned module URL — so a module that registered itself would both take a
 // name that is not its to take and make the host's discriminator unreachable. What is exported
 // below is a SUGGESTION.
-//
-//   AND THIS FILE HELD A TEMPORARY RE-EXPORT SHIM UNTIL THIS REVISION, WHICH IS RECORDED HERE
-//   RATHER THAN ONLY IN A SUMMARY. The package was first stood up with two pure modules and
-//   no element, and `package.json`'s `exports` map and `vite.config.js` both name this path — so
-//   its absence made `@webnubs/widget-ordering#build` exit 1 and took `pnpm build` down for the
-//   whole repository. The shim re-exported `./score.js` and `./state.js` to give the entry a
-//   body, and its own header instructed this plan to DROP those two lines rather than preserve
-//   them, on the ground that neither sibling widget re-exports its codec from its entry. They
-//   are dropped. Nothing outside this package ever imported them — measured across the tree
-//   before removal — so no consumer loses a symbol it was using.
 //
 // THE SHADOW ROOT IS OPEN, AND IT IS NEVER RE-DECLARED HERE. The base states the mode
 // explicitly (`MODULE-020`) because axe-core cannot traverse a closed root at all — so a closed
@@ -84,7 +83,8 @@
 // and a platform token indistinguishable at the point of use.
 //
 // NO MARKUP STRING IS FORMED AT ANY POINT. The author's prompt is parsed to a tree and rendered
-// through the closed-set renderer in `@webnubs/markdown-lit`; the forms that would break that
+// to DOM nodes through the closed-set renderer in `@webnubs/markdown-dom`, built once and held by
+// `this.memo`; the forms that would break that
 // are enumerated once, in `packages/eslint-config`'s ban list, which lints this package and
 // ships to third parties as an installable rule. An item's LABEL is not parsed at all — it is a
 // Lit text binding, and the form schema's own comment on that field says why it is not a
@@ -136,20 +136,10 @@
 
 import { html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
-import { parseBlock } from '@webnubs/markdown';
-import { renderMarkdown } from '@webnubs/markdown-lit';
-import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
+import { block } from '@webnubs/markdown-dom';
+import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
-import {
-  STATE_DEADLINE_MS,
-  beginAttempt,
-  createRestore,
-  readOwn,
-  recordEventOrWarn,
-  reportStateDiscard,
-  writeStateBounded,
-} from '@webnubs/widget-base/state';
-import { createTextResolver, directionFor } from '@webnubs/widget-base/text';
+import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './i18n/en.json' with { type: 'json' };
 import { attachReorderKeys, performMove } from './keys-reorder.js';
@@ -203,12 +193,6 @@ export const suggestedTagName = 'webnubs-ordering';
  * refusable by a host, and listing them would suggest otherwise.
  */
 export const capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
-
-/** The locale used when the host has pushed none. */
-/** This widget's console prefix, on every diagnostic line it or the runtime writes for it. */
-const LOG_PREFIX = '[webnubs-ordering]';
-
-const DEFAULT_LOCALE = 'en';
 
 /**
  * The `itemKind` this widget reports (TELEMETRY-009).
@@ -275,34 +259,6 @@ function isPermittedUrl(url) {
     return false;
   }
   return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase());
-}
-
-/**
- * The resolver over the catalogs this bundle ships (FORM-028). No prefix: this widget's keys
- * are already written in full, `ordering.`-namespaced.
- */
-const resolveCatalogText = createTextResolver({ catalogs: { en }, defaultLocale: DEFAULT_LOCALE });
-
-/**
- * Resolve one display string: the catalog entry for the host-pushed content language, with
- * `Intl.PluralRules` categories and `{name}` substitution, or the key itself verbatim, never
- * English and never blank (FORM-033, FORM-034). `@webnubs/widget-base/text` carries the
- * reasoning; this export is kept so the module's surface is unchanged.
- *
- * THE ONE INTERPOLATION THIS WIDGET MAKES IS OF AUTHOR CONTENT, ON THE RATING'S ARGUMENT. The
- * Flashcard's "numbers are values; words are keys" rule exists because assembling a sentence
- * from separately translated parts is a word-order bug. What this widget interpolates is an
- * item's label, the author's content, in no catalog and in whatever language the author wrote:
- * there is no second translated fragment for the frame to disagree with. A blank control name
- * would be worse here than anywhere, because the whole interaction runs through those controls.
- *
- * @param {unknown} language The host-pushed content language (A11Y-010).
- * @param {string} key
- * @param {{count?: number, values?: Record<string, string | number>}} [options]
- * @returns {string} Never empty, and this function does not throw.
- */
-export function resolveText(language, key, options) {
-  return resolveCatalogText(language, key, options);
 }
 
 /**
@@ -458,206 +414,97 @@ function hasDuplicateItemIds(config) {
  * declaration is not the same thing as a theming hook.
  */
 export class WidgetClass extends WebNubsElement {
+  static widgetName = suggestedTagName;
   static capabilities = capabilities;
+  static schema = formSchema;
 
+  /**
+   * Schema first, then the one rule a schema cannot state: two items sharing an identifier
+   * (`hasDuplicateItemIds` argues it). Both are part of validity, as they were before the core.
+   */
+  static validate = (config, schema) => ({
+    valid: validate(config, schema).valid === true && !hasDuplicateItemIds(config),
+  });
+  static catalog = en;
+  static catalogPrefix = 'ordering.';
+
+  /** No config yet: the bare root, no notice (a host sets the config after upgrade). */
+  static unconfigured = 'blank';
+
+  /** Too few items shows the empty notice, checked before the schema verdict. */
+  static empty = hasTooFewItems;
+
+  /**
+   * The widget keeps its own record, `{v: 1, o: [ids]}`, byte for byte as before the core: the
+   * decoder needs the item identifiers, which the current config supplies. A discard passes
+   * through with its reason.
+   */
+  static state = {
+    write: (order) => encodeStateValue(order),
+    read(value, config) {
+      const result = decodeState(value, targetOrder(config));
+      return result.discarded === true
+        ? { discarded: true, reason: result.reason }
+        : { discarded: false, model: result.value };
+    },
+  };
+
+  /** `focus()` lands on the first move control; nothing is focusable once the list is submitted. */
+  static focusTarget = '.item button.move';
   static styles = [styles, preferenceStyleSheet()];
 
   /**
-   * The deadline this widget puts on every state read and write, in milliseconds
-   * (CHANNEL-014). CHANNEL-014's default, owned by the caller because a host that never
-   * resolves is also a host that never fires a timeout of its own; the seam a test subclass
-   * shortens.
-   */
-  static stateDeadlineMs = STATE_DEADLINE_MS;
-
-  /**
-   * `static properties` rather than decorators, per the header.
+   * This widget's own state, marked so a page cannot assign it. A page that could set the
+   * arrangement could answer the question on the learner's behalf, and the recorded event would
+   * be indistinguishable from one the learner caused.
    *
-   * `attribute: false` on everything the host supplies. LIFECYCLE-023 makes these PROPERTIES a
-   * host sets before the widget first renders, and A11Y-002 is explicit that anything the host
-   * supplies arrives as a property rather than as an IDREF. Exposing attributes as well would be
-   * a second way to say each of these things, and two ways to say one thing are two things to
-   * keep in agreement.
-   *
-   * The preference properties are PUSHED AND NEVER QUERIED (A11Y-011, A11Y-012).
+   * `arrangement` is `null` while the learner has not moved anything, so the rendered order is
+   * still the one the content derives: one fact that does three jobs (what the renderer falls
+   * back to, what a restore may land on, and "not yet arranged" versus "arranged into exactly
+   * the starting order"). `submitted` is reactive because the lower half of the widget changes
+   * when it does: the controls go and the submit is replaced by the confirmation.
    */
   static properties = {
-    /** The authored question, validated against this widget's own form schema. */
-    config: { attribute: false },
-    /** Content language (A11Y-010). Sets `lang` and `dir` inside this root and nothing outside it. */
-    contentLanguage: { attribute: false },
-    /** Pushed, never queried (A11Y-011, A11Y-012). */
-    reducedMotion: { attribute: false },
-    /** Pushed, never queried. `'normal' | 'more'` — the vocabulary the studio established. */
-    contrast: { attribute: false },
-    /**
-     * The two halves of the state key (`06-state.md`). The tuple rather than either half: a
-     * widget-only key makes one learner's arrangement of a copied question appear on every other
-     * copy of it, which is the cross-contamination the two-part key exists to prevent.
-     */
-    contentInstanceId: { attribute: false },
-    widgetId: { attribute: false },
-
-    /**
-     * THIS WIDGET'S OWN STATE, MARKED SO A PAGE CANNOT ASSIGN IT. A page that could set the
-     * arrangement could answer the question on the learner's behalf, and the recorded event would
-     * be indistinguishable from one the learner caused.
-     *
-     * `null` means the learner has not moved anything and the rendered order is still the one the
-     * content derives. That single fact does three jobs — it is what the renderer falls back to,
-     * it is the condition a restored record is allowed to land on, and it is what distinguishes
-     * "not yet arranged" from "arranged into exactly the starting order" — and it does them from
-     * one place rather than from a second boolean that could disagree with it.
-     */
     arrangement: { state: true },
-
-    /**
-     * Whether this attempt has been committed. Reactive, because the whole lower half of the
-     * widget changes when it does: the move controls stop being rendered and the submit control
-     * is replaced by the confirmation.
-     */
     submitted: { state: true },
   };
 
   constructor() {
     super();
-    // Own fields only (LIFECYCLE-001). The constructor runs on upgrade, on parse and on clone, at
-    // a moment nobody chose and possibly for an element never inserted into a document — so no
-    // network, no learner state and no telemetry can correctly happen here, and the host has not
-    // been acquired yet in any case.
-    this.config = null;
-    this.contentLanguage = DEFAULT_LOCALE;
-    this.reducedMotion = false;
-    this.contrast = 'normal';
-    this.contentInstanceId = undefined;
-    this.widgetId = undefined;
-
     this.arrangement = null;
     this.submitted = false;
 
-    // The memoised verdict and the value it was computed for. Held as own fields rather than as
-    // reactive state: they are a cache of a pure function of `config`, and making them reactive
-    // would schedule a render from inside one.
-    this.validatedConfig = undefined;
-    this.validation = undefined;
-    // Initialised to `true` rather than to `false`, so that a configuration nothing has looked
-    // at yet is not reported as having distinct identifiers. `isValidConfig` computes it before
-    // reading it on every path; this is what the field means before that happens.
-    this.duplicateItemIds = true;
-
-    // Every service call this element issues is made under this signal, so disconnecting settles
-    // all of them without the host's cooperation (LIFECYCLE-014).
-    this.calls = new AbortController();
-
-    // Whether the learner has done anything this attempt records.
-    this.attemptUnderway = false;
-
-    // The stored record, read once when the host and a usable configuration both exist, and
-    // read again after a move cut the read short (F-87). Own field rather than reactive state:
-    // it guards a side effect and is never rendered.
-    this.restore = createRestore(this, {
-      ready: () =>
-        this.services !== undefined &&
-        this.hasConfig() &&
-        !hasTooFewItems(this.config) &&
-        this.isValidConfig(),
-      apply: (value) => this.applyStoredState(value),
-    });
-    this.addController(this.restore);
-
-    // The keyboard module's teardown, and the list node it was attached to. Own fields for the
-    // same reason: nothing on screen depends on either.
+    // The keyboard module's teardown, and the list node it was attached to. Own fields: nothing
+    // on screen depends on either.
     this.detachKeys = null;
     this.keyedList = null;
-  }
-
-  /**
-   * LIFECYCLE-014.
-   *
-   * @returns {void}
-   */
-  connectedCallback() {
-    // Reconnected: disconnection aborted the lifetime every call runs under (LIFECYCLE-014), so
-    // calls from here on get a new one, or every later state write settles aborted (F-81).
-    if (this.calls.signal.aborted) this.calls = new AbortController();
-    super.connectedCallback();
   }
 
   disconnectedCallback() {
-    this.calls.abort();
-
     // The keyboard listener is removed explicitly rather than left to the node being discarded.
     // A Lit render root survives a disconnect and a reconnect, so the list element is the SAME
-    // node when the widget is moved in the document — and a listener left behind would be joined
-    // by a second one on the next attach, which is one key press performing two moves.
+    // node when the widget is moved in the document, and a listener left behind would be joined
+    // by a second one on the next attach: one key press performing two moves.
     if (this.detachKeys !== null) this.detachKeys();
     this.detachKeys = null;
     this.keyedList = null;
-
-    // The base closes the connection, which aborts its lifetime signal and settles every call
-    // issued under it. Called after, and not elided: `ReactiveElement` disconnects its own
-    // controllers here.
     super.disconnectedCallback();
   }
 
-  /**
-   * The state key this widget reads and writes under (CHANNEL-018).
-   *
-   * @returns {{contentInstanceId: string, widgetId: string}}
-   */
-  get stateScope() {
-    return { contentInstanceId: this.contentInstanceId, widgetId: this.widgetId };
+  /** The model to save: the arrangement on screen. */
+  saveState() {
+    return this.currentOrder();
   }
 
   /**
-   * Whether the authored question satisfies this widget's own schema.
+   * Apply a restored arrangement. The base calls this at most once per read and never after the
+   * learner acted, so a slow read cannot replace work already in progress.
    *
-   * Memoised on identity rather than recomputed per render, because `render` runs on every pushed
-   * preference change and on every move. Identity is the right key: the configuration is inert
-   * content a host assigns, and a host that mutates it in place without reassigning has changed a
-   * value the widget was told was a value.
-   *
-   * THE VERDICT IS TAKEN WHOLE, WITH NO EXCEPTED KEYWORD. The Flashcard carves out `asset-ref`
-   * failures because the protocol gives a rendering widget no route to the envelope's attribution
-   * records. This widget has no asset field at all, so there is nothing it cannot decide and the
-   * carve-out would be a branch that can never be taken.
-   *
-   * AND ONE CONSTRAINT THE SCHEMA CANNOT CARRY IS ADDED TO THE SAME VERDICT. Item identifiers
-   * must be distinct, and no keyword in this dialect can say so — `uniqueItems` compares whole
-   * objects, and `FORM-041` forbids `pattern` outright and names widget code as the place a
-   * constraint like this belongs. {@link hasDuplicateItemIds} carries the full argument and the
-   * measurements. It is folded in HERE rather than checked at each call site so that the three
-   * gates that ask this question — the render, the submit and the restore — cannot answer it
-   * differently, which is how a question that renders becomes a question that will not score.
-   *
-   * @returns {boolean}
+   * @param {ReadonlyArray<string>} order
    */
-  isValidConfig() {
-    if (this.validatedConfig !== this.config) {
-      this.validatedConfig = this.config;
-      this.validation = validate(this.config, formSchema);
-      this.duplicateItemIds = hasDuplicateItemIds(this.config);
-    }
-    return this.validation?.valid === true && this.duplicateItemIds === false;
+  restoreState(order) {
+    this.arrangement = order;
   }
-
-  /**
-   * Whether a host has assigned a configuration at all.
-   *
-   * NOT THE SAME QUESTION AS WHETHER IT IS VALID, and collapsing the two is the mistake this
-   * method exists to prevent. LIFECYCLE-023 makes the configuration a property a host sets, so
-   * there is a window — however short — in which the element has upgraded and the property has not
-   * been written yet. Rendering the error notice in that window would accuse a host of publishing
-   * broken content for the crime of setting a property on the next line, and the accusation would
-   * be visible to a learner.
-   *
-   * @returns {boolean}
-   */
-  hasConfig() {
-    return this.config !== null && this.config !== undefined;
-  }
-
-  // ── The arrangement ────────────────────────────────────────────────────────────────────────
 
   /**
    * The order the list is rendered in right now: the learner's, or the starting one.
@@ -757,7 +604,7 @@ export class WidgetClass extends WebNubsElement {
       // so `applyMove` takes only the order and the arity difference is stated here rather than
       // hidden behind a discarded parameter.
       onMove: (order) => this.applyMove(order),
-      announce: (text) => this.announceText(text),
+      announce: (text) => this.announce(text),
       describeMove: (descriptor) => this.describeMove(descriptor),
     };
   }
@@ -800,38 +647,29 @@ export class WidgetClass extends WebNubsElement {
    * CHOICE 2 WORK. That module re-reads the items after this returns and finds the moved one BY
    * IDENTIFIER, precisely because it cannot know whether the caller has re-rendered. A Lit element
    * schedules its update rather than performing it, so without the flush the re-read would pair the
-   * new order against the OLD rows — and focus would land on whichever item happens to sit at the
-   * moved one's new index, which is the item the learner did not move. That failure is invisible in
-   * a screenshot and obvious to anybody using the widget with a keyboard.
+   * new order against the OLD rows, and focus would land on whichever item happens to sit at the
+   * moved one's new index, which is the item the learner did not move. The base's own after-render
+   * step (a pending `focusAfterRender`) runs a microtask later and this widget asks for none: the
+   * move operation focuses the moved item itself, in this same task.
    *
    * THE ATTEMPT BEGINS HERE AND NOT ON A REFUSED PRESS, WHICH IS A DECISION RATHER THAN AN
    * OVERSIGHT. A refused move changed nothing: it is announced, and it leaves the arrangement and
-   * the focus exactly where they were. The alternative — starting the attempt on any press —
-   * cannot be reached from this element at all without hooking it to the announcement callback,
-   * which would make the existence of an attempt depend on the announcement path. `submitAttempt`
-   * also opens one, so a learner who submits the starting order without moving anything still has
-   * a real attempt recorded, on the MCQ's reasoning about committing an empty selection.
+   * the focus exactly where they were. `submitAttempt` also opens one, so a learner who submits
+   * the starting order without moving anything still has a real attempt recorded.
    *
-   * IT TAKES THE ORDER AND NOTHING ELSE. `./keys-reorder.js` calls `onMove(order, descriptor)`,
-   * and the descriptor is part of that module's exported contract rather than surplus: a caller
-   * that wanted to record which item travelled where, or to animate it, is handed everything it
-   * needs without asking the module a second question. THIS widget wants none of it — the
-   * descriptor's whole content reaches it again through `describeMove`, which is where the
-   * announcement is composed, and reading it here as well would be two callers of one fact.
-   *
-   * So the parameter is absent rather than accepted and discarded. It previously opened with
-   * `void descriptor;`, which silences the linter about an argument nobody wants and tells a
-   * reader nothing about why it is there; `reorderOperation`'s adapter now states the shape of
-   * the contract in the one place that has to know it.
+   * IT TAKES THE ORDER AND NOTHING ELSE. `./keys-reorder.js` calls `onMove(order, descriptor)`;
+   * this widget wants none of the descriptor, because its whole content reaches it again through
+   * `describeMove`, where the announcement is composed.
    *
    * @param {string[]} order
    * @returns {void}
    */
   applyMove(order) {
-    beginAttempt(this, this.services, LOG_PREFIX);
+    this.noteAction();
+    this.beginAttempt();
     this.arrangement = Object.freeze([...order]);
     this.performUpdate();
-    this.persist();
+    this.save();
   }
 
   /**
@@ -899,55 +737,16 @@ export class WidgetClass extends WebNubsElement {
    */
   describeMove(descriptor) {
     const moved = readOwn(descriptor, 'outcome') === 'moved';
-    const key = moved ? 'ordering.announce.moved' : 'ordering.announce.refused';
+    const key = moved ? 'announce.moved' : 'announce.refused';
     const total = readOwn(descriptor, 'count');
     const at = moved ? readOwn(descriptor, 'to') : readOwn(descriptor, 'from');
     const label = String(readOwn(readOwn(descriptor, 'item'), 'label') ?? '');
     const position = typeof at === 'number' ? at + 1 : at;
 
-    return resolveText(this.contentLanguage, key, {
-      count: total,
-      values: { label, n: position, total },
-    });
+    return this.text(key, { label, n: position, total }, total);
   }
 
   // ── Rendering ──────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * The four states this widget renders, in precedence order.
-   *
-   * Called by the base's `render()`, which handles the CHANNEL-005 refusal notice first.
-   *
-   * The order is the Rating's and the Flashcard's. The unconfigured state is first because it is
-   * not a fault. The too-few-items state is checked before the schema verdict, because it is a
-   * schema violation with a specific message and the generic error state would throw that
-   * specificity away.
-   *
-   * A PARTIAL LIST IS NEVER RENDERED (UI-SPEC E5 `error`), and on this widget the failure that
-   * would cause is the worst in the line. A truncated deck is visibly truncated and a short scale
-   * is at least a scale; six steps rendered as the four that happened to validate look exactly like
-   * a four-step sequence somebody meant to publish. The learner arranges those four correctly, the
-   * widget scores them against four, and the report is a perfect answer to a question nobody wrote.
-   * Nothing downstream can detect it, so it is refused here.
-   *
-   * THERE IS NO LOADING STATE AND ITS ABSENCE IS STRUCTURAL (UI-SPEC E5 `loading`). The question
-   * arrives whole in the inert content already in hand when the element upgrades. The one
-   * asynchronous thing this widget does is read stored state, and that is not a loading state
-   * either: the list is fully operable while the read is in flight, and a restored arrangement is
-   * refused if the learner has already started.
-   *
-   * @returns {unknown}
-   */
-  renderWidget() {
-    if (!this.hasConfig()) return this.wrap(nothing);
-    if (hasTooFewItems(this.config)) {
-      return this.wrap(this.renderNotice('ordering.empty.heading', 'ordering.empty.body'));
-    }
-    if (!this.isValidConfig()) {
-      return this.wrap(this.renderNotice('ordering.error.heading', 'ordering.error.body'));
-    }
-    return this.wrap(this.renderArrangement());
-  }
 
   /**
    * The question: the author's prompt, the standing instruction, the list, and the commit control.
@@ -969,18 +768,31 @@ export class WidgetClass extends WebNubsElement {
    *
    * @returns {unknown}
    */
-  renderArrangement() {
-    const language = this.contentLanguage;
+  renderActivity() {
     const order = this.currentOrder();
+
+    // THE AUTHOR'S PROMPT, AT THE BLOCK MARKDOWN TIER, WRITTEN INLINE ON PURPOSE. The one chain
+    // from configuration to the Markdown sink is these three statements and nothing callable:
+    // there is no helper taking a parameter that a different caller could hand another string.
+    // `@webnubs/markdown-dom` parses with HTML disabled at the tokenizer and builds DOM nodes from
+    // a closed set of node types, so no markup string is ever formed. The nodes are built once and
+    // held by `this.memo`, so an unrelated re-render (a move, a pushed preference) leaves them in
+    // place and a link a learner has tabbed to keeps its focus.
+    //
+    // AN ITEM'S LABEL DOES NOT COME THROUGH THIS PATH AND MUST NEVER BE MADE TO. It is a plain
+    // text binding, for the reason the form schema's own comment on that field gives: a row is a
+    // control carrying two more controls, and a control's accessible name is computed from its
+    // contents, so block-tier structure inside a label collapses into one run-on string announced
+    // on every focus.
+    const prompt = readOwn(this.config, 'prompt');
+    const source = typeof prompt === 'string' ? prompt : '';
 
     return html`
       <fieldset class="arrangement" part="arrangement">
         <legend class="prompt" part="prompt">
-          ${this.renderPrompt(readOwn(this.config, 'prompt'))}
+          ${this.memo('prompt', source, () => block(source, { urlPolicy: isPermittedUrl }))}
         </legend>
-        <p class="instruction" part="instruction">
-          ${resolveText(language, 'ordering.instruction')}
-        </p>
+        <p class="instruction" part="instruction">${this.text('instruction')}</p>
         <ol class="items" part="items">
           ${order.map((id, index) => this.renderItem(id, index))}
         </ol>
@@ -1044,8 +856,8 @@ export class WidgetClass extends WebNubsElement {
             ? nothing
             : html`
                 <span class="item-controls" part="item-controls">
-                  ${this.renderMove(index, -1, label, 'ordering.move.earlier')}
-                  ${this.renderMove(index, 1, label, 'ordering.move.later')}
+                  ${this.renderMove(index, -1, label, 'move.earlier')}
+                  ${this.renderMove(index, 1, label, 'move.later')}
                 </span>
               `
         }
@@ -1078,9 +890,8 @@ export class WidgetClass extends WebNubsElement {
    * @returns {unknown}
    */
   renderMove(index, delta, label, keyBase) {
-    const language = this.contentLanguage;
-    const printed = resolveText(language, `${keyBase}.label`);
-    const name = resolveText(language, `${keyBase}.name`, { values: { label } });
+    const printed = this.text(`${keyBase}.label`);
+    const name = this.text(`${keyBase}.name`, { label });
 
     return html`
       <button
@@ -1119,7 +930,7 @@ export class WidgetClass extends WebNubsElement {
   renderSubmit() {
     return html`
       <button type="button" class="submit" part="submit" @click=${() => this.submitAttempt()}>
-        ${resolveText(this.contentLanguage, 'ordering.submit.label')}
+        ${this.text('submit.label')}
       </button>
     `;
   }
@@ -1145,134 +956,7 @@ export class WidgetClass extends WebNubsElement {
    * @returns {unknown}
    */
   renderRecorded() {
-    return html`
-      <p class="recorded" part="recorded">
-        ${resolveText(this.contentLanguage, 'ordering.recorded')}
-      </p>
-    `;
-  }
-
-  /**
-   * The author's prompt, at the block Markdown tier.
-   *
-   * THE TREE IS WHAT TRAVELS BETWEEN THE PARSER AND THE RENDERER, never a markup string. HTML is
-   * disabled at the tokenizer, so no HTML node can exist in the tree to leak; that is a provable
-   * property rather than a sanitiser's promise, and it is why no unsafe insertion form appears
-   * anywhere here.
-   *
-   * AN ITEM'S LABEL DOES NOT COME THROUGH THIS PATH AND MUST NEVER BE MADE TO. It is a plain text
-   * binding, for the reason the form schema's own comment on that field gives: a row is a control
-   * carrying two more controls, and a control's accessible name is computed from its contents, so
-   * block-tier structure inside a label collapses into one run-on string announced on every focus.
-   *
-   * @param {unknown} value
-   * @returns {unknown}
-   */
-  renderPrompt(value) {
-    const source = typeof value === 'string' ? value : '';
-    return renderMarkdown(parseBlock(source), { urlPolicy: isPermittedUrl });
-  }
-
-  /**
-   * One of the two notices, as a heading and a body.
-   *
-   * NO LIVE-REGION ATTRIBUTE AND NO ROLE WITH IMPLICIT LIVE SEMANTICS. A notice is the thing that
-   * most looks like it wants announcing, and `A11Y-005` puts the single live region in the HOST.
-   * Two regions racing is worse than one announcement missed: the learner hears one of them and
-   * there is no rule for which.
-   *
-   * THE UNRESOLVED-KEY TREATMENT IS RENDERED RATHER THAN ONLY DESCRIBED. `resolveText` returns the
-   * key itself when no catalog entry exists, which is Phase 3's I-2 — loud beats silent — and
-   * `04-UI-SPEC.md`'s E4 `partial` row says that key is shown verbatim in `--wn-fg-muted-strong`.
-   * Detecting it is an identity comparison against the key that was asked for, not a guess:
-   * `resolveText`'s tier-two return IS the base key, so a resolved string can only equal it if a
-   * catalog deliberately maps a key to itself, which no catalog in this project does and which
-   * would render identically anyway.
-   *
-   * @param {string} headingKey
-   * @param {string} bodyKey
-   * @returns {unknown}
-   */
-  renderNotice(headingKey, bodyKey) {
-    const language = this.contentLanguage;
-    const heading = resolveText(language, headingKey);
-    const body = resolveText(language, bodyKey);
-    return html`
-      <div class="notice" part="notice">
-        <p
-          class="notice-heading ${heading === headingKey ? 'unresolved' : ''}"
-          part="notice-heading"
-        >
-          ${heading}
-        </p>
-        <p class="notice-body ${body === bodyKey ? 'unresolved' : ''}" part="notice-body">
-          ${body}
-        </p>
-      </div>
-    `;
-  }
-
-  /**
-   * The element's own root region: language, direction, and the pushed preferences.
-   *
-   * @param {unknown} content
-   * @returns {unknown}
-   */
-  wrap(content) {
-    const language = this.contentLanguage;
-    return html`
-      <div
-        class="root ${preferenceClasses(this)}"
-        lang=${language}
-        dir=${directionFor(language, DEFAULT_LOCALE)}
-      >
-        ${content}
-      </div>
-    `;
-  }
-
-  // ── Telemetry ──────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Hand one event to the host's telemetry service, and do not depend on it being taken:
-   * `./state`'s guard turns a host that throws (a CHANNEL-015 defect) into one console line,
-   * so the interaction that emitted it completes (F-86).
-   *
-   * @param {{verb: string, payload: object}} event
-   * @returns {void}
-   */
-  emitEvent(event) {
-    recordEventOrWarn(this.services, event, LOG_PREFIX);
-  }
-
-  /**
-   * Say one thing through the host's single live region (`A11Y-005`, `A11Y-007`).
-   *
-   * IT TAKES A STRING RATHER THAN A KEY, WHICH IS WHERE THIS DIFFERS FROM THE SHORT ANSWER'S
-   * EQUIVALENT AND WHY. `./keys-reorder.js` hands the composed sentence to this function directly:
-   * it built a descriptor, gave it to `describeMove`, and passes whatever came back through
-   * unchanged and exactly once. A version of this that took a key would have to re-resolve
-   * something the formatter already resolved, which is a second composition of one sentence.
-   *
-   * THE VALUE IS NOT INSPECTED. Judging the formatter's output here would mean choosing between
-   * swallowing it — the silence `A11Y-015`'s rationale is about — and substituting text of this
-   * module's own, which is the hardcoded English the catalog exists to keep out.
-   *
-   * @param {unknown} text
-   * @returns {void}
-   */
-  announceText(text) {
-    const services = this.services;
-    if (services === undefined) return;
-    try {
-      services.announce(text);
-    } catch (error) {
-      console.warn(
-        '[webnubs-ordering] The host announce service threw rather than resolving a verdict; ' +
-          'the interaction completed and the announcement was dropped. ' +
-          `This is a host defect (CHANNEL-015): ${error}`,
-      );
-    }
+    return html` <p class="recorded" part="recorded">${this.text('recorded')}</p> `;
   }
 
   /**
@@ -1347,7 +1031,8 @@ export class WidgetClass extends WebNubsElement {
     if (this.submitted) return;
     if (!this.hasConfig() || hasTooFewItems(this.config) || !this.isValidConfig()) return;
 
-    beginAttempt(this, this.services, LOG_PREFIX);
+    this.noteAction();
+    this.beginAttempt();
 
     const response = [...this.currentOrder()];
     const score = scoreArrangement(response, targetOrder(this.config));
@@ -1360,21 +1045,18 @@ export class WidgetClass extends WebNubsElement {
     // Per-item detail first, then the result. Identifiers rather than labels, and no field for
     // anything about the learner: TELEMETRY-022 keeps identity on the host side and the event
     // schema refuses a name-shaped property outright.
-    this.emitEvent({
-      verb: 'item.responded',
-      payload: {
-        itemId: String(readOwn(this.config, 'itemId')),
-        itemKind: ITEM_KIND,
-        response,
-        judgement,
-      },
+    this.record('item.responded', {
+      itemId: String(readOwn(this.config, 'itemId')),
+      itemKind: ITEM_KIND,
+      response,
+      judgement,
     });
 
-    this.emitEvent({ verb: 'result.scored', payload: { score, complete: true } });
+    this.record('result.scored', { score, complete: true });
 
     // ONE ANNOUNCEMENT, ONE CALL. `A11Y-007` forbids two in the same task; two calls here would be
     // one mutation of the accessibility tree and the first would never be spoken.
-    this.announceText(resolveText(this.contentLanguage, 'ordering.recorded'));
+    this.announce(this.text('recorded'));
 
     // NO WRITE HERE, AND THE ABSENCE IS DELIBERATE. Committing changes no identifier and no
     // position, so the record on the host is already the arrangement that was just submitted, and
@@ -1385,152 +1067,6 @@ export class WidgetClass extends WebNubsElement {
     // not tidy the second away under TELEMETRY-025. Recorded here rather than treated as a gap: the
     // alternative is a second field in a record whose whole argument is what it refuses to carry.
   }
-
-  // ── Learner state ──────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Read the stored arrangement once, or find out there is not one.
-   *
-   * THE CURRENT ITEM IDENTIFIERS ARE PASSED TO THE CODEC, because an arrangement is interpretable
-   * only against the items that exist now. That parameter is what keeps the permutation question —
-   * does this record name exactly the items the content has, once each — inside the codec, where
-   * the answer is a discard, rather than in rendering code, where "just drop the ones that are gone
-   * and append the new ones" is three lines and looks like defensiveness.
-   *
-   * AN UNSUCCESSFUL READ AND A SUCCESSFUL READ THAT FOUND NOTHING ARE THE SAME OUTCOME — no prior
-   * arrangement — and both leave this element exactly as its constructor left it, which renders the
-   * starting order.
-   *
-   * @param {unknown} value
-   * @returns {void}
-   */
-  applyStoredState(value) {
-    const result = decodeState(value, targetOrder(this.config));
-
-    if (result.discarded === true) {
-      // THE STARTING ORDER, NOT A REPAIRED ONE. Nothing is written into the arrangement, so the
-      // learner sees the list exactly as somebody arriving for the first time would — which is the
-      // visible failure this widget prefers to the invisible one.
-      this.reportDiscard(result.reason);
-      return;
-    }
-
-    // IT REFUSES TO LAND ON TOP OF WORK IN PROGRESS. A read has a deadline, and a
-    // learner who gave up waiting and started rearranging must not have their sequence replaced by
-    // the one they made last week — that is the widget overwriting the learner's work with the
-    // learner's older work, which is a data loss wearing a helpful expression. `arrangement` being
-    // non-null IS "the learner has moved something", so this is one fact tested in one place rather
-    // than a second flag that could disagree with it.
-    if (this.arrangement !== null) return;
-
-    this.arrangement = result.value;
-  }
-
-  /**
-   * Report a discarded record (STATE-006), with the reason attached.
-   *
-   * "Something was discarded" is a report nobody can act on. The discard itself is the conformant
-   * behaviour rather than a fault; what the report buys is an answer to "the learner says the order
-   * they made has gone", which otherwise has two indistinguishable ones — the record was unreadable,
-   * or the learner never made one.
-   *
-   * ON THIS WIDGET THE REASONS ARE THE MOST INFORMATIVE IN THE LINE, because an arrangement can
-   * fail against current content in three ways a single stored identifier cannot: it can repeat an
-   * identifier, it can name an item the author deleted, and it can omit one the author added. The
-   * middle two are what an author's edit between terms produces, and they are the ones a support
-   * conversation is actually about.
-   *
-   * @param {string} reason
-   * @returns {void}
-   */
-  reportDiscard(reason) {
-    // STATE-006 requires a discard to be reported to the host, and the closed declarable
-    // service surface has no member for it. So the report is a composed DOM event on the
-    // element the host mounted, plus a console diagnostic for a page with no listener. The
-    // runtime dispatches both.
-    reportStateDiscard(
-      this,
-      reason,
-      `[webnubs-ordering] Stored learner state was discarded (${reason}). ` +
-        'The list is showing its starting order.',
-    );
-  }
-
-  /**
-   * Write the learner's arrangement.
-   *
-   * THE RECORD, NOT A STRING. The write operation takes a JSON value and the host performs the only
-   * encoding on the path; a widget that stringified first would produce a record every participant
-   * measured differently and none of them measured what was stored. The codec's own docstring
-   * carries the account of what happened the one time that was done.
-   *
-   * ONE WRITE PER MOVE, AND NO DEBOUNCE. A move is a discrete act, so "write when it changes" and
-   * "write once" are the same instruction here — this is not the Short Answer's continuous typing,
-   * where a write policy was a real decision. What a debounce would spend is a window in which the
-   * learner's most recent move is not saved, and what it would buy is fewer calls, which is the
-   * HOST'S cost to manage: `A11Y-009` establishes the shape of that argument on the announcement
-   * queue, and `STATE-014` puts state measurement on the host for the same reason. The host may
-   * coalesce; it is the only party that can see how many widgets are writing.
-   *
-   * NOTHING VISIBLE CHANGES WHEN A WRITE FAILS, AND `STATE-019` IS WHY THAT IS NOT MERELY TIDINESS.
-   * A widget must not present a learner's work as saved after a write it was told failed. This
-   * widget presents nothing as saved at any point — there is no saved indicator and no autosave
-   * label — so there is nothing to withdraw, and the requirement is satisfied by never having made
-   * the claim.
-   *
-   * @returns {void}
-   */
-  persist() {
-    const services = this.services;
-    if (services === undefined) return;
-
-    let record;
-    try {
-      record = encodeStateValue(this.currentOrder());
-    } catch (error) {
-      // The codec throws on an arrangement this widget could not have produced — it was read off
-      // the items the widget itself rendered — which makes it this widget's own programming error
-      // rather than a learner's Tuesday.
-      console.error('[webnubs-ordering] Could not encode learner state.', error);
-      return;
-    }
-
-    // Bounded by this widget's own deadline and its lifetime (CHANNEL-014, F-18). The call
-    // never rejects: a host that throws, rejects or never answers settles as a failure code,
-    // `transport`, `timeout` or `aborted`, which `onWriteSettled` reports.
-    writeStateBounded(
-      services,
-      this.stateScope,
-      record,
-      this.calls.signal,
-      this.constructor.stateDeadlineMs,
-    ).then((answer) => this.onWriteSettled(answer));
-  }
-
-  /**
-   * What a refused write does, which is to say what it does NOT do.
-   *
-   * THE ARRANGEMENT IS NOT SHORTENED AND NO ITEM IS DROPPED FROM IT, whatever the reason. An
-   * over-budget refusal is the case this is written for: `STATE-014` reports it here, `STATE-016`
-   * forbids the host shortening the payload to make it fit, and a widget that responded by
-   * shortening it ITSELF would have performed the exact operation the requirement exists to
-   * prevent, one layer up — and on this widget the shortening would silently delete an item from a
-   * learner's answer. There is no branch below that inspects the code and reacts to it, and there
-   * must not be.
-   *
-   * @param {{ok?: boolean, code?: string}} answer
-   * @returns {void}
-   */
-  onWriteSettled(answer) {
-    if (answer?.ok === true) return;
-    const code = typeof answer?.code === 'string' ? answer.code : 'unknown';
-    console.warn(
-      `[webnubs-ordering] Learner state was not saved (${code}). ` +
-        'The arrangement on screen is unaffected; only the saving of it failed.',
-    );
-  }
-
-  // ── After every render ─────────────────────────────────────────────────────────────────────
 
   /**
    * @param {Map<string, unknown>} changed

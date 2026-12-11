@@ -30,5 +30,9 @@
   "ordering.announce.moved.one": "Moved {label} to position {n} of {total}",
   "ordering.announce.moved.other": "Moved {label} to position {n} of {total}",
   "ordering.announce.refused.one": "{label} cannot move further. It is position {n} of {total}",
-  "ordering.announce.refused.other": "{label} cannot move further. It is position {n} of {total}"
+  "ordering.announce.refused.other": "{label} cannot move further. It is position {n} of {total}",
+
+  "//diagnostic": "The two console lines an operator reads, written by the base through these keys. Not learner text, and not shown on the page.",
+  "ordering.diagnostic.discarded": "Stored learner state was discarded ({reason}). The list is showing its starting order.",
+  "ordering.diagnostic.notSaved": "Learner state was not saved ({code}). The arrangement on screen is unaffected; only the saving of it failed."
 }

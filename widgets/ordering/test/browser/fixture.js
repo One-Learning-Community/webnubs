@@ -62,7 +62,7 @@ let defined = 0;
  * `CHANNEL-015` makes every genuine failure a resolved verdict — so a host that throws is
  * defective, and the only honest subject for a claim about surviving one is a host that fails.
  *
- * @param {{stored?: unknown, announceThrows?: boolean, recordEventThrows?: boolean, read?: 'never', write?: 'never'}} [options]
+ * @param {{stored?: unknown, announceThrows?: boolean, recordEventThrows?: boolean, read?: 'never' | 'held', write?: 'never'}} [options]
  *   `stored` is the record the read reports; it is the JSON value a host round-trips, not a
  *   string, because the write operation takes a value and the host performs the only encoding on
  *   the path.
@@ -84,6 +84,7 @@ export function recordingHost(options = {}) {
     stored: options.stored,
     announceThrows: options.announceThrows === true,
     recordEventThrows: options.recordEventThrows === true,
+    releaseRead: () => {},
     detach: () => {},
   };
 
@@ -94,6 +95,19 @@ export function recordingHost(options = {}) {
       host.reads.push(scope);
       host.readSignals.push(callOptions?.signal);
       if (options.read === 'never') return never();
+      // `held`: the read stays open until the test calls `host.releaseRead()`, and then answers
+      // with the record as it stood when the read was made, however stale that has become.
+      if (options.read === 'held') {
+        const asked = host.stored;
+        return new Promise((resolve) => {
+          host.releaseRead = () =>
+            resolve(
+              asked === undefined
+                ? { ok: true, found: false }
+                : { ok: true, found: true, value: asked },
+            );
+        });
+      }
       if (host.stored === undefined) return { ok: true, found: false };
       return { ok: true, found: true, value: host.stored };
     },

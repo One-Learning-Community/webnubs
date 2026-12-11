@@ -812,10 +812,11 @@ describe('the ledger of what the element renders with no rule at all', () => {
   });
 
   it('reads a conditional class as rendered, which a rendered-tree query would miss', () => {
-    // `unresolved` is applied only when a catalog key fails to resolve — a state no ordinary
-    // render reaches. It IS declared, so it does not appear in the ledger, and the extractor has
-    // to see it or the ledger would report it as unstyled forever.
-    expect(renderedClasses(CODE)).toContain('unresolved');
+    // The element no longer renders `unresolved` itself: the notices are the base's, and the
+    // base carries no such marker. The extractor must still read a conditional class, or a later
+    // widget class applied only in some state would be reported as unstyled forever, so the
+    // guard is kept on a fragment.
+    expect(renderedClasses(CODE)).not.toContain('unresolved');
     expect(declaredClasses(source)).toContain('unresolved');
     expect(
       renderedClasses(`html\`<p class="notice-body \${bad ? 'unresolved' : ''}">x</p>\``),

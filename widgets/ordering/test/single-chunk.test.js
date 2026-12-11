@@ -362,14 +362,14 @@ export const NON_ES_FORMAT_MARKERS = [
   ['a UMD format probe', /\btypeof\s+exports\b|\btypeof\s+module\b/],
 ];
 
-/** The three specifiers this module genuinely imports. */
-// `./state` and `./text` joined in F-18, host-provided bare specifiers like `./lit`.
+/** The specifiers this module genuinely imports. */
+// `./state` joined in F-18, a host-provided bare specifier like `./lit`; `./text` left the set
+// when the base took the resolver.
 const REAL_SPECIFIERS = Object.freeze([
   '@webnubs/markdown',
   '@webnubs/widget-base',
   '@webnubs/widget-base/lit',
   '@webnubs/widget-base/state',
-  '@webnubs/widget-base/text',
   'lit',
 ]);
 

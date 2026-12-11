@@ -325,24 +325,27 @@ describe('ordering-catalog-fallback', () => {
     expect(one(element, '.notice-body').textContent.trim()).toBe('ordering.empty.body');
   });
 
-  it('marks the unresolved key with the muted treatment the contract specifies', async () => {
-    // `04-UI-SPEC.md` E4's `partial` row: the key is shown verbatim in `--wn-fg-muted-strong`.
-    // Asserted as the class the stylesheet keys that colour off, because the colour itself is a
-    // token whose value a platform may legitimately override — the CLAIM is that the widget marks
-    // the string as unresolved, not that it renders one particular hex value.
+  it('keeps the notice parts, with the key as the heading and body text', async () => {
+    // The widget core draws the notices and carries no muted "unresolved" marker: every key the
+    // base reads is in this catalog, so an unresolved key can only come from a language this
+    // bundle ships nothing for. The key still shows verbatim, and the notice still carries the
+    // published parts a host styles it by.
     const element = track(await mount(oneItemOrdering(), { contentLanguage: 'zz' }));
 
-    expect(one(element, '.notice-heading').classList.contains('unresolved')).toBe(true);
-    expect(one(element, '.notice-body').classList.contains('unresolved')).toBe(true);
+    expect(one(element, '.notice').getAttribute('part')).toBe('notice');
+    expect(one(element, '.notice-heading').getAttribute('part')).toBe('notice-heading');
+    expect(one(element, '.notice-body').getAttribute('part')).toBe('notice-body');
+    expect(one(element, '.notice-heading').textContent.trim()).toBe('ordering.empty.heading');
+    expect(one(element, '.notice-body').textContent.trim()).toBe('ordering.empty.body');
   });
 
-  it('does not mark a resolved string, so the marker is not on everything', async () => {
-    // ANTI-VACUITY. A class applied unconditionally would satisfy the case above exactly, and would
-    // put the muted colour on every notice this widget ever renders.
+  it('shows catalog text, not the key, when the language is shipped', async () => {
+    // ANTI-VACUITY for the case above: a notice that always rendered the key would satisfy it.
     const element = track(await mount(oneItemOrdering()));
 
-    expect(one(element, '.notice-heading').classList.contains('unresolved')).toBe(false);
-    expect(one(element, '.notice-body').classList.contains('unresolved')).toBe(false);
+    expect(one(element, '.notice-heading').textContent.trim()).not.toBe('ordering.empty.heading');
+    expect(one(element, '.notice-heading').textContent.trim()).not.toBe('');
+    expect(one(element, '.notice-body').textContent.trim()).not.toBe('ordering.empty.body');
   });
 
   it('renders a control name it cannot resolve as the key, never as a blank name', async () => {

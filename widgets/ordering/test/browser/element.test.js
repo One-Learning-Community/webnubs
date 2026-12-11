@@ -507,3 +507,76 @@ describe('ordering-ungated-coercion', () => {
     expect(element.startingOrder()).not.toContain('undefined');
   });
 });
+
+// ── The authored prompt is built once, and the protocol focus() has a landing ──
+
+describe('ordering-authored-text', () => {
+  const linkedPrompt = () =>
+    orderingConfig({ prompt: 'Order the **steps**; see [the guide](https://example.org/guide).' });
+
+  it('keeps the prompt nodes across moves and a pushed preference change', async () => {
+    const element = track(await mount(linkedPrompt()));
+    const strong = one(element, '.prompt strong');
+    const link = one(element, '.prompt a');
+    expect(strong).not.toBeNull();
+    expect(link).not.toBeNull();
+
+    await moveEarlier(element, 1);
+    expect(one(element, '.prompt strong')).toBe(strong);
+    expect(one(element, '.prompt a')).toBe(link);
+
+    element.contrast = 'more';
+    await settle(element);
+    expect(one(element, '.prompt strong')).toBe(strong);
+    expect(one(element, '.prompt a')).toBe(link);
+  });
+
+  it('keeps focus on a link in the prompt when the list is rearranged by another route', async () => {
+    const element = track(await mount(linkedPrompt()));
+    const link = one(element, '.prompt a');
+    link.focus();
+    expect(element.renderRoot.activeElement).toBe(link);
+
+    element.reducedMotion = true;
+    await settle(element);
+    expect(one(element, '.prompt a')).toBe(link);
+    expect(element.renderRoot.activeElement).toBe(link);
+  });
+
+  it('renders an item label as literal text, never as Markdown', async () => {
+    const element = track(
+      await mount(
+        orderingConfig({
+          items: [
+            { id: 'a', label: '**not bold**' },
+            { id: 'b', label: '[not a link](https://example.org)' },
+          ],
+        }),
+      ),
+    );
+    expect(all(element, '.item-label strong, .item-label a')).toHaveLength(0);
+    expect(renderedLabels(element).sort()).toEqual([
+      '**not bold**',
+      '[not a link](https://example.org)',
+    ]);
+  });
+});
+
+describe('ordering-protocol-focus', () => {
+  it('lands on the first move control and reports it', async () => {
+    const element = track(await mount(orderingConfig()));
+    expect(element.focus()).toBe(true);
+    expect(element.renderRoot.activeElement).toBe(controlsAt(element, 0).earlier);
+  });
+
+  it('reports false while there is nothing to focus', async () => {
+    const element = track(await mount(undefined));
+    expect(element.focus()).toBe(false);
+  });
+
+  it('reports false after the submit, when no control is left on the rows', async () => {
+    const element = track(await mount(orderingConfig()));
+    await submit(element);
+    expect(element.focus()).toBe(false);
+  });
+});

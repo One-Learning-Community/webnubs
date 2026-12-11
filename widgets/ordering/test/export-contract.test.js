@@ -67,7 +67,9 @@
 // run. See `./strip-comments.js`, which also records the one literal that runs the other way.
 
 import { readFileSync } from 'node:fs';
+import { NOTICE_PARTS } from '@webnubs/widget-base/core';
 import { STATE_DISCARDED_EVENT } from '@webnubs/widget-base/state';
+import { createTextResolver } from '@webnubs/widget-base/text';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -160,12 +162,9 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
     // directly, which on this widget is worse than on the Short Answer: a host that could call
     // `scoreArrangement` could compute a learner's score outside the widget that owns the model,
     // and report a number the widget never emitted.
-    expect(Object.keys(widget).sort()).toEqual([
-      'WidgetClass',
-      'capabilities',
-      'resolveText',
-      'suggestedTagName',
-    ]);
+    // (`resolveText` left the surface when the base took the string resolver: the module no
+    // longer owns one, and the manifest's export list lost it in the same commit.)
+    expect(Object.keys(widget).sort()).toEqual(['WidgetClass', 'capabilities', 'suggestedTagName']);
     for (const internal of [
       'scoreArrangement',
       'SCORE_TOLERANCE',
@@ -231,15 +230,13 @@ describe('the capability declaration', () => {
     // capabilities declared ahead of any code that used them, which is an install-time
     // record asking an administrator to approve a privilege the widget did not exercise.
     expect([...widget.capabilities].sort()).toEqual([...DECLARABLE].sort());
-    // THE STATE CALLS GO THROUGH `@webnubs/widget-base/state`'s BOUNDED HELPERS since F-18, which
-    // make the call on this widget's services. Either spelling is the capability exercised at a
-    // real call site rather than only declared.
-    expect(CODE).toMatch(
-      /services\.readState\s*\(|readStateBounded\(\s*services\b|createRestore\(\s*this\b/,
-    );
-    expect(CODE).toMatch(/services\.writeState\s*\(|writeStateBounded\(\s*services\b/);
-    expect(CODE).toMatch(/services\.recordEvent\s*\(|recordEventOrWarn\(\s*(this\.)?services\b/);
-    expect(CODE).toMatch(/services\.announce\s*\(/);
+    // THE CALLS GO THROUGH THE BASE. A declared `state.read` is what makes the core read the
+    // stored record, `this.save()` writes it, `this.record(` sends telemetry and `this.announce(`
+    // speaks, so each capability is exercised at a real call site rather than only declared.
+    expect(CODE).toMatch(/static state = \{[^}]*?\bread\(/);
+    expect(CODE).toContain('this.save()');
+    expect(CODE).toMatch(/this\.record\('/);
+    expect(CODE).toMatch(/this\.announce\(/);
   });
 
   it('is the SAME array the class carries, not an equal one', () => {
@@ -485,7 +482,17 @@ export function duplicatedArithmetic(code) {
 }
 
 /** The markup paths an item's label must never reach. */
-const MARKUP_SINKS = ['parseBlock', 'parseInline', 'renderMarkdown', 'unsafeHTML'];
+// `block` and `inline` are `@webnubs/markdown-dom`'s two entry points, which replaced the
+// `parseBlock` + `renderMarkdown` pair of the Lit renderer; the old names stay listed so a return
+// to either is still a sink call.
+const MARKUP_SINKS = [
+  'parseBlock',
+  'parseInline',
+  'renderMarkdown',
+  'block',
+  'inline',
+  'unsafeHTML',
+];
 
 /**
  * Expressions that hold, or produce, an item's label.
@@ -583,7 +590,10 @@ describe('the compiler-independence disciplines', () => {
     // that could set `arrangement` could answer the question on the learner's behalf, and the
     // recorded event would be indistinguishable from one the learner caused.
     expect(CODE).toContain('static properties');
-    expect(Object.keys(widget.WidgetClass.properties ?? {}).sort()).toEqual([
+    // The host inputs are declared once, by the base, and arrive here through Lit's merged
+    // table (`elementProperties`); `observedAttributes` is what finalizes the class.
+    void widget.WidgetClass.observedAttributes;
+    expect([...widget.WidgetClass.elementProperties.keys()].sort()).toEqual([
       'arrangement',
       'config',
       'contentInstanceId',
@@ -596,7 +606,8 @@ describe('the compiler-independence disciplines', () => {
   });
 
   it('keeps its own state out of the attribute surface', () => {
-    const declared = widget.WidgetClass.properties;
+    void widget.WidgetClass.observedAttributes;
+    const declared = Object.fromEntries(widget.WidgetClass.elementProperties);
     for (const name of [
       'config',
       'contentLanguage',
@@ -612,26 +623,33 @@ describe('the compiler-independence disciplines', () => {
   });
 
   it('keeps the bookkeeping OUT of the reactive surface', () => {
-    // `restore`, `attemptUnderway`, `detachKeys` and `keyedList` guard side effects and
-    // are never rendered. Making any of them reactive would schedule a render for a fact nothing
-    // on screen depends on — and `keyedList` holds a DOM NODE, so making it reactive would put a
-    // render root's own child onto a surface a page could read.
-    const declared = Object.keys(widget.WidgetClass.properties ?? {});
-    for (const name of [
-      'restore',
-      'attemptUnderway',
-      'detachKeys',
-      'keyedList',
-      'validatedConfig',
-      'validation',
-      'calls',
-    ]) {
+    // `detachKeys` and `keyedList` guard a side effect and are never rendered. Making either
+    // reactive would schedule a render for a fact nothing on screen depends on — and `keyedList`
+    // holds a DOM NODE, so making it reactive would put a render root's own child onto a surface
+    // a page could read.
+    void widget.WidgetClass.observedAttributes;
+    const declared = [...widget.WidgetClass.elementProperties.keys()];
+    for (const name of ['detachKeys', 'keyedList']) {
       expect(declared, name).not.toContain(name);
     }
     // …and they genuinely exist, so this is not true by their absence from the module.
-    expect(CODE).toContain('this.restore =');
-    expect(CODE).toContain('this.attemptUnderway');
+    expect(CODE).toContain('this.detachKeys');
     expect(CODE).toContain('this.keyedList');
+    // The plumbing the core replaced is gone, not merely unreactive.
+    for (const gone of [
+      'this.restore',
+      'this.calls',
+      'this.attemptUnderway',
+      'this.validatedConfig',
+      'this.duplicateItemIds',
+      'connectHost',
+      'createRestore',
+      'renderWidget',
+      'renderNotice',
+      'pendingFocus',
+    ]) {
+      expect(CODE, gone).not.toContain(gone);
+    }
   });
 
   it('does not shadow the base class’s own reactive property', () => {
@@ -692,9 +710,16 @@ describe('the disciplines a review cannot see', () => {
     // a different defect with the same passing scan: a learner who asked their platform for
     // higher contrast and got the ordinary rendering while every layer above reported the
     // preference as delivered. That was a real defect in `widgets/rating` until it was fixed.
-    expect(CODE).toContain('reducedMotion');
-    expect(CODE).toContain('contrast');
-    expect(CODE).toContain('preferenceClasses');
+    //
+    // The six host inputs are the base's now, so the complement is read off the merged property
+    // table: both preferences are properties and never attributes, and this module still applies
+    // them through the shared stylesheet.
+    void widget.WidgetClass.observedAttributes;
+    const declared = Object.fromEntries(widget.WidgetClass.elementProperties);
+    for (const name of ['reducedMotion', 'contrast']) {
+      expect(`${name}: ${declared[name]?.attribute}`).toBe(`${name}: false`);
+    }
+    expect(CODE).toContain('preferenceStyleSheet');
   });
 
   it('moves focus nowhere on its OWN initiative, which is the narrower true claim', () => {
@@ -728,9 +753,9 @@ describe('the disciplines a review cannot see', () => {
     expect(sourceDisciplines(CODE)).toEqual([]);
     expect(sourceDisciplines(SCORE_CODE)).toEqual([]);
     expect(sourceDisciplines(STATE_CODE)).toEqual([]);
-    // Since F-18 the resolver is `@webnubs/widget-base/text`'s, whose plural path is
-    // `Intl.PluralRules`; either is the plural rule taken from the platform.
-    expect(CODE).toMatch(/Intl\.PluralRules|createTextResolver\(/);
+    // The resolver is `@webnubs/widget-base/text`'s, whose plural path is `Intl.PluralRules`;
+    // the module's part is to pass the TOTAL as the count, and that call is pinned here.
+    expect(CODE).toMatch(/this\.text\(key, \{[^}]*\}, total\)/);
   });
 
   it('emits a scored result and never the unscored one, which is TELEMETRY-038', () => {
@@ -741,7 +766,7 @@ describe('the disciplines a review cannot see', () => {
     // belt. Scanned here as well as in `test/adapter-projection.test.js` because the two catch
     // different things: that one proves what reaches the adapter, and this proves the string is
     // in the module at all, including on a branch no test drove.
-    expect(CODE).toContain("verb: 'result.scored'");
+    expect(CODE).toContain("this.record('result.scored'");
     expect(CODE).not.toContain('result.unscored');
   });
 });
@@ -811,20 +836,79 @@ describe('no label reaches a markup sink — the structural half', () => {
   it('keeps the markup path a closed set of one author-fed call', () => {
     // THE CHECK THAT CARRIES THE GUARANTEE. The direct-flow scan above cannot see a label
     // assigned to a local first. This one does not need to: every markup sink in the module is
-    // reached from ONE expression, that expression sits inside `renderPrompt`, and `renderPrompt`
-    // has exactly one caller which hands it the AUTHOR'S configured prompt. No local aliasing
-    // anywhere else can reach a sink, because there is no other sink to reach.
+    // reached from ONE expression, written inline in `renderActivity` from locals bound once to
+    // the AUTHOR'S configured prompt. There is deliberately NO callable route to the sink (no
+    // helper taking a parameter, which a computed or renamed call could hand another string), and
+    // no computed member access at all, so no other value can be routed there. (The sink is
+    // `@webnubs/markdown-dom`'s `block`, memoised by `this.memo`; it replaced the `parseBlock` +
+    // `renderMarkdown` pair of the Lit renderer.)
     const calls = sinkCalls(CODE);
-    expect(calls.map(({ sink }) => sink).sort()).toEqual(['parseBlock', 'renderMarkdown']);
-    expect(calls.find(({ sink }) => sink === 'parseBlock').args.trim()).toBe('source');
-    expect(calls.find(({ sink }) => sink === 'renderMarkdown').args).toContain(
-      'parseBlock(source)',
-    );
+    expect(calls.map(({ sink }) => sink)).toEqual(['block']);
 
-    const callers = CODE.match(/this\.renderPrompt\s*\([^)]*\)[^)]*\)/g) ?? [];
-    expect(callers).toHaveLength(1);
-    expect(callers[0]).toContain("readOwn(this.config, 'prompt')");
-    expect(callers[0]).not.toContain('label');
+    // It takes the local `source`, not an item label.
+    expect(calls[0].args.trim().startsWith('source,')).toBe(true);
+    expect(LABEL_TOKENS.some((token) => token.test(calls[0].args))).toBe(false);
+
+    // The whole chain from the author's configuration to the sink is pinned, not just its end.
+    // (a) `prompt` is bound once, to the configured prompt and nothing else;
+    expect(CODE.match(/const prompt = [^;]*;/g)).toEqual([
+      "const prompt = readOwn(this.config, 'prompt');",
+    ]);
+    // (b) `source` is bound once, to that and nothing else;
+    expect(CODE.match(/const source = [^;]*;/g)).toEqual([
+      "const source = typeof prompt === 'string' ? prompt : '';",
+    ]);
+    // (c) the sink call itself is one exact expression, memoised under its own key;
+    expect(CODE.match(/this\.memo\([^\n]*block\([^\n]*/g)).toEqual([
+      "this.memo('prompt', source, () => block(source, { urlPolicy: isPermittedUrl }))}",
+    ]);
+    // (d) NO CALLABLE ROUTE: nothing is named `renderPrompt`, and no computed member access
+    // exists in the module (`this['render' + 'Prompt'](...)` is how a helper is reached without
+    // its name appearing). Pinned to zero.
+    expect(CODE).not.toContain('renderPrompt');
+    expect(CODE.match(/\bthis\s*\[/g) ?? []).toHaveLength(0);
+    expect(CODE.match(/\bthis\s*\??\.\s*\[/g) ?? []).toHaveLength(0);
+    // (e) NO OTHER BINDING OF ANY OF THE NAMES, IN ANY SYNTAX, IS PINNED BY COUNTING TOKENS rather
+    // than by listing binding forms: any new binding (destructuring, a destructured or defaulted
+    // parameter, a loop variable, a rename) adds a token and fails here.
+    // `source` appears exactly 3 times: its declaration, the `this.memo` argument, and the `block`
+    // argument.
+    expect(CODE.match(/\bsource\b/g)).toHaveLength(3);
+    // `prompt` appears exactly 7 times: `const prompt`, the `'prompt'` key read from the
+    // configuration, the two uses in the `source` line (`typeof prompt`, `? prompt`), the
+    // template's `class="prompt"` and `part="prompt"`, and the `this.memo('prompt', ...)` key.
+    expect(CODE.match(/\bprompt\b/g)).toHaveLength(7);
+    // `value` appears exactly 3 times, all in the stored-record reader: `read(value, config)`,
+    // `decodeState(value,` and `result.value`. A fourth is a new parameter that could carry text.
+    expect(CODE.match(/\bvalue\b/g)).toHaveLength(3);
+    // The sink cannot be aliased: it is imported by this exact line and never renamed.
+    expect(CODE.match(/^import .*@webnubs\/markdown-dom.*$/gm)).toEqual([
+      "import { block } from '@webnubs/markdown-dom';",
+    ]);
+    expect(CODE).not.toMatch(/\b(?:block|inline)\s+as\b/);
+    // (d) THE RENDERER ITSELF IS PINNED BY COUNTING TOKENS, so it cannot be reached by a route
+    // that never writes `block(` or a one-line import (a namespace import with a computed member,
+    // a dynamic `import()`, a re-export through another file, a computed key).
+    // `block` appears exactly 2 times in index.js: the import specifier and the one call.
+    expect(CODE.match(/\bblock\b/g)).toHaveLength(2);
+    // `markdown` appears exactly once: in the `@webnubs/markdown-dom` import specifier.
+    expect(CODE.match(/markdown/g)).toHaveLength(1);
+    // `import` appears exactly 12 times: the twelve import lines at the top (lit,
+    // content-validate, markdown-dom, widget-base, widget-base/lit, widget-base/state,
+    // form-schema.json, en.json, keys-reorder.js, score.js, state.js, styles.js). A dynamic
+    // `import(` or a thirteenth import adds one.
+    expect(CODE.match(/\bimport\b/g)).toHaveLength(12);
+    // The files this module imports carry no route to the renderer: none names Markdown, and
+    // `styles.js` re-exports nothing.
+    for (const [name, code] of [
+      ['keys-reorder.js', KEYS_CODE],
+      ['score.js', SCORE_CODE],
+      ['state.js', STATE_CODE],
+      ['styles.js', stripComments(readFileSync(join(SRC, 'styles.js'), 'utf8'))],
+    ]) {
+      expect(code, name).not.toContain('markdown');
+      expect(code, name).not.toMatch(/\bexport\b[^;]*\bfrom\b/);
+    }
   });
 
   it('keeps the three non-rendering modules out of the markup tier entirely', () => {
@@ -1090,6 +1174,22 @@ describe('those scans report a violation when there is one — proven, not assum
     // …and the closed-set check goes red on the same damage, which is the half that carries the
     // guarantee.
     expect(sinkCalls(damaged).length).toBeGreaterThan(sinkCalls(CODE).length);
+  });
+
+  it('reports a label handed to the markdown-dom sinks, which are the ones the element uses', () => {
+    // The widget's real sink is `block`, so the same violation is manufactured in ITS spelling:
+    // at the bottom of the shipped module, once for each entry point of the renderer.
+    for (const sink of ['block', 'inline']) {
+      const damaged = `${CODE}\nrenderRich(id) { return ${sink}(this.labelFor(id), {}); }\n`;
+      expect(labelIntoMarkup(damaged)).toEqual([`${sink}(this.labelFor(id), {})`]);
+      expect(sinkCalls(damaged).length).toBe(sinkCalls(CODE).length + 1);
+    }
+    // And a label bound to a local first, which the direct-flow scan cannot see: the closed-set
+    // pin's token counts are what go red on it.
+    const aliased = `${CODE}\nrenderRich(id) { const source = this.labelFor(id); return block(source, {}); }\n`;
+    expect(labelIntoMarkup(aliased)).toEqual([]);
+    expect(aliased.match(/\bsource\b/g)).not.toHaveLength(3);
+    expect(aliased.match(/\bblock\b/g)).not.toHaveLength(2);
   });
 
   it('reports a judgement injected into the REAL learner catalog, and only that key', () => {
@@ -1375,47 +1475,71 @@ export function judgementWords(catalog) {
 describe('the runtime catalog and the resolver in front of it', () => {
   const keys = () => Object.keys(CATALOG).filter((key) => !key.startsWith('//'));
 
-  /**
-   * The base keys the element asks for, which are NOT the catalog's keys on this widget.
-   *
-   * TWO SUFFIX FAMILIES SIT BETWEEN THEM AND BOTH ARE THIS WIDGET'S OWN. `resolveText` appends a
-   * plural CATEGORY (`.one`, `.other`) for the two announcements, and `renderMove` composes
-   * `.label` and `.name` onto a key base for the four move-control strings. The Short Answer's
-   * copy of this case compares the two sets directly and says in its own comment that nothing in
-   * its catalog is counted; here both mechanisms are live, so a direct comparison would fail
-   * against a correct catalog.
-   */
-  const asked = [...new Set([...CODE.matchAll(/'(ordering\.[a-zA-Z.]+)'/g)].map((m) => m[1]))];
+  // The module no longer exports a resolver of its own: the base resolves through the catalog it
+  // is given. This is that resolver over this catalog, built with the prefix THIS WIDGET declares
+  // and called with unprefixed keys, so a wrong `catalogPrefix` fails these cases.
+  const PREFIX = widget.WidgetClass.catalogPrefix;
+  const resolveBase = createTextResolver({
+    catalogs: { en: CATALOG },
+    prefix: PREFIX,
+    defaultLocale: 'en',
+  });
+  const resolveText = (language, key, options) =>
+    resolveBase(language, key.startsWith(PREFIX) ? key.slice(PREFIX.length) : key, options);
+
+  it('declares the namespace its catalog keys already carry', () => {
+    expect(PREFIX).toBe('ordering.');
+    expect(keys().filter((key) => !key.startsWith(PREFIX))).toEqual([]);
+  });
 
   it('carries exactly the keys this widget asks for, in both directions', () => {
     // BOTH DIRECTIONS, and the second is the half nobody checks: a stale key is a string a
     // translator is asked to translate for a surface that no longer exists.
     //
-    // Matched by PREFIX rather than by equality, for the reason given at `asked` above. A base
-    // the catalog answers nowhere fails the first list; a catalog key no base reaches fails the
-    // second.
-    const unanswered = asked.filter(
-      (base) => !keys().some((key) => key === base || key.startsWith(`${base}.`)),
+    // THREE SPELLINGS SIT BETWEEN THE MODULE'S REQUESTS AND THE CATALOG'S KEYS, ALL OF THEM THIS
+    // WIDGET'S OWN. The resolver appends a plural CATEGORY (`.one`, `.other`) for the two
+    // announcements; `renderMove` composes `.label` and `.name` onto a key base for the four
+    // move-control strings; and the base asks for the notices and the two console lines itself.
+    // Each is normalised to a stem before the sets are compared.
+    const stem = (key) => key.replace(/\.(zero|one|two|few|many|other)$/, '');
+    const BASE_KEYS = [
+      'empty.heading',
+      'empty.body',
+      'error.heading',
+      'error.body',
+      'diagnostic.discarded',
+      'diagnostic.notSaved',
+    ];
+    const direct = [...CODE.matchAll(/this\.text\(\s*'([A-Za-z.]+)'/g)].map((match) => match[1]);
+    const announced = [...CODE.matchAll(/'(announce\.[a-z]+)'/g)].map((match) => match[1]);
+    const controls = [...CODE.matchAll(/'(move\.[a-z]+)'/g)].flatMap((match) => [
+      `${match[1]}.label`,
+      `${match[1]}.name`,
+    ]);
+    expect(direct.length).toBeGreaterThan(0);
+    expect(announced.sort()).toEqual(['announce.moved', 'announce.refused']);
+    expect(controls).toHaveLength(4);
+    const asked = new Set(
+      [...direct, ...announced, ...controls, ...BASE_KEYS].map((key) => `${PREFIX}${key}`),
     );
-    const orphans = keys().filter(
-      (key) => !asked.some((base) => key === base || key.startsWith(`${base}.`)),
-    );
-    expect({ unanswered, orphans }).toEqual({ unanswered: [], orphans: [] });
-    expect(asked.length).toBeGreaterThan(0);
+    const held = new Set(keys().map(stem));
+    expect([...asked].sort()).toEqual([...held].sort());
   });
 
   it('is the longest runtime catalog in the line, and the length is the widget', () => {
     // On a rating scale nearly everything a learner reads is the AUTHOR'S. Here the author
     // supplies the question and the item labels, and the widget owns everything a learner ACTS
     // through: the standing instruction, four strings for the move controls, the submit control,
-    // the confirmation, and two announcements in two plural categories each. Asserted as a SET so
-    // a sixteenth surface has to be a decision rather than an accident.
+    // the confirmation, two announcements in two plural categories each, and the two console lines
+    // the base writes. Asserted as a SET so a seventeenth surface has to be a decision rather than an accident.
     expect(keys().sort()).toEqual(
       [
         'ordering.announce.moved.one',
         'ordering.announce.moved.other',
         'ordering.announce.refused.one',
         'ordering.announce.refused.other',
+        'ordering.diagnostic.discarded',
+        'ordering.diagnostic.notSaved',
         'ordering.empty.body',
         'ordering.empty.heading',
         'ordering.error.body',
@@ -1471,7 +1595,8 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // WITHOUT values would render the brace on screen — visible and searchable, which is the
     // deliberate treatment, but not one any of these strings should need. Each placeholder here
     // is one `renderMove` or `describeMove` supplies.
-    const supplied = new Set(['label', 'n', 'total']);
+    // `reason` and `code` are the two console lines' placeholders, which the base supplies.
+    const supplied = new Set(['label', 'n', 'total', 'reason', 'code']);
     for (const key of keys()) {
       for (const [, name] of String(CATALOG[key]).matchAll(/\{([a-zA-Z]+)\}/g)) {
         expect(supplied, `${key} names {${name}}, which nothing supplies`).toContain(name);
@@ -1480,10 +1605,8 @@ describe('the runtime catalog and the resolver in front of it', () => {
   });
 
   it('resolves a key that is present, and a regional tag against its language', () => {
-    expect(widget.resolveText('en', 'ordering.error.heading')).toBe(
-      'This question could not be loaded',
-    );
-    expect(widget.resolveText('en-GB', 'ordering.error.heading')).toBe(
+    expect(resolveText('en', 'ordering.error.heading')).toBe('This question could not be loaded');
+    expect(resolveText('en-GB', 'ordering.error.heading')).toBe(
       'This question could not be loaded',
     );
   });
@@ -1494,14 +1617,15 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // FINISHED — the one nobody reports. On this widget a blank one is worse still: the move
     // controls' accessible names come from here, and a blank name is a button whose purpose
     // nobody can determine on a widget operated entirely through those buttons.
-    expect(widget.resolveText('en', 'ordering.nothing.here')).toBe('ordering.nothing.here');
-    expect(widget.resolveText('cy', 'ordering.error.heading')).toBe('ordering.error.heading');
+    expect(resolveText('en', 'ordering.nothing.here')).toBe('ordering.nothing.here');
+    expect(resolveText('cy', 'ordering.error.heading')).toBe('ordering.error.heading');
   });
 
   it('resolves nothing through the prototype chain', () => {
     for (const key of ['toString', 'constructor', 'valueOf', '__proto__', 'hasOwnProperty']) {
-      expect(widget.resolveText('en', key)).toBe(key);
-      expect(widget.resolveText(key, 'ordering.error.heading')).toBe('ordering.error.heading');
+      // A missing key renders as the key in full, namespace included.
+      expect(resolveText('en', key)).toBe(`${PREFIX}${key}`);
+      expect(resolveText(key, 'ordering.error.heading')).toBe('ordering.error.heading');
     }
   });
 
@@ -1511,13 +1635,13 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // are live, and the category is selected on the TOTAL rather than on the position because the
     // total is the noun the sentence counts.
     expect(
-      widget.resolveText('en', 'ordering.announce.moved', {
+      resolveText('en', 'ordering.announce.moved', {
         count: 1,
         values: { label: 'Boil the water', n: 1, total: 1 },
       }),
     ).toBe('Moved Boil the water to position 1 of 1');
     expect(
-      widget.resolveText('en', 'ordering.announce.moved', {
+      resolveText('en', 'ordering.announce.moved', {
         count: 5,
         values: { label: 'Boil the water', n: 2, total: 5 },
       }),
@@ -1525,7 +1649,7 @@ describe('the runtime catalog and the resolver in front of it', () => {
   });
 
   it('does not throw on an unusable language tag', () => {
-    expect(widget.resolveText('not a tag!!', 'ordering.error.heading', { count: 1 })).toBe(
+    expect(resolveText('not a tag!!', 'ordering.error.heading', { count: 1 })).toBe(
       'ordering.error.heading',
     );
   });
@@ -1567,7 +1691,8 @@ describe('the custom elements manifest agrees with the module', () => {
       .filter((member) => member.kind === 'field' && member.static !== true)
       .map((member) => member.name)
       .sort();
-    expect(described).toEqual(Object.keys(widget.WidgetClass.properties).sort());
+    void widget.WidgetClass.observedAttributes;
+    expect(described).toEqual([...widget.WidgetClass.elementProperties.keys()].sort());
   });
 
   it('publishes every exposed part the template actually exposes', () => {
@@ -1582,7 +1707,13 @@ describe('the custom elements manifest agrees with the module', () => {
     // `token-fallbacks.test.js` holds the ledger of that debt; this case only asserts the names
     // agree.
     const published = declaration.cssParts.map((part) => part.name).sort();
-    const exposed = [...new Set([...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]))].sort();
+    // The three notice parts are the base's, drawn for the empty and error notices.
+    const exposed = [
+      ...new Set([
+        ...[...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]),
+        ...Object.values(NOTICE_PARTS),
+      ]),
+    ].sort();
     expect(published).toEqual(exposed);
   });
 
@@ -1717,9 +1848,10 @@ export function dispatchedEventNames(code) {
       return assignment === null ? name : assignment[1];
     }),
   );
-  // SINCE F-18 THE DISCARD IS DISPATCHED ON THIS ELEMENT BY `@webnubs/widget-base/state`'s
-  // `reportStateDiscard`, so a call to it is this module dispatching the runtime's event. Its
-  // name is read from the runtime's one definition rather than restated here.
-  if (/\breportStateDiscard\(/.test(code)) resolved.add(STATE_DISCARDED_EVENT);
+  // THE DISCARD IS DISPATCHED ON THIS ELEMENT BY THE WIDGET CORE: a declared `state.read` that
+  // answers a discard is what makes the core report it, so declaring one is this module
+  // dispatching the runtime's event. Its name is read from the runtime's one definition rather
+  // than restated here.
+  if (/static state = \{[^}]*?\bread\(/.test(code)) resolved.add(STATE_DISCARDED_EVENT);
   return [...resolved].sort();
 }

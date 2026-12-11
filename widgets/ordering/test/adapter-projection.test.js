@@ -242,7 +242,7 @@ describe('the emission this file asserts against has not drifted from the elemen
     //
     // SCANNED AGAINST THE COMMENT-STRIPPED CODE, and this assertion is the one that would fail
     // against the raw source: the element's header explains the absence in prose, naming the verb.
-    expect(ELEMENT_CODE).toContain("verb: 'result.scored'");
+    expect(ELEMENT_CODE).toContain("this.record('result.scored'");
     expect(ELEMENT_CODE).not.toContain('result.unscored');
     expect(ELEMENT_SOURCE).toContain('result.unscored');
   });

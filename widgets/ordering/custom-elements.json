@@ -147,11 +147,6 @@
           "kind": "js",
           "name": "capabilities",
           "declaration": { "name": "capabilities", "module": "src/index.js" }
-        },
-        {
-          "kind": "js",
-          "name": "resolveText",
-          "declaration": { "name": "resolveText", "module": "src/index.js" }
         }
       ]
     }

@@ -196,13 +196,14 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // as a capability and never called, which is exactly why the complement is asserted rather
     // than assumed.
     const code = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
-    expect(code).toContain('services.announce(');
+    expect(code).toContain('this.announce(');
     expect(code).toContain("'announce'");
     // All three announced surfaces are named, so a call removed from one of them fails here even
     // though the others still reach the service.
-    expect(code).toContain("'ordering.announce.moved'");
-    expect(code).toContain("'ordering.announce.refused'");
-    expect(code).toContain("'ordering.recorded'");
+    // (Without the `ordering.` prefix, which the base adds from `catalogPrefix`.)
+    expect(code).toContain("'announce.moved'");
+    expect(code).toContain("'announce.refused'");
+    expect(code).toContain("this.announce(this.text('recorded'))");
   });
 
   it('routes the move announcement through the element rather than composing one', () => {
@@ -224,14 +225,11 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // work, so the pressure is stronger than on any sibling. The shape used instead is a
     // composed, bubbling DOM event plus a console diagnostic, and neither is a live region.
     const code = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
-    // Since F-18 the event is dispatched through `@webnubs/widget-base/state`'s
-    // `reportStateDiscard`; either spelling is the event, not a region.
-    expect(code).toMatch(/new CustomEvent\(|reportStateDiscard\(/);
-    // The name is the runtime's own since F-18, when the dispatch moved into `reportStateDiscard`.
-    expect(
-      code.includes('webnubs-state-discarded') ||
-        (/\breportStateDiscard\(/.test(code) && STATE_DISCARDED_EVENT === 'webnubs-state-discarded'),
-    ).toBe(true);
+    // The event is dispatched by the widget core (`@webnubs/widget-base`) when the declared
+    // `state.read` answers a discard, so the element's source declares the codec and the event
+    // itself is asserted in `test/browser/state-roundtrip.test.js`. The name is the runtime's own.
+    expect(code).toMatch(/static state = \{[^}]*?\bread\(/);
+    expect(STATE_DISCARDED_EVENT).toBe('webnubs-state-discarded');
     expect(liveRegionForms(code)).toEqual([]);
   });
 
@@ -332,16 +330,19 @@ describe('the scan reports a live region when there is one — proven, not assum
     expect(liveRegionForms(damaged)).toEqual(['role=status']);
   });
 
-  it('catches a region added to the REAL notice, which is the third place one looks right', () => {
-    // A notice is the thing that most looks like it wants announcing, and `role="alert"` is what
-    // somebody reaches for. It is refused for the same reason as the other two, plus one of its
-    // own: an alert region interrupts, and a packaging fault is not an interruption a learner can
-    // do anything about.
+  it('catches a region added to the REAL list, which is the third place one looks right', () => {
+    // A change to the arrangement is the thing that most looks like it wants announcing, and
+    // `role="alert"` is what somebody reaches for. It is refused for the same reason as the other
+    // two, plus one of its own: an alert region interrupts. (The notices are the base's now and
+    // are scanned in its own package.)
     const real = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
-    const anchor = '<div class="notice" part="notice">';
+    const anchor = '<fieldset class="arrangement" part="arrangement">';
     expect(real).toContain(anchor);
 
-    const damaged = real.replace(anchor, '<div class="notice" part="notice" role="alert">');
+    const damaged = real.replace(
+      anchor,
+      '<fieldset class="arrangement" part="arrangement" role="alert">',
+    );
     expect(damaged).not.toBe(real);
     expect(liveRegionForms(damaged)).toEqual(['role=alert']);
   });

@@ -151,6 +151,24 @@ export const BUILD_TARGET = 'es2022';
  */
 export const MINIFIER = 'oxc';
 
+/**
+ * The CSS minifier, named for the same reason as the JS one.
+ *
+ * Widget styles are inlined from `?inline` imports, so the CSS minifier's output
+ * is part of every widget's hashed bytes. Vite 8 resolves the default to
+ * Lightning CSS today; written down, a moved default cannot move the hashes.
+ */
+export const CSS_MINIFIER = 'lightningcss';
+
+/**
+ * The CSS syntax target, named rather than inherited from `build.target`.
+ *
+ * Equal to BUILD_TARGET today, which is what Vite resolves when this is unset.
+ * Lightning CSS lowers or keeps syntax by this target, so it is pinned alongside
+ * the minifier.
+ */
+export const CSS_TARGET = 'es2022';
+
 const ABSOLUTE_PATH = /^(?:\/|[A-Za-z]:[\\/]|file:)/;
 
 /**
@@ -403,6 +421,8 @@ export function createWidgetBuildConfig(options) {
       outDir,
       emptyOutDir: true,
       minify: MINIFIER,
+      cssMinify: CSS_MINIFIER,
+      cssTarget: CSS_TARGET,
 
       // Emitted and published alongside the module. A pinned immutable URL
       // nobody can debug is a support burden, and the map is hashed into the

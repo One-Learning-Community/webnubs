@@ -102,10 +102,12 @@ widgets/acme-<name>/
 
 - `authoring/` is what an author sees in the form.
 - `src/messages/` is what a learner sees.
-- Styles live in `src/styles.css`.
+- Styles live in `src/styles.css`. A `url()` in it is inlined by the build as a `data:` URI, which a
+  host's strict `img-src` CSP may block.
 
-A nub made before this layout (`i18n/`, `src/i18n/`, `src/styles.js`) is told by the checks and
-by `install-nub` that `i18n/` is now `authoring/` and `src/i18n/` is now `src/messages/`.
+A nub made before this layout (`i18n/`, `src/i18n/`) is told by the checks and by `install-nub`
+that `i18n/` is now `authoring/` and `src/i18n/` is now `src/messages/`. An old `src/styles.js`
+keeps building; nothing refuses it.
 
 The element manifest is per framework, because the class, its superclass and the file differ.
 

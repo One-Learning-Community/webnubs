@@ -44,7 +44,7 @@
  2. NO CONTROL IS EVER DISABLED, AT EITHER END OF THE SEQUENCE, AND THERE IS NO GREYED-OUT
     STATE BELOW FOR ONE. This is the stylesheet's half of `./index.js`'s absence 5, and it is
     the third time this house has answered this question the same way — `04-UI-SPEC.md` E4 and
-    `widgets/ordering/src/styles.js` entry 2 before it. A greyed control is removed from the
+    `widgets/ordering/src/styles.css` entry 2 before it. A greyed control is removed from the
     tab order, so a learner arriving by keyboard cannot reach it to find out why nothing
     happens, and it answers nothing when activated. The boundary behaviour is to refuse and
     ANNOUNCE, so the answer arrives as speech rather than as an absence.

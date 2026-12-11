@@ -113,7 +113,7 @@
 //      refused and the refusal is spoken (SQ-3, SQ-4, AN-3). A control that cannot take focus
 //      announces nothing about why it is unavailable, which is the standard way a learner
 //      using a screen reader gets stuck. THE HOUSE HAS ARGUED THIS TWICE BEFORE AND REACHED
-//      THE SAME ANSWER BOTH TIMES — `04-UI-SPEC.md` E4, and `widgets/ordering/src/styles.js`
+//      THE SAME ANSWER BOTH TIMES — `04-UI-SPEC.md` E4, and `widgets/ordering/src/styles.css`
 //      entry 2, whose boundary behaviour is to refuse and announce because "a refusal a
 //      learner can hear is strictly better than a control they cannot press and are not told
 //      about" — and a third implementation of one situation reaching a third answer is how a

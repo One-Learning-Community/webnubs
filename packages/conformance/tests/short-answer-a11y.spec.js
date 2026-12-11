@@ -562,7 +562,7 @@ async function analyse(page) {
  * assert less than it looks like it does.
  *
  * THE REFUSAL'S RAIL IS COLLECTED AS A NON-CONTROL BOUNDARY RATHER THAN LEFT OUT. `p.hint`
- * carries `border-inline-start` in `--wn-danger`, and `widgets/short-answer/src/styles.js` makes
+ * carries `border-inline-start` in `--wn-danger`, and `widgets/short-answer/src/styles.css` makes
  * a specific claim about it: the RAIL carries WCAG 1.4.11 and the tint does not, so a change
  * that drops the rail because the tint "already shows the region" removes the only element
  * meeting the floor. That claim is measured in the refusal case rather than trusted.
@@ -929,7 +929,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     );
 
     // ── THE RAIL CARRIES 1.4.11 AND THE TINT DOES NOT, WHICH IS A CLAIM
-    // `widgets/short-answer/src/styles.js` MAKES IN PROSE AND THIS MEASURES. Both numbers are
+    // `widgets/short-answer/src/styles.css` MAKES IN PROSE AND THIS MEASURES. Both numbers are
     // asserted, in opposite directions, because the failure this guards against is a tidying
     // pass that drops the rail on the ground that the tint "already shows the region". Measured
     // 8.87:1 for the rail and 1.15:1 for the tint, on all three engines. ──

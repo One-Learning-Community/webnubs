@@ -172,7 +172,7 @@ const PASSED_NODE_FLOOR = 55;
  * `rgb(241, 243, 245)` behind the prompt's fenced code block.
  *
  * THE SECOND SURFACE IS WHY THE FIXTURE'S PROMPT CARRIES A CODE BLOCK, and that is an
- * argument rather than a decoration. `widgets/rating/src/styles.js` declares
+ * argument rather than a decoration. `widgets/rating/src/styles.css` declares
  * `--wn-surface-panel` on `.wn-md__pre` and nowhere else in the scale render, so a fixture
  * whose prompt is one paragraph makes this sweep see exactly ONE background — at which point
  * the floor is `1`, it is satisfied by every document including the empty-state notice, and

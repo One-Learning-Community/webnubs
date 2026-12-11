@@ -28,10 +28,35 @@ const REQUIRED = [
   'rating',
   'short-answer',
   'true-false',
+  'true-false-solid',
 ];
 
+/**
+ * The stylesheet a widget ships: its own `src/styles.css`, or the one its source imports with
+ * `?inline` from another package (true-false-solid takes true-false's).
+ * @returns {string | null} the CSS file's path, or null when the widget has none.
+ */
+function cssSourceOf(name) {
+  const own = join(WIDGETS, name, 'src', 'styles.css');
+  if (existsSync(own)) return own;
+  const src = join(WIDGETS, name, 'src');
+  if (!existsSync(src)) return null;
+  for (const file of readdirSync(src).filter((f) => f.endsWith('.js') || f.endsWith('.jsx'))) {
+    const text = readFileSync(join(src, file), 'utf8');
+    const found = text.match(/from\s+['"](@webnubs\/[\w-]+)\/styles\?inline['"]/);
+    if (found) {
+      const dir = found[1].replace('@webnubs/', '');
+      const css = join(ROOT, 'packages', dir, 'src', 'styles.css');
+      const widgetCss = join(WIDGETS, dir.replace(/^widget-/, ''), 'src', 'styles.css');
+      if (existsSync(css)) return css;
+      if (existsSync(widgetCss)) return widgetCss;
+    }
+  }
+  return null;
+}
+
 const widgets = readdirSync(WIDGETS)
-  .filter((name) => existsSync(join(WIDGETS, name, 'src', 'styles.css')))
+  .filter((name) => cssSourceOf(name) !== null)
   .sort();
 
 /** The first class selector in the stylesheet, comments removed. */
@@ -48,14 +73,14 @@ function longStringLiterals(code) {
 }
 
 describe('widget stylesheets are inlined into the built module', () => {
-  it('covers every widget that has a src/styles.css, at least the nine known ones', () => {
-    expect(widgets.length).toBeGreaterThanOrEqual(9);
+  it('covers every widget that has a stylesheet, at least the ten known ones', () => {
+    expect(widgets.length).toBeGreaterThanOrEqual(10);
     for (const name of REQUIRED) expect(widgets, name).toContain(name);
   });
 
   describe.each(widgets)('%s', (name) => {
     const dist = join(WIDGETS, name, 'dist');
-    const css = readFileSync(join(WIDGETS, name, 'src', 'styles.css'), 'utf8');
+    const css = readFileSync(cssSourceOf(name), 'utf8');
 
     /** @returns {string} the built module's text, or a failure that says to build first. */
     function builtModule() {

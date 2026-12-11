@@ -178,6 +178,23 @@ class DistributionInstallTest extends TestCase
     }
 
     #[Test]
+    public function a_catalog_in_a_directory_of_any_name_installs_because_the_host_does_not_care_about_the_folder(): void
+    {
+        $catalog = $this->write('lang/en.json', '{"a.label":"A"}');
+
+        [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
+            $this->file('catalog', 'lang/en.json', locale: 'en'),
+        ])])]);
+
+        $this->assertSame(0, $exit, $output);
+        $stored = substr(hash('sha256', $catalog), 0, 16).'/en.json';
+        $this->assertSame($catalog, file_get_contents("{$this->authoring}/{$stored}"));
+        $this->assertDatabaseHas('installed_module_files', [
+            'role' => 'catalog', 'locale' => 'en', 'stored_path' => $stored, 'source_path' => 'lang/en.json',
+        ]);
+    }
+
+    #[Test]
     public function a_catalog_hash_mismatch_in_a_two_module_manifest_refuses_the_whole_install(): void
     {
         $this->write('b/b.js', 'export const b = 1;');

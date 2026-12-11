@@ -592,7 +592,7 @@ async function analyse(page) {
  * WHAT COUNTS AS A CONTROL BOUNDARY HERE IS `button.move, button.submit`, AND THE TWO ARE THEN
  * SPLIT AGAIN IN NODE BY WHETHER THIS PROJECT STYLED THEM. That second split is this widget's
  * own and the control-boundary case argues it in full: `.move` carries a rule in
- * `widgets/ordering/src/styles.js` and `.submit` carries none, so their appearance comes from two
+ * `widgets/ordering/src/styles.css` and `.submit` carries none, so their appearance comes from two
  * different authors and WCAG 1.4.11 treats those two cases differently in as many words.
  *
  * `li.item` IS COLLECTED AS A NON-CONTROL BOUNDARY RATHER THAN LEFT OUT. Each row paints its own
@@ -975,7 +975,7 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     //
     // WebKit is BELOW the 3:1 non-text floor. Chromium is above it by a mile. Firefox clears it
     // by 0.19. The three disagree because none of those colours is this project's: `.submit` has
-    // NO RULE in `widgets/ordering/src/styles.js` — the element renders sixteen classes and the
+    // NO RULE in `widgets/ordering/src/styles.css` — the element renders sixteen classes and the
     // stylesheet declares fourteen of them — so the control's entire appearance is the user
     // agent's default, and the three user agents draw a button differently.
     //
@@ -995,7 +995,7 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     //
     // THIS IS A RECORDED FINDING AND IT IS OWED A DECISION, not a resolved question. It is
     // written up in `widgets/ordering/README.md`'s known gaps and in this plan's summary, and
-    // `widgets/ordering/src/styles.js` is not this plan's file to change. The debt itself is
+    // `widgets/ordering/src/styles.css` is not this plan's file to change. The debt itself is
     // already carried as an equality ledger by
     // `widgets/ordering/test/token-fallbacks.test.js`. ══
     await mountList(page);
@@ -1018,7 +1018,7 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     expect(
       [...new Set(styled.map((entry) => entry.label.trim()))].join(', '),
       'the set of controls this project styles has changed. The move controls carry rules in ' +
-        '`widgets/ordering/src/styles.js`; if another control has joined them it is now subject ' +
+        '`widgets/ordering/src/styles.css`; if another control has joined them it is now subject ' +
         'to the full non-text floor and must be measured, not exempted.',
     ).toBe('button.move');
 

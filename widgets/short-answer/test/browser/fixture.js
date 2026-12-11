@@ -65,7 +65,7 @@ let defined = 0;
  * for: the shapes the assertions needed were already here, so no shape was chosen to suit an
  * assertion that had already been decided on.
  *
- * @param {{stored?: unknown, announceThrows?: boolean, recordEventThrows?: boolean, read?: 'never', write?: 'never'}} [options]
+ * @param {{stored?: unknown, announceThrows?: boolean, recordEventThrows?: boolean, read?: 'never' | 'held', write?: 'never'}} [options]
  *   `read: 'never'` and `write: 'never'` make that call return a promise that never settles:
  *   the host CHANNEL-014's widget-owned deadline exists to survive.
  * @returns {object}
@@ -84,6 +84,7 @@ export function recordingHost(options = {}) {
     stored: options.stored,
     announceThrows: options.announceThrows === true,
     recordEventThrows: options.recordEventThrows === true,
+    releaseRead: () => {},
     detach: () => {},
   };
 
@@ -94,6 +95,19 @@ export function recordingHost(options = {}) {
       host.reads.push(scope);
       host.readSignals.push(callOptions?.signal);
       if (options.read === 'never') return never();
+      // `held`: the read stays open until the test calls `host.releaseRead()`, and then answers
+      // with the record as it stood when the read was made, however stale that has become.
+      if (options.read === 'held') {
+        const asked = host.stored;
+        return new Promise((resolve) => {
+          host.releaseRead = () =>
+            resolve(
+              asked === undefined
+                ? { ok: true, found: false }
+                : { ok: true, found: true, value: asked },
+            );
+        });
+      }
       if (host.stored === undefined) return { ok: true, found: false };
       return { ok: true, found: true, value: host.stored };
     },

@@ -278,25 +278,16 @@ describe('short-answer-state-roundtrip', () => {
     // have their sentence replaced by the one they wrote last week. That is the widget
     // overwriting the learner's work with the learner's older work.
     host.detach();
-    host = recordingHost({ stored: { v: 1, a: 'the draft from last week' } });
+    host = recordingHost({ stored: { v: 1, a: 'the draft from last week' }, read: 'held' });
 
-    let release = () => {};
-    const held = new Promise((resolve) => {
-      release = resolve;
-    });
-
+    // The read is held open by the host for as long as this test says, so the in-flight window
+    // is one this test opens and closes rather than one it races.
     const element = track(await mount(questionConfig(), {}));
-    // Re-point the read at a promise this test controls, then force a fresh restore attempt.
-    element.services.readState = async () => {
-      await held;
-      return { ok: true, found: true, value: { v: 1, a: 'the draft from last week' } };
-    };
-    element.restore.reset();
-    element.fieldTouched = false;
-    element.restore.request();
+    // The read was issued and is being held: without this the case passes with no read at all.
+    expect(host.reads).toHaveLength(1);
 
     await type(element, 'what they are writing right now');
-    release({ ok: true, found: true, value: { v: 1, a: 'the draft from last week' } });
+    host.releaseRead();
     await settle(element);
 
     expect(fieldValue(element)).toBe('what they are writing right now');

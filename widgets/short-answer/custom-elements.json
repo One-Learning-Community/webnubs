@@ -113,7 +113,10 @@
               "name": "recorded",
               "description": "The confirmation region, shown after a recorded answer. Neutral rather than a success colour: there is no third semantic colour in this design system and its absence is an accessibility decision."
             },
-            { "name": "recorded-heading", "description": "The confirmation region's heading line." },
+            {
+              "name": "recorded-heading",
+              "description": "The confirmation region's heading line."
+            },
             {
               "name": "recorded-answer",
               "description": "The learner's own answer, rendered back verbatim through a Lit text binding. Whitespace is preserved rather than collapsed, because the value shown here is a claim about what was recorded."
@@ -139,11 +142,6 @@
           "kind": "js",
           "name": "capabilities",
           "declaration": { "name": "capabilities", "module": "src/index.js" }
-        },
-        {
-          "kind": "js",
-          "name": "resolveText",
-          "declaration": { "name": "resolveText", "module": "src/index.js" }
         }
       ]
     }

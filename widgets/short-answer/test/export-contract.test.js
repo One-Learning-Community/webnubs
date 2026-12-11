@@ -59,6 +59,8 @@
 
 import { readFileSync } from 'node:fs';
 import { STATE_DISCARDED_EVENT } from '@webnubs/widget-base/state';
+import { NOTICE_PARTS } from '@webnubs/widget-base/core';
+import { createTextResolver } from '@webnubs/widget-base/text';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -71,6 +73,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(HERE, '../src');
 const SOURCE = readFileSync(join(SRC, 'index.js'), 'utf8');
 const STATE_SOURCE = readFileSync(join(SRC, 'state.js'), 'utf8');
+const STYLES_SOURCE = readFileSync(join(SRC, 'styles.js'), 'utf8');
 
 /** The comment-stripped element source. EVERY source-level scan below reads this, never `SOURCE`. */
 const CODE = stripComments(SOURCE);
@@ -132,17 +135,12 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
     expect(CODE).not.toContain('customElements.define');
   });
 
-  it('exports exactly the four names, so nothing internal leaked into the surface', () => {
+  it('exports exactly the three names, so nothing internal leaked into the surface', () => {
     // `state.js` IS NOT RE-EXPORTED, WHICH IS THE HALF THIS WIDGET HAS TO CHECK AND THE OTHERS
     // DO NOT NOTICE. `encodeStateValue` and `decodeState` are this module's own business; a
     // module that re-exported them would publish a codec a host could call directly, and a host
     // that called it would be encoding learner state outside the widget that owns the shape.
-    expect(Object.keys(widget).sort()).toEqual([
-      'WidgetClass',
-      'capabilities',
-      'resolveText',
-      'suggestedTagName',
-    ]);
+    expect(Object.keys(widget).sort()).toEqual(['WidgetClass', 'capabilities', 'suggestedTagName']);
     expect(Object.keys(widget)).not.toContain('decodeState');
     expect(Object.keys(widget)).not.toContain('encodeStateValue');
   });
@@ -204,12 +202,13 @@ describe('the capability declaration', () => {
     // THE STATE CALLS GO THROUGH `@webnubs/widget-base/state`'s BOUNDED HELPERS since F-18, which
     // make the call on this widget's services. Either spelling is the capability exercised at a
     // real call site rather than only declared.
-    expect(CODE).toMatch(
-      /services\.readState\s*\(|readStateBounded\(\s*services\b|createRestore\(\s*this\b/,
-    );
-    expect(CODE).toMatch(/services\.writeState\s*\(|writeStateBounded\(\s*services\b/);
-    expect(CODE).toMatch(/services\.recordEvent\s*\(|recordEventOrWarn\(\s*(this\.)?services\b/);
-    expect(CODE).toMatch(/services\.announce\s*\(/);
+    // Since the widget core, reading and writing are the base's: a declared `state.read` is fed
+    // by `readState`, and `this.save()` is `writeState`. Telemetry and announcements are the
+    // base's `this.record` and `this.announce`.
+    expect(CODE).toMatch(/static state = \{[^}]*?\bread\(/);
+    expect(CODE).toMatch(/this\.save\(\)/);
+    expect(CODE).toMatch(/this\.record\(/);
+    expect(CODE).toMatch(/this\.announce\(/);
   });
 
   it('is the SAME array the class carries, not an equal one', () => {
@@ -360,7 +359,14 @@ export function environmentReads(code) {
 }
 
 /** The markup paths a learner's string must never reach. */
-const MARKUP_SINKS = ['parseBlock', 'parseInline', 'renderMarkdown', 'unsafeHTML'];
+const MARKUP_SINKS = [
+  'parseBlock',
+  'parseInline',
+  'renderMarkdown',
+  'block',
+  'inline',
+  'unsafeHTML',
+];
 
 /**
  * Expressions that hold, or produce, the learner's own string.
@@ -471,7 +477,10 @@ describe('the compiler-independence disciplines', () => {
     // that could set `recorded` could put words in a learner's mouth on a surface that says
     // those words were recorded.
     expect(CODE).toContain('static properties');
-    expect(Object.keys(widget.WidgetClass.properties ?? {}).sort()).toEqual([
+    // The host inputs are declared once, by the base, and arrive here through Lit's merged
+    // table (`elementProperties`); `observedAttributes` is what finalizes the class.
+    void widget.WidgetClass.observedAttributes;
+    expect([...widget.WidgetClass.elementProperties.keys()].sort()).toEqual([
       'config',
       'contentInstanceId',
       'contentLanguage',
@@ -484,7 +493,8 @@ describe('the compiler-independence disciplines', () => {
   });
 
   it('keeps its own state out of the attribute surface', () => {
-    const declared = widget.WidgetClass.properties;
+    void widget.WidgetClass.observedAttributes;
+    const declared = Object.fromEntries(widget.WidgetClass.elementProperties);
     for (const name of [
       'config',
       'contentLanguage',
@@ -500,17 +510,17 @@ describe('the compiler-independence disciplines', () => {
   });
 
   it('keeps the restore bookkeeping OUT of the reactive surface', () => {
-    // `restore` and `fieldTouched` guard side effects and are never rendered. Making
-    // either reactive would schedule a render for a fact nothing on screen depends on — and
-    // making `fieldTouched` reactive would additionally put "has the learner typed" onto a
-    // surface a page could read.
-    const declared = Object.keys(widget.WidgetClass.properties ?? {});
-    expect(declared).not.toContain('restore');
-    expect(declared).not.toContain('fieldTouched');
-    expect(declared).not.toContain('calls');
-    // …and they genuinely exist, so this is not true by their absence from the module.
-    expect(CODE).toContain('this.restore =');
-    expect(CODE).toContain('this.fieldTouched');
+    // The restore bookkeeping and the "has the learner typed" fact are the widget core's now:
+    // the core drops a restore that lands after an action, so the element keeps neither. This
+    // widget's own reactive surface stays the two it renders from, and the field's text stays
+    // in the control, where a re-render has nothing to overwrite.
+    void widget.WidgetClass.observedAttributes;
+    const own = Object.keys(widget.WidgetClass.properties ?? {}).sort();
+    expect(own).toEqual(['needsAnswer', 'recorded']);
+    for (const name of ['restore', 'fieldTouched', 'calls', 'draft']) {
+      expect(own).not.toContain(name);
+      expect(CODE).not.toContain(`this.${name} =`);
+    }
   });
 
   it('does not shadow the base class’s own reactive property', () => {
@@ -559,9 +569,12 @@ describe('the disciplines a review cannot see', () => {
     // a different defect with the same passing scan: a learner who asked their platform for
     // higher contrast and got the ordinary rendering while every layer above reported the
     // preference as delivered.
-    expect(CODE).toContain('reducedMotion');
-    expect(CODE).toContain('contrast');
-    expect(CODE).toContain('preferenceClasses');
+    // The base declares both as properties and puts them on the root as classes; this module
+    // adds the preference stylesheet that those classes switch.
+    void widget.WidgetClass.observedAttributes;
+    expect(widget.WidgetClass.elementProperties.has('reducedMotion')).toBe(true);
+    expect(widget.WidgetClass.elementProperties.has('contrast')).toBe(true);
+    expect(CODE).toContain('preferenceStyleSheet');
   });
 
   it('moves focus nowhere on its own initiative', () => {
@@ -610,17 +623,55 @@ describe('no learner value reaches a markup sink — the structural half', () =>
     // module is reached from ONE expression, that expression sits inside `renderPrompt`, and
     // `renderPrompt` has exactly one caller which hands it the AUTHOR's configured prompt. No
     // local aliasing anywhere else can reach a sink, because there is no other sink to reach.
+    //
+    // Since the widget core the one sink is `@webnubs/markdown-dom`'s `block`, memoised by
+    // `this.memo`; it replaced the `parseBlock` + `renderMarkdown` pair of the Lit renderer. It
+    // takes a local named `source`, and `source` is derived in one place, from the prompt.
     const calls = sinkCalls(CODE);
-    expect(calls.map(({ sink }) => sink).sort()).toEqual(['parseBlock', 'renderMarkdown']);
-    expect(calls.find(({ sink }) => sink === 'parseBlock').args.trim()).toBe('source');
-    expect(calls.find(({ sink }) => sink === 'renderMarkdown').args).toContain(
-      'parseBlock(source)',
-    );
+    expect(calls.map(({ sink }) => sink)).toEqual(['block']);
+    expect(calls[0].args.trim().startsWith('source,')).toBe(true);
+    expect(LEARNER_VALUE_TOKENS.some((token) => calls[0].args.includes(token))).toBe(false);
 
-    const callers = CODE.match(/this\.renderPrompt\s*\([^)]*\)[^)]*\)/g) ?? [];
-    expect(callers).toHaveLength(1);
-    expect(callers[0]).toContain("readOwn(this.config, 'prompt')");
-    expect(callers[0]).not.toContain('recorded');
+    // The whole chain from the author's configuration to the sink is pinned, not just its end.
+    // (a) `prompt` is bound once, to the configured prompt and nothing else;
+    expect(CODE.match(/const prompt = [^;]*;/g)).toEqual([
+      "const prompt = readOwn(this.config, 'prompt');",
+    ]);
+    // (b) `source` is bound once, to that and nothing else;
+    expect(CODE.match(/const source = [^;]*;/g)).toEqual([
+      "const source = typeof prompt === 'string' ? prompt : '';",
+    ]);
+    // (c) NO OTHER BINDING OF EITHER NAME, IN ANY SYNTAX, IS PINNED BY COUNTING TOKENS rather than
+    // by listing binding forms: any new binding (destructuring, a destructured or defaulted
+    // parameter, a loop variable, a rename) adds a token and fails here.
+    // `source` appears exactly 3 times: its declaration, the `this.memo` argument, and the
+    // `block` argument.
+    expect(CODE.match(/\bsource\b/g)).toHaveLength(3);
+    // `prompt` appears exactly 7 times: `const prompt`, the `'prompt'` key read from the
+    // configuration, the two uses in the `source` line (`typeof prompt`, `? prompt`), the
+    // template's `class="prompt"` and `part="prompt"`, and the `this.memo('prompt', ...)` key.
+    expect(CODE.match(/\bprompt\b/g)).toHaveLength(7);
+    // The sink cannot be aliased: it is imported by this exact line and never renamed.
+    expect(CODE.match(/^import .*@webnubs\/markdown-dom.*$/gm)).toEqual([
+      "import { block } from '@webnubs/markdown-dom';",
+    ]);
+    expect(CODE).not.toMatch(/\b(?:block|inline)\s+as\b/);
+    // (d) THE RENDERER ITSELF IS PINNED BY COUNTING TOKENS, so it cannot be reached by a route that
+    // never writes `block(` or a one-line import (a namespace import with a computed member, a
+    // dynamic `import()`, a re-export through another file, a computed key).
+    // `block` appears exactly 2 times in index.js: the import specifier and the one call.
+    expect(CODE.match(/\bblock\b/g)).toHaveLength(2);
+    // `markdown` appears exactly once: in the `@webnubs/markdown-dom` import specifier.
+    expect(CODE.match(/markdown/g)).toHaveLength(1);
+    // `import` appears exactly 10 times: the ten import lines at the top (lit, content-validate,
+    // markdown-dom, widget-base, widget-base/lit, widget-base/state, form-schema.json, en.json,
+    // state.js, styles.js). A dynamic `import(` or an eleventh import adds one.
+    expect(CODE.match(/\bimport\b/g)).toHaveLength(10);
+    // The two files this module imports carry no route to the renderer: neither names Markdown,
+    // and styles.js re-exports nothing.
+    expect(stripComments(STYLES_SOURCE)).not.toContain('markdown');
+    expect(STATE_CODE).not.toContain('markdown');
+    expect(stripComments(STYLES_SOURCE)).not.toMatch(/\bexport\b[^;]*\bfrom\b/);
   });
 
   it('keeps the state codec out of the markup tier entirely', () => {
@@ -1094,6 +1145,17 @@ export function judgementWords(catalog) {
 }
 
 describe('the runtime catalog and the resolver in front of it', () => {
+  // The module no longer exports a resolver of its own: the base resolves through the catalog
+  // it is given. This is that resolver over this catalog, built with the prefix THIS WIDGET
+  // declares and called with unprefixed keys, so a wrong `catalogPrefix` fails these cases.
+  const PREFIX = widget.WidgetClass.catalogPrefix;
+  const resolveBase = createTextResolver({
+    catalogs: { en: CATALOG },
+    prefix: PREFIX,
+    defaultLocale: 'en',
+  });
+  const resolveText = (language, key, options) =>
+    resolveBase(language, key.startsWith(PREFIX) ? key.slice(PREFIX.length) : key, options);
   const keys = () => Object.keys(CATALOG).filter((key) => !key.startsWith('//'));
 
   it('carries exactly the keys this widget asks for, in both directions', () => {
@@ -1102,10 +1164,20 @@ describe('the runtime catalog and the resolver in front of it', () => {
     //
     // NO PLURAL STEM NORMALISATION IS APPLIED HERE, WHERE THE RATING'S COPY NEEDS ONE. Nothing
     // in this catalog is counted, so no key carries a category suffix and the two sides are
-    // spelled identically. The `resolveText` export still HAS the plural branch — it is a
-    // published contract four widgets share — and `state.js`'s sibling argument applies: an
-    // unreached branch kept for contract reasons is recorded rather than trimmed.
-    const asked = new Set([...CODE.matchAll(/'(shortAnswer\.[a-zA-Z.]+)'/g)].map((m) => m[1]));
+    // spelled identically.
+    //
+    // This module asks for its keys without the prefix (`this.text('field.label')`); the base
+    // asks for the error notice and the two console lines itself, so those are named here. The
+    // empty notice is not: this widget declares no empty rule, so the base never asks for it.
+    const BASE_KEYS = [
+      'error.heading',
+      'error.body',
+      'diagnostic.discarded',
+      'diagnostic.notSaved',
+    ];
+    const own = [...CODE.matchAll(/this\.text\(\s*'([A-Za-z.]+)'/g)].map((m) => m[1]);
+    expect(own.length).toBeGreaterThan(0);
+    const asked = new Set([...own, ...BASE_KEYS].map((key) => `shortAnswer.${key}`));
     expect([...asked].sort()).toEqual(keys().sort());
   });
 
@@ -1117,6 +1189,8 @@ describe('the runtime catalog and the resolver in front of it', () => {
     expect(keys().sort()).toEqual(
       [
         'shortAnswer.announce.recorded',
+        'shortAnswer.diagnostic.discarded',
+        'shortAnswer.diagnostic.notSaved',
         'shortAnswer.error.body',
         'shortAnswer.error.heading',
         'shortAnswer.field.label',
@@ -1136,18 +1210,26 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // the learner's answer inside it is the widget composing prose around the one string on the
     // page whose contents it did not choose — and the composed sentence would then have to be
     // rendered somewhere, which is a second surface for the markup question to be answered
-    // wrongly on. No catalog value carries a placeholder at all.
+    // wrongly on. No catalog value on a surface a learner reads carries a placeholder at all.
+    // The two console lines are the one exception, and their placeholders are the base's own
+    // `{reason}` and `{code}`: operator text, never learner text.
     for (const [key, value] of Object.entries(CATALOG)) {
       if (key.startsWith('//')) continue;
+      if (key.startsWith('shortAnswer.diagnostic.')) {
+        const placeholders = String(value).match(/\{[a-zA-Z]+\}/g) ?? [];
+        expect(placeholders, key).toHaveLength(1);
+        expect(['{reason}', '{code}']).toContain(placeholders[0]);
+        continue;
+      }
       expect(String(value), key).not.toMatch(/\{[a-zA-Z]+\}/);
     }
   });
 
   it('resolves a key that is present, and a regional tag against its language', () => {
-    expect(widget.resolveText('en', 'shortAnswer.error.heading')).toBe(
+    expect(resolveText('en', 'shortAnswer.error.heading')).toBe(
       'This question could not be loaded',
     );
-    expect(widget.resolveText('en-GB', 'shortAnswer.error.heading')).toBe(
+    expect(resolveText('en-GB', 'shortAnswer.error.heading')).toBe(
       'This question could not be loaded',
     );
   });
@@ -1156,16 +1238,15 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // FORM-031 tier three and FORM-033 together. `cy` is a language this bundle ships no catalog
     // for, so an English string reaching a Welsh session would be the failure that looks
     // FINISHED — the one nobody reports.
-    expect(widget.resolveText('en', 'shortAnswer.nothing.here')).toBe('shortAnswer.nothing.here');
-    expect(widget.resolveText('cy', 'shortAnswer.error.heading')).toBe('shortAnswer.error.heading');
+    expect(resolveText('en', 'shortAnswer.nothing.here')).toBe('shortAnswer.nothing.here');
+    expect(resolveText('cy', 'shortAnswer.error.heading')).toBe('shortAnswer.error.heading');
   });
 
   it('resolves nothing through the prototype chain', () => {
     for (const key of ['toString', 'constructor', 'valueOf', '__proto__', 'hasOwnProperty']) {
-      expect(widget.resolveText('en', key)).toBe(key);
-      expect(widget.resolveText(key, 'shortAnswer.error.heading')).toBe(
-        'shortAnswer.error.heading',
-      );
+      // A missing key renders as the key in full, namespace included.
+      expect(resolveText('en', key)).toBe(`${PREFIX}${key}`);
+      expect(resolveText(key, 'shortAnswer.error.heading')).toBe('shortAnswer.error.heading');
     }
   });
 
@@ -1173,16 +1254,16 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // The unreached-branch decision, asserted rather than described. `resolveText` is a published
     // export whose contract four widgets share; a copy that silently ignored a `count` would be a
     // different function under the same name, and the caller that found out would be a host.
-    expect(widget.resolveText('en', 'shortAnswer.example', { count: 2, values: { n: 2 } })).toBe(
+    expect(resolveText('en', 'shortAnswer.example', { count: 2, values: { n: 2 } })).toBe(
       'shortAnswer.example',
     );
-    expect(widget.resolveText('en', 'shortAnswer.error.heading', { count: 1 })).toBe(
+    expect(resolveText('en', 'shortAnswer.error.heading', { count: 1 })).toBe(
       'This question could not be loaded',
     );
   });
 
   it('does not throw on an unusable language tag', () => {
-    expect(widget.resolveText('not a tag!!', 'shortAnswer.error.heading', { count: 1 })).toBe(
+    expect(resolveText('not a tag!!', 'shortAnswer.error.heading', { count: 1 })).toBe(
       'shortAnswer.error.heading',
     );
   });
@@ -1224,7 +1305,8 @@ describe('the custom elements manifest agrees with the module', () => {
       .filter((member) => member.kind === 'field' && member.static !== true)
       .map((member) => member.name)
       .sort();
-    expect(described).toEqual(Object.keys(widget.WidgetClass.properties).sort());
+    void widget.WidgetClass.observedAttributes;
+    expect(described).toEqual([...widget.WidgetClass.elementProperties.keys()].sort());
   });
 
   it('publishes every exposed part the template actually exposes', () => {
@@ -1233,7 +1315,13 @@ describe('the custom elements manifest agrees with the module', () => {
     // What is checked is that the published list and the template agree, because a published
     // name nothing exposes is a theming contract that silently does nothing.
     const published = declaration.cssParts.map((part) => part.name).sort();
-    const exposed = [...new Set([...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]))].sort();
+    // The three notice parts are the base's, drawn for the error notice.
+    const exposed = [
+      ...new Set([
+        ...[...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]),
+        ...Object.values(NOTICE_PARTS),
+      ]),
+    ].sort();
     expect(published).toEqual(exposed);
   });
 
@@ -1365,9 +1453,10 @@ export function dispatchedEventNames(code) {
       return assignment === null ? name : assignment[1];
     }),
   );
-  // SINCE F-18 THE DISCARD IS DISPATCHED ON THIS ELEMENT BY `@webnubs/widget-base/state`'s
-  // `reportStateDiscard`, so a call to it is this module dispatching the runtime's event. Its
-  // name is read from the runtime's one definition rather than restated here.
-  if (/\breportStateDiscard\(/.test(code)) resolved.add(STATE_DISCARDED_EVENT);
+  // THE DISCARD IS DISPATCHED ON THIS ELEMENT BY THE WIDGET CORE: a declared `state.read` that
+  // answers a discard is what makes the core report it, so declaring one is this module
+  // dispatching the runtime's event. Its name is read from the runtime's one definition rather
+  // than restated here.
+  if (/static state = \{[^}]*?\bread\(/.test(code)) resolved.add(STATE_DISCARDED_EVENT);
   return [...resolved].sort();
 }

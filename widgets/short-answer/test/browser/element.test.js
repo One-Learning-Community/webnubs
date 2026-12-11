@@ -22,6 +22,7 @@
 // emission does not discharge `WIDG-05`.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import {
   all,
@@ -367,5 +368,45 @@ describe('short-answer-response-event', () => {
 
     expect(respondedEvents(host.events)).toHaveLength(1);
     expect(one(element, '.recorded-answer').textContent).toBe('Recorded despite the announcement');
+  });
+});
+
+describe('short-answer-focus-and-markdown', () => {
+  it('short-answer-focus keeps focus and text in the field while the widget saves on input', async () => {
+    const element = track(await mount(questionConfig()));
+    const field = one(element, 'input.field');
+    field.focus();
+    await userEvent.keyboard('abc');
+    await settle(element);
+
+    expect(element.shadowRoot.activeElement).toBe(field);
+    expect(field.value).toBe('abc');
+    expect(one(element, 'input.field')).toBe(field);
+    expect(host.stored).toEqual({ v: 1, a: 'abc' });
+  });
+
+  it('short-answer-focus: the protocol focus() lands on the answer field', async () => {
+    const element = track(await mount(questionConfig()));
+
+    expect(element.focus()).toBe(true);
+    expect(element.shadowRoot.activeElement).toBe(one(element, 'input.field'));
+  });
+
+  it('short-answer-markdown keeps focus on a link in the prompt across an unrelated re-render', async () => {
+    const element = track(
+      await mount(questionConfig({ prompt: 'Read [the brief](https://example.org/brief) first.' })),
+    );
+    const link = one(element, '.prompt a');
+    expect(link?.getAttribute('href')).toBe('https://example.org/brief');
+    link.focus();
+    expect(element.shadowRoot.activeElement).toBe(link);
+
+    element.reducedMotion = true;
+    await settle(element);
+    element.contrast = 'more';
+    await settle(element);
+
+    expect(link.isConnected).toBe(true);
+    expect(element.shadowRoot.activeElement).toBe(link);
   });
 });

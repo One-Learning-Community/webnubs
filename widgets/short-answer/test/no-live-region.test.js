@@ -159,10 +159,10 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // assumed. Both of this widget's two at-risk surfaces are named, so a call removed from one
     // of them fails here even though the other still calls the service.
     const code = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
-    expect(code).toContain('services.announce(');
+    expect(code).toContain('this.announce(');
     expect(code).toContain("'announce'");
-    expect(code).toContain("'shortAnswer.needsAnswer'");
-    expect(code).toContain("'shortAnswer.announce.recorded'");
+    expect(code).toContain("this.text('needsAnswer')");
+    expect(code).toContain("this.text('announce.recorded')");
   });
 
   it('reports a discarded record through an event rather than through a region', () => {
@@ -172,14 +172,11 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // rather than a remembered selection. The shape used instead is a composed, bubbling DOM
     // event plus a console diagnostic, and neither is a live region.
     const code = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
-    // Since F-18 the event is dispatched through `@webnubs/widget-base/state`'s
-    // `reportStateDiscard`; either spelling is the event, not a region.
-    expect(code).toMatch(/new CustomEvent\(|reportStateDiscard\(/);
-    // The name is the runtime's own since F-18, when the dispatch moved into `reportStateDiscard`.
-    expect(
-      code.includes('webnubs-state-discarded') ||
-        (/\breportStateDiscard\(/.test(code) && STATE_DISCARDED_EVENT === 'webnubs-state-discarded'),
-    ).toBe(true);
+    // The event is dispatched by the widget core (`@webnubs/widget-base`) when the declared
+    // `state.read` answers a discard, so the element's source declares the codec and the event
+    // itself is asserted in `test/browser/state-roundtrip.test.js`.
+    expect(code).toMatch(/static state = \{[^}]*?\bread\(/);
+    expect(STATE_DISCARDED_EVENT).toBe('webnubs-state-discarded');
     expect(liveRegionForms(code)).toEqual([]);
   });
 
@@ -300,8 +297,9 @@ describe('the scan reports a live region when there is one — proven, not assum
     // And the shapes this widget genuinely contains: a native text input inside a native form
     // names no role at all, because the platform supplies them, and the field's association with
     // the question is a description rather than a region.
-    expect(liveRegionForms('html`<input class="field" type="text" aria-describedby="question">`'))
-      .toEqual([]);
+    expect(
+      liveRegionForms('html`<input class="field" type="text" aria-describedby="question">`'),
+    ).toEqual([]);
     expect(liveRegionForms('services.announce(message);')).toEqual([]);
   });
 
@@ -310,7 +308,9 @@ describe('the scan reports a live region when there is one — proven, not assum
     // header names the attribute in order to forbid it, and names `role="status"` twice while
     // explaining which two surfaces would attract one.
     expect(liveRegionForms(stripComments('// never aria-live here\nconst a = 1;'))).toEqual([]);
-    expect(liveRegionForms(stripComments('/* role="alert" is banned */\nconst a = 1;'))).toEqual([]);
+    expect(liveRegionForms(stripComments('/* role="alert" is banned */\nconst a = 1;'))).toEqual(
+      [],
+    );
     // And the stripper must not be a licence to hide one: the same text in CODE is caught.
     expect(liveRegionForms(stripComments('const a = html`<p aria-live="polite">x</p>`;'))).toEqual([
       'aria-live',

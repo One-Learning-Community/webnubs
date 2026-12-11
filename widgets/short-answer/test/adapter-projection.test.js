@@ -469,8 +469,8 @@ describe('the unscored result reaches SCORM 1.2, which has no word for “awaiti
     // ANTI-DRIFT, matching the block at the top of this file. Every case above drives a
     // hand-written event through the adapter, and a hand-written copy is evidence only while
     // it still matches the element that produces it.
-    expect(ELEMENT_CODE).toContain("verb: 'result.unscored'");
-    expect(ELEMENT_CODE).not.toContain("verb: 'result.scored'");
+    expect(ELEMENT_CODE).toContain("this.record('result.unscored'");
+    expect(ELEMENT_CODE).not.toContain("'result.scored'");
   });
 });
 

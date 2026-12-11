@@ -244,17 +244,22 @@ describe('short-answer-catalog-fallback', () => {
 
     expect(one(element, '.notice-heading').textContent.trim()).toBe('shortAnswer.error.heading');
     expect(one(element, '.notice-body').textContent.trim()).toBe('shortAnswer.error.body');
-    expect(one(element, '.notice-heading').classList.contains('unresolved')).toBe(true);
-    expect(one(element, '.notice-body').classList.contains('unresolved')).toBe(true);
+    expect(one(element, '.notice').getAttribute('part')).toBe('notice');
+    expect(one(element, '.notice-heading').getAttribute('part')).toBe('notice-heading');
+    expect(one(element, '.notice-body').getAttribute('part')).toBe('notice-body');
   });
 
-  it('does not mark a resolved string, so the marker is not on everything', async () => {
-    // ANTI-VACUITY. A class applied unconditionally would satisfy the case above exactly, and
-    // would put the muted colour on every notice this widget ever renders.
+  it('shows catalog text, not the key, when the language is shipped', async () => {
+    // ANTI-VACUITY for the case above: a notice that always rendered the key would satisfy it.
+    // The widget core draws the notices and carries no muted "unresolved" marker: an unresolved
+    // key can only come from a language this bundle ships nothing for.
     const element = track(await mount({ itemId: 'broken' }));
 
-    expect(one(element, '.notice-heading').classList.contains('unresolved')).toBe(false);
-    expect(one(element, '.notice-body').classList.contains('unresolved')).toBe(false);
+    expect(one(element, '.notice-heading').textContent.trim()).not.toBe(
+      'shortAnswer.error.heading',
+    );
+    expect(one(element, '.notice-heading').textContent.trim()).not.toBe('');
+    expect(one(element, '.notice-body').textContent.trim()).not.toBe('shortAnswer.error.body');
   });
 
   it('renders the field’s own chrome as keys too, so the fallback is not only a notice rule', async () => {

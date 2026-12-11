@@ -20,5 +20,9 @@
   "shortAnswer.recorded.heading": "Answer recorded",
 
   "//announcement": "UI-SPEC C-6, announced through the HOST's single live region (A11Y-005); this widget creates none. A11Y-007 forbids two announcements in one task, so this is one call with one string. It says that the answer was recorded and DOES NOT REPEAT THE ANSWER: a screen-reader user has the text in the field they just typed it into, and re-speaking it would be the widget composing a sentence around the one string on the page whose contents it did not choose.",
-  "shortAnswer.announce.recorded": "Your answer was recorded."
+  "shortAnswer.announce.recorded": "Your answer was recorded.",
+
+  "//diagnostic": "The two console lines an operator reads, written by the base through these keys. Not learner text, and not shown on the page.",
+  "shortAnswer.diagnostic.discarded": "Stored learner state was discarded ({reason}). The field is showing as empty.",
+  "shortAnswer.diagnostic.notSaved": "Learner state was not saved ({code}). What the learner typed is unaffected; only the saving of it failed."
 }

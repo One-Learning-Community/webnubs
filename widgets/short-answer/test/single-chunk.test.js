@@ -607,18 +607,17 @@ describe('the detector fires against a manufactured violation', () => {
     expect(moduleSpecifiers(prose).filter(isUnresolvableFromBlob)).toEqual([]);
 
     // Then the measurement on THIS package, which is the departure. This widget's bundled catalog
-    // contains no `from` immediately before a quote, so the extractor returns exactly the three
+    // contains no `from` immediately before a quote, so the extractor returns exactly the five
     // real specifiers and nothing else. Asserted as an exact set rather than as "nothing
     // unresolvable", so that an over-report appearing later is a failure somebody reads rather
-    // than a difference somebody assumes was always there. `./state` and `./text` joined the set
-    // in F-18, as host-provided bare specifiers like `./lit`.
+    // than a difference somebody assumes was always there. `./state` joined the set in F-18, as a
+    // host-provided bare specifier like `./lit`; `./text` left it when the base took the resolver.
     const source = sources.get(MODULE) ?? '';
     expect(moduleSpecifiers(source)).toEqual([
       '@webnubs/markdown',
       '@webnubs/widget-base',
       '@webnubs/widget-base/lit',
       '@webnubs/widget-base/state',
-      '@webnubs/widget-base/text',
       'lit',
     ]);
     expect(moduleSpecifiers(source).filter(isUnresolvableFromBlob)).toEqual([]);
@@ -696,7 +695,9 @@ describe('the detector fires against a manufactured violation', () => {
       ),
     ).toBe(2);
     expect(countImportEdges('const s="@webnubs/markdown";', '@webnubs/markdown')).toBe(0);
-    expect(countImportEdges('import{a}from"@webnubs/markdown/tiers";', '@webnubs/markdown')).toBe(0);
+    expect(countImportEdges('import{a}from"@webnubs/markdown/tiers";', '@webnubs/markdown')).toBe(
+      0,
+    );
   });
 
   it('reports the development-build paths a bundle contains when the override is lost', () => {

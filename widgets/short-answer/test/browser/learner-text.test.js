@@ -39,6 +39,8 @@
 import { describe, expect, it } from 'vitest';
 
 import ELEMENT_SOURCE from '../../src/index.js?raw';
+import STATE_SOURCE from '../../src/state.js?raw';
+import STYLES_SOURCE from '../../src/styles.js?raw';
 import { all, answer, mount, one, questionConfig, recordingHost } from './fixture.js';
 
 /** The source with its comments removed, so a scan matches code and never the argument for it. */
@@ -56,7 +58,14 @@ const stripComments = (source) =>
 const ELEMENT_CODE = stripComments(ELEMENT_SOURCE);
 
 /** The markup paths a learner's string must never reach. */
-const MARKUP_SINKS = ['parseBlock', 'parseInline', 'renderMarkdown', 'unsafeHTML'];
+const MARKUP_SINKS = [
+  'parseBlock',
+  'parseInline',
+  'renderMarkdown',
+  'block',
+  'inline',
+  'unsafeHTML',
+];
 
 /**
  * Expressions that hold, or produce, the learner's own string.
@@ -280,20 +289,57 @@ describe('short-answer-no-markdown-path', () => {
     // THE STRUCTURAL HALF, SECOND CHECK — AND THIS IS THE ONE THAT CARRIES THE GUARANTEE. The
     // direct-flow check above cannot see a learner value assigned to a local first. This one
     // does not need to: it shows that every markup sink in the module is reached from ONE
-    // expression, that the expression sits inside `renderPrompt`, and that `renderPrompt` has
-    // exactly one caller which hands it the AUTHOR's configured prompt. No local aliasing
-    // anywhere else in the module can reach a sink, because there is no other sink to reach.
+    // expression, that the expression takes a local named `source`, and that `source` is
+    // derived only from the AUTHOR's configured prompt. No local aliasing anywhere else in the
+    // module can reach a sink, because there is no other sink to reach. (The sink is
+    // `@webnubs/markdown-dom`'s `block`, memoised by `this.memo`; it replaced the
+    // `parseBlock` + `renderMarkdown` pair of the Lit renderer.)
     const calls = sinkCalls(ELEMENT_CODE);
-    expect(calls.map(({ sink }) => sink).sort()).toEqual(['parseBlock', 'renderMarkdown']);
+    expect(calls.map(({ sink }) => sink)).toEqual(['block']);
 
-    // Both take the parameter, not a learner value.
-    expect(calls.find(({ sink }) => sink === 'parseBlock').args.trim()).toBe('source');
-    expect(calls.find(({ sink }) => sink === 'renderMarkdown').args).toContain('parseBlock(source)');
+    // It takes the parameter, not a learner value.
+    expect(calls[0].args.trim().startsWith('source,')).toBe(true);
+    expect(LEARNER_VALUE_TOKENS.some((token) => calls[0].args.includes(token))).toBe(false);
 
-    // And the one caller feeds it the author's configuration.
-    const callers = ELEMENT_CODE.match(/this\.renderPrompt\s*\([^)]*\)[^)]*\)/g) ?? [];
-    expect(callers).toHaveLength(1);
-    expect(callers[0]).toContain("readOwn(this.config, 'prompt')");
-    expect(callers[0]).not.toContain('recorded');
+    // The whole chain from the author's configuration to the sink is pinned, not just its end.
+    // (a) `prompt` is bound once, to the configured prompt and nothing else;
+    expect(ELEMENT_CODE.match(/const prompt = [^;]*;/g)).toEqual([
+      "const prompt = readOwn(this.config, 'prompt');",
+    ]);
+    // (b) `source` is bound once, to that and nothing else;
+    expect(ELEMENT_CODE.match(/const source = [^;]*;/g)).toEqual([
+      "const source = typeof prompt === 'string' ? prompt : '';",
+    ]);
+    // (c) NO OTHER BINDING OF EITHER NAME, IN ANY SYNTAX, IS PINNED BY COUNTING TOKENS rather than
+    // by listing binding forms: any new binding (destructuring, a destructured or defaulted
+    // parameter, a loop variable, a rename) adds a token and fails here.
+    // `source` appears exactly 3 times: its declaration, the `this.memo` argument, and the
+    // `block` argument.
+    expect(ELEMENT_CODE.match(/\bsource\b/g)).toHaveLength(3);
+    // `prompt` appears exactly 7 times: `const prompt`, the `'prompt'` key read from the
+    // configuration, the two uses in the `source` line (`typeof prompt`, `? prompt`), the
+    // template's `class="prompt"` and `part="prompt"`, and the `this.memo('prompt', ...)` key.
+    expect(ELEMENT_CODE.match(/\bprompt\b/g)).toHaveLength(7);
+    // The sink cannot be aliased: it is imported by this exact line and never renamed.
+    expect(ELEMENT_CODE.match(/^import .*@webnubs\/markdown-dom.*$/gm)).toEqual([
+      "import { block } from '@webnubs/markdown-dom';",
+    ]);
+    expect(ELEMENT_CODE).not.toMatch(/\b(?:block|inline)\s+as\b/);
+    // (d) THE RENDERER ITSELF IS PINNED BY COUNTING TOKENS, so it cannot be reached by a route that
+    // never writes `block(` or a one-line import (a namespace import with a computed member, a
+    // dynamic `import()`, a re-export through another file, a computed key).
+    // `block` appears exactly 2 times in index.js: the import specifier and the one call.
+    expect(ELEMENT_CODE.match(/\bblock\b/g)).toHaveLength(2);
+    // `markdown` appears exactly once: in the `@webnubs/markdown-dom` import specifier.
+    expect(ELEMENT_CODE.match(/markdown/g)).toHaveLength(1);
+    // `import` appears exactly 10 times: the ten import lines at the top (lit, content-validate,
+    // markdown-dom, widget-base, widget-base/lit, widget-base/state, form-schema.json, en.json,
+    // state.js, styles.js). A dynamic `import(` or an eleventh import adds one.
+    expect(ELEMENT_CODE.match(/\bimport\b/g)).toHaveLength(10);
+    // The two files this module imports carry no route to the renderer: neither names Markdown,
+    // and styles.js re-exports nothing.
+    expect(stripComments(STYLES_SOURCE)).not.toContain('markdown');
+    expect(stripComments(STATE_SOURCE)).not.toContain('markdown');
+    expect(stripComments(STYLES_SOURCE)).not.toMatch(/\bexport\b[^;]*\bfrom\b/);
   });
 });

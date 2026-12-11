@@ -8,7 +8,7 @@
         {
           "kind": "class",
           "name": "__NUB_CLASS__",
-          "description": "__NUB_TITLE__. The learner reads one authored statement and picks Agree or Disagree. Made with @webnubs/widget-base/solid (defineSolidWidget), whose core supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020).",
+          "description": "__NUB_TITLE__. TEMPLATE: the learner reads one authored statement and picks Agree or Disagree. Made with @webnubs/widget-base/solid (defineSolidWidget), whose core supplies host discovery, the revision check, the capability grant and the CHANNEL-005 refusal notice. The shadow root is open (MODULE-020).",
           "superclass": {
             "name": "HTMLElement"
           },
@@ -20,7 +20,7 @@
               "type": {
                 "text": "object | null"
               },
-              "description": "The authored configuration, validated at render time against this nub's own form-schema.json (FORM-026): statement (required inline Markdown). Before it arrives the nub shows a notice and no control (LIFECYCLE-010)."
+              "description": "The authored configuration, validated at render time against this nub's own form-schema.json (FORM-026). TEMPLATE: statement (required inline Markdown). Before it arrives the nub shows a notice and no control (LIFECYCLE-010)."
             },
             {
               "kind": "field",
@@ -73,19 +73,19 @@
             },
             {
               "name": "statement",
-              "description": "Optional. The authored statement."
+              "description": "TEMPLATE: optional. The authored statement."
             },
             {
               "name": "options",
-              "description": "Optional. The group holding the two option buttons."
+              "description": "TEMPLATE: optional. The group holding the two option buttons."
             },
             {
               "name": "option",
-              "description": "Optional. Each option button."
+              "description": "TEMPLATE: optional. Each option button."
             },
             {
               "name": "status",
-              "description": "Optional. The line saying which option was chosen."
+              "description": "TEMPLATE: optional. The line saying which option was chosen."
             }
           ],
           "tagName": "__NUB_NAME__"

@@ -138,7 +138,7 @@ const acceptsString = (schema) =>
 
 /**
  * Every required string property, anywhere under `properties` and `items`, that does not carry
- * `minLength` of at least 1 (F-49). Returns JSON pointers.
+ * `minLength` of at least 1 (F-49), unless its `enum` or `const` cannot be "". Returns JSON pointers.
  *
  * @param {unknown} schema
  * @param {string} [pointer]
@@ -153,6 +153,9 @@ function unboundedRequiredStrings(schema, pointer = '') {
   for (const key of required) {
     const property = properties[key];
     if (!acceptsString(property)) continue;
+    // An enum or const that cannot be "" already rules out the empty value F-49 is about.
+    if (Array.isArray(property.enum) && !property.enum.includes('')) continue;
+    if (Object.hasOwn(property, 'const') && property.const !== '') continue;
     if (!(Number.isInteger(property.minLength) && property.minLength >= 1)) {
       found.push(`${pointer}/properties/${key}`);
     }

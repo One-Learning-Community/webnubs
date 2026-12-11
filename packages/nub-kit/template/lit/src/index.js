@@ -23,6 +23,8 @@ class __NUB_CLASS__ extends WebNubsElement {
   static capabilities = capabilities;
   static schema = formSchema;
   static validate = validate;
+  // Rules form-schema.json cannot state: [{pointer: '/statement', key: 'check.…'}] (key in messages).
+  static extraChecks = () => [];
   static catalog = en;
   static state = state;
   static focusTarget = '.option';

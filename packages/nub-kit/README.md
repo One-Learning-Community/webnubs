@@ -29,9 +29,15 @@ The generator copies `packages/nub-kit/template/shared` and then `template/<fram
 suffixes, and it refuses a bad name, a bad title or an existing directory while writing nothing.
 The title defaults to the name without its prefix: `acme-true-false` becomes "True false".
 
-Inside this repository, name the new widget in the root `vitest.config.ts` too, in
-`BROWSER_INCLUDE` and in `projects`, the way the three kit widgets are. `pnpm-workspace.yaml`,
-turbo, ESLint and `gate:determinism` find it by glob.
+Generated into this repository's `widgets/`, it also names the new widget in the root
+`vitest.config.ts`, in `BROWSER_INCLUDE` and in `projects` after the other kit widgets, and says
+so. If that file has lost the kit's two comment anchors, it changes nothing and tells you to add
+the two entries by hand. `pnpm-workspace.yaml`, turbo, ESLint and `gate:determinism` find the
+widget by glob.
+
+**Make it yours.** Everything that describes the skeleton's Agree/Disagree interaction is
+marked `TEMPLATE:`: in the generated README, both `custom-elements.json` descriptions and
+`test/browser/behaviour.test.js`. Search for it once your widget does its own thing.
 
 `pnpm install` links the new workspace member and adds an importer to `pnpm-lock.yaml`.
 
@@ -113,6 +119,17 @@ The element manifest is per framework, because the class, its superclass and the
 
 ## Tests
 
+- **The starter test** (`test/browser/behaviour.test.js`) keeps the skeleton's facts in one
+  block at the top: the sample config, the option keys, what a pick saves, sends and announces,
+  and the records the state must discard. Changing the interaction means editing that block,
+  then the `render` and `pick` groups; the `config`, `state`, `deadline` and `a11y` groups read
+  the facts. Its first test, `config › sample config passes checkConfig`, asks the widget's own
+  `checkConfig` about the sample config, so a schema change fails once there, with the reason,
+  before anything else does.
+- **Your widget's own rules.** Rules `form-schema.json` cannot state go in `extraChecks`, which
+  returns `[{pointer, key}]`, each `key` a `check.…` entry in `src/messages/en.json`. The base
+  shows the error notice for them and reports them through `checkConfig`, the method a host asks
+  before publishing (LIFECYCLE-027..031).
 - **Behaviour** lives in `test/browser/*.test.js` and runs under Vitest browser mode in
   Chromium. It imports the widget as `widget-under-test`, which each `vitest.config.ts` aliases
   to its own entry, so the one file serves a Lit and a Solid widget; it reaches the widget only
@@ -201,6 +218,10 @@ It builds the nub, then runs grout-host's own commands:
 It succeeds only if the reinstall prints at least four `verified` rows and no `recorded` row. It
 needs `php` and the grout-host checkout at `apps/php-host`. It is re-runnable: installs are
 content-addressed (ENVELOPE-015), so new bytes install beside the old ones.
+
+**Then put it on a page.** Installing makes the widget available; grout-host's README,
+"Composing content" (`apps/php-host/README.md`), covers creating content, adding the widget,
+configuring it on the author page and publishing.
 
 **The honest limit.** The verified reinstall proves the bytes are unchanged since the host
 recorded them. It does not prove where they came from. Trust on first install records whatever

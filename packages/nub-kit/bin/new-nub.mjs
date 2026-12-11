@@ -9,6 +9,7 @@
 // file — `__NUB_NAME__` (the tag, `acme-true-false`), `__NUB_CLASS__` (the class,
 // `AcmeTrueFalse`) and `__NUB_TITLE__` (the human title, `True false`) — and renaming
 // `*.tmpl` files to drop the suffix. `--into` defaults to the repository's `widgets/`.
+// Generated into that default, it also names the widget in the root vitest.config.ts.
 //
 // A name is a vendor prefix and at least one more word (MODULE-012): `acme-` is the vendor,
 // `true-false` the widget. The prefix is whatever the vendor's is; nothing here favours one.
@@ -35,6 +36,7 @@ import {
 } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
+import { registerWidget } from '../src/vitest-entries.mjs';
 
 const KIT = resolve(import.meta.dirname, '..');
 const TEMPLATE = join(KIT, 'template');
@@ -120,6 +122,26 @@ function walkSorted(dir, prefix = '') {
   return files;
 }
 
+/**
+ * Inside this repository's widgets/, name the widget in the root vitest.config.ts so the root
+ * `pnpm test` runs its browser tests. Elsewhere, nothing to do. Answers what to tell the user.
+ */
+function vitestNote(into, name) {
+  if (into !== join(REPO, 'widgets')) return '';
+  const config = join(REPO, 'vitest.config.ts');
+  const before = existsSync(config) ? readFileSync(config, 'utf8') : '';
+  const { text, added } = registerWidget(before, name);
+  if (added === true) {
+    writeFileSync(config, text);
+    return 'Named it in the root vitest.config.ts (BROWSER_INCLUDE and projects), so the root `pnpm test` runs it.\n\n';
+  }
+  if (added === false) return '';
+  return (
+    'Also name the widget in the root vitest.config.ts, in BROWSER_INCLUDE and in projects, as the\n' +
+    'other kit widgets are: this one has no kit section to add it to.\n\n'
+  );
+}
+
 function main() {
   const { name, title: givenTitle, into: givenInto, framework } = parseArgs(process.argv.slice(2));
 
@@ -176,12 +198,10 @@ function main() {
   }
 
   process.stdout.write(
-    `Generated ${name} (${className(name)}, "${title}") in ${target}\n\n` +
+    `Generated ${name} (${className(name)}, "${title}") in ${target}\n\n${vitestNote(into, name)}` +
       'Next:\n' +
       '  pnpm install\n' +
-      `  pnpm --filter ${name} test\n\n` +
-      'Inside the WebNubs repository, also name the widget in the root vitest.config.ts,\n' +
-      'in BROWSER_INCLUDE and in projects, as the other kit widgets are.\n',
+      `  pnpm --filter ${name} test\n`,
   );
 }
 

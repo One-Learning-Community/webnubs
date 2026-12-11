@@ -533,6 +533,21 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     );
   });
 
+  test('the form schema: a required enum or const string needs no minLength (F-49)', () => {
+    const schema = templateJson('form-schema.json');
+    schema.required.push('stance', 'kind');
+    schema.properties.stance = { type: 'string', enum: ['agree', 'disagree'] };
+    schema.properties.kind = { type: 'string', const: 'statement' };
+    assert.deepEqual(checkFormSchema(schema), []);
+  });
+
+  test('the form schema: an enum that admits the empty string still needs minLength (F-49)', () => {
+    const schema = templateJson('form-schema.json');
+    schema.required.push('stance');
+    schema.properties.stance = { type: 'string', enum: ['', 'agree'] };
+    assert.ok(checkFormSchema(schema).some((problem) => problem.includes('/properties/stance')));
+  });
+
   test('the form schema: a configVersion that is not an integer of at least 1 fails', () => {
     const schema = templateJson('form-schema.json');
     schema.configVersion = 0;

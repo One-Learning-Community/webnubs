@@ -85,6 +85,8 @@ const __NUB_CLASS__ = defineSolidWidget(
     capabilities,
     schema: formSchema,
     validate,
+    // Rules form-schema.json cannot state: [{pointer, key: 'check.…'}], key in src/messages.
+    extraChecks: () => [],
     catalog: en,
     state,
     focusTarget: '.option',

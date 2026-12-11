@@ -444,7 +444,7 @@ describe('ordering-service-failure', () => {
 describe('ordering-ungated-coercion', () => {
   // ── THE ROUTE THE SCHEMA VERDICT DOES NOT COVER, AND WHY IT IS DRIVEN DIRECTLY ──
   //
-  // `renderWidget` refuses a configuration that fails the schema, so a list with an item missing
+  // The base refuses a configuration that fails the schema, so a list with an item missing
   // its `id` renders the packaging notice and no rows. The accessors beneath that gate are
   // nonetheless written to survive a configuration a host reassigned between the verdict and the
   // paint — `itemsOf`'s docstring says so in as many words, calling its guard "a belt rather than

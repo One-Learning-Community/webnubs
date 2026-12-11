@@ -401,7 +401,21 @@ export function createWidgetCore(element, definition, adapter) {
       if (codec === null || granted === undefined) {
         return Promise.resolve({ ok: false, code: 'unavailable' });
       }
-      const record = codec.write(adapter.save(), element.config);
+      let record;
+      try {
+        record = codec.write(adapter.save(), element.config);
+      } catch {
+        // A throwing encoder (or saveState) must not land in the learner's click handler: it
+        // costs the same console line as any other failed save, and the page keeps going.
+        console.warn(
+          diagnostic(
+            'diagnostic.notSaved',
+            { ...values, code: 'encode' },
+            FALLBACK.notSaved('encode'),
+          ),
+        );
+        return Promise.resolve({ ok: false, code: 'encode' });
+      }
       return writeStateBounded(granted, scope(), record, lifetime.signal, deadline()).then(
         (answer) => {
           if (answer.ok !== true) {

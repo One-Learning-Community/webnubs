@@ -33,6 +33,17 @@ import { LitElement, html, nothing } from 'lit';
 
 import { PROTOCOL_REVISION } from './codes.js';
 import { HOST_INPUTS, NOTICE_PARTS, createWidgetCore } from './core.js';
+import { preferenceStyleSheet } from './preferences.js';
+
+/** The prototype in `object`'s chain that defines `name`: the class that wrote it. */
+function definerOf(object, name) {
+  let proto = Object.getPrototypeOf(object);
+  while (proto !== null && !Object.hasOwn(proto, name)) proto = Object.getPrototypeOf(proto);
+  return proto;
+}
+
+/** Classes already told that they use the retired contract, so each is told once. */
+const toldRetired = new WeakSet();
 
 export class WebNubsElement extends LitElement {
   /**
@@ -61,6 +72,16 @@ export class WebNubsElement extends LitElement {
     widgetId: { attribute: false },
   };
 
+  /**
+   * The widget's own styles, then the pushed-preference rules the root's `reduced-motion` and
+   * `contrast-more` classes switch on. Added here so a widget that forgets the sheet still
+   * honours the learner's preferences. The list is flattened and de-duplicated by Lit, so a
+   * widget that lists the sheet itself gets it once.
+   */
+  static finalizeStyles(styles) {
+    return super.finalizeStyles([styles ?? [], preferenceStyleSheet()]);
+  }
+
   #core;
 
   #memos = new Map();
@@ -69,6 +90,18 @@ export class WebNubsElement extends LitElement {
     super();
     for (const [name, value] of Object.entries(HOST_INPUTS)) this[name] = value;
     const widget = /** @type {typeof WebNubsElement & Record<string, any>} */ (this.constructor);
+    const retired =
+      typeof this.renderWidget === 'function' ? definerOf(this, 'renderWidget') : null;
+    if (retired !== null && !toldRetired.has(retired)) {
+      toldRetired.add(retired);
+      // Loud, and no more: the page keeps going. Without this the root renders empty and
+      // nothing says why.
+      console.error(
+        `${widget.widgetName ?? this.localName}: this widget defines renderWidget(), the ` +
+          'retired contract, and the base never calls it, so it renders nothing. Write ' +
+          'renderActivity() instead.',
+      );
+    }
     this.#core = createWidgetCore(
       this,
       {

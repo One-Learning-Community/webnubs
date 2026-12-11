@@ -96,7 +96,7 @@ export const BANNED_FORMS = Object.freeze([
     // member expression, so the two selectors above cannot see it. Matches the text that
     // precedes the expression: a `.innerHTML=` or `.outerHTML=` with nothing after the `=`.
     selector:
-      "TaggedTemplateExpression[tag.name='html'] > TemplateLiteral > TemplateElement[value.raw=/\\.(inner|outer)HTML\\s*=\\s*[\"']?$/]",
+      'TaggedTemplateExpression[tag.name=/^(html|svg)$/] > TemplateLiteral > TemplateElement[value.raw=/\\.(inner|outer)HTML\\s*=\\s*["\']?$/]',
     message: `A Lit .innerHTML or .outerHTML property binding is banned, for the same reason as the member form. ${AST_TO_LIT}`,
   },
   {
@@ -171,6 +171,23 @@ export const BANNED_FORMS = Object.freeze([
       'the closed-set AST-to-Lit renderer, and the content-security policy the gate ' +
       'asserts all stop at the frame boundary. Compose the frame’s content as DOM in ' +
       'this document, or give the frame a real URL whose response carries its own policy.',
+  },
+  {
+    id: 'litSrcdocBinding',
+    // Lit's `srcdoc=${x}` is an attribute binding written inside the template text, so the
+    // member and setAttribute forms above cannot see it. Same reading as litPropertyBinding:
+    // the text before the expression ends in `srcdoc=`, optionally opening a quote.
+    selector:
+      'TaggedTemplateExpression[tag.name=/^(html|svg)$/] > TemplateLiteral > TemplateElement[value.raw=/\\bsrcdoc\\s*=\\s*["\']?$/]',
+    message: `A Lit srcdoc attribute binding is banned, for the same reason as the member form. Give the frame a real URL, or compose its content as DOM. ${AST_TO_LIT}`,
+  },
+  {
+    id: 'parseHTMLUnsafe',
+    selector:
+      "MemberExpression[property.name='parseHTMLUnsafe'], MemberExpression[property.value='parseHTMLUnsafe']",
+    message:
+      'Document.parseHTMLUnsafe is banned. It is setHTMLUnsafe as a static factory: it ' +
+      `parses a string as markup into a new document. ${AST_TO_LIT}`,
   },
   {
     id: 'eval',
@@ -426,6 +443,14 @@ export default [
           selector:
             "JSXAttribute[name.name='innerHTML'], JSXAttribute[name.namespace.name='prop'][name.name.name='innerHTML']",
           message: `innerHTML is banned, as a prop too. Build DOM, never markup. ${AST_TO_LIT}`,
+        },
+        {
+          selector:
+            "JSXAttribute[name.name='srcdoc'], JSXAttribute[name.namespace.name='prop'][name.name.name='srcdoc'], JSXAttribute[name.namespace.name='attr'][name.name.name='srcdoc']",
+          message:
+            'srcdoc is banned, as a prop too. A frame document built from a string is a ' +
+            'second parse outside every constraint this project places on the first. Give ' +
+            'the frame a real URL, or compose its content as DOM.',
         },
       ],
       'solid/no-innerhtml': ['error', { allowStatic: false }],

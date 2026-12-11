@@ -22,6 +22,7 @@
 '@webnubs/widget-rating': minor
 '@webnubs/widget-short-answer': minor
 '@webnubs/widget-true-false': minor
+'@webnubs/widget-true-false-solid': minor
 ---
 
 First public release.

@@ -11,7 +11,7 @@
 
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import katex from 'katex';
-import { html } from 'lit';
+import { html, svg } from 'lit';
 
 export function everyBannedForm(el, markup, tex, range, frame) {
   const a = unsafeHTML(markup); //                            unsafeHTML
@@ -24,11 +24,14 @@ export function everyBannedForm(el, markup, tex, range, frame) {
   const g = range.createContextualFragment(markup); //        createContextualFragment
   frame.srcdoc = markup; //                                   srcdoc (property form)
   frame.setAttribute('srcdoc', markup); //                    srcdoc (setAttribute form)
+  const p = Document.parseHTMLUnsafe(markup); //             parseHTMLUnsafe
   const b = eval(markup); //                                  eval
   const c = new Function('return 1'); //                      newFunction
   const d = katex.renderToString(tex); //                     katexRenderToString
   const e = katex.__renderToDomTree(tex).toMarkup(); //       toMarkup
 
   const h = html`<div .innerHTML=${markup}></div>`; //        litPropertyBinding
-  return [a, b, c, d, e, f, g, h];
+  const i = html`<iframe srcdoc=${markup}></iframe>`; //      litSrcdocBinding
+  const j = svg`<g .innerHTML=${markup}></g>`; //            litPropertyBinding (svg tag)
+  return [a, b, c, d, e, f, g, h, i, j, p];
 }

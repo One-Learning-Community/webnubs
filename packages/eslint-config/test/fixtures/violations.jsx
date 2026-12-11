@@ -11,3 +11,7 @@ export function Bad(props) {
 export function alsoBad(element, markup) {
   element.innerHTML = markup;
 }
+
+export function framed(props) {
+  return <iframe srcdoc={props.markup} />;
+}

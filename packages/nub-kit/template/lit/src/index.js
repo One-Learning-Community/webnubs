@@ -5,7 +5,6 @@
 import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { httpsOnly, inline } from '@webnubs/markdown-dom';
-import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
@@ -27,7 +26,7 @@ class __NUB_CLASS__ extends WebNubsElement {
   static catalog = en;
   static state = state;
   static focusTarget = '.option';
-  static styles = [unsafeCSS(STYLES), preferenceStyleSheet()];
+  static styles = unsafeCSS(STYLES);
   static properties = { choice: { state: true } };
 
   constructor() {

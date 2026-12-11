@@ -338,6 +338,22 @@ describe('saved state', () => {
     expect(warn).toHaveBeenCalledWith('[acme-counter] Not saved (quota).');
   });
 
+  it('answers encode, and warns like any failed save, when the encoder throws', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const throwing = definition({
+      state: {
+        ...counterState,
+        encode: () => {
+          throw new Error('bad model');
+        },
+      },
+    });
+    const { core, host } = await started({}, throwing);
+    await expect(core.save()).resolves.toEqual({ ok: false, code: 'encode' });
+    expect(warn).toHaveBeenCalledWith('[acme-counter] Not saved (encode).');
+    expect(host.writes).toEqual([]);
+  });
+
   it("bounds a write by the element class's deadline", async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { core } = await started({}, definition(), { write: 'never' });

@@ -558,16 +558,16 @@ export class WidgetClass extends WebNubsElement {
 
   static capabilities = capabilities;
 
+  static catalog = en;
+
+  static catalogPrefix = CATALOG_PREFIX;
+
   /**
    * NO SCHEMA, NO VALIDATOR AND NO RECORD. `form-schema.json` declares no properties, and a
    * container stores nothing, so the base's no-schema path applies: any config is valid and none
    * is read. The container is drawn from the `slots` the host pushes, whatever the config says,
    * so a missing config is not a reason to show nothing: `unconfigured` is `'ready'`.
    */
-  static catalog = en;
-
-  static catalogPrefix = CATALOG_PREFIX;
-
   static unconfigured = 'ready';
 
   static styles = [styles, preferenceStyleSheet()];

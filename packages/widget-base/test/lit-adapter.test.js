@@ -7,6 +7,7 @@ import { html } from 'lit';
 import { HOST_EVENT_TYPE, HOST_EXPECTED_ATTRIBUTE, PROTOCOL_REVISION } from '../src/codes.js';
 import { HOST_ABSENT_PART } from '../src/host-absent-notice.js';
 import { WebNubsElement } from '../src/lit.js';
+import { preferenceStyleSheet } from '../src/preferences.js';
 
 const schema = { required: ['prompt'] };
 const validate = (config) => ({ valid: typeof config?.prompt === 'string' });
@@ -213,6 +214,52 @@ describe('a widget on the new contract', () => {
     recordingHost();
     const element = await mount(Tally, { config: { prompt: 'a' }, reducedMotion: true });
     expect(one(element, '.root')?.classList.contains('reduced-motion')).toBe(true);
+  });
+
+  it('adopts the preference rules for a widget that declares no preference sheet', async () => {
+    recordingHost();
+    const element = await mount(Tally, { config: { prompt: 'a' } });
+    const sheets = element.shadowRoot.adoptedStyleSheets;
+    expect(sheets).toContain(preferenceStyleSheet());
+    const css = [...sheets]
+      .map((sheet) => [...sheet.cssRules].map((r) => r.cssText).join(''))
+      .join('');
+    expect(css).toContain('reduced-motion');
+    expect(css).toContain('contrast-more');
+  });
+
+  it('adopts the preference sheet once for a widget that also lists it itself', async () => {
+    recordingHost();
+    class Explicit extends Tally {
+      static styles = [preferenceStyleSheet()];
+    }
+    const element = await mount(Explicit, { config: { prompt: 'a' } });
+    expect(
+      element.shadowRoot.adoptedStyleSheets.filter((s) => s === preferenceStyleSheet()),
+    ).toHaveLength(1);
+  });
+
+  it('says once per class, in the console, that renderWidget() is the retired contract', async () => {
+    recordingHost();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    class Old extends Tally {
+      static widgetName = 'acme-old';
+      renderWidget() {
+        return html`<p>never drawn</p>`;
+      }
+    }
+    await mount(Old, { config: { prompt: 'a' } });
+    await mount(Old, { config: { prompt: 'a' } });
+    const told = error.mock.calls
+      .map((call) => String(call[0]))
+      .filter((m) => m.includes('renderWidget'));
+    expect(told).toHaveLength(1);
+    expect(told[0]).toContain('acme-old');
+    expect(told[0]).toContain('renderActivity()');
+    // A conforming widget says nothing of the kind.
+    error.mockClear();
+    await mount(Tally, { config: { prompt: 'a' } });
+    expect(error.mock.calls.filter((c) => String(c[0]).includes('renderWidget'))).toEqual([]);
   });
 
   it('never reflects host inputs to attributes', async () => {

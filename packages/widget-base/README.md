@@ -27,6 +27,7 @@ measure would have leaked.
 | `./attempts`    | A multi-item scored attempt: limits, scoring, telemetry, retry, its payload    |
 | `./drag`        | Pointer dragging (mouse, touch, pen) that writes slot selects                  |
 | `./core`        | The widget core: all per-widget protocol wiring, used by the adapters          |
+| `./solid`       | `defineSolidWidget`, which turns a Solid component into a widget element       |
 
 Every subpath is host-provided. A widget build externalises it, a host serves it,
 and each subpath costs a host one import-map entry, mapped by its exact name. The
@@ -36,11 +37,55 @@ exports map, so adding a subpath edits no list in either. grout-host's
 `runtime_modules` table and the viewer harness keep their own tables, and tests
 check those against this map.
 
-Every subpath except `./lit` is Lit-free: its reachable graph names no bare
-specifier at all and never reaches `src/lit.js`, so a host with no bundler serves
-`src/` verbatim and a plain `HTMLElement` nub uses it without inheriting a
-framework. `test/subpaths-import-nothing.test.js` asserts that for every subpath
-the exports map carries, and `test/no-lit-in-main.test.js` for the main entry.
+Every subpath except `./lit` and `./solid` is framework-free: its reachable graph
+names no bare specifier at all, so a host with no bundler serves `src/` verbatim and
+a plain `HTMLElement` nub uses it without inheriting a framework. `./lit` imports
+`lit` and `./solid` imports `solid-js` (and `solid-js/web`), both host-provided and
+both optional peers: a widget uses at most one of them. Neither reaches the other.
+`test/subpaths-import-nothing.test.js` asserts all of this for every subpath the
+exports map carries, and `test/no-lit-in-main.test.js` for the main entry.
+
+## Writing a widget
+
+A widget declares what it is and writes what it does; the base does the rest (the host
+connection, the empty and error notices, the root with `lang`, `dir` and the pushed
+preference classes, saving and restoring, telemetry and the protocol `focus()`).
+
+In Lit, extend `WebNubsElement` from `./lit` and write `renderActivity()`. In Solid, call
+`defineSolidWidget(definition, Component)` from `./solid` with the same declarations in
+`definition`; the component gets the host inputs as accessors and the verbs below on `w`.
+
+What a widget declares:
+
+- `widgetName` (`name` in Solid), `capabilities` (the host services it calls), `schema` with
+  `validate` (the checker for its content), `catalog` (its runtime text, with an optional
+  `catalogPrefix`), and `focusTarget` (a selector the protocol `focus()` lands on).
+- `state`, in one of two shapes. `{ version, encode, decode }` keeps the record in the
+  standard envelope (`{ stateVersion, payload }`) for you. `{ read, write }` lets the widget
+  keep its own record: `write(model, config)` returns the stored value, and
+  `read(value, config)` returns `{ discarded: false, model }` or `{ discarded: true, reason }`.
+  Either way a record that cannot be read is discarded whole and reported, never half-applied.
+- `unconfigured`, what shows before a host sets a config: `'empty'` (the default notice),
+  `'blank'` (the root with nothing in it), `'invalid'` (the error notice) or `'ready'`.
+- `empty`, a function of the config that returns true when a valid-looking config gives the
+  learner nothing to do (too few items, say). The empty notice shows instead of the activity.
+
+What a widget writes (Lit names; Solid passes the same two through `w.state({ save, restore })`):
+
+- `saveState()` returns the model to store, and `restoreState(model)` applies a stored one.
+  A restore that arrives after the learner has acted is dropped for you.
+- `save(values)` stores the model now and answers `{ ok: true }` or `{ ok: false, code }`.
+  A failure costs a console line from the catalog's `diagnostic.notSaved`, with `values` and
+  the `code` as its placeholders, and never an exception, an encoder that throws included.
+- `memo(key, input, make)` (Lit) keeps what `make()` built until `input` changes. Use it for
+  authored Markdown rendered to DOM nodes, so an unrelated re-render leaves the nodes, and any
+  focus inside them, where they are. In Solid, memoise on the source string with `createMemo`.
+- `startOver()` (Lit) begins a new activity in the same element after the host replaces the
+  config with different content: the saved record is read again and the learner has not yet
+  acted. Clear your own fields first.
+
+A Lit widget that still defines the retired `renderWidget()` renders nothing; the base logs
+one `console.error` naming the widget and asking for `renderActivity()`.
 
 ## `./core`
 
@@ -59,7 +104,7 @@ const core = createWidgetCore(element, definition, adapter);
   `focusTarget`.
 - `adapter`: `requestRender()`, `root()`, `save()` (the current model) and `restore(model)`.
 - The adapter calls `connected()`, `disconnected()` and `rendered()` at those moments, and asks
-  `view()` what to draw: `'refused'`, `'empty'`, `'invalid'` or `'ready'`.
+  `view()` what to draw: `'refused'`, `'blank'`, `'empty'`, `'invalid'` or `'ready'`.
 - The widget calls `save()`, `record(verb, payload)`, `announce(text)`, `beginAttempt()`,
   `endAttempt()`, `noteAction()`, `focusAfterRender(selector)` and `text(key, values)`, and reads
   `language`, `dir`, `rootClass` and `services`.
@@ -88,7 +133,8 @@ inline style:
 
 The sheet matches `.root.contrast-more` and `.root.reduced-motion`, so the element that
 gets the classes must also have the class `root`, and every token the widget reads must be
-read inside it. With Lit:
+read inside it. `WebNubsElement` and `defineSolidWidget` add the sheet and the classes for you.
+With a hand-written Lit element:
 
 ```js
 static styles = [styles, preferenceStyleSheet()];

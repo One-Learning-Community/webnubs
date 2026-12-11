@@ -340,8 +340,8 @@ describe('the accessibility tier folds its states into one result, and the merge
     // built Flashcard mounted the way `runProtocolSuite` mounts it - with no
     // configuration - at 21 passed nodes on all three engines, five above the empty
     // harness's 16. What it had rendered at that moment was one `div`, no text and no
-    // focusable control, because `renderWidget()` returns an empty wrapper until a
-    // configuration is assigned and this tier assigns none.
+    // focusable control, because its root renders empty until a configuration is
+    // assigned and this tier assigns none.
     //
     // At a margin of four the floor was 20 and this was graded `pass`. It is the exact
     // document the floor exists to refuse to grade, so five is the smallest margin that

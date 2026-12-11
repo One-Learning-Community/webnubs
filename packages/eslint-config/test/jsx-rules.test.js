@@ -28,6 +28,16 @@ describe('@webnubs/eslint-config in a .jsx file', () => {
   });
 });
 
+describe('@webnubs/eslint-config srcdoc in JSX and Lit text', () => {
+  it('reports the srcdoc prop in a .jsx file', async () => {
+    const messages = await lint('fixtures/violations.jsx');
+    const lines = messages
+      .filter((message) => message.severity === 2 && /srcdoc/.test(message.message))
+      .map((message) => message.line);
+    expect(lines).toEqual([16]);
+  });
+});
+
 describe('@webnubs/eslint-config in a .tsx file', () => {
   it('parses the file rather than skipping it', async () => {
     const messages = await lint('fixtures/violations.tsx');

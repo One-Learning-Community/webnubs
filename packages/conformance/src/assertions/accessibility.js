@@ -324,7 +324,7 @@ export function verdictFor(
  *
  * Four gave a floor of 20, and the reference Flashcard was graded `pass` at 21 passed nodes
  * over a document in which it had rendered ONE `div`, no text and no focusable control —
- * because its `renderWidget()` returns an empty wrapper until a configuration is assigned and
+ * because its root renders empty until a configuration is assigned and
  * this tier assigns none, for the reason `mountForAnalysis` gives. The false pass turned on a
  * single node, and it was the precise failure this floor exists to prevent.
  *

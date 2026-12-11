@@ -224,3 +224,20 @@ describe('@webnubs/eslint-config @formkit/vue import surface', () => {
     expect(restrictedImportMessages(results).map((message) => message.message)).toEqual([]);
   });
 });
+
+describe('@webnubs/eslint-config markup sinks added after the first list', () => {
+  it('reports the svg-tagged innerHTML binding and the Lit srcdoc binding on their own lines', async () => {
+    const results = await lint(FIXTURE);
+    const byId = (id) =>
+      allMessages(results)
+        .filter((message) => MESSAGE_TO_ID.get(message.message) === id)
+        .map((message) => message.line);
+    const source = (await import('node:fs')).readFileSync(FIXTURE, 'utf8').split('\n');
+    const lineOf = (needle) => source.findIndex((line) => line.includes(needle)) + 1;
+    expect(byId('litPropertyBinding')).toEqual(
+      expect.arrayContaining([lineOf('litPropertyBinding (svg tag)')]),
+    );
+    expect(byId('litSrcdocBinding')).toEqual([lineOf('litSrcdocBinding')]);
+    expect(byId('parseHTMLUnsafe')).toEqual([lineOf('parseHTMLUnsafe')]);
+  });
+});

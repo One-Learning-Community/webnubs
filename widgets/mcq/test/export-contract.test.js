@@ -8,7 +8,7 @@
 // day the host tightens the contract, which is the day it should.
 //
 // IT IS IMPORTED BY RELATIVE PATH RATHER THAN BY SPECIFIER, on the precedent
-// `packages/conformance/fixtures/reference-lit-widget/1.0.0/vite.config.js` sets and for
+// `packages/conformance/fixtures/reference-lit-widget/2.0.0/vite.config.js` sets and for
 // the identical reason: `packages/conformance/package.json` publishes no `./host/register`
 // entry, and that manifest is owned by one plan precisely so that same-wave plans cannot
 // collide on it. The module is identical either way, and this is a test-only edge — nothing

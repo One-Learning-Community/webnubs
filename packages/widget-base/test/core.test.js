@@ -50,7 +50,10 @@ function attachHost(element, options = {}) {
   };
   element.addEventListener(HOST_EVENT_TYPE, (event) => {
     event.detail.version = options.revision ?? PROTOCOL_REVISION;
-    event.detail.connect = async () => services;
+    event.detail.connect = async () => {
+      await options.hold;
+      return services;
+    };
     event.stopPropagation();
   });
   return host;
@@ -197,6 +200,57 @@ describe('what to show', () => {
     const { adapter, core } = await started();
     expect(core.mode).toBe('host');
     expect(adapter.renders).toBeGreaterThan(0);
+  });
+});
+
+describe('a connection that lands after the element was removed', () => {
+  function held() {
+    let release;
+    const hold = new Promise((resolve) => {
+      release = resolve;
+    });
+    return { hold, release };
+  }
+
+  it('is closed, not installed: no live call, no render', async () => {
+    const { hold, release } = held();
+    const element = new FakeElement({ config: { prompt: 'p' } });
+    const host = attachHost(element, { stored: STORED, hold });
+    const adapter = recorder();
+    const core = createWidgetCore(element, definition(), adapter);
+    const abort = vi.spyOn(AbortController.prototype, 'abort');
+    core.connected();
+    element.isConnected = false;
+    core.disconnected();
+    expect(abort).toHaveBeenCalledTimes(1);
+    release();
+    await turns();
+    expect(abort).toHaveBeenCalledTimes(2);
+    expect(core.services).toBeUndefined();
+    expect(core.hostSignal).toBeUndefined();
+    expect(host.reads).toEqual([]);
+    expect(adapter.renders).toBe(0);
+    expect(adapter.restored).toEqual([]);
+  });
+
+  it('a move, removed and re-added in one task, still connects and restores', async () => {
+    const { hold, release } = held();
+    const element = new FakeElement({ config: { prompt: 'p' } });
+    const host = attachHost(element, { stored: STORED, hold });
+    const adapter = recorder();
+    const core = createWidgetCore(element, definition(), adapter);
+    core.connected();
+    element.isConnected = false;
+    core.disconnected();
+    element.isConnected = true;
+    core.connected();
+    release();
+    await turns();
+    core.rendered();
+    await turns();
+    expect(core.services).toBeDefined();
+    expect(host.reads).toHaveLength(1);
+    expect(adapter.restored).toEqual([{ count: 3 }]);
   });
 });
 

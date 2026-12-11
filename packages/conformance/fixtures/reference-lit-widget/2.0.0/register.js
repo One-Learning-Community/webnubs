@@ -1,4 +1,4 @@
-// The registration sidecar for pinned build 1.0.0.
+// The registration sidecar for pinned build 2.0.0.
 //
 // MODULE-010 prohibits a widget module from calling the registry's define method during
 // its evaluation, or registering anything as a side effect of being imported, and the

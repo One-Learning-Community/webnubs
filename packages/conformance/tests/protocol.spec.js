@@ -551,8 +551,8 @@ const RELOADING = '/fixtures/reloading-widget/index.js';
  * becomes necessary to satisfy a requirement, every test in this package stays green and
  * the project's central claim quietly stops being true.
  */
-const REFERENCE_LIT = '/fixtures/reference-lit-widget/1.0.0/index.js';
-const REFERENCE_LIT_SIDECAR = '/fixtures/reference-lit-widget/1.0.0/register.js';
+const REFERENCE_LIT = '/fixtures/reference-lit-widget/2.0.0/index.js';
+const REFERENCE_LIT_SIDECAR = '/fixtures/reference-lit-widget/2.0.0/register.js';
 const REFERENCE_LIT_TAG = 'webnubs-reference-lit';
 const REFERENCE_VANILLA = '/fixtures/reference-vanilla-widget/1.0.0/index.js';
 const REFERENCE_VANILLA_SIDECAR = '/fixtures/reference-vanilla-widget/1.0.0/register.js';

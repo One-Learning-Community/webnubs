@@ -1,4 +1,4 @@
-// Build configuration for the Lit reference widget's main module, pinned build 1.0.0.
+// Build configuration for the Lit reference widget's main module, pinned build 2.0.0.
 //
 // This file carries an entry, a name, and a location, and nothing else. That emptiness is
 // the design: the determinism gate builds this fixture twice and compares the bytes, and
@@ -22,6 +22,6 @@ import { createWidgetBuildConfig } from '../../../../build-config/index.js';
 
 export default createWidgetBuildConfig({
   entry: 'index.js',
-  name: 'reference-lit-widget-1.0.0',
+  name: 'reference-lit-widget-2.0.0',
   root: import.meta.dirname,
 });

@@ -294,11 +294,19 @@ export function createWidgetCore(element, definition, adapter) {
       // A reconnect: disconnection aborted the lifetime every call runs under (LIFECYCLE-014),
       // so it is renewed before anything reads (F-81).
       if (lifetime.signal.aborted) lifetime = new AbortController();
+      const requested = lifetime;
       connectHost(element, {
         revision: definition.revision ?? PROTOCOL_REVISION,
         capabilities,
         name,
       }).then((answered) => {
+        // The element left before the host answered, and has not come back: nobody is left to
+        // use the connection, so close it rather than install it. A move (removed and re-added
+        // in one task) renews the lifetime and leaves the element connected, so it proceeds.
+        if (requested.signal.aborted && !element.isConnected) {
+          answered.close?.();
+          return;
+        }
         connection = answered;
         adapter.requestRender();
         restore?.request();

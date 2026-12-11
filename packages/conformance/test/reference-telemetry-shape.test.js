@@ -15,11 +15,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const FIXTURES = join(import.meta.dirname, '..', 'fixtures');
-const TWINS = ['reference-lit-widget', 'reference-vanilla-widget'];
+// Each twin's pinned build: the Lit one moved to 2.0.0 with the new base-class contract.
+const TWINS = [
+  ['reference-lit-widget', '2.0.0'],
+  ['reference-vanilla-widget', '1.0.0'],
+];
 
 describe('reference widgets record telemetry as one event object', () => {
-  for (const twin of TWINS) {
-    const source = readFileSync(join(FIXTURES, twin, '1.0.0', 'index.js'), 'utf8');
+  for (const [twin, build] of TWINS) {
+    const source = readFileSync(join(FIXTURES, twin, build, 'index.js'), 'utf8');
 
     it(`${twin} never passes a verb string as recordEvent's first argument`, () => {
       expect(source).not.toMatch(/recordEvent\(\s*['"`]/);

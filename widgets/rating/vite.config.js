@@ -16,7 +16,7 @@
 // green as a gate that checked it.
 //
 // The factory is imported by its package specifier, not by a relative path. The relative
-// import in `packages/conformance/fixtures/reference-lit-widget/1.0.0/vite.config.js` is a
+// import in `packages/conformance/fixtures/reference-lit-widget/2.0.0/vite.config.js` is a
 // manifest-ownership workaround specific to that package (see its header); a workspace
 // member declares `@webnubs/build-config` in its own devDependencies and resolves the bare
 // specifier, which is also the shape a third party's project has.

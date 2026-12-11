@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/reference-lit-widget-fixture",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "One half of the matched reference pair: a widget built on the substrate's Lit entry point. Its twin, @webnubs/reference-vanilla-widget-fixture, does the same observable things from plain HTMLElement with no import from this repository at all, and the suite grades both on every run with their verdicts required to agree.",
@@ -11,7 +11,7 @@
     "@webnubs/widget-base": "workspace:*"
   },
   "exports": {
-    "./1.0.0": "./1.0.0/index.js",
-    "./1.0.0/register": "./1.0.0/register.js"
+    "./2.0.0": "./2.0.0/index.js",
+    "./2.0.0/register": "./2.0.0/register.js"
   }
 }

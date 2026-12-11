@@ -1,5 +1,5 @@
 // Build configuration for the Lit reference widget's registration sidecar, pinned build
-// 1.0.0.
+// 2.0.0.
 //
 // TWO CONFIGURATIONS IN ONE DIRECTORY IS DELIBERATE, AND A READER WHO FINDS THEM WILL
 // OTHERWISE ASSUME ONE IS A MISTAKE. They are D-13's two deployment stories, and each is
@@ -63,7 +63,7 @@ const WIDGET_BASE_SRC = path.resolve(import.meta.dirname, '../../../../widget-ba
 
 const config = createWidgetBuildConfig({
   entry: 'register.js',
-  name: 'reference-lit-widget-register-1.0.0',
+  name: 'reference-lit-widget-register-2.0.0',
   root: import.meta.dirname,
   selfContained: true,
   overrides: { emptyOutDir: false },

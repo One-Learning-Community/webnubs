@@ -1,4 +1,4 @@
-// The Lit reference widget — pinned build 1.0.0.
+// The Lit reference widget — pinned build 2.0.0.
 //
 // One half of a matched pair. This half is built on `@webnubs/widget-base/lit` and gets
 // discovery, the revision check, the capability grant, the refusal notice and the
@@ -20,11 +20,17 @@
 // what runs.
 //
 // THE ONE THING HERE THAT WILL SURPRISE SOMEBODY WHO KNOWS LIT: a subclass of
-// `WebNubsElement` implements `renderWidget()` and never `render()`. CHANNEL-005 is a MUST
-// — a widget that discovers an incompatible host renders a notice and does not adopt the
-// host — and the base class keeps that structural rather than documented. A subclass that
-// overrode `render()` in the ordinary Lit way would ship its normal interface while
-// talking to nothing, the first time somebody forgot to call back into the base.
+// `WebNubsElement` declares what it is and writes `renderActivity()`, and never `render()`.
+// CHANNEL-005 is a MUST — a widget that discovers an incompatible host renders a notice and
+// does not adopt the host — and the base class keeps that structural rather than documented:
+// its own `render()` draws the refusal notice and the root wrapper, and hands the widget
+// only the interior. A subclass that overrode `render()` in the ordinary Lit way would ship
+// its normal interface while talking to nothing, the first time somebody forgot to call
+// back into the base.
+//
+// Build 2.0.0 is the first on that contract. Build 1.0.0 read its connection as a reactive
+// property the base class no longer has, so it was retired rather than edited: a pinned
+// build is never changed, and a new one says so in its number.
 
 import { css, html } from 'lit';
 
@@ -66,7 +72,7 @@ export const suggestedTagName = 'webnubs-reference-lit';
 export const capabilities = Object.freeze(['readState', 'recordEvent']);
 
 /** Which pinned build this is. */
-export const buildVersion = '1.0.0';
+export const buildVersion = '2.0.0';
 
 /**
  * The specification revision this widget was written against (CHANNEL-003).
@@ -101,6 +107,19 @@ export class WidgetClass extends WebNubsElement {
    * drift apart in an edit that only touched one of them.
    */
   static capabilities = capabilities;
+
+  /** What this widget is: its suggested tag name, which the base uses for its own messages. */
+  static widgetName = suggestedTagName;
+
+  /**
+   * This widget takes no configuration, so it shows its control before a host sets one. The
+   * base's default is the empty notice, which is right for a widget that has content to wait
+   * for and wrong for one that has none.
+   */
+  static unconfigured = 'ready';
+
+  /** What the protocol's `focus()` moves focus to (FOCUS-001); the base does the rest. */
+  static focusTarget = 'button';
 
   /** The revision this widget claims (CHANNEL-003). See the constant above. */
   static protocolRevision = PROTOCOL_REVISION;
@@ -160,19 +179,6 @@ export class WidgetClass extends WebNubsElement {
     this.selected = false;
     this.contentInstanceId = '';
     this.widgetId = '';
-
-    // The widget's own cancellation hook (CHANNEL-013), aborted on disconnection below.
-    //
-    // The substrate also exposes the connection's lifetime as `this.hostSignal`, and this
-    // widget deliberately keeps a controller of its own beside it. A widget owns the
-    // calls it issues; the connection owns the connection. Keeping the two separate is
-    // also what makes the vanilla twin a twin rather than an approximation — it has no
-    // substrate to borrow a signal from, so the code it writes by hand is the code
-    // written here, line for line.
-    //
-    // Not a reactive property: nothing renders from it, and a settable one would let a
-    // page cancel a widget's calls from outside.
-    this.reads = new AbortController();
   }
 
   /**
@@ -192,16 +198,19 @@ export class WidgetClass extends WebNubsElement {
    * The first render after the host has been acquired, and the only place this widget
    * reads state.
    *
-   * `this.services` is `undefined` until the connection resolves and on both refusal
-   * paths, so this one check covers "not connected yet", "incompatible host", and "a host
-   * that answered and then failed to connect" without branching on which it is.
-   *
-   * @param {Map<string, unknown>} changed
+   * The base's own saved-state support (`static state`) reads only for a widget that has a
+   * config, and this one has none, so it issues the read itself. `this.services` is
+   * `undefined` until the connection resolves and on both refusal paths, so one check covers
+   * "not connected yet", "incompatible host", and "a host that answered and then failed to
+   * connect". The base connects once per element for its whole life (CHANNEL-006), so
+   * this reads once; the guard is the connection's own signal rather than a boolean, so it
+   * stays correct if the base ever hands a widget a different connection.
    */
   updated(changed) {
     super.updated(changed);
-    if (!changed.has('connection') || this.services === undefined) return;
-    this.restoreState();
+    if (this.services === undefined || this.hostSignal === this.readFor) return;
+    this.readFor = this.hostSignal;
+    this.readPriorState();
   }
 
   /**
@@ -213,13 +222,13 @@ export class WidgetClass extends WebNubsElement {
    *
    * @returns {Promise<void>}
    */
-  async restoreState() {
+  async readPriorState() {
     // Two cancellations composed into one, which is what CHANNEL-013's rationale means by
-    // "composes for free": the widget's own hook, aborted when this element leaves the
-    // document, and the caller-owned deadline of CHANNEL-014. Cancellation is best-effort
+    // "composes for free": the connection's lifetime (`hostSignal`, aborted when this element
+    // leaves the document), and the caller-owned deadline of CHANNEL-014. Cancellation is best-effort
     // at the host — a host that ignores it is conformant and merely wasteful — so what
     // this buys is that the widget stops waiting, not that the host stops working.
-    const signal = AbortSignal.any([this.reads.signal, AbortSignal.timeout(READ_DEADLINE_MS)]);
+    const signal = AbortSignal.any([this.hostSignal, AbortSignal.timeout(READ_DEADLINE_MS)]);
 
     let answer;
     try {
@@ -234,28 +243,6 @@ export class WidgetClass extends WebNubsElement {
 
     if (answer?.ok !== true || answer.found !== true) return;
     this.selected = answer.value?.selected === true;
-  }
-
-  /**
-   * FOCUS-001: takes no arguments, returns synchronously, and reports whether the call
-   * moved focus into this widget.
-   *
-   * @returns {boolean}
-   */
-  focus() {
-    // FOCUS-002: a disconnected element, or one with no focusable content, returns false
-    // without moving focus.
-    if (!this.isConnected) return false;
-    const target = this.renderRoot?.querySelector('button');
-    if (!target) return false;
-
-    target.focus();
-
-    // FOCUS-005: report true only if the element that now holds focus is inside this
-    // widget's own subtree. Checking rather than asserting is the difference between a
-    // claim and a fact, and the difference matters: a caller that believes a false `true`
-    // stops looking and leaves the learner's focus wherever it happened to be.
-    return this.renderRoot.activeElement === target;
   }
 
   toggle() {
@@ -284,27 +271,14 @@ export class WidgetClass extends WebNubsElement {
   }
 
   /**
-   * What a subclass of `WebNubsElement` implements instead of `render()`. See the header.
+   * What a subclass of `WebNubsElement` writes instead of `render()`. See the header.
    *
    * @returns {unknown}
    */
-  renderWidget() {
+  renderActivity() {
     return html`
       <button type="button" part="control" @click=${this.toggle}>${this.label}</button>
       <p part="build">build ${buildVersion}</p>
     `;
-  }
-
-  disconnectedCallback() {
-    // LIFECYCLE-014. Aborting settles every call issued under this signal without the
-    // host's cooperation or consent, which is the only form of the guarantee available:
-    // one pending call is a deadline, a pending-map entry and an abort listener at once,
-    // and on a page of paged content that is three leaks per call per slide.
-    this.reads.abort();
-
-    // Called after, and not elided. The base class closes the connection here and
-    // `ReactiveElement` disconnects its own controllers, so omitting this would violate
-    // the same requirement one layer down.
-    super.disconnectedCallback();
   }
 }

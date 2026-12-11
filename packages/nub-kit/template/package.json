@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@webnubs/content-validate": "workspace:*",
-    "@webnubs/markdown-lit": "workspace:*"
+    "@webnubs/markdown-dom": "workspace:*"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "4.1.10",

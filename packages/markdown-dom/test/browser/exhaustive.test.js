@@ -16,7 +16,6 @@ import { describe, expect, it } from 'vitest';
 import { parseBlock, parseInline } from '@webnubs/markdown';
 import { BLOCK_TIER_DISABLE, INLINE_TIER_DISABLE } from '@webnubs/markdown/tiers';
 import { NODE_TYPES, renderMarkdown } from '../../src/render.js';
-import { NODE_TYPES as LIT_NODE_TYPES } from '@webnubs/markdown-lit';
 
 const ALLOW_ALL = () => true;
 
@@ -227,7 +226,33 @@ describe('markdown-dom exhaustive dispatch', () => {
 });
 
 describe('markdown-dom node vocabulary', () => {
-  it('is the same closed set markdown-lit renders', () => {
-    expect(sorted(NODE_TYPES)).toEqual(sorted(LIT_NODE_TYPES));
+  // Written out here on purpose, as the one place the vocabulary is a literal: the set the
+  // retired Lit renderer rendered, which this renderer was transcribed from. Widening the
+  // subset means editing this list in the same commit, with a spec minor behind it.
+  it('is the pinned closed set', () => {
+    expect(sorted(NODE_TYPES)).toEqual([
+      'blockquote',
+      'break',
+      'code',
+      'definition',
+      'delete',
+      'emphasis',
+      'heading',
+      'image',
+      'imageReference',
+      'inlineCode',
+      'link',
+      'linkReference',
+      'list',
+      'listItem',
+      'paragraph',
+      'root',
+      'strong',
+      'table',
+      'tableCell',
+      'tableRow',
+      'text',
+      'thematicBreak',
+    ]);
   });
 });

@@ -54,7 +54,11 @@ const REPO_ROOT = resolve(HERE, '../../..');
  *
  * @type {string[]}
  */
-const ENTRIES = ['packages/markdown/test/math.test.js', 'packages/markdown/test/no-html.test.js'];
+const ENTRIES = [
+  'packages/markdown/test/math.test.js',
+  'packages/markdown/test/no-html.test.js',
+  'packages/markdown/test/src-dist-stability.test.js',
+];
 
 /** Two entries from projects this file has nothing to do with, so a wrong parse shows. */
 const VIEWER_CONVENTION = 'packages/viewer/test/browser/**/*.test.js';

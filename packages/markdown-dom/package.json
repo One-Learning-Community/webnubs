@@ -26,8 +26,6 @@
   },
   "devDependencies": {
     "@vitest/browser-playwright": "4.1.10",
-    "@webnubs/markdown": "workspace:*",
-    "@webnubs/markdown-lit": "workspace:*",
-    "lit": "catalog:"
+    "@webnubs/markdown": "workspace:*"
   }
 }

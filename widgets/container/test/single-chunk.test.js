@@ -362,11 +362,7 @@ describe('single chunk — the artifact a host would actually serve', () => {
     // beside one, so it is hashed into the same install manifest as the module and cannot be
     // swapped independently of it. A fourth file here is something the build started emitting that
     // nobody added to a manifest.
-    expect(emitted).toEqual([
-      'custom-elements.json',
-      MODULE,
-      `${MODULE}.map`,
-    ]);
+    expect(emitted).toEqual(['custom-elements.json', MODULE, `${MODULE}.map`]);
   });
 
   it('emits a manifest whose CONTENT equals the source one, though its bytes do not', () => {
@@ -374,9 +370,7 @@ describe('single chunk — the artifact a host would actually serve', () => {
     // order and a generator that walks a directory can emit one artefact in two orders on two
     // machines. So the two files are NOT byte-identical by design, and comparing text would fail on
     // a correct build. What must hold is that they describe the same element.
-    const emittedManifest = JSON.parse(
-      readFileSync(join(DIST, 'custom-elements.json'), 'utf8'),
-    );
+    const emittedManifest = JSON.parse(readFileSync(join(DIST, 'custom-elements.json'), 'utf8'));
     expect(emittedManifest).toEqual(JSON.parse(SOURCE_MANIFEST_TEXT));
   });
 
@@ -385,9 +379,7 @@ describe('single chunk — the artifact a host would actually serve', () => {
     // `export-contract.test.js` is repeated here against `dist` rather than against the source
     // manifest. The Rating's earlier defect was a manifest describing a different module than
     // the one it shipped beside; this is the assertion that would have named it.
-    const emittedManifest = JSON.parse(
-      readFileSync(join(DIST, 'custom-elements.json'), 'utf8'),
-    );
+    const emittedManifest = JSON.parse(readFileSync(join(DIST, 'custom-elements.json'), 'utf8'));
     const declaration = emittedManifest.modules[0].declarations[0];
     expect(declaration.events).toEqual([]);
     expect(sources.get(MODULE)).not.toContain('dispatchEvent');
@@ -424,7 +416,7 @@ describe('the Markdown parser is absent, which is UI-SPEC LY-6 in the bytes', ()
     const source = sources.get(MODULE) ?? '';
     expect(countImportEdges(source, '@webnubs/markdown')).toBe(0);
     expect(moduleSpecifiers(source)).not.toContain('@webnubs/markdown');
-    expect(moduleSpecifiers(source)).not.toContain('@webnubs/markdown-lit');
+    expect(moduleSpecifiers(source)).not.toContain('@webnubs/markdown-dom');
   });
 
   it('carries no fragment of the parser’s own source either', () => {
@@ -445,19 +437,17 @@ describe('the Markdown parser is absent, which is UI-SPEC LY-6 in the bytes', ()
     expect(mapSources.filter((source) => /micromark|mdast/.test(source))).toEqual([]);
   });
 
-  it('declares neither markdown package in the manifest', () => {
+  it('declares neither markdown package, nor the DOM renderer, in the manifest', () => {
     // The manifest half of the same claim. A dependency declared and unused today is a dependency
     // imported tomorrow by whoever notices it is already there.
-    const packageManifest = JSON.parse(
-      readFileSync(join(PACKAGE_ROOT, 'package.json'), 'utf8'),
-    );
+    const packageManifest = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'package.json'), 'utf8'));
     const all = {
       ...packageManifest.dependencies,
       ...packageManifest.devDependencies,
       ...packageManifest.peerDependencies,
     };
     expect(all['@webnubs/markdown']).toBeUndefined();
-    expect(all['@webnubs/markdown-lit']).toBeUndefined();
+    expect(all['@webnubs/markdown-dom']).toBeUndefined();
   });
 });
 
@@ -652,9 +642,7 @@ describe('the detectors fire against a manufactured violation', () => {
     // The content comparison is a deep equality between two parses. If either parse silently
     // returned an empty object they would compare nothing and agree, so the comparison is exercised
     // here on a copy with one known change.
-    const emittedManifest = JSON.parse(
-      readFileSync(join(DIST, 'custom-elements.json'), 'utf8'),
-    );
+    const emittedManifest = JSON.parse(readFileSync(join(DIST, 'custom-elements.json'), 'utf8'));
     const drifted = JSON.parse(JSON.stringify(emittedManifest));
     drifted.modules[0].declarations[0].events.push({ name: 'webnubs-step-changed' });
     expect(drifted).not.toEqual(JSON.parse(SOURCE_MANIFEST_TEXT));

@@ -355,7 +355,10 @@ const PROBES = [
     // probe proves the branch that matters rather than the whole pattern; a second probe
     // under `test/` would assert the same single-path `from` twice.
     ruleName: 'conformance-suite-must-not-import-installer',
-    tmpFile: join(REPO_ROOT, 'packages/conformance/src/host-tier/boundary-selftest-installer.tmp.js'),
+    tmpFile: join(
+      REPO_ROOT,
+      'packages/conformance/src/host-tier/boundary-selftest-installer.tmp.js',
+    ),
     violatingSource: `${PREAMBLE}\nimport '../../../installer/src/integrity.js';\n`,
     expectedFragment: 'packages/installer/',
     resolves: true,
@@ -504,20 +507,19 @@ const PROBES = [
     what: 'a widget importing the code-generating validator',
   },
   {
-    // `packages/markdown-lit` does not exist yet either; it is written later. It
-    // renders Markdown into a widget's shadow root, so it ships to a browser for the
-    // same reason `packages/markdown` does — and `^packages/(…|markdown)/` does not
-    // match `packages/markdown-lit/`, because the alternation is followed by a `/`
-    // and the name continues past it. That is the same class of defect as the
-    // telemetry probe's: a pattern that looks like it covers a name and does not.
+    // `packages/markdown-dom` renders Markdown into a widget's shadow root, so it ships
+    // to a browser for the same reason `packages/markdown` does — and
+    // `^packages/(…|markdown)/` does not match `packages/markdown-dom/`, because the
+    // alternation is followed by a `/` and the name continues past it. That is the same
+    // class of defect as the telemetry probe's: a pattern that looks like it covers a name and does not.
     // Both were found by execution. Both now have a probe.
     ruleName: 'browser-tier-must-not-import-code-generating-validator',
-    tmpFile: join(REPO_ROOT, 'packages/markdown-lit/src/render.tmp.js'),
+    tmpFile: join(REPO_ROOT, 'packages/markdown-dom/src/render.tmp.js'),
     violatingSource: `${PREAMBLE}\nimport 'ajv';\n`,
     expectedFragment: 'ajv',
-    expectedFromFragment: 'packages/markdown-lit/',
+    expectedFromFragment: 'packages/markdown-dom/',
     resolves: false,
-    what: 'the Lit Markdown renderer importing the code-generating validator',
+    what: 'the DOM Markdown renderer importing the code-generating validator',
   },
 ];
 

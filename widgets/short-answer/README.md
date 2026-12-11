@@ -38,7 +38,7 @@ This is the security property of the widget and it is stated first because it is
 would be lost quietly.
 
 The author's prompt goes through `parseBlock` and the closed-set renderer in
-`@webnubs/markdown-lit`, and that is correct — it is author content on the Markdown tier. **The
+`@webnubs/markdown-dom`, and that is correct — it is author content on the Markdown tier. **The
 learner's answer goes through a Lit text binding and through nothing else**: in the field, in the
 confirmation region, and in any announcement string. Lit inserts a child text node; it does not
 parse, and the characters `<`, `>` and `&` arrive as characters rather than as the start of

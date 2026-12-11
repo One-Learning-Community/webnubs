@@ -156,18 +156,6 @@ const NODE_INCLUDE = [
 // PROJECT. Until it arrived, that project used package-relative include paths, so its string
 // and this one could not be compared at all, and nothing asserted they agreed. One file made
 // that survivable; two double the drift surface.
-//
-// `packages/markdown-lit/test/rendering-stability.test.js` IS THE SEVENTH PROJECT'S ONE ENTRY,
-// AND IT IS HERE FOR THE SAME REASON `no-html.test.js` IS — NOT FOR DOM FIDELITY. It asserts on
-// template statics and bound values, exactly as `packages/markdown-lit/test/render.test.js` does,
-// and `render.test.js` stays in `node`. What put this one here is the artefact it compares
-// against: it parses one corpus through `packages/markdown/src/parse.js` AND through
-// `packages/markdown/dist/parse.js`, and the built form cannot be imported where there is no
-// `document`. A stub was rejected on `no-html.test.js`'s argument, transferred — the corpus puts
-// the character-reference decoder on the path being compared, so a stub would make "the two
-// resolutions agree" partly a statement about the stub. The plan that commissioned the file
-// predicted it would need no browser; that prediction was measured and was wrong, and the
-// measurement is recorded in `packages/markdown-lit/vitest.config.ts` beside the include.
 const BROWSER_INCLUDE = [
   'packages/widget-base/test/default-host-preferences.test.js',
   'packages/widget-base/test/lit-adapter.test.js',
@@ -188,7 +176,7 @@ const BROWSER_INCLUDE = [
   'widgets/true-false-solid/test/browser/**/*.test.js',
   'packages/markdown/test/math.test.js',
   'packages/markdown/test/no-html.test.js',
-  'packages/markdown-lit/test/rendering-stability.test.js',
+  'packages/markdown/test/src-dist-stability.test.js',
   'packages/markdown-dom/test/browser/**/*.test.js',
   'packages/studio-editor/test/browser-project.test.js',
   'packages/studio-editor/test/formkit-layout-engine.test.js',
@@ -228,7 +216,6 @@ export default defineConfig({
       },
       './packages/widget-base/vitest.config.ts',
       './packages/markdown/vitest.config.ts',
-      './packages/markdown-lit/vitest.config.ts',
       './packages/markdown-dom/vitest.config.ts',
       './packages/studio-editor/vitest.config.ts',
       './packages/viewer/vitest.config.ts',

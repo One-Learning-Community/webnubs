@@ -20,7 +20,10 @@ import { playwright } from '@vitest/browser-playwright';
 // three-browser download for them would slow every developer's first test run to
 // establish nothing.
 //
-// ── THE TWO FILES, AND WHY EACH ONE IS HERE ──
+// ── THE THREE FILES, AND WHY EACH ONE IS HERE ──
+//
+// `test/src-dist-stability.test.js` is here for `no-html.test.js`'s reason: it imports
+// `dist/parse.js`, which cannot load without a `document`, and compares it with `src/parse.js`.
 //
 // `test/math.test.js` is here because the maths renderer returns a real DOM node,
 // so approximating the DOM would remove the only thing under test. That is the
@@ -70,7 +73,11 @@ export default defineConfig({
   test: {
     name: 'browser',
     dir: REPO_ROOT,
-    include: ['packages/markdown/test/math.test.js', 'packages/markdown/test/no-html.test.js'],
+    include: [
+      'packages/markdown/test/math.test.js',
+      'packages/markdown/test/no-html.test.js',
+      'packages/markdown/test/src-dist-stability.test.js',
+    ],
     browser: {
       enabled: true,
       headless: true,

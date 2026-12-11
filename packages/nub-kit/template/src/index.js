@@ -26,7 +26,7 @@
 import { css, html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { parseInline } from '@webnubs/markdown';
-import { renderMarkdown } from '@webnubs/markdown-lit';
+import { renderMarkdown } from '@webnubs/markdown-dom';
 import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {

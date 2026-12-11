@@ -368,25 +368,6 @@ importers:
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../markdown
-      '@webnubs/markdown-lit':
-        specifier: workspace:*
-        version: link:../markdown-lit
-      lit:
-        specifier: 'catalog:'
-        version: 3.3.3
-
-  packages/markdown-lit:
-    dependencies:
-      '@webnubs/markdown':
-        specifier: workspace:*
-        version: link:../markdown
-    devDependencies:
-      '@vitest/browser-playwright':
-        specifier: 4.1.10
-        version: 4.1.10(playwright@1.62.1)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vitest@4.1.10)
-      lit:
-        specifier: 'catalog:'
-        version: 3.3.3
 
   packages/migrate:
     devDependencies:
@@ -421,9 +402,9 @@ importers:
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../markdown
-      '@webnubs/markdown-lit':
+      '@webnubs/markdown-dom':
         specifier: workspace:*
-        version: link:../markdown-lit
+        version: link:../markdown-dom
       '@webnubs/widget-base':
         specifier: workspace:*
         version: link:../widget-base

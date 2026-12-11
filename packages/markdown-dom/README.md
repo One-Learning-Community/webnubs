@@ -32,7 +32,7 @@ obliged to serve.) In Solid, compute the node inside a memo of the source signal
 
 ## The properties
 
-They are the same four `@webnubs/markdown-lit` documents, and its README explains each:
+Four properties hold:
 
 1. **The set is closed.** An unknown node type throws, naming the type (TEXT-013, TEXT-014).
 2. **There is no `html` branch.** The tokenizer makes raw markup unrepresentable.
@@ -42,5 +42,5 @@ They are the same four `@webnubs/markdown-lit` documents, and its README explain
 4. **No markup string is formed** (TEXT-016). Elements come from literal tag names; author values
    arrive as text nodes or through `setAttribute`.
 
-While `@webnubs/markdown-lit` exists, `test/browser/parity.test.js` pins this renderer's output
-to it, element for element and attribute for attribute, over its stability corpus.
+`test/browser/parity.test.js` pins this renderer's output, element for element and attribute for
+attribute, over a stability corpus, against literals kept in `parity-golden.json`.

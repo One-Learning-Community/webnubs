@@ -1,9 +1,8 @@
 // A parsed Markdown tree to DOM nodes, through a closed exhaustive renderer.
 //
-// This is `@webnubs/markdown-lit`'s renderer transcribed branch for branch to plain DOM, so any
-// framework that can hold a node (Lit, Solid, a bare HTMLElement) renders authored text the
-// same way and no framework is a dependency of the security property. While both packages
-// exist, `test/browser/parity.test.js` pins this file's output to markdown-lit's.
+// It renders to plain DOM, so any framework that can hold a node (Lit, Solid, a bare
+// HTMLElement) renders authored text the same way and no framework is a dependency of the
+// security property. `test/browser/parity.test.js` pins this file's output over a corpus.
 //
 // NO MARKUP STRING IS FORMED AT ANY POINT ON THIS PATH. Every element is made with
 // `document.createElement` from a tag name written literally in this file, every author value
@@ -26,8 +25,8 @@
 // `[x][ref]\n\n[ref]: &#106;avascript:alert(1)` puts the decoded address on the `definition`
 // node and none on the `linkReference`. TEXT-010, TEXT-011.
 //
-// CHANGE ONE, CHANGE ALL. This file, markdown-lit's `render.js` and the studio's
-// `markdown-preview.js` render the same closed set; a re-derived renderer is how a closed
+// CHANGE ONE, CHANGE ALL. This file and the studio's `markdown-preview.js`
+// render the same closed set; a re-derived renderer is how a closed
 // property re-opens.
 
 import { parseBlock, parseInline } from '@webnubs/markdown';

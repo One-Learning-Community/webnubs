@@ -1,78 +1,61 @@
-// markdown-dom must render exactly what markdown-lit renders, element for element and
-// attribute for attribute, over the whole stability corpus. While both packages exist this is
-// the strongest proof the transcription kept every property: the Lit renderer's own tests pin
-// its output, and this pins the DOM renderer's output to it.
+// markdown-dom's rendered markup, pinned as literals over the whole stability corpus.
 //
-// Two normalisations, applied identically to both sides: comment nodes are removed (Lit's part
-// markers), and whitespace-only text is removed from the element types whose Lit templates are
-// indented (`ol`, `ul`, `table`, `thead`, `tbody`, `tr`), where text has no meaning.
+// `parity-golden.json` holds, for every corpus document, tier and URL policy, the exact HTML
+// this renderer produced and the `checked` state of every task-list checkbox. The literals
+// were captured while the retired Lit renderer (`@webnubs/markdown-lit`) still existed and
+// this file still compared the two element for element; they were equal then, so the golden
+// is that comparison's result kept after its second side was deleted.
+//
+// A change here is a change to what learners see. There is no script that regenerates the
+// golden, deliberately: moving an entry means editing it by hand in a commit that says which
+// renderer branch, tier change or spec minor moved it.
 import { describe, expect, it } from 'vitest';
-import { render } from 'lit';
 import { parseBlock, parseInline } from '@webnubs/markdown';
-import { renderMarkdown as renderLit } from '@webnubs/markdown-lit';
-import CORPUS from '../../../markdown-lit/test/rendering-stability-corpus.json';
+import CORPUS from '../../../markdown/test/stability-corpus.json';
+import GOLDEN from './parity-golden.json';
 import { renderMarkdown } from '../../src/render.js';
-
-const STRUCTURAL = new Set(['OL', 'UL', 'TABLE', 'THEAD', 'TBODY', 'TR']);
-
-function normalise(root) {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_TEXT);
-  const doomed = [];
-  while (walker.nextNode()) {
-    const node = walker.currentNode;
-    if (node.nodeType === Node.COMMENT_NODE) doomed.push(node);
-    else if (STRUCTURAL.has(node.parentNode?.nodeName) && node.data.trim() === '')
-      doomed.push(node);
-  }
-  for (const node of doomed) node.remove();
-  return root;
-}
-
-function viaLit(tree, options) {
-  const box = document.createElement('div');
-  render(renderLit(tree, options), box);
-  return normalise(box);
-}
 
 function viaDom(tree, options) {
   const box = document.createElement('div');
   const node = renderMarkdown(tree, options);
   if (node !== null) box.append(node);
-  return normalise(box);
+  return {
+    html: box.getHTML(),
+    checked: [...box.querySelectorAll('input')].map((input) => input.checked),
+  };
 }
 
 const POLICIES = [
-  ['admitting every address', () => true],
-  ['refusing every address', () => false],
+  ['admit', 'admitting every address', () => true],
+  ['refuse', 'refusing every address', () => false],
 ];
 const TIERS = [
   ['block', parseBlock],
   ['inline', parseInline],
 ];
 
-describe('markdown-dom renders the corpus exactly as markdown-lit does', () => {
-  it('has a corpus to compare', () => {
+describe('markdown-dom renders the corpus exactly as pinned', () => {
+  it('has a corpus to compare, and a golden entry for each case', () => {
     expect(CORPUS.length).toBeGreaterThanOrEqual(20);
+    expect(Object.keys(GOLDEN)).toHaveLength(CORPUS.length * TIERS.length * POLICIES.length + 1);
   });
 
   for (const [tierName, parse] of TIERS) {
-    for (const [policyName, urlPolicy] of POLICIES) {
+    for (const [policyKey, policyName, urlPolicy] of POLICIES) {
       it.each(CORPUS.map((entry) => [entry.id, entry.source]))(
         `%s, ${tierName} tier, ${policyName}`,
         (id, source) => {
-          const lit = viaLit(parse(source), { urlPolicy });
-          const dom = viaDom(parse(source), { urlPolicy });
-          expect(dom.getHTML()).toBe(lit.getHTML());
-          const boxes = (root) => [...root.querySelectorAll('input')].map((box) => box.checked);
-          expect(boxes(dom)).toEqual(boxes(lit));
+          const pinned = GOLDEN[`${id}|${tierName}|${policyKey}`];
+          expect(pinned).toBeDefined();
+          expect(viaDom(parse(source), { urlPolicy })).toEqual(pinned);
         },
       );
     }
   }
 
-  it('honours a caller class prefix the same way', () => {
+  it('honours a caller class prefix', () => {
     const tree = parseBlock('# h\n\n[x](https://a.test) ![y](https://a.test/i.png)');
     const options = { urlPolicy: () => false, classPrefix: 'acme' };
-    expect(viaDom(tree, options).getHTML()).toBe(viaLit(tree, options).getHTML());
+    expect(viaDom(tree, options)).toEqual(GOLDEN['class-prefix']);
   });
 });

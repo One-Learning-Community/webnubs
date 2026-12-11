@@ -457,7 +457,7 @@ describe('the load-bearing phrases of the re-targeted rich-text records', () => 
     expect(pinned).toBeDefined();
 
     // WIDENED, NOT LOOSENED, AND THE TEST IS THAT BOTH HALVES ARE HERE. The refusal was
-    // admitted because `packages/markdown-lit/src/render.js` already raises — the
+    // admitted because the Markdown renderer (`packages/markdown-dom/src/render.js`) already raises — the
     // requirement moved to the code rather than the code to the requirement. The invariant
     // that makes the widening safe is the closing clause: three permitted behaviours, and
     // markup is not one of them.

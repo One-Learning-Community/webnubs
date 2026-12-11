@@ -1,0 +1,422 @@
+{
+  "heading-atx-every-depth|block|admit": {
+    "html": "<div class=\"wn-md__md\"><h1 class=\"wn-md__h\">one</h1><h2 class=\"wn-md__h\">two</h2><h3 class=\"wn-md__h\">three</h3><h4 class=\"wn-md__h\">four</h4><h5 class=\"wn-md__h\">five</h5><h6 class=\"wn-md__h\">six</h6></div>",
+    "checked": []
+  },
+  "heading-setext|block|admit": {
+    "html": "<div class=\"wn-md__md\"><h1 class=\"wn-md__h\">Setext heading</h1><h2 class=\"wn-md__h\">Second level</h2></div>",
+    "checked": []
+  },
+  "paragraph|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">A paragraph of plain running text.</p><p class=\"wn-md__p\">A second paragraph.</p></div>",
+    "checked": []
+  },
+  "thematic-break|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">before</p><hr class=\"wn-md__hr\"><p class=\"wn-md__p\">after</p></div>",
+    "checked": []
+  },
+  "blockquote-nested|block|admit": {
+    "html": "<div class=\"wn-md__md\"><blockquote class=\"wn-md__quote\"><p class=\"wn-md__p\">a quotation</p><blockquote class=\"wn-md__quote\"><p class=\"wn-md__p\">nested deeper</p></blockquote><p class=\"wn-md__p\">back out</p></blockquote></div>",
+    "checked": []
+  },
+  "list-unordered|block|admit": {
+    "html": "<div class=\"wn-md__md\"><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><p class=\"wn-md__p\">one</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">two</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">three</p></li></ul></div>",
+    "checked": []
+  },
+  "list-ordered-with-start|block|admit": {
+    "html": "<div class=\"wn-md__md\"><ol class=\"wn-md__list\" start=\"7\"><li class=\"wn-md__item\"><p class=\"wn-md__p\">seven</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">eight</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">nine</p></li></ol></div>",
+    "checked": []
+  },
+  "list-nested-mixed|block|admit": {
+    "html": "<div class=\"wn-md__md\"><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><p class=\"wn-md__p\">outer</p><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><p class=\"wn-md__p\">inner one</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">inner two</p></li></ul></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">outer again</p></li></ul></div>",
+    "checked": []
+  },
+  "task-list|block|admit": {
+    "html": "<div class=\"wn-md__md\"><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><input type=\"checkbox\" disabled=\"\" aria-hidden=\"true\"><p class=\"wn-md__p\">not done</p></li><li class=\"wn-md__item\"><input type=\"checkbox\" disabled=\"\" aria-hidden=\"true\"><p class=\"wn-md__p\">done</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">plain item in the same list</p></li></ul></div>",
+    "checked": [false, true]
+  },
+  "code-fenced|block|admit": {
+    "html": "<div class=\"wn-md__md\"><pre class=\"wn-md__pre\"><code class=\"wn-md__code\">const x = '&lt;b&gt;not bold&lt;/b&gt;';</code></pre></div>",
+    "checked": []
+  },
+  "code-indented|block|admit": {
+    "html": "<div class=\"wn-md__md\"><pre class=\"wn-md__pre\"><code class=\"wn-md__code\">an indented code block\na second line</code></pre></div>",
+    "checked": []
+  },
+  "inline-code|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">An <code class=\"wn-md__code\">inline &lt;code&gt; span</code> inside a sentence.</p></div>",
+    "checked": []
+  },
+  "emphasis-and-strong|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">An <em>emphasised</em> word, a <strong>strong</strong> word, and a <em><strong>both</strong></em> word.</p></div>",
+    "checked": []
+  },
+  "strikethrough|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">A <del>struck</del> word, and <del>a whole struck clause</del> after it.</p></div>",
+    "checked": []
+  },
+  "hard-line-break|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">line one<br>line two<br>line three</p></div>",
+    "checked": []
+  },
+  "link-explicit|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">An <a rel=\"noopener noreferrer\" class=\"wn-md__link\" href=\"https://example.com/a\">explicit link</a> and <a rel=\"noopener noreferrer\" class=\"wn-md__link\" href=\"https://example.com/b\">another</a>.</p></div>",
+    "checked": []
+  },
+  "image|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\"><img class=\"wn-md__image\" src=\"https://example.com/i.png\" alt=\"alt text\"></p></div>",
+    "checked": []
+  },
+  "link-reference-and-definition|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">A <a rel=\"noopener noreferrer\" class=\"wn-md__link\" href=\"https://example.com/ref\">reference use</a> in a sentence.</p></div>",
+    "checked": []
+  },
+  "image-reference|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\"><img class=\"wn-md__image\" src=\"https://example.com/p.png\" alt=\"alt for a reference\"></p></div>",
+    "checked": []
+  },
+  "table|block|admit": {
+    "html": "<div class=\"wn-md__md\"><table class=\"wn-md__table\"><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></tbody></table></div>",
+    "checked": []
+  },
+  "character-reference-encoded-raw-element|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">&lt;script&gt;alert(1)&lt;/script&gt; and &lt;img src=x onerror=1&gt;</p></div>",
+    "checked": []
+  },
+  "character-reference-named|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">&amp; © &lt; &gt; &nbsp; …</p></div>",
+    "checked": []
+  },
+  "character-escapes|block|admit": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">*not emphasis* and `not code` and # not a heading</p></div>",
+    "checked": []
+  },
+  "empty|block|admit": {
+    "html": "<div class=\"wn-md__md\"></div>",
+    "checked": []
+  },
+  "whitespace-only|block|admit": {
+    "html": "<div class=\"wn-md__md\"></div>",
+    "checked": []
+  },
+  "block-and-inline-mixed|block|admit": {
+    "html": "<div class=\"wn-md__md\"><h2 class=\"wn-md__h\">A heading with <em>emphasis</em></h2><p class=\"wn-md__p\">A paragraph with <code class=\"wn-md__code\">code</code>, a <a rel=\"noopener noreferrer\" class=\"wn-md__link\" href=\"https://example.com\">link</a>, <del>strike</del> and <strong>strong</strong>.</p><blockquote class=\"wn-md__quote\"><p class=\"wn-md__p\">A quote with a <strong>strong</strong> word.</p></blockquote><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><input type=\"checkbox\" disabled=\"\" aria-hidden=\"true\"><p class=\"wn-md__p\">a task with <code class=\"wn-md__code\">code</code></p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">a plain item with an <img class=\"wn-md__image\" src=\"https://example.com/i.png\" alt=\"image\"></p></li></ul><table class=\"wn-md__table\"><thead><tr><th>head <em>one</em></th><th>head <code class=\"wn-md__code\">two</code></th></tr></thead><tbody><tr><td>body <del>a</del></td><td>body <strong>b</strong></td></tr></tbody></table><pre class=\"wn-md__pre\"><code class=\"wn-md__code\">fenced</code></pre><hr class=\"wn-md__hr\"><p class=\"wn-md__p\">A closing paragraph.</p></div>",
+    "checked": [true]
+  },
+  "heading-atx-every-depth|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><h1 class=\"wn-md__h\">one</h1><h2 class=\"wn-md__h\">two</h2><h3 class=\"wn-md__h\">three</h3><h4 class=\"wn-md__h\">four</h4><h5 class=\"wn-md__h\">five</h5><h6 class=\"wn-md__h\">six</h6></div>",
+    "checked": []
+  },
+  "heading-setext|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><h1 class=\"wn-md__h\">Setext heading</h1><h2 class=\"wn-md__h\">Second level</h2></div>",
+    "checked": []
+  },
+  "paragraph|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">A paragraph of plain running text.</p><p class=\"wn-md__p\">A second paragraph.</p></div>",
+    "checked": []
+  },
+  "thematic-break|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">before</p><hr class=\"wn-md__hr\"><p class=\"wn-md__p\">after</p></div>",
+    "checked": []
+  },
+  "blockquote-nested|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><blockquote class=\"wn-md__quote\"><p class=\"wn-md__p\">a quotation</p><blockquote class=\"wn-md__quote\"><p class=\"wn-md__p\">nested deeper</p></blockquote><p class=\"wn-md__p\">back out</p></blockquote></div>",
+    "checked": []
+  },
+  "list-unordered|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><p class=\"wn-md__p\">one</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">two</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">three</p></li></ul></div>",
+    "checked": []
+  },
+  "list-ordered-with-start|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><ol class=\"wn-md__list\" start=\"7\"><li class=\"wn-md__item\"><p class=\"wn-md__p\">seven</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">eight</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">nine</p></li></ol></div>",
+    "checked": []
+  },
+  "list-nested-mixed|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><p class=\"wn-md__p\">outer</p><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><p class=\"wn-md__p\">inner one</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">inner two</p></li></ul></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">outer again</p></li></ul></div>",
+    "checked": []
+  },
+  "task-list|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><input type=\"checkbox\" disabled=\"\" aria-hidden=\"true\"><p class=\"wn-md__p\">not done</p></li><li class=\"wn-md__item\"><input type=\"checkbox\" disabled=\"\" aria-hidden=\"true\"><p class=\"wn-md__p\">done</p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">plain item in the same list</p></li></ul></div>",
+    "checked": [false, true]
+  },
+  "code-fenced|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><pre class=\"wn-md__pre\"><code class=\"wn-md__code\">const x = '&lt;b&gt;not bold&lt;/b&gt;';</code></pre></div>",
+    "checked": []
+  },
+  "code-indented|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><pre class=\"wn-md__pre\"><code class=\"wn-md__code\">an indented code block\na second line</code></pre></div>",
+    "checked": []
+  },
+  "inline-code|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">An <code class=\"wn-md__code\">inline &lt;code&gt; span</code> inside a sentence.</p></div>",
+    "checked": []
+  },
+  "emphasis-and-strong|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">An <em>emphasised</em> word, a <strong>strong</strong> word, and a <em><strong>both</strong></em> word.</p></div>",
+    "checked": []
+  },
+  "strikethrough|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">A <del>struck</del> word, and <del>a whole struck clause</del> after it.</p></div>",
+    "checked": []
+  },
+  "hard-line-break|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">line one<br>line two<br>line three</p></div>",
+    "checked": []
+  },
+  "link-explicit|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">An <span class=\"wn-md__link wn-md__link--refused\">explicit link</span> and <span class=\"wn-md__link wn-md__link--refused\">another</span>.</p></div>",
+    "checked": []
+  },
+  "image|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\"><span class=\"wn-md__image wn-md__image--refused\">alt text</span></p></div>",
+    "checked": []
+  },
+  "link-reference-and-definition|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">A <span class=\"wn-md__link wn-md__link--refused\">reference use</span> in a sentence.</p></div>",
+    "checked": []
+  },
+  "image-reference|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\"><span class=\"wn-md__image wn-md__image--refused\">alt for a reference</span></p></div>",
+    "checked": []
+  },
+  "table|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><table class=\"wn-md__table\"><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></tbody></table></div>",
+    "checked": []
+  },
+  "character-reference-encoded-raw-element|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">&lt;script&gt;alert(1)&lt;/script&gt; and &lt;img src=x onerror=1&gt;</p></div>",
+    "checked": []
+  },
+  "character-reference-named|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">&amp; © &lt; &gt; &nbsp; …</p></div>",
+    "checked": []
+  },
+  "character-escapes|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><p class=\"wn-md__p\">*not emphasis* and `not code` and # not a heading</p></div>",
+    "checked": []
+  },
+  "empty|block|refuse": {
+    "html": "<div class=\"wn-md__md\"></div>",
+    "checked": []
+  },
+  "whitespace-only|block|refuse": {
+    "html": "<div class=\"wn-md__md\"></div>",
+    "checked": []
+  },
+  "block-and-inline-mixed|block|refuse": {
+    "html": "<div class=\"wn-md__md\"><h2 class=\"wn-md__h\">A heading with <em>emphasis</em></h2><p class=\"wn-md__p\">A paragraph with <code class=\"wn-md__code\">code</code>, a <span class=\"wn-md__link wn-md__link--refused\">link</span>, <del>strike</del> and <strong>strong</strong>.</p><blockquote class=\"wn-md__quote\"><p class=\"wn-md__p\">A quote with a <strong>strong</strong> word.</p></blockquote><ul class=\"wn-md__list\"><li class=\"wn-md__item\"><input type=\"checkbox\" disabled=\"\" aria-hidden=\"true\"><p class=\"wn-md__p\">a task with <code class=\"wn-md__code\">code</code></p></li><li class=\"wn-md__item\"><p class=\"wn-md__p\">a plain item with an <span class=\"wn-md__image wn-md__image--refused\">image</span></p></li></ul><table class=\"wn-md__table\"><thead><tr><th>head <em>one</em></th><th>head <code class=\"wn-md__code\">two</code></th></tr></thead><tbody><tr><td>body <del>a</del></td><td>body <strong>b</strong></td></tr></tbody></table><pre class=\"wn-md__pre\"><code class=\"wn-md__code\">fenced</code></pre><hr class=\"wn-md__hr\"><p class=\"wn-md__p\">A closing paragraph.</p></div>",
+    "checked": [true]
+  },
+  "heading-atx-every-depth|inline|admit": {
+    "html": "<div class=\"wn-md__md\"># one## two### three#### four##### five###### six</div>",
+    "checked": []
+  },
+  "heading-setext|inline|admit": {
+    "html": "<div class=\"wn-md__md\">Setext heading\n==============Second level\n------------</div>",
+    "checked": []
+  },
+  "paragraph|inline|admit": {
+    "html": "<div class=\"wn-md__md\">A paragraph of plain running text.A second paragraph.</div>",
+    "checked": []
+  },
+  "thematic-break|inline|admit": {
+    "html": "<div class=\"wn-md__md\">before---after</div>",
+    "checked": []
+  },
+  "blockquote-nested|inline|admit": {
+    "html": "<div class=\"wn-md__md\">&gt; a quotation\n&gt;\n&gt; &gt; nested deeper\n&gt;\n&gt; back out</div>",
+    "checked": []
+  },
+  "list-unordered|inline|admit": {
+    "html": "<div class=\"wn-md__md\">- one\n- two\n- three</div>",
+    "checked": []
+  },
+  "list-ordered-with-start|inline|admit": {
+    "html": "<div class=\"wn-md__md\">7. seven\n8. eight\n9. nine</div>",
+    "checked": []
+  },
+  "list-nested-mixed|inline|admit": {
+    "html": "<div class=\"wn-md__md\">- outer\n- inner one\n- inner two\n- outer again</div>",
+    "checked": []
+  },
+  "task-list|inline|admit": {
+    "html": "<div class=\"wn-md__md\">- [ ] not done\n- [x] done\n- plain item in the same list</div>",
+    "checked": []
+  },
+  "code-fenced|inline|admit": {
+    "html": "<div class=\"wn-md__md\"><code class=\"wn-md__code\">js\nconst x = '&lt;b&gt;not bold&lt;/b&gt;';\n</code></div>",
+    "checked": []
+  },
+  "code-indented|inline|admit": {
+    "html": "<div class=\"wn-md__md\">an indented code block\na second line</div>",
+    "checked": []
+  },
+  "inline-code|inline|admit": {
+    "html": "<div class=\"wn-md__md\">An <code class=\"wn-md__code\">inline &lt;code&gt; span</code> inside a sentence.</div>",
+    "checked": []
+  },
+  "emphasis-and-strong|inline|admit": {
+    "html": "<div class=\"wn-md__md\">An <em>emphasised</em> word, a <strong>strong</strong> word, and a <em><strong>both</strong></em> word.</div>",
+    "checked": []
+  },
+  "strikethrough|inline|admit": {
+    "html": "<div class=\"wn-md__md\">A <del>struck</del> word, and <del>a whole struck clause</del> after it.</div>",
+    "checked": []
+  },
+  "hard-line-break|inline|admit": {
+    "html": "<div class=\"wn-md__md\">line one<br>line two\\\nline three</div>",
+    "checked": []
+  },
+  "link-explicit|inline|admit": {
+    "html": "<div class=\"wn-md__md\">An <a rel=\"noopener noreferrer\" class=\"wn-md__link\" href=\"https://example.com/a\">explicit link</a> and <a rel=\"noopener noreferrer\" class=\"wn-md__link\" href=\"https://example.com/b\">another</a>.</div>",
+    "checked": []
+  },
+  "image|inline|admit": {
+    "html": "<div class=\"wn-md__md\"><img class=\"wn-md__image\" src=\"https://example.com/i.png\" alt=\"alt text\"></div>",
+    "checked": []
+  },
+  "link-reference-and-definition|inline|admit": {
+    "html": "<div class=\"wn-md__md\">A [reference use][ref] in a sentence.[ref]: https://example.com/ref</div>",
+    "checked": []
+  },
+  "image-reference|inline|admit": {
+    "html": "<div class=\"wn-md__md\">![alt for a reference][pic][pic]: https://example.com/p.png</div>",
+    "checked": []
+  },
+  "table|inline|admit": {
+    "html": "<div class=\"wn-md__md\">| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |</div>",
+    "checked": []
+  },
+  "character-reference-encoded-raw-element|inline|admit": {
+    "html": "<div class=\"wn-md__md\">&lt;script&gt;alert(1)&lt;/script&gt; and &lt;img src=x onerror=1&gt;</div>",
+    "checked": []
+  },
+  "character-reference-named|inline|admit": {
+    "html": "<div class=\"wn-md__md\">&amp; © &lt; &gt; &nbsp; …</div>",
+    "checked": []
+  },
+  "character-escapes|inline|admit": {
+    "html": "<div class=\"wn-md__md\">*not emphasis* and `not code` and # not a heading</div>",
+    "checked": []
+  },
+  "empty|inline|admit": {
+    "html": "<div class=\"wn-md__md\"></div>",
+    "checked": []
+  },
+  "whitespace-only|inline|admit": {
+    "html": "<div class=\"wn-md__md\"></div>",
+    "checked": []
+  },
+  "block-and-inline-mixed|inline|admit": {
+    "html": "<div class=\"wn-md__md\">## A heading with <em>emphasis</em>A paragraph with <code class=\"wn-md__code\">code</code>, a <a rel=\"noopener noreferrer\" class=\"wn-md__link\" href=\"https://example.com\">link</a>, <del>strike</del> and <strong>strong</strong>.&gt; A quote with a <strong>strong</strong> word.- [x] a task with <code class=\"wn-md__code\">code</code>\n- a plain item with an <img class=\"wn-md__image\" src=\"https://example.com/i.png\" alt=\"image\">| head <em>one</em> | head <code class=\"wn-md__code\">two</code> |\n| - | - |\n| body <del>a</del> | body <strong>b</strong> |<code class=\"wn-md__code\">fenced</code>---A closing paragraph.</div>",
+    "checked": []
+  },
+  "heading-atx-every-depth|inline|refuse": {
+    "html": "<div class=\"wn-md__md\"># one## two### three#### four##### five###### six</div>",
+    "checked": []
+  },
+  "heading-setext|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">Setext heading\n==============Second level\n------------</div>",
+    "checked": []
+  },
+  "paragraph|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">A paragraph of plain running text.A second paragraph.</div>",
+    "checked": []
+  },
+  "thematic-break|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">before---after</div>",
+    "checked": []
+  },
+  "blockquote-nested|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">&gt; a quotation\n&gt;\n&gt; &gt; nested deeper\n&gt;\n&gt; back out</div>",
+    "checked": []
+  },
+  "list-unordered|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">- one\n- two\n- three</div>",
+    "checked": []
+  },
+  "list-ordered-with-start|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">7. seven\n8. eight\n9. nine</div>",
+    "checked": []
+  },
+  "list-nested-mixed|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">- outer\n- inner one\n- inner two\n- outer again</div>",
+    "checked": []
+  },
+  "task-list|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">- [ ] not done\n- [x] done\n- plain item in the same list</div>",
+    "checked": []
+  },
+  "code-fenced|inline|refuse": {
+    "html": "<div class=\"wn-md__md\"><code class=\"wn-md__code\">js\nconst x = '&lt;b&gt;not bold&lt;/b&gt;';\n</code></div>",
+    "checked": []
+  },
+  "code-indented|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">an indented code block\na second line</div>",
+    "checked": []
+  },
+  "inline-code|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">An <code class=\"wn-md__code\">inline &lt;code&gt; span</code> inside a sentence.</div>",
+    "checked": []
+  },
+  "emphasis-and-strong|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">An <em>emphasised</em> word, a <strong>strong</strong> word, and a <em><strong>both</strong></em> word.</div>",
+    "checked": []
+  },
+  "strikethrough|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">A <del>struck</del> word, and <del>a whole struck clause</del> after it.</div>",
+    "checked": []
+  },
+  "hard-line-break|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">line one<br>line two\\\nline three</div>",
+    "checked": []
+  },
+  "link-explicit|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">An <span class=\"wn-md__link wn-md__link--refused\">explicit link</span> and <span class=\"wn-md__link wn-md__link--refused\">another</span>.</div>",
+    "checked": []
+  },
+  "image|inline|refuse": {
+    "html": "<div class=\"wn-md__md\"><span class=\"wn-md__image wn-md__image--refused\">alt text</span></div>",
+    "checked": []
+  },
+  "link-reference-and-definition|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">A [reference use][ref] in a sentence.[ref]: https://example.com/ref</div>",
+    "checked": []
+  },
+  "image-reference|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">![alt for a reference][pic][pic]: https://example.com/p.png</div>",
+    "checked": []
+  },
+  "table|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">| a | b |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |</div>",
+    "checked": []
+  },
+  "character-reference-encoded-raw-element|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">&lt;script&gt;alert(1)&lt;/script&gt; and &lt;img src=x onerror=1&gt;</div>",
+    "checked": []
+  },
+  "character-reference-named|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">&amp; © &lt; &gt; &nbsp; …</div>",
+    "checked": []
+  },
+  "character-escapes|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">*not emphasis* and `not code` and # not a heading</div>",
+    "checked": []
+  },
+  "empty|inline|refuse": {
+    "html": "<div class=\"wn-md__md\"></div>",
+    "checked": []
+  },
+  "whitespace-only|inline|refuse": {
+    "html": "<div class=\"wn-md__md\"></div>",
+    "checked": []
+  },
+  "block-and-inline-mixed|inline|refuse": {
+    "html": "<div class=\"wn-md__md\">## A heading with <em>emphasis</em>A paragraph with <code class=\"wn-md__code\">code</code>, a <span class=\"wn-md__link wn-md__link--refused\">link</span>, <del>strike</del> and <strong>strong</strong>.&gt; A quote with a <strong>strong</strong> word.- [x] a task with <code class=\"wn-md__code\">code</code>\n- a plain item with an <span class=\"wn-md__image wn-md__image--refused\">image</span>| head <em>one</em> | head <code class=\"wn-md__code\">two</code> |\n| - | - |\n| body <del>a</del> | body <strong>b</strong> |<code class=\"wn-md__code\">fenced</code>---A closing paragraph.</div>",
+    "checked": []
+  },
+  "class-prefix": {
+    "html": "<div class=\"acme__md\"><h1 class=\"acme__h\">h</h1><p class=\"acme__p\"><span class=\"acme__link acme__link--refused\">x</span> <span class=\"acme__image acme__image--refused\">y</span></p></div>",
+    "checked": []
+  }
+}

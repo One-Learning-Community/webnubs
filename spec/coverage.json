@@ -1394,17 +1394,17 @@
     {
       "id": "TEXT-006",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/markdown-tier.test.js, packages/markdown-lit/test/render.test.js, widgets/mcq/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:184."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/markdown-tier.test.js, packages/markdown-dom/test/browser/render.test.js, widgets/mcq/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:184."
     },
     {
       "id": "TEXT-007",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-lit/test/exhaustive.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:214."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-dom/test/browser/exhaustive.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:214."
     },
     {
       "id": "TEXT-008",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-lit/test/render.test.js, widgets/mcq/test/browser/element.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:252."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-dom/test/browser/render.test.js, widgets/mcq/test/browser/element.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:252."
     },
     {
       "id": "TEXT-009",
@@ -1419,7 +1419,7 @@
     {
       "id": "TEXT-011",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/url-decoded.test.js, packages/markdown-lit/test/url-policy.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:324."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/url-decoded.test.js, packages/markdown-dom/test/browser/url-policy.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:324."
     },
     {
       "id": "TEXT-012",
@@ -1434,7 +1434,7 @@
     {
       "id": "TEXT-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-lit/test/exhaustive.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:372."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-dom/test/browser/exhaustive.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:372."
     },
     {
       "id": "TEXT-015",
@@ -1444,7 +1444,7 @@
     {
       "id": "TEXT-016",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-lit/test/render.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:438."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-dom/test/browser/render.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:438."
     },
     {
       "id": "STATE-021",

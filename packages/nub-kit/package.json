@@ -26,7 +26,7 @@
     "@vitest/browser-playwright": "4.1.10",
     "@webnubs/build-config": "workspace:*",
     "@webnubs/markdown": "workspace:*",
-    "@webnubs/markdown-lit": "workspace:*",
+    "@webnubs/markdown-dom": "workspace:*",
     "@webnubs/widget-base": "workspace:*",
     "lit": "catalog:",
     "vite": "8.2.1",

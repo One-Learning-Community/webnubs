@@ -5,7 +5,7 @@
 '@webnubs/eslint-config': minor
 '@webnubs/form-schema': minor
 '@webnubs/installer': minor
-'@webnubs/markdown-lit': minor
+'@webnubs/markdown-dom': minor
 '@webnubs/markdown': minor
 '@webnubs/migrate': minor
 '@webnubs/protocol-types': minor

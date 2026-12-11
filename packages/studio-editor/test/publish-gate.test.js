@@ -965,3 +965,97 @@ describe('opening is never gated (MIGRATE-045)', () => {
 
 /** `homepage` filled in with a value its subschema refuses; every hole attended to. */
 const ATTENDED_BUT_BAD = Object.freeze({ ...ATTENDED, homepage: 'ftp://example.org/notes' });
+
+describe("publishing is refused while the widget's own check refuses (LIFECYCLE-031)", () => {
+  const widgetHeading = (n) =>
+    CHROME_EN[
+      n === 1
+        ? 'studio.publish.widgetRefusal.heading.one'
+        : 'studio.publish.widgetRefusal.heading.other'
+    ].replace('{n}', String(n));
+
+  it('does not publish, and names the field with the widget message', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const refused = vi.fn();
+    const { publish } = mount({
+      config: ATTENDED,
+      checkConfig: () => [{ pointer: '/title', message: 'Make the title a question.' }],
+      onRefused: refused,
+    });
+    await publishNow();
+
+    expect(publish).not.toHaveBeenCalled();
+    expect(refusalHeading().textContent.trim()).toBe(widgetHeading(1));
+    expect(refusal().textContent).toContain(CHROME_EN['studio.publish.widgetRefusal.body']);
+    expect(entries().map((entry) => entry.textContent.trim())).toEqual([
+      'Title: Make the title a question.',
+    ]);
+    expect(refused).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entries: [],
+        invalid: false,
+        widget: [{ pointer: '/title', message: 'Make the title a question.' }],
+      }),
+    );
+  });
+
+  it('asks with the materialised config', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const checkConfig = vi.fn(() => []);
+    mount({ config: ATTENDED, checkConfig });
+    await publishNow();
+    expect(checkConfig).toHaveBeenCalledTimes(1);
+    expect(checkConfig.mock.calls[0][0]).toStrictEqual({ ...ATTENDED });
+  });
+
+  it('moves focus to the field when its entry is activated', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    mount({
+      config: ATTENDED,
+      checkConfig: () => [{ pointer: '/hints/1/weight', message: 'Too heavy.' }],
+    });
+    await publishNow();
+    expect(entries()[0].textContent.trim()).toBe('Weight in Item 2: Too heavy.');
+    entries()[0].click();
+    await nextTick();
+    expect(fieldAt('/hints/1/weight').contains(document.activeElement)).toBe(true);
+  });
+
+  it('shows a problem that names no field by its message alone', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    mount({ config: ATTENDED, checkConfig: () => [{ pointer: '', message: 'Add a blank.' }] });
+    await publishNow();
+    expect(entries().map((entry) => entry.textContent.trim())).toEqual(['Add a blank.']);
+  });
+
+  it('refuses when the check throws, rather than publishing unchecked', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const { publish } = mount({
+      config: ATTENDED,
+      checkConfig: () => {
+        throw new Error('boom');
+      },
+    });
+    await publishNow();
+    expect(publish).not.toHaveBeenCalled();
+    expect(entries()).toHaveLength(1);
+    expect(entries()[0].textContent).toContain('boom');
+  });
+
+  it('publishes when the check accepts', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const { publish } = mount({ config: ATTENDED, checkConfig: () => [] });
+    await publishNow();
+    expect(refusal()).toBeNull();
+    expect(publish).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks only once the fields need no attention', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const checkConfig = vi.fn(() => []);
+    mount({ checkConfig });
+    await publishNow();
+    expect(checkConfig).not.toHaveBeenCalled();
+    expect(refusalHeading().textContent.trim()).toBe(refusalSentence(3));
+  });
+});

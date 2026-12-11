@@ -59,6 +59,7 @@ import { deriveNeedsAttention } from './needs-attention.js';
 import PreviewPanel from './PreviewPanel.vue';
 import PublishBar from './PublishBar.vue';
 import PublishRefusal from './PublishRefusal.vue';
+import { describeWidgetProblems } from './widget-check.js';
 import { STUDIO_LIBRARY } from './library.js';
 import './tokens.css';
 
@@ -86,6 +87,39 @@ import './tokens.css';
 // `@webnubs/content-validate` learned from `@cfworker/json-schema`, which dereferences
 // a schema by MUTATING it: where a security property rests on a third-party
 // library's behaviour, read the library.
+
+/**
+ * Ask the widget's check, refusing on anything but a well-formed answer (LIFECYCLE-031).
+ *
+ * @param {Function | null} checkConfig
+ * @param {unknown} config
+ * @param {(key: string) => string} chrome
+ * @returns {Array<{pointer: string, message: string}>}
+ */
+function askWidget(checkConfig, config, chrome) {
+  if (typeof checkConfig !== 'function') return [];
+  const refusal = (reason) => [
+    { pointer: '', message: fill(chrome('studio.publish.widgetRefusal.failed'), { reason }) },
+  ];
+  let answer;
+  try {
+    answer = checkConfig(config);
+  } catch (error) {
+    return refusal(error instanceof Error && error.message !== '' ? error.message : String(error));
+  }
+  if (!Array.isArray(answer)) return refusal('its answer was not a list');
+  for (const problem of answer) {
+    const pointer = problem?.pointer;
+    const message = problem?.message;
+    if (typeof pointer !== 'string' || !(pointer === '' || pointer.startsWith('/'))) {
+      return refusal('a problem in its answer had no usable pointer');
+    }
+    if (typeof message !== 'string' || message.trim() === '') {
+      return refusal('a problem in its answer had no message');
+    }
+  }
+  return answer.map(({ pointer, message }) => ({ pointer, message }));
+}
 
 export default defineComponent({
   name: 'WnFormRoot',
@@ -241,6 +275,15 @@ export default defineComponent({
      * its result is emitted as `submit`.
      */
     publish: { type: Function, default: null },
+    /**
+     * The widget's own verdict on a config (LIFECYCLE-031): `WidgetClass.checkConfig` bound to
+     * the widget and the author's locale, returning `[]` or `[{pointer, message}]`. Asked at
+     * publish, after the needs-attention and validation gates pass, with the materialised config.
+     * A problem refuses the attempt and is listed against its field; a throw or an answer in any
+     * other shape is a refusal too, because publishing on no verdict is the silent pass the
+     * check exists to prevent. Absent: no such gate.
+     */
+    checkConfig: { type: Function, default: null },
   },
   emits: ['change', 'content', 'submit', 'refused'],
   setup(props, { emit }) {
@@ -333,6 +376,9 @@ export default defineComponent({
      */
     const refusal = ref([]);
 
+    /** Whose verdict the refusal reports: the needs-attention gate's, or the widget's own. */
+    const refusalKind = ref('needs-attention');
+
     /**
      * How many publish attempts have been refused over absence, counting from zero.
      *
@@ -405,6 +451,7 @@ export default defineComponent({
          * branch below that could.
          */
         const entries = deriveNeedsAttention(config, props.formSchema);
+        refusalKind.value = 'needs-attention';
         refusal.value = [...entries];
 
         if (entries.length > 0) {
@@ -433,6 +480,20 @@ export default defineComponent({
           return;
         }
 
+        /*
+         * THE WIDGET'S OWN GATE (LIFECYCLE-031), LAST, because its messages are about rules the
+         * schema cannot state, and an author fixing an empty required field first is better
+         * served than one told that a passage with no text has no blanks.
+         */
+        const widgetProblems = askWidget(props.checkConfig, config, chrome);
+        if (widgetProblems.length > 0) {
+          refusalKind.value = 'widget';
+          refusal.value = describeWidgetProblems(widgetProblems, props.formSchema);
+          refusalAttempt.value += 1;
+          emit('refused', { entries: [], invalid: false, widget: widgetProblems });
+          return;
+        }
+
         const outcome = await props.publish({ config, state: editor.state });
         // Only the OUTCOME is announced. The refusal announces itself, on mount, so
         // that the two never both speak about one attempt.
@@ -458,6 +519,7 @@ export default defineComponent({
         }),
       ),
       refusal,
+      refusalKind,
       refusalAttempt,
       publishing,
       /** Whether this editor carries a publish control at all. See the `publish` prop. */
@@ -530,7 +592,12 @@ export default defineComponent({
         <!-- `attempt` is bound because this element is PATCHED between two consecutive
              refusals rather than remounted, so it is the only prop that distinguishes a
              second refusal from the first. See `refusalAttempt` in the setup. -->
-        <PublishRefusal v-if="refusal.length !== 0" :entries="refusal" :attempt="refusalAttempt" />
+        <PublishRefusal
+          v-if="refusal.length !== 0"
+          :entries="refusal"
+          :attempt="refusalAttempt"
+          :kind="refusalKind"
+        />
 
         <div v-if="!ready" class="wn-form__loading" aria-hidden="true">
           <div v-for="step in skeletonCount" :key="step" class="wn-form__placeholder">

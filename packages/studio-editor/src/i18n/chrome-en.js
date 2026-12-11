@@ -335,6 +335,19 @@ export const CHROME_EN = Object.freeze({
   // is a list an author cannot act on.
   'studio.publish.refusal.entry.inItem': '{label} in {item}',
 
+  // The widget's own check refused the content (LIFECYCLE-031). Its messages are the widget's
+  // words, so the heading says whose verdict it is and the body says what it means for learners.
+  'studio.publish.widgetRefusal.heading.one':
+    "Cannot publish yet — the widget can't use {n} setting",
+  'studio.publish.widgetRefusal.heading.other':
+    "Cannot publish yet — the widget can't use {n} settings",
+  'studio.publish.widgetRefusal.body':
+    "The widget checked these settings and can't show them to learners. Fix each one, then publish.",
+  // One entry: the field, then the widget's message about it.
+  'studio.publish.widgetRefusal.entry': '{label}: {message}',
+  // The check threw or answered in a shape the protocol does not allow: a refusal, never a pass.
+  'studio.publish.widgetRefusal.failed': 'The widget could not check these settings ({reason}).',
+
   // Controls.
   'studio.enum.unset': 'Not set',
   'studio.assetRef.pick': 'Choose an asset',

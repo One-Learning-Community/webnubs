@@ -83,6 +83,13 @@ export default defineComponent({
      * produces an equal list too. A count changes on every refusal by construction.
      */
     attempt: { type: Number, default: 0 },
+
+    /**
+     * Whose verdict this is: `needs-attention` (MIGRATE-044, the entries above) or `widget`
+     * (LIFECYCLE-031, entries from `describeWidgetProblems`, each carrying the widget's own
+     * `message` and the `fieldPointer` to focus). The heading and body say which.
+     */
+    kind: { type: String, default: 'needs-attention' },
   },
   setup(props) {
     const editor = useEditor();
@@ -91,7 +98,10 @@ export default defineComponent({
     /** The heading, so the refusal can put focus on it the moment it appears. */
     const headingElement = ref(null);
 
-    const heading = computed(() => chrome('studio.publish.refusal.heading', props.entries.length));
+    const prefix = computed(() =>
+      props.kind === 'widget' ? 'studio.publish.widgetRefusal' : 'studio.publish.refusal',
+    );
+    const heading = computed(() => chrome(`${prefix.value}.heading`, props.entries.length));
 
     watch(
       // TWO SOURCES, AND EACH COVERS AN ATTEMPT THE OTHER DOES NOT.
@@ -130,11 +140,17 @@ export default defineComponent({
       chrome,
       heading,
       headingElement,
+      body: computed(() => chrome(`${prefix.value}.body`)),
       rows: computed(() =>
-        props.entries.map((entry) => ({
-          pointer: entry.pointer,
-          text: describe(entry, editor, chrome),
-        })),
+        props.entries.map((entry, index) =>
+          props.kind === 'widget'
+            ? {
+                key: `${index}:${entry.pointer}`,
+                pointer: entry.fieldPointer,
+                text: describeWidgetEntry(entry, editor, chrome),
+              }
+            : { key: entry.pointer, pointer: entry.pointer, text: describe(entry, editor, chrome) },
+        ),
       ),
       /**
        * A-6 step 4. The outcome is not inspected here because there is nothing this
@@ -182,6 +198,24 @@ function describe(entry, editor, chrome) {
     item: chrome('studio.repeat.item', entry.itemIndex + 1),
   });
 }
+
+/**
+ * What one entry of the widget's own refusal says: the field, as a needs-attention entry names
+ * it, then the widget's message. A problem that names no field is its message alone.
+ *
+ * @param {object} entry A `describeWidgetProblems` entry.
+ * @param {object} editor
+ * @param {(key: string, count?: number) => string} chrome
+ * @returns {string}
+ */
+function describeWidgetEntry(entry, editor, chrome) {
+  if (entry.labelKey === null) return entry.message;
+  const field = describe({ ...entry, pointer: entry.fieldPointer }, editor, chrome);
+  return fill(chrome('studio.publish.widgetRefusal.entry'), {
+    label: field,
+    message: entry.message,
+  });
+}
 </script>
 
 <template>
@@ -196,10 +230,10 @@ function describe(entry, editor, chrome) {
       <span class="wn-refusal__heading-text">{{ heading }}</span>
     </h2>
 
-    <p class="wn-refusal__body">{{ chrome('studio.publish.refusal.body') }}</p>
+    <p class="wn-refusal__body">{{ body }}</p>
 
     <ol class="wn-refusal__list">
-      <li v-for="row in rows" :key="row.pointer" class="wn-refusal__entry">
+      <li v-for="row in rows" :key="row.key" class="wn-refusal__entry">
         <button type="button" class="wn-refusal__link" @click="reveal(row.pointer)">
           {{ row.text }}
         </button>

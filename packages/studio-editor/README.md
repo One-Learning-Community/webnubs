@@ -66,6 +66,12 @@ picker that rejects writes nothing; the text control is still there.
 - `content` fires after each edit with the whole config, every edit so far folded in: the
   same fold publish uses. Listen to it to show or store the document being edited rather
   than keeping a second copy of that fold.
+- `checkConfig`, optional, is the widget's own verdict on a config (LIFECYCLE-031 in the
+  element contract): pass `(config) => WidgetClass.checkConfig(config, {locale})`. Publish
+  asks it last, after the needs-attention and validation gates, with the materialised config.
+  Each problem is listed in the refusal against the field its pointer reaches
+  (`describeWidgetProblems`), and activating it moves focus there. A throw or an answer in
+  any other shape refuses too; `refused` then carries `widget`, the problems.
 - `layout` is `'stacked'` (the default) or `'side-by-side'`. Stacked puts the preview
   beside the form only when the editor's own container is at least 1152px wide, so the form
   keeps its full measure. Side by side does it from 60rem, for a page whose point is

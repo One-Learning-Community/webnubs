@@ -54,6 +54,7 @@ export {
 } from './adapt/builtins.js';
 export { createResolver, createResolvers } from './i18n/resolve.js';
 export { deriveNeedsAttention } from './needs-attention.js';
+export { describeWidgetProblems } from './widget-check.js';
 
 // Three more pure things, added when the chrome arrived. They stay on THIS barrel
 // rather than on the component one because none of them renders anything and all

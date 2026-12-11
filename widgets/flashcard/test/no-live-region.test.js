@@ -117,7 +117,7 @@ describe('the widget renders no live region anywhere in its tree (A11Y-005, F-8)
     // announces at all, which is a different defect with the same passing scan: a screen-reader
     // learner who flips a card and hears nothing.
     const code = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
-    expect(code).toContain('services.announce(');
+    expect(code).toContain('this.announce(');
     expect(code).toContain("'announce'");
   });
 });

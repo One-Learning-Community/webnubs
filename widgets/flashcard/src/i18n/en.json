@@ -31,5 +31,9 @@
 
   "//error": "UI-SPEC E5 `error`. A partial deck is never rendered — a learner studying the three of five cards that happened to parse is studying content nobody published. C-1 again, and it is why this says 'not a problem with your work': the learner may have been mid-deck. The hash-mismatch wording in the Copywriting Contract's Error state row is the VIEWER's, rendered at the mount point when a module is refused before it runs (UI-SPEC M-2); this widget cannot render that string because in that case this widget was never loaded. C-2: 'it has not been shown' precedes the packaging fault that caused it.",
   "flashcard.error.heading": "This deck could not be loaded",
-  "flashcard.error.body": "The deck was published in a form this activity cannot read, so it has not been shown. This is a packaging fault, not a problem with your work. Ask an administrator to check the content."
+  "flashcard.error.body": "The deck was published in a form this activity cannot read, so it has not been shown. This is a packaging fault, not a problem with your work. Ask an administrator to check the content.",
+
+  "//diagnostic": "The two console lines an operator reads, written by the base through these keys. Not learner text, and not shown on the page.",
+  "flashcard.diagnostic.discarded": "Stored learner state was discarded ({reason}). The deck has started at the first card.",
+  "flashcard.diagnostic.notSaved": "Learner state was not saved ({code}). The deck is unaffected; only the saving of the position failed."
 }

@@ -1,5 +1,14 @@
-// The reference Flashcard widget's module: the three exports a host resolves, the element a
-// learner uses, and the string resolver every display string goes through.
+// The reference Flashcard widget's module: the three exports a host resolves and the element a
+// learner uses.
+//
+// Everything that is protocol rather than this widget (the host connection, the host-set
+// properties, the empty and error notices, the root wrapper with language, direction and
+// preferences, saving and restoring, the call lifetime, telemetry plumbing and `focus()`) is the
+// base class's: `WebNubsElement` from `@webnubs/widget-base/lit`. What is here is the deck: the
+// card, the flip and the navigation.
+//
+// Lit, `@webnubs/widget-base` and `@webnubs/markdown` are host-provided (MODULE-001): imported
+// by the specifiers a host maps, never bundled. `@webnubs/markdown-dom` is bundled.
 //
 // No decorators, no TypeScript, no class field that needs a transform. `static properties`
 // in plain JS, exactly as `@webnubs/widget-base`'s own base class does it and for the same
@@ -49,11 +58,11 @@
 // the widget doing it, because in an embedded deployment the widget's environment is not the
 // learner's environment. All of them arrive as pushed properties.
 //
-// No markup string is formed at any point. Rich text is parsed to a tree and rendered through
-// the closed-set renderer in `@webnubs/markdown-lit`; the forms that would break that are
-// enumerated once, in `packages/eslint-config`'s ban list, which lints this package and ships
-// to third parties as an installable rule. Naming them again here would be a second list to
-// drift.
+// No markup string is formed at any point. Rich text is parsed to a tree and rendered to DOM nodes
+// through the closed-set renderer in `@webnubs/markdown-dom`, each face's text built once and
+// held by `this.memo`; the forms that would break that are enumerated once, in
+// `packages/eslint-config`'s ban list, which lints this package and ships to third parties as
+// an installable rule. Naming them again here would be a second list to drift.
 //
 // No display-string literal appears below. Every string a learner reads resolves through the
 // catalog, and a literal is the single easiest thing to add here by accident, because it is
@@ -61,20 +70,10 @@
 
 import { html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
-import { parseBlock, parseInline } from '@webnubs/markdown';
-import { renderMarkdown } from '@webnubs/markdown-lit';
-import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
+import { block, inline } from '@webnubs/markdown-dom';
+import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
-import {
-  STATE_DEADLINE_MS,
-  beginAttempt,
-  createRestore,
-  readOwn,
-  recordEventOrWarn,
-  reportStateDiscard,
-  writeStateBounded,
-} from '@webnubs/widget-base/state';
-import { createTextResolver, directionFor } from '@webnubs/widget-base/text';
+import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import {
   attachFlipReconcilers,
@@ -134,12 +133,6 @@ export const suggestedTagName = 'webnubs-flashcard';
  */
 export const capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
 
-/** The locale used when the host has pushed none. */
-/** This widget's console prefix, on every diagnostic line it or the runtime writes for it. */
-const LOG_PREFIX = '[webnubs-flashcard]';
-
-const DEFAULT_LOCALE = 'en';
-
 /**
  * The schemes an address may carry before this widget will emit it (TEXT-009, TEXT-010).
  *
@@ -187,33 +180,6 @@ function isPermittedUrl(url) {
     return false;
   }
   return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase());
-}
-
-/**
- * The resolver over the catalogs this bundle ships (FORM-028). No prefix: this widget's keys
- * are already written in full, `flashcard.`-namespaced.
- */
-const resolveCatalogText = createTextResolver({ catalogs: { en }, defaultLocale: DEFAULT_LOCALE });
-
-/**
- * Resolve one display string: the catalog entry for the host-pushed content language, with
- * `Intl.PluralRules` categories and `{name}` substitution, or the key itself verbatim, never
- * English and never blank (FORM-033, FORM-034). `@webnubs/widget-base/text` carries the
- * reasoning; this export is kept so the module's surface is unchanged.
- *
- * NUMBERS ARE VALUES; WORDS ARE KEYS. Substitution is not a route for assembling a sentence
- * from translated parts: C-6 makes the two flip announcements two whole sentences with their
- * own plural forms, precisely so that no caller ever passes a translated face name in as a
- * value. The Rating and the Ordering relax this rule once each, for author content, and say
- * why.
- *
- * @param {unknown} language The host-pushed content language (A11Y-010).
- * @param {string} key
- * @param {{count?: number, values?: Record<string, string | number>}} [options]
- * @returns {string} Never empty, and this function does not throw.
- */
-export function resolveText(language, key, options) {
-  return resolveCatalogText(language, key, options);
 }
 
 /**
@@ -305,8 +271,8 @@ function cardsOf(config) {
  * The element class (MODULE-011).
  *
  * Extends the shared Lit base, which supplies host discovery, the revision check, the
- * capability grant, the connection teardown of LIFECYCLE-014 and the CHANNEL-005 refusal
- * notice.
+ * capability grant, the connection teardown of LIFECYCLE-014, the CHANNEL-005 refusal notice,
+ * the notices, the saved-state plumbing and `focus()`.
  *
  * ── THE EXPOSED PART NAMES ARE PUBLISHED AND OPTIONAL ──
  *
@@ -322,62 +288,52 @@ function cardsOf(config) {
  * optional.
  */
 export class WidgetClass extends WebNubsElement {
+  static widgetName = suggestedTagName;
   static capabilities = capabilities;
-
+  static schema = formSchema;
+  // The deck-level verdict: valid, or invalid only in the one way this widget is not the judge
+  // of (`HOST_DECIDED_KEYWORD`). The base reads `valid` only, so the carve-out is made here.
+  static validate = (config, schema) => ({ valid: isDeckUsable(validate(config, schema)) });
+  static catalog = en;
+  // This widget's catalog keys already carry their own namespace (`flashcard.empty.heading`).
+  static catalogPrefix = 'flashcard.';
+  // No config: a blank root. A deck with no cards: the empty notice, before the schema is
+  // consulted, so the sentence naming the exact problem is not replaced by the generic one.
+  static unconfigured = 'blank';
+  static empty = hasNoCards;
+  // The record is `{v: 1, i: <index>}`, kept as it was saved. A restored index that no longer
+  // addresses a card is a discard to a clean start, never a clamp to the last card (E5
+  // `partial`); `state.js` carries the argument.
+  static state = {
+    write: (index) => encodeStateValue(index),
+    read(value, config) {
+      const result = decodeState(value, cardsOf(config).length);
+      return result.discarded
+        ? { discarded: true, reason: result.reason }
+        : { discarded: false, model: result.index };
+    },
+  };
+  // The flip control is the widget's primary action and the only control meaningful on every
+  // card, including the first and the last, where a navigation control is dimmed and does
+  // nothing. Focus moves there only when the caller asks (F-11): never on flip, navigation or
+  // restore. Both notice states have no flip control, so `focus()` declines there.
+  static focusTarget = '.flip';
   static styles = [styles, preferenceStyleSheet()];
 
   /**
-   * The deadline this widget puts on every state read and write, in milliseconds
-   * (CHANNEL-014). CHANNEL-014's default, owned by the caller because a host that never
-   * resolves is also a host that never fires a timeout of its own; the seam a test subclass
-   * shortens.
-   */
-  static stateDeadlineMs = STATE_DEADLINE_MS;
-
-  /**
-   * `static properties` rather than decorators, per the header.
+   * `static properties` rather than decorators, per the header. The host inputs are declared
+   * once, by the base.
    *
-   * `attribute: false` on everything the host supplies. LIFECYCLE-023 makes these PROPERTIES
-   * a host sets before the widget first renders, and A11Y-002 is explicit that anything the
-   * host supplies arrives as a property rather than as an IDREF. Exposing attributes as well
-   * would be a second way to say each of these things, and two ways to say one thing are two
-   * things to keep in agreement.
+   * THIS WIDGET'S OWN STATE, MARKED SO A PAGE CANNOT ASSIGN IT. A page that could set the card
+   * index or the expanded state could desynchronise the accessibility tree from the screen
+   * from outside the widget, which is the failure the whole flip module is built around.
    *
-   * The preference properties are PUSHED AND NEVER QUERIED. A11Y-012 forbids a widget
-   * determining reduced motion by reading its own environment, including by querying a user
-   * preference media feature, and A11Y-011 puts the obligation on the host instead. In an
-   * embedded deployment the widget's environment is not the learner's environment, so a
-   * preference media query inside a widget stylesheet is a conformance violation rather than
-   * a shortcut.
+   * `cardIndex` and `expanded` are the learner's position and the learner's request.
+   * `facing` is what the accessibility tree describes, and it is a THIRD value rather than
+   * a function of the second because the two change at different moments — `expanded` at
+   * activation, `facing` at the animation midpoint.
    */
   static properties = {
-    /** The authored deck, validated against this widget's own form schema. */
-    config: { attribute: false },
-    /** Content language (A11Y-010). Sets `lang` and `dir` inside this root and nothing outside it. */
-    contentLanguage: { attribute: false },
-    /** Pushed, never queried (A11Y-011, A11Y-012). */
-    reducedMotion: { attribute: false },
-    /** Pushed, never queried. `'normal' | 'more'` — the vocabulary the studio established. */
-    contrast: { attribute: false },
-    /**
-     * The two halves of the state key (`06-state.md`). The tuple rather than either half: a
-     * widget-only key makes one learner's position in a copied deck appear on every other
-     * copy of it, which is the cross-contamination the two-part key exists to prevent.
-     */
-    contentInstanceId: { attribute: false },
-    widgetId: { attribute: false },
-
-    /**
-     * THIS WIDGET'S OWN STATE, MARKED SO A PAGE CANNOT ASSIGN IT. A page that could set the
-     * card index or the expanded state could desynchronise the accessibility tree from the
-     * screen from outside the widget, which is the failure the whole flip module is built
-     * around.
-     *
-     * `cardIndex` and `expanded` are the learner's position and the learner's request.
-     * `facing` is what the accessibility tree describes, and it is a THIRD value rather than
-     * a function of the second because the two change at different moments — `expanded` at
-     * activation, `facing` at the animation midpoint.
-     */
     cardIndex: { state: true },
     expanded: { state: true },
     facing: { state: true },
@@ -390,169 +346,71 @@ export class WidgetClass extends WebNubsElement {
   constructor() {
     super();
     // Own fields only (LIFECYCLE-001). The constructor runs on upgrade, on parse and on
-    // clone, at a moment nobody chose and possibly for an element never inserted into a
-    // document — so no network, no learner state and no telemetry can correctly happen
-    // here, and the host has not been acquired yet in any case.
-    this.config = null;
-    this.contentLanguage = DEFAULT_LOCALE;
-    this.reducedMotion = false;
-    this.contrast = 'normal';
-    this.contentInstanceId = undefined;
-    this.widgetId = undefined;
-
+    // clone, at a moment nobody chose, so no network, no learner state and no telemetry can
+    // correctly happen here.
     this.cardIndex = 0;
     this.expanded = false;
     this.facing = FRONT;
     this.staticFlip = false;
     this.imageFailedAt = null;
 
-    // The memoised verdict and the value it was computed for. Held as own fields rather than
-    // as reactive state: they are a cache of a pure function of `config`, and making them
-    // reactive would schedule a render from inside one.
-    this.validatedConfig = undefined;
-    this.validation = undefined;
-
-    // Every service call this element issues is made under this signal, so disconnecting
-    // settles all of them without the host's cooperation (LIFECYCLE-014).
-    this.calls = new AbortController();
-
     // The rotation container the transition reconcilers are attached to, and the detach it
     // handed back. Own fields: a render that finds the same node must not re-attach.
     this.reconcilingCard = null;
     this.detachReconcilers = null;
-
-    // The stored record, read once when the host and a usable configuration both exist, and
-    // read again after a move cut the read short (F-87). Own field rather than reactive state:
-    // it guards a side effect and is never rendered.
-    this.restore = createRestore(this, {
-      ready: () =>
-        this.services !== undefined &&
-        this.hasConfig() &&
-        !hasNoCards(this.config) &&
-        this.isValidConfig(),
-      apply: (value) => this.applyStoredState(value),
-    });
-    this.addController(this.restore);
-    // Whether the learner has done anything yet.
-    this.attemptUnderway = false;
-    // Not reactive. Whether the learner has flipped or moved since this element connected: a
-    // restore that answers after that is stale, and landing it would snap the deck out from
-    // under them (F-90). The siblings guard on their own state; a deck's index cannot, because
-    // card one is both the default and a place the learner can navigate back to.
-    this.learnerActed = false;
   }
 
   /**
-   * LIFECYCLE-014, plus the flip module's own teardown obligation.
-   *
    * A PENDING SWAP TIMER MUST BE CANCELLED HERE. A timer that outlives its element wakes up
    * and writes to a detached tree: nothing is on screen, nobody is reading it, and the write
    * cannot be observed to have gone wrong.
    *
    * @returns {void}
    */
-  connectedCallback() {
-    // Reconnected: disconnection aborted the lifetime every call runs under (LIFECYCLE-014), so
-    // calls from here on get a new one, or every later state write settles aborted (F-81).
-    if (this.calls.signal.aborted) this.calls = new AbortController();
-    super.connectedCallback();
-  }
-
   disconnectedCallback() {
-    this.calls.abort();
     if (this.reconcilingCard !== null) cancelPendingSwap(this.reconcilingCard);
     this.detachReconcilers?.();
     this.detachReconcilers = null;
     this.reconcilingCard = null;
 
     // The base closes the connection, which aborts its lifetime signal and settles every
-    // call issued under it. Called after, and not elided: `ReactiveElement` disconnects its
-    // own controllers here.
+    // call issued under it. Called after, and not elided.
     super.disconnectedCallback();
   }
 
-  /**
-   * The state key this widget reads and writes under (CHANNEL-018).
-   *
-   * @returns {{contentInstanceId: string, widgetId: string}}
-   */
-  get stateScope() {
-    return { contentInstanceId: this.contentInstanceId, widgetId: this.widgetId };
+  // ── Saved state ────────────────────────────────────────────────────────────────────────
+
+  /** The learner's position. Which face is up is never stored (N-2). */
+  saveState() {
+    return this.cardIndex;
   }
 
   /**
-   * Whether the authored deck satisfies this widget's own schema.
+   * Apply the position the learner left. A RESTORE IS NOT AN ATTEMPT AND ANNOUNCES NOTHING: the
+   * learner sees the position and hears nothing, and the attempt-start event waits for them to
+   * do something. The base drops a restore that answers after the learner acted (F-90).
    *
-   * Memoised on identity rather than recomputed per render, because `render` runs on every
-   * pushed preference change and validating a two-hundred-card deck on each of them is work
-   * nobody asked for. Identity is the right key: the configuration is inert content a host
-   * assigns, and a host that mutates it in place without reassigning has changed a value the
-   * widget was told was a value.
-   *
-   * @returns {boolean}
+   * @param {number} index
+   * @returns {void}
    */
-  isValidConfig() {
-    if (this.validatedConfig !== this.config) {
-      this.validatedConfig = this.config;
-      this.validation = validate(this.config, formSchema);
-    }
-    return isDeckUsable(this.validation);
-  }
-
-  /**
-   * Whether a host has assigned a configuration at all.
-   *
-   * NOT THE SAME QUESTION AS WHETHER IT IS VALID, and collapsing the two is the mistake this
-   * method exists to prevent. LIFECYCLE-023 makes the configuration a property a host sets,
-   * so there is a window — however short — in which the element has upgraded and the property
-   * has not been written yet. Rendering the error notice in that window would accuse a host
-   * of publishing broken content for the crime of setting a property on the next line, and
-   * the accusation would be visible to a learner.
-   *
-   * @returns {boolean}
-   */
-  hasConfig() {
-    return this.config !== null && this.config !== undefined;
+  restoreState(index) {
+    this.cardIndex = index;
+    this.presentFront();
   }
 
   // ── Rendering ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * The three states this build renders, in precedence order.
+   * The deck: the position indicator, the card, the flip control, and the navigation row.
    *
-   * Called by the base's `render()`, which handles the CHANNEL-005 refusal notice first.
-   *
-   * The order is deliberate. The unconfigured state is first because it is not a fault. The
-   * empty state is checked before the schema verdict, because zero cards is a schema
-   * violation with a specific message and the generic error state would throw that
-   * specificity away.
-   *
-   * A PARTIAL DECK IS NEVER RENDERED (UI-SPEC E5 `error`). A learner studying the three of
-   * five cards that happened to parse is studying content nobody published, and this is what
-   * makes R-4 structural rather than defended: an image with no description makes the deck
-   * invalid, so the widget never reaches a card that would need defending.
+   * The unconfigured, empty and error states are the base's, in precedence order. A PARTIAL
+   * DECK IS NEVER RENDERED (UI-SPEC E5 `error`): a learner studying the three of five cards
+   * that happened to parse is studying content nobody published, and this is what makes R-4
+   * structural rather than defended: an image with no description makes the deck invalid, so
+   * the widget never reaches a card that would need defending.
    *
    * THERE IS NO LOADING STATE AND ITS ABSENCE IS STRUCTURAL (UI-SPEC E5 `loading`). The deck
-   * arrives whole in the inert content already in hand when the element upgrades. There is no
-   * per-card fetch, so the widget renders complete or renders one of the two notices — there
-   * is nothing a skeleton could be standing in for. The viewer's mount-point skeleton covers
-   * the module-resolution window and belongs to the viewer.
-   *
-   * @returns {unknown}
-   */
-  renderWidget() {
-    if (!this.hasConfig()) return this.wrap(nothing);
-    if (hasNoCards(this.config)) {
-      return this.wrap(this.renderNotice('flashcard.empty.heading', 'flashcard.empty.body'));
-    }
-    if (!this.isValidConfig()) {
-      return this.wrap(this.renderNotice('flashcard.error.heading', 'flashcard.error.body'));
-    }
-    return this.wrap(this.renderDeck(cardsOf(this.config)));
-  }
-
-  /**
-   * The deck: the position indicator, the card, the flip control, and the navigation row.
+   * arrives whole in the inert content already in hand when the element upgrades.
    *
    * THE ELEMENT TREE IS FIXED BY THE DESIGN CONTRACT (G-1) AND EVERY LEVEL OF IT IS
    * LOAD-BEARING:
@@ -574,26 +432,24 @@ export class WidgetClass extends WebNubsElement {
    * contents, so a card whose faces lived inside the control would have an accessible name
    * that is the entire answer text** — which is precisely the unbounded announcement the
    * announcement design exists to prevent, arriving through the name computation instead of
-   * through the live region. Wrapping the faces in a button role does not fix it;
-   * name-from-contents applies to the role, not to the tag.
+   * through the live region.
    *
    * A RESTORED INDEX THAT NO LONGER ADDRESSES A CARD DISCARDS TO A CLEAN START rather than
-   * clamping to the last card (E5 `partial`). The clamp is the friendly wrong answer: it
-   * shows the learner a position they never reached and reports it as the one they left off
-   * at. The codec refuses the record on the way in; this is the same decision applied to a
-   * configuration a host reassigned after the restore.
+   * clamping to the last card (E5 `partial`). The codec refuses the record on the way in; the
+   * `index` below is the same decision applied to a configuration a host reassigned after the
+   * restore.
    *
-   * @param {unknown[]} cards
    * @returns {unknown}
    */
-  renderDeck(cards) {
+  renderActivity() {
+    const cards = cardsOf(this.config);
     const total = cards.length;
     const index = this.cardIndex < total ? this.cardIndex : 0;
 
     return html`
       <div class="deck" part="deck">
-        ${this.renderPosition(index, total)} ${this.renderCard(cards[index])} ${this.renderFlip()}
-        ${this.renderNav(index, total)}
+        ${this.renderPosition(index, total)} ${this.renderCard(cards[index], index)}
+        ${this.renderFlip()} ${this.renderNav(index, total)}
       </div>
     `;
   }
@@ -617,10 +473,7 @@ export class WidgetClass extends WebNubsElement {
   renderPosition(index, total) {
     return html`
       <p class="position" part="position">
-        ${resolveText(this.contentLanguage, 'flashcard.position', {
-          count: total,
-          values: { n: index + 1, total },
-        })}
+        ${this.text('position', { n: index + 1, total }, total)}
       </p>
     `;
   }
@@ -646,16 +499,18 @@ export class WidgetClass extends WebNubsElement {
    * painted. They are deliberately two values rather than one.
    *
    * @param {unknown} card
+   * @param {number} index
    * @returns {unknown}
    */
-  renderCard(card) {
+  renderCard(card, index) {
     const showingBack = this.facing === BACK;
     const rotation = this.expanded ? ' card--flipped' : '';
     const motionless = this.staticFlip ? ' card--static' : '';
 
     return html`
       <div id="card" class="card${rotation}${motionless}" part="card">
-        ${this.renderFace(FRONT, card, showingBack)} ${this.renderFace(BACK, card, !showingBack)}
+        ${this.renderFace(FRONT, card, index, showingBack)}
+        ${this.renderFace(BACK, card, index, !showingBack)}
       </div>
     `;
   }
@@ -665,10 +520,7 @@ export class WidgetClass extends WebNubsElement {
    *
    * THE FACE LABEL COMES FIRST AND IT IS VISIBLE TEXT rather than a hidden label. It is the
    * signal that survives everything else — a learner in greyscale, with animation off, with
-   * the host's live region unavailable, still knows which face is showing. A hidden label
-   * standing in for absent visible text is invisible to sighted learners and is the standard
-   * way a string ends up untranslated, because it is the one a translator's extraction tool
-   * never sees.
+   * the host's live region unavailable, still knows which face is showing.
    *
    * THE FRONT RENDERS THE OPTIONAL IMAGE ABOVE THE FRONT TEXT (R-3). An image is most often
    * the thing being asked about, so the front is the prompt position and the back stays the
@@ -676,11 +528,11 @@ export class WidgetClass extends WebNubsElement {
    *
    * @param {string} face
    * @param {unknown} card
+   * @param {number} index
    * @param {boolean} hidden Whether this is the face that is NOT showing.
    * @returns {unknown}
    */
-  renderFace(face, card, hidden) {
-    const language = this.contentLanguage;
+  renderFace(face, card, index, hidden) {
     const isFront = face === FRONT;
 
     return html`
@@ -691,11 +543,11 @@ export class WidgetClass extends WebNubsElement {
         aria-hidden=${hidden ? 'true' : nothing}
       >
         <p class="face-label" part="face-label">
-          ${resolveText(language, isFront ? 'flashcard.face.front' : 'flashcard.face.back')}
+          ${this.text(isFront ? 'face.front' : 'face.back')}
         </p>
         <div class="face-content" part="face-content">
           ${isFront ? this.renderImage(card) : nothing}
-          ${this.renderRichText(readOwn(card, isFront ? 'front' : 'back'), isFront ? 'inline' : 'block')}
+          ${this.renderRichText(readOwn(card, isFront ? 'front' : 'back'), face, index)}
         </div>
       </div>
     `;
@@ -710,9 +562,7 @@ export class WidgetClass extends WebNubsElement {
    * `decoding="async"` AND DELIBERATELY NO LAZY LOADING (R-5). The current card's image is
    * the visible one, and lazy-loading the only image on screen delays exactly the thing the
    * learner is waiting for. No reserved aspect box and no fixed height either: the envelope
-   * carries no intrinsic dimensions to reserve space from, so any box would be a guess, and
-   * the card's height changing when the image lands is accepted rather than concealed behind
-   * a wrong guess (E4 `loading`).
+   * carries no intrinsic dimensions to reserve space from, so any box would be a guess.
    *
    * NO COVERING FIT. Cropping a learner's prompt image silently removes the question.
    *
@@ -739,9 +589,7 @@ export class WidgetClass extends WebNubsElement {
 
     if (!isPermittedUrl(source)) return this.renderImageStandIn(text);
     if (this.imageFailedAt === this.cardIndex) {
-      return this.renderImageStandIn(
-        resolveText(this.contentLanguage, 'flashcard.image.unavailable'),
-      );
+      return this.renderImageStandIn(this.text('image.unavailable'));
     }
 
     return html`
@@ -805,7 +653,7 @@ export class WidgetClass extends WebNubsElement {
         aria-controls="card"
         @click=${() => this.flip()}
       >
-        ${resolveText(this.contentLanguage, 'flashcard.flip.label')}
+        ${this.text('flip.label')}
       </button>
     `;
   }
@@ -831,15 +679,14 @@ export class WidgetClass extends WebNubsElement {
    * control's own key handling — there is no collision because there is no key handling.
    *
    * **THERE IS NO COMPLETION SURFACE AND THE ABSENCE IS THE POINT.** Reaching the last card
-   * produces a dimmed next control and nothing else. See this class's `reportProgress` for
-   * the finding that makes the absence a requirement rather than an omission.
+   * produces a dimmed next control and nothing else. See `reportProgress` for the finding
+   * that makes the absence a requirement rather than an omission.
    *
    * @param {number} index
    * @param {number} total
    * @returns {unknown}
    */
   renderNav(index, total) {
-    const language = this.contentLanguage;
     const atFirst = index <= 0;
     const atLast = index >= total - 1;
 
@@ -852,7 +699,7 @@ export class WidgetClass extends WebNubsElement {
           aria-disabled=${atFirst ? 'true' : 'false'}
           @click=${() => this.goToCard(index - 1, total)}
         >
-          ${resolveText(language, 'flashcard.previous.label')}
+          ${this.text('previous.label')}
         </button>
         <button
           type="button"
@@ -861,84 +708,45 @@ export class WidgetClass extends WebNubsElement {
           aria-disabled=${atLast ? 'true' : 'false'}
           @click=${() => this.goToCard(index + 1, total)}
         >
-          ${resolveText(language, 'flashcard.next.label')}
+          ${this.text('next.label')}
         </button>
       </div>
     `;
   }
 
   /**
-   * One rich-text field, at one of the two tiers.
+   * One rich-text field of one face, at one of the two tiers.
    *
-   * BOTH GO THROUGH THE CLOSED-SET EXHAUSTIVE RENDERER, and the TREE is what travels between
-   * the parser and it — never a markup string. HTML is disabled at the tokenizer, so no HTML
-   * node can exist in the tree to leak; that is a provable property rather than a sanitiser's
-   * promise, and it is why no unsafe insertion form appears anywhere here.
+   * BOTH GO THROUGH THE CLOSED-SET RENDERER, which parses with HTML disabled at the tokenizer
+   * and builds DOM nodes directly: no markup string is formed and no HTML node can exist to
+   * leak. That is a provable property rather than a sanitiser's promise, and it is why no
+   * unsafe insertion form appears anywhere here.
    *
    * THE FRONT IS THE INLINE TIER AND THE BACK IS THE BLOCK TIER. A card front is a prompt
    * rather than a document, and the tier is what says so structurally instead of by
    * convention: block syntax in the front FLATTENS rather than failing, so an authored
    * heading there renders as its own text.
    *
-   * An empty or whitespace-only field parses to a tree with no content nodes and renders as
-   * empty content, never an error. An optional field left blank is the most common input a
-   * rich-text renderer ever receives.
+   * BUILT ONCE PER CARD AND FACE, AND HELD BY SOURCE TEXT. Flipping, moving between cards and a
+   * pushed preference change re-render this element, and a re-created node would drop the
+   * focus of a learner who has tabbed to a link in the back face. The key names the card and
+   * the face, so a face is rebuilt only when its own text changed.
+   *
+   * An empty or whitespace-only field renders as empty content, never an error. An optional
+   * field left blank is the most common input a rich-text renderer ever receives.
    *
    * @param {unknown} value
-   * @param {'block'|'inline'} tier
+   * @param {string} face
+   * @param {number} index
    * @returns {unknown}
    */
-  renderRichText(value, tier) {
+  renderRichText(value, face, index) {
     const source = typeof value === 'string' ? value : '';
-    const tree = tier === 'inline' ? parseInline(source) : parseBlock(source);
-    return renderMarkdown(tree, { urlPolicy: isPermittedUrl });
-  }
-
-  /**
-   * The element's own root region: language, direction, and the pushed preferences.
-   *
-   * @param {unknown} content
-   * @returns {unknown}
-   */
-  wrap(content) {
-    const language = this.contentLanguage;
-    return html`
-      <div
-        class="root ${preferenceClasses(this)}"
-        lang=${language}
-        dir=${directionFor(language, DEFAULT_LOCALE)}
-      >
-        ${content}
-      </div>
-    `;
-  }
-
-  /**
-   * A heading-plus-body notice, built from a tagged template.
-   *
-   * NEVER from a string handed to a directive that parses markup — the shared lint
-   * configuration bans those forms, so this is checked rather than promised. Both strings
-   * resolve through the catalog: a display literal in a component is forbidden, and a literal
-   * is the single easiest thing to add here by accident, because it is what typing the words
-   * does.
-   *
-   * NO LIVE-REGION ATTRIBUTE AND NO ROLE WITH IMPLICIT LIVE SEMANTICS, and this is the place
-   * the temptation is nearest: a notice replacing the whole deck feels like something worth
-   * announcing. It is not this widget's to announce (A11Y-005) and it does not need to be —
-   * the notice is the first and only thing in the root, so reading order carries it.
-   *
-   * @param {string} headingKey
-   * @param {string} bodyKey
-   * @returns {unknown}
-   */
-  renderNotice(headingKey, bodyKey) {
-    const language = this.contentLanguage;
-    return html`
-      <div class="notice" part="notice">
-        <p class="notice-heading" part="notice-heading">${resolveText(language, headingKey)}</p>
-        <p class="notice-body" part="notice-body">${resolveText(language, bodyKey)}</p>
-      </div>
-    `;
+    return this.memo(`${face}:${index}`, source, () =>
+      face === FRONT
+        ? inline(source, { urlPolicy: isPermittedUrl })
+        : block(source, { urlPolicy: isPermittedUrl }),
+    );
   }
 
   // ── The flip ───────────────────────────────────────────────────────────────────────────
@@ -969,14 +777,14 @@ export class WidgetClass extends WebNubsElement {
   flip() {
     const card = this.rotationContainer();
     if (card === null) return;
-    this.learnerActed = true;
+    this.noteAction();
 
     this.expanded = !this.expanded;
     const target = this.expanded ? BACK : FRONT;
     scheduleFaceSwap(card, target, (face) => this.applyFace(face));
     this.renderNow();
 
-    beginAttempt(this, this.services, LOG_PREFIX);
+    this.beginAttempt();
     this.announceFace(target, this.cardIndex, cardsOf(this.config).length);
   }
 
@@ -1041,22 +849,25 @@ export class WidgetClass extends WebNubsElement {
    * and an accessibility state that arrived a hundred milliseconds after the card did would
    * describe the card the learner just left.
    *
+   * NOTHING VISIBLE CHANGES WHEN THE WRITE FAILS. The learner is on the card they navigated to
+   * and only the saving of that fact failed; the base reports it on the console.
+   *
    * @param {number} index
    * @param {number} total
    * @returns {void}
    */
   goToCard(index, total) {
     if (!Number.isInteger(index) || index < 0 || index >= total) return;
-    this.learnerActed = true;
+    this.noteAction();
 
     this.cardIndex = index;
     this.presentFront();
     this.renderNow();
 
-    beginAttempt(this, this.services, LOG_PREFIX);
+    this.beginAttempt();
     this.announceFace(FRONT, index, total);
     this.reportProgress(index, total);
-    this.persist();
+    this.save();
   }
 
   /**
@@ -1106,9 +917,12 @@ export class WidgetClass extends WebNubsElement {
    * with six position announcements. That is why this is called from the two learner-driven
    * paths and from nowhere else.
    *
-   * THE CALL IS MADE AND NOT DEPENDED ON. Every fact it carries is also on screen — the face
-   * label and the position indicator — which is what makes a dropped announcement a
-   * degradation rather than a loss.
+   * THE CALL IS MADE AND NOT DEPENDED ON. `this.announce` is guarded by the base: a host that
+   * THROWS from `announce` is defective (`CHANNEL-015`), and `goToCard` calls this BEFORE
+   * `reportProgress` and `save`, so an unguarded throw would take the progress event and the
+   * learner's saved position with it. Every fact the announcement carries is also on screen —
+   * the face label and the position indicator — so a dropped announcement is a degradation and
+   * not a loss.
    *
    * @param {string} face
    * @param {number} index
@@ -1116,54 +930,12 @@ export class WidgetClass extends WebNubsElement {
    * @returns {void}
    */
   announceFace(face, index, total) {
-    const services = this.services;
-    if (services === undefined) return;
-
-    const key = face === BACK ? 'flashcard.announce.back' : 'flashcard.announce.front';
-    const message = resolveText(this.contentLanguage, key, {
-      count: total,
-      values: { n: index + 1, total },
-    });
-
-    // **THE CALL IS MADE AND NOT DEPENDED ON, AND UNTIL THIS GUARD EXISTED THAT SENTENCE WAS
-    // FALSE.** `CHANNEL-015` makes every genuine service failure a resolved verdict, so a host
-    // that THROWS from `announce` is defective — but `goToCard` calls this method BEFORE
-    // `reportProgress` and `persist`, so a synchronous throw here took the progress event and
-    // the learner's saved position with it. A learner navigating a deck under a defective host
-    // would have stopped being recorded and stopped being remembered, and the only visible
-    // symptom would have been an announcement nobody heard. That is a widget depending on
-    // announcement delivery, which `01-element-contract.md` forbids outright.
-    //
-    // Caught rather than propagated for the same reason `restoreState` catches: the
-    // alternative is an exception thrown out of a learner's click handler by a widget that did
-    // nothing wrong. Every fact this call carries is also on screen — the face label and the
-    // position indicator — so a dropped announcement is a degradation and not a loss. The
-    // diagnostic goes to the console because the learner cannot act on it and the person who
-    // can is not looking at the screen.
-    try {
-      services.announce(message);
-    } catch (error) {
-      console.warn(
-        '[webnubs-flashcard] The host announce service threw rather than resolving a verdict; ' +
-          'the flip completed and the announcement was dropped. ' +
-          `This is a host defect (CHANNEL-015): ${error}`,
-      );
-    }
+    this.announce(
+      this.text(face === BACK ? 'announce.back' : 'announce.front', { n: index + 1, total }, total),
+    );
   }
 
   // ── Telemetry ──────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Hand one event to the host's telemetry service, and do not depend on it being taken:
-   * `./state`'s guard turns a host that throws (a CHANNEL-015 defect) into one console line,
-   * so the interaction that emitted it completes (F-86).
-   *
-   * @param {{verb: string, payload: object}} event
-   * @returns {void}
-   */
-  emitEvent(event) {
-    recordEventOrWarn(this.services, event, LOG_PREFIX);
-  }
 
   /**
    * Report advancement, and nothing else.
@@ -1195,9 +967,9 @@ export class WidgetClass extends WebNubsElement {
    * empty payload (`TELEMETRY-036`), an obligation to prefer it over a fabricated
    * `result.scored` (`TELEMETRY-037`), and a prohibition on emitting both within one attempt
    * (`TELEMETRY-038`). §3.5's opening paragraph names this deck's route as the first of the
-   * three the verb was made from. The text was written after a blocking checkpoint;
-   * it is wired into `reportUnscoredResult` below, which this method now calls when
-   * progress reaches one, and into the conformance suite's `assertUnscoredResult`.
+   * three the verb was made from. It is wired into `reportUnscoredResult` below, which this
+   * method calls when progress reaches one, and into the conformance suite's
+   * `assertUnscoredResult`.
    *
    * So the record-keeping adapter's status no longer has to stay incomplete forever on
    * account of the vocabulary. Whether the one adapter in this repository projects the new
@@ -1217,10 +989,7 @@ export class WidgetClass extends WebNubsElement {
   reportProgress(index, total) {
     if (total <= 0) return;
     const progress = (index + 1) / total;
-    this.emitEvent({
-      verb: 'progress.changed',
-      payload: { progress },
-    });
+    this.record('progress.changed', { progress });
     if (progress >= 1) this.reportUnscoredResult();
   }
 
@@ -1237,9 +1006,9 @@ export class WidgetClass extends WebNubsElement {
    * argument would be the oddest possible outcome.
    *
    * **TIED TO FULL PROGRESS, BECAUSE FULL PROGRESS IS THE FACT THE FINDING NAMES.** The
-   * finding is precisely that a deck "can reach full progress and never signal completion",
-   * so the completion is emitted at the moment the deck reaches it and nowhere else. There is
-   * no second definition of "finished" for a deck to disagree with itself about.
+   * finding is precisely that a deck "can reach full progress and never signal completion", so
+   * the completion is emitted at the moment the deck reaches it and nowhere else. There is no
+   * second definition of "finished" for a deck to disagree with itself about.
    *
    * **AND IT CHANGES NOTHING THE FINDING SAID MUST NOT CHANGE.** No `result.scored` is
    * emitted here or anywhere in this file, so no perfect mark is written into a gradebook for
@@ -1269,154 +1038,9 @@ export class WidgetClass extends WebNubsElement {
    * @returns {void}
    */
   reportUnscoredResult() {
-    this.emitEvent({
-      verb: 'result.unscored',
-      // EMPTY, per `TELEMETRY-036`. A `complete: true` here would be a second spelling of
-      // what the `progress.changed` above already said under `TELEMETRY-019`.
-      payload: {},
-    });
-  }
-
-  // ── Learner state ──────────────────────────────────────────────────────────────────────
-
-  /**
-   * Apply whatever the learner left behind, read once after the host and the content exist.
-   *
-   * A RESTORE IS NOT AN ATTEMPT AND ANNOUNCES NOTHING. The learner sees the position and hears
-   * nothing, and the attempt-start event waits for them to do something.
-   *
-   * An unsuccessful read and a successful read that found nothing are the same outcome — no
-   * prior state — and both leave this element exactly as its constructor left it.
-   *
-   * @param {unknown} value
-   * @returns {void}
-   */
-  applyStoredState(value) {
-    const result = decodeState(value, cardsOf(this.config).length);
-    if (result.discarded === true) {
-      this.reportDiscard(result.reason);
-      return;
-    }
-    // What the learner did on this page since connecting is newer than the record (F-90).
-    if (this.learnerActed) return;
-
-    this.cardIndex = result.index;
-    this.presentFront();
-  }
-
-  /**
-   * Report a discarded record (STATE-006), with the reason attached.
-   *
-   * "Something was discarded" is a report nobody can act on. The discard itself is the
-   * conformant behaviour rather than a fault; what the report buys is an answer to "the
-   * learner says their place vanished", which otherwise has two indistinguishable ones.
-   *
-   * @param {string} reason
-   * @returns {void}
-   */
-  reportDiscard(reason) {
-    // STATE-006 requires a discard to be reported to the host, and the closed declarable
-    // service surface has no member for it. So the report is a composed DOM event on the
-    // element the host mounted, plus a console diagnostic for a page with no listener. The
-    // runtime dispatches both.
-    reportStateDiscard(
-      this,
-      reason,
-      `[webnubs-flashcard] Stored learner state was discarded (${reason}). ` +
-        'The deck has started at the first card.',
-    );
-  }
-
-  /**
-   * Write the learner's position.
-   *
-   * THE RECORD, NOT A STRING. The write operation takes a JSON value and the host performs the
-   * only encoding on the path; a widget that stringified first would produce a record every
-   * participant measured differently and none of them measured what was stored.
-   *
-   * NOTHING VISIBLE CHANGES WHEN A WRITE FAILS. The learner is on the card they navigated to
-   * and only the saving of that fact failed; a widget that moved them back would misreport
-   * which of the two happened.
-   *
-   * @returns {void}
-   */
-  persist() {
-    const services = this.services;
-    if (services === undefined) return;
-
-    let record;
-    try {
-      record = encodeStateValue(this.cardIndex);
-    } catch (error) {
-      // The codec throws on an index this widget could not have produced, which makes it this
-      // widget's own programming error rather than a learner's Tuesday.
-      console.error('[webnubs-flashcard] Could not encode learner state.', error);
-      return;
-    }
-
-    // Bounded by this widget's own deadline and its lifetime (CHANNEL-014, F-18). The call
-    // never rejects: a host that throws, rejects or never answers settles as a failure code,
-    // `transport`, `timeout` or `aborted`, which `onWriteSettled` reports.
-    writeStateBounded(
-      services,
-      this.stateScope,
-      record,
-      this.calls.signal,
-      this.constructor.stateDeadlineMs,
-    ).then((answer) => this.onWriteSettled(answer));
-  }
-
-  /**
-   * @param {{ok?: boolean, code?: string}} answer
-   * @returns {void}
-   */
-  onWriteSettled(answer) {
-    if (answer?.ok === true) return;
-    const code = typeof answer?.code === 'string' ? answer.code : 'unknown';
-    console.warn(
-      `[webnubs-flashcard] Learner state was not saved (${code}). ` +
-        'The deck is unaffected; only the saving of the position failed.',
-    );
-  }
-
-  // ── Focus ──────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * FOCUS-001: no arguments, synchronous, and reports whether the call moved focus INTO this
-   * widget.
-   *
-   * FOCUS-002's declining cases each return false without moving anything: an element not
-   * connected to the document, one that has not rendered yet, one inside a hidden region, and
-   * one with no focusable content — which both notice states are, because a deck that could
-   * not be shown has nothing to turn over.
-   *
-   * IT TARGETS THE FLIP CONTROL. That is the widget's primary action and the only control
-   * meaningful on every card, including the first and the last, where a navigation control is
-   * dimmed and does nothing.
-   *
-   * THE ANSWER IS CHECKED RATHER THAN ASSERTED. A caller that believes a false `true` stops
-   * searching and leaves the learner's focus wherever it happened to be.
-   *
-   * **THIS IS THE ONLY PLACE THIS WIDGET MOVES FOCUS, AND IT ONLY RUNS WHEN ASKED.** Focus is
-   * never moved on the widget's own initiative — not on flip, not on navigation, not on state
-   * restore. A widget that moved focus to the newly revealed face would produce exactly the
-   * race the ordering requirement exists to prevent, while being invisible to the host that is
-   * meant to sequence it.
-   *
-   * @returns {boolean}
-   */
-  focus() {
-    if (!this.isConnected) return false;
-
-    const root = this.renderRoot;
-    if (root === null || root === undefined) return false;
-    if (typeof this.checkVisibility === 'function' && !this.checkVisibility()) return false;
-
-    const target = root.querySelector('.flip');
-    if (target === null) return false;
-
-    target.focus();
-    return root.activeElement === target;
+    // EMPTY, per `TELEMETRY-036`. A `complete: true` here would be a second spelling of what
+    // the `progress.changed` above already said under `TELEMETRY-019`.
+    this.record('result.unscored', {});
   }
 
   // ── After every render ─────────────────────────────────────────────────────────────────

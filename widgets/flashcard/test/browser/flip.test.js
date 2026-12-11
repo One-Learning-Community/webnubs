@@ -460,3 +460,77 @@ describe('inert-swap-cancelled', () => {
     window.removeEventListener('error', onError);
   });
 });
+
+// ── The authored text on a face is built once, and a link in it survives a re-render ──
+//
+// A face's Markdown is memoised per card and face, so flipping, moving between cards and a
+// pushed preference change never re-create the node of text that did not change. A recreated
+// node would drop the focus of a learner who has tabbed to a link in the back face.
+
+const linkedDeck = () => ({
+  cards: [
+    {
+      id: 'linked-1',
+      front: 'What is **bold** here?',
+      back: 'Read [the docs](https://example.org/docs) first.',
+    },
+    { id: 'linked-2', front: 'Second prompt', back: 'Second answer' },
+  ],
+});
+
+describe('authored text on a face', () => {
+  it('keeps the node of each face across a flip and a pushed preference change', async () => {
+    const element = track(await mountWithMotion(linkedDeck(), true));
+    const strong = one(element, '.face--front strong');
+    const link = one(element, '.face--back a');
+    expect(strong).not.toBeNull();
+    expect(link).not.toBeNull();
+
+    one(element, 'button.flip').click();
+    await element.updateComplete;
+    expect(one(element, '.face--front strong')).toBe(strong);
+    expect(one(element, '.face--back a')).toBe(link);
+
+    element.contrast = 'more';
+    await element.updateComplete;
+    expect(one(element, '.face--front strong')).toBe(strong);
+    expect(one(element, '.face--back a')).toBe(link);
+
+    // Moving to the next card shows that card's own text, in new nodes.
+    one(element, 'button.next').click();
+    await element.updateComplete;
+    expect(one(element, '.face--front').textContent).toContain('Second prompt');
+    expect(one(element, '.face--front strong')).toBeNull();
+  });
+
+  it('keeps a focused link in the back face when reduced motion changes after the swap', async () => {
+    const element = track(await mountWithMotion(linkedDeck(), false));
+    const card = one(element, '.card');
+    one(element, 'button.flip').click();
+    await until(() => !pendingSwap(card).pending);
+
+    const link = one(element, '.face--back a');
+    link.focus();
+    expect(element.renderRoot.activeElement).toBe(link);
+
+    element.reducedMotion = true;
+    await element.updateComplete;
+    expect(one(element, '.face--back a')).toBe(link);
+    expect(element.renderRoot.activeElement).toBe(link);
+  });
+
+  it('keeps the back face link when reduced motion changes in the middle of the flip', async () => {
+    const element = track(await mountWithMotion(linkedDeck(), false));
+    const link = one(element, '.face--back a');
+
+    one(element, 'button.flip').click();
+    element.reducedMotion = true;
+    await element.updateComplete;
+    await until(() => !pendingSwap(one(element, '.card')).pending);
+
+    expect(one(element, '.face--back a')).toBe(link);
+    expect(one(element, '.face--back').hasAttribute('inert')).toBe(false);
+    link.focus();
+    expect(element.renderRoot.activeElement).toBe(link);
+  });
+});

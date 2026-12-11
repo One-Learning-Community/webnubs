@@ -28,6 +28,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { NOTICE_PARTS } from '@webnubs/widget-base/core';
+import { createTextResolver } from '@webnubs/widget-base/text';
 import { checkExportContract } from '../../../packages/conformance/src/host/register.js';
 import * as widget from '../src/index.js';
 
@@ -199,7 +201,10 @@ describe('the compiler-independence disciplines', () => {
     // — a page that could set the card index or the expanded state could desynchronise the
     // accessibility tree from the screen from outside the widget.
     expect(CODE).toContain('static properties');
-    expect(Object.keys(widget.WidgetClass.properties ?? {}).sort()).toEqual([
+    // The host inputs are declared once, by the base, and arrive here through Lit's merged
+    // table (`elementProperties`); `observedAttributes` is what finalizes the class.
+    void widget.WidgetClass.observedAttributes;
+    expect([...widget.WidgetClass.elementProperties.keys()].sort()).toEqual([
       'cardIndex',
       'config',
       'contentInstanceId',
@@ -215,7 +220,8 @@ describe('the compiler-independence disciplines', () => {
   });
 
   it('keeps its own state out of the attribute surface', () => {
-    const declared = widget.WidgetClass.properties;
+    void widget.WidgetClass.observedAttributes;
+    const declared = Object.fromEntries(widget.WidgetClass.elementProperties);
     for (const name of [
       'config',
       'contentLanguage',
@@ -361,11 +367,15 @@ describe('the disciplines a review cannot see', () => {
     expect([...CODE.matchAll(/aria-disabled=/g)]).toHaveLength(2);
   });
 
-  it('moves focus in exactly one place, and that place is the contract’s focus method', () => {
+  it('moves focus nowhere on its own initiative, and names the contract’s landing', () => {
     // F-11: focus is never moved by the widget on its own initiative — not on flip, not on
-    // navigation, not on state restore. One call site is the whole budget.
-    expect([...CODE.matchAll(/\.focus\(\)/g)]).toHaveLength(1);
-    expect(/focus\(\)\s*\{[\s\S]*?\.focus\(\)/.test(CODE)).toBe(true);
+    // navigation, not on state restore. The one place focus moves is the base's protocol
+    // `focus()`, which this module steers by declaring the landing: the flip control. The
+    // browser test `deck-navigation.test.js` asserts where a `focus()` call lands.
+    expect([...CODE.matchAll(/\.focus\(/g)]).toHaveLength(0);
+    expect(CODE).not.toContain('focusAfterRender');
+    expect(CODE).toMatch(/static focusTarget = '\.flip';/);
+    expect(widget.WidgetClass.focusTarget).toBe('.flip');
   });
 
   it('does not debounce the announcement', () => {
@@ -658,10 +668,9 @@ describe('the runtime catalog carries the Copywriting Contract', () => {
     // The count is the assertion. A third shape is what a widget grows the first time somebody
     // decides one interaction deserves its own sentence, and it is the shape that carries the
     // revealed text.
-    const referenced = [...CODE.matchAll(/'(flashcard\.announce\.[a-z.]+)'/g)].map(
-      (match) => match[1],
-    );
-    expect(referenced.sort()).toEqual(['flashcard.announce.back', 'flashcard.announce.front']);
+    // This module asks for its keys without the prefix the base adds (`announce.back`).
+    const referenced = [...CODE.matchAll(/'(announce\.[a-z.]+)'/g)].map((match) => match[1]);
+    expect(referenced.sort()).toEqual(['announce.back', 'announce.front']);
   });
 
   it('carries plural-aware position and announcement keys rather than one string', () => {
@@ -684,51 +693,70 @@ describe('the runtime catalog carries the Copywriting Contract', () => {
 });
 
 describe('the string resolver', () => {
+  // The module no longer exports a resolver of its own: the base resolves through the catalog
+  // it is given. This is that resolver over this catalog, built with the prefix THIS WIDGET
+  // declares and called with unprefixed keys, so a wrong `catalogPrefix` fails these cases.
+  const PREFIX = widget.WidgetClass.catalogPrefix;
+  const resolveBase = createTextResolver({
+    catalogs: { en: CATALOG },
+    prefix: PREFIX,
+    defaultLocale: 'en',
+  });
+  const resolveText = (language, key, options) =>
+    resolveBase(language, key.startsWith(PREFIX) ? key.slice(PREFIX.length) : key, options);
+
+  it('declares the namespace its catalog keys already carry', () => {
+    expect(PREFIX).toBe('flashcard.');
+    const keys = Object.keys(CATALOG).filter((key) => !key.startsWith('//'));
+    expect(keys.filter((key) => !key.startsWith(PREFIX))).toEqual([]);
+  });
+
   it('resolves a key that is present', () => {
-    expect(widget.resolveText('en', 'flashcard.flip.label')).toBe('Flip card');
+    expect(resolveText('en', 'flashcard.flip.label')).toBe('Flip card');
   });
 
   it('resolves a regional tag against its language’s catalog', () => {
-    expect(widget.resolveText('en-GB', 'flashcard.flip.label')).toBe('Flip card');
+    expect(resolveText('en-GB', 'flashcard.flip.label')).toBe('Flip card');
   });
 
   it('renders a missing key verbatim, never blank and never in another language', () => {
     // FORM-031 tier three and FORM-033 together. `cy` is a language this bundle ships no
     // catalog for, so an English string reaching a Welsh session would be the failure that
     // looks FINISHED — the one nobody reports.
-    expect(widget.resolveText('en', 'flashcard.nothing.here')).toBe('flashcard.nothing.here');
-    expect(widget.resolveText('cy', 'flashcard.flip.label')).toBe('flashcard.flip.label');
+    expect(resolveText('en', 'flashcard.nothing.here')).toBe('flashcard.nothing.here');
+    expect(resolveText('cy', 'flashcard.flip.label')).toBe('flashcard.flip.label');
   });
 
   it('resolves nothing through the prototype chain', () => {
     for (const key of ['toString', 'constructor', 'valueOf', '__proto__', 'hasOwnProperty']) {
-      expect(widget.resolveText('en', key)).toBe(key);
-      expect(widget.resolveText(key, 'flashcard.flip.label')).toBe('flashcard.flip.label');
+      // A missing key renders as the key in full, namespace included.
+      expect(resolveText('en', key)).toBe(`${PREFIX}${key}`);
+      expect(resolveText(key, 'flashcard.flip.label')).toBe('flashcard.flip.label');
     }
   });
 
   it('selects the position’s plural category on the total, through Intl', () => {
     for (const total of [1, 2, 20]) {
       expect(
-        widget.resolveText('en', 'flashcard.position', { count: total, values: { n: 1, total } }),
+        resolveText('en', 'flashcard.position', { count: total, values: { n: 1, total } }),
       ).toBe(`Card 1 of ${total}`);
     }
   });
 
   it('substitutes only the names the caller supplied, and leaves the rest standing', () => {
-    expect(
-      widget.resolveText('en', 'flashcard.position', { count: 2, values: { n: 1, total: 2 } }),
-    ).toBe('Card 1 of 2');
+    expect(resolveText('en', 'flashcard.position', { count: 2, values: { n: 1, total: 2 } })).toBe(
+      'Card 1 of 2',
+    );
     // An unsupplied placeholder stays visible rather than blanking: a visible `{total}` is a
     // searchable defect, an empty gap is a sentence that reads as finished and says something
     // false.
-    expect(widget.resolveText('en', 'flashcard.position', { count: 2, values: { n: 1 } })).toBe(
+    expect(resolveText('en', 'flashcard.position', { count: 2, values: { n: 1 } })).toBe(
       'Card 1 of {total}',
     );
   });
 
   it('does not throw on an unusable language tag', () => {
-    expect(widget.resolveText('not a tag!!', 'flashcard.flip.label', { count: 1 })).toBe(
+    expect(resolveText('not a tag!!', 'flashcard.flip.label', { count: 1 })).toBe(
       'flashcard.flip.label',
     );
   });
@@ -772,7 +800,8 @@ describe('the custom elements manifest agrees with the module', () => {
       .filter((member) => member.kind === 'field' && member.static !== true)
       .map((member) => member.name)
       .sort();
-    expect(described).toEqual(Object.keys(widget.WidgetClass.properties).sort());
+    void widget.WidgetClass.observedAttributes;
+    expect(described).toEqual([...widget.WidgetClass.elementProperties.keys()].sort());
   });
 
   it('describes the focus method the element contract requires', () => {
@@ -790,7 +819,13 @@ describe('the custom elements manifest agrees with the module', () => {
     // name nothing exposes is a theming contract that silently does nothing.
     const [declaration] = MANIFEST.modules[0].declarations;
     const published = declaration.cssParts.map((part) => part.name).sort();
-    const exposed = [...new Set([...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]))].sort();
+    // The three notice parts are the base's, drawn for the empty and error notices.
+    const exposed = [
+      ...new Set([
+        ...[...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]),
+        ...Object.values(NOTICE_PARTS),
+      ]),
+    ].sort();
     expect(published).toEqual(exposed);
   });
 });

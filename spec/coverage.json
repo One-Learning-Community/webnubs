@@ -494,17 +494,17 @@
     {
       "id": "FOCUS-003",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/publish-gate.test.js, packages/viewer/test/focus-before-announce.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:425."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/publish-gate.test.js, packages/viewer/test/focus-before-announce.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:504."
     },
     {
       "id": "FOCUS-004",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/focus-before-announce.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:439."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/focus-before-announce.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:518."
     },
     {
       "id": "FOCUS-006",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:464 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:543 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-001",
@@ -799,22 +799,22 @@
     {
       "id": "LIFECYCLE-012",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:194 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:273 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "LIFECYCLE-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:206 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:285 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "LIFECYCLE-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/widget-base/test/connect-host.test.js, packages/widget-base/test/leaks.test.js, packages/widget-base/test/lit-entry-source.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:218."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/widget-base/test/connect-host.test.js, packages/widget-base/test/leaks.test.js, packages/widget-base/test/lit-entry-source.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:297."
     },
     {
       "id": "LIFECYCLE-015",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:230 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:309 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "LIFECYCLE-016",
@@ -834,32 +834,32 @@
     {
       "id": "LIFECYCLE-019",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/widget-base/test/connect-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:292."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/widget-base/test/connect-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:371."
     },
     {
       "id": "LIFECYCLE-020",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:299 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:378 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "LIFECYCLE-021",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/test/seed.test.js, packages/viewer/test/over-budget.test.js, packages/widget-base/test/channel.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:310."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/test/seed.test.js, packages/viewer/test/over-budget.test.js, packages/widget-base/test/channel.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/01-element-contract.md:389."
     },
     {
       "id": "LIFECYCLE-022",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:321 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:400 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "LIFECYCLE-023",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet, and what is missing is now an assertion path rather than a contract. The requirement names the three properties whose arrival it times — contentLanguage, reducedMotion and contrast, defined in spec/protocol/07-accessibility.md — so what a suite would have to observe is stated: those properties present on the element before the widget first renders. It is the moment that is hard to assert rather than the contract that is missing, and a fixture recording what it held at its first render is the shape that would do it. No such suite exists because nothing in this repository grades a host at all, which is why 193 of the 197 host-targeted requirements sit in this register, and this entry does not come out until a host tier does. The evidence that exists today is packages/widget-base/test/default-host-preferences.test.js, widgets/flashcard/test/browser/notices.test.js, widgets/mcq/test/export-contract.test.js — implementation tests of this repository's own code: they exercise the behaviour and do not cover the contract. Requirement prose at spec/protocol/01-element-contract.md:333."
+      "citation": "No assertion in the conformance suite emits this identifier yet, and what is missing is now an assertion path rather than a contract. The requirement names the three properties whose arrival it times — contentLanguage, reducedMotion and contrast, defined in spec/protocol/07-accessibility.md — so what a suite would have to observe is stated: those properties present on the element before the widget first renders. It is the moment that is hard to assert rather than the contract that is missing, and a fixture recording what it held at its first render is the shape that would do it. No such suite exists because nothing in this repository grades a host at all, which is why 193 of the 197 host-targeted requirements sit in this register, and this entry does not come out until a host tier does. The evidence that exists today is packages/widget-base/test/default-host-preferences.test.js, widgets/flashcard/test/browser/notices.test.js, widgets/mcq/test/export-contract.test.js — implementation tests of this repository's own code: they exercise the behaviour and do not cover the contract. Requirement prose at spec/protocol/01-element-contract.md:412."
     },
     {
       "id": "LIFECYCLE-024",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:363 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/01-element-contract.md:442 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "LIFECYCLE-025",
@@ -870,6 +870,31 @@
       "id": "LIFECYCLE-026",
       "reason": "review-verified",
       "citation": "Reviewed across the whole of spec/protocol/: no requirement names a vendor-specific extension point, diagnostic code, or product. Same shape as LIFECYCLE-025, a property of the prose, verifiable only by reading it."
+    },
+    {
+      "id": "LIFECYCLE-027",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:192; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
+    },
+    {
+      "id": "LIFECYCLE-028",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:211; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
+    },
+    {
+      "id": "LIFECYCLE-029",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:226; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
+    },
+    {
+      "id": "LIFECYCLE-030",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:240; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
+    },
+    {
+      "id": "LIFECYCLE-031",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The requirement is prose at spec/protocol/01-element-contract.md:254; the reference widget base implements it (packages/widget-base/src/check.js) and this entry is the debt until the suite asserts it."
     },
     {
       "id": "MATH-001",

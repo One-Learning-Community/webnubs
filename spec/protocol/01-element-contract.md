@@ -189,6 +189,85 @@ configuration destroys focus, scroll position, and any un-persisted interaction
 state every time an author edits a field. This is the requirement an authoring
 environment depends on.
 
+#### LIFECYCLE-027
+
+> A widget **MAY** declare a static method named `checkConfig` on its element
+> class, taking a configuration and an options object. When the options object
+> carries a `locale` member, it is the BCP 47 language tag the host prefers for
+> the method's messages.
+
+**Target:** widget
+
+Rationale (non-normative): a host that publishes content wants to know, before a
+learner sees it, whether the widget will accept it. A form schema answers part of
+that, and only part: a widget may refuse a configuration for a reason no schema
+keyword expresses, such as a passage whose blank markers do not parse. Without a
+place to ask, that verdict is private, and the first person to learn of a slip
+is a learner looking at a refusal notice. This method gives the widget's own
+verdict an address. It does not oblige a widget to validate against its form
+schema, which remains the open question `03-module-topology.md` §3.4 records; it
+asks the widget what it already decides.
+
+#### LIFECYCLE-028
+
+> A widget's `checkConfig` **MUST** return an array: empty when the widget would
+> accept the configuration, and otherwise holding one object per problem, each
+> with a `pointer` member, a JSON Pointer (RFC 6901) into the configuration, the
+> empty string naming the whole configuration, and a `message` member, a
+> non-empty string written for the person authoring the content.
+
+**Target:** widget
+
+Rationale (non-normative): a verdict a host can only display as "invalid" sends
+the author hunting. A pointer lets the host put the problem against the field
+that holds it, which is where the author is looking, and the message says what
+to change in the widget's own words, because only the widget knows its rule.
+
+#### LIFECYCLE-029
+
+> A widget's `checkConfig` **MUST** be synchronous, **MUST NOT** have side
+> effects, and **MUST** be callable before the element is defined, constructed,
+> or connected, and without access to a document.
+
+**Target:** widget
+
+Rationale (non-normative): a host asks while an author is editing, often about a
+widget that is not on the page and never will be, and sometimes about many
+widgets at once before a publish. A method that needed a mounted element, a
+document or a round trip could not be asked in those moments, and a method that
+changed something would make asking unsafe.
+
+#### LIFECYCLE-030
+
+> A widget that declares `checkConfig` **MUST NOT** present interactive content
+> for a configuration for which the method reports a problem, and **MUST NOT**
+> refuse, on configuration grounds, a configuration for which it reports none.
+
+**Target:** widget
+
+Rationale (non-normative): the method is only worth asking if its answer is the
+widget's real verdict. A widget whose method and whose rendering disagree turns
+the host's check into a promise the learner's page then breaks, in either
+direction. Which notice the widget shows for a refused configuration stays the
+widget's choice.
+
+#### LIFECYCLE-031
+
+> A host **SHOULD** call a widget's `checkConfig`, where the widget declares one,
+> before publishing content containing that widget, and **SHOULD** show each
+> problem to the author against the field its pointer names. A host **MUST NOT**
+> treat a widget's not declaring `checkConfig` as a refusal, and **MUST** treat a
+> call that throws, or that returns anything other than the shape LIFECYCLE-028
+> fixes, as a refusal.
+
+**Target:** host
+
+Rationale (non-normative): the method is optional, so its absence says nothing
+about the configuration. A call that fails is different: the host asked and got
+no verdict, and publishing on no verdict is the silent pass this method exists to
+prevent. The host's own checks, such as validation against the form schema, are
+unchanged by any of this.
+
 ### 2.4 Disconnection, reconnection, and removal
 
 #### LIFECYCLE-012

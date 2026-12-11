@@ -24,13 +24,6 @@
 // framework-free core (`./core.js`); this file only connects the core to Lit's lifecycle and
 // draws what the core says to draw.
 //
-// THE OLDER CONTRACT STILL RUNS. A subclass that overrides `renderWidget()`, declares the host
-// properties itself, writes its own `focus()` and keeps its own `calls` and `restore` behaves as
-// it did before the core existed. That holds because the core lives in a private field, this
-// class defines no field or accessor a subclass of the older contract assigns, and the base
-// calls no overridable method of its own except `renderWidget()`, `renderActivity()`,
-// `saveState()` and `restoreState()`.
-//
 // No decorators and nothing that needs a compiler: what is written here is what runs, so
 // copying it never makes our toolchain a prerequisite.
 //
@@ -248,11 +241,11 @@ export class WebNubsElement extends LitElement {
     if (this.#core.view() === 'refused') {
       return html`<p part="notice">${this.#core.refusalText()}</p>`;
     }
-    return this.renderWidget();
+    return this.#renderWidget();
   }
 
-  /** The root wrapper around a notice or the activity. Overridden only by the older contract. */
-  renderWidget() {
+  /** The root wrapper around a notice or the activity. Private: a subclass cannot replace it. */
+  #renderWidget() {
     const core = this.#core;
     const view = core.view();
     const content =
@@ -267,8 +260,7 @@ export class WebNubsElement extends LitElement {
   }
 
   /**
-   * Private, so a subclass's own `text()` or `renderNotice()` (the older contract has both,
-   * with other signatures) cannot change what the base draws.
+   * Private, so a subclass's own `text()` or `renderNotice()` cannot change what the base draws.
    *
    * @param {'empty' | 'error'} kind
    */

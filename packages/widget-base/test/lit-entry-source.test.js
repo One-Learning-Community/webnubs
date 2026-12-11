@@ -135,6 +135,12 @@ describe('the Lit entry is copyable by someone with no compiler', () => {
     );
   });
 
+  it('keeps the root wrapper private, so no subclass can replace what the base draws', () => {
+    expect(code).toMatch(/^ {2}#renderWidget\(\)/m);
+    expect(code).not.toMatch(/^ {2}renderWidget\(\)/m);
+    expect(code).toContain('this.#renderWidget()');
+  });
+
   it('renders the refusal notice from a Lit template', () => {
     expect(code).toMatch(/view\(\) === 'refused'/);
     expect(code).toMatch(/html`/);

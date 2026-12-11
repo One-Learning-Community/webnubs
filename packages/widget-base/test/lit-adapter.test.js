@@ -1,14 +1,12 @@
 // WebNubsElement as a widget author meets it, in a real browser: a subclass declares its schema,
 // catalog, state and focus target, writes `renderActivity()`, and gets notices, saving,
-// restoring, language, preferences and focus from the base. And a subclass written against the
-// base as it was before the core (its own `renderWidget()`, its own host properties, its own
-// `calls` and `restore`) still runs, which is what keeps the unmoved widgets working.
+// restoring, language, preferences and focus from the base. The contract before the core (a
+// subclass's own `renderWidget()`, host properties, `calls` and `restore`) is retired.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { html } from 'lit';
 import { HOST_EVENT_TYPE, HOST_EXPECTED_ATTRIBUTE, PROTOCOL_REVISION } from '../src/codes.js';
 import { HOST_ABSENT_PART } from '../src/host-absent-notice.js';
 import { WebNubsElement } from '../src/lit.js';
-import { createRestore, writeStateBounded } from '../src/state.js';
 
 const schema = { required: ['prompt'] };
 const validate = (config) => ({ valid: typeof config?.prompt === 'string' });
@@ -63,72 +61,6 @@ class Tally extends WebNubsElement {
         ${this.text('action')}
       </button>
       <p class="status" tabindex="-1">${this.text('count', { n: this.count })}</p>`;
-  }
-}
-
-/** The shape every unmoved widget has today: the kit template before the core. */
-class OldStyle extends WebNubsElement {
-  static capabilities = Object.freeze(['readState', 'writeState']);
-  static stateDeadlineMs = 50;
-  static properties = {
-    config: { attribute: false },
-    contentInstanceId: { attribute: false },
-    widgetId: { attribute: false },
-    done: { state: true },
-  };
-
-  constructor() {
-    super();
-    this.config = null;
-    this.contentInstanceId = '';
-    this.widgetId = '';
-    this.done = false;
-    this.calls = new AbortController();
-    this.restore = createRestore(this, {
-      ready: () => this.services !== undefined && this.config !== null,
-      apply: (value) => {
-        this.done = value.payload.done;
-      },
-    });
-    this.addController(this.restore);
-  }
-
-  connectedCallback() {
-    if (this.calls.signal.aborted) this.calls = new AbortController();
-    super.connectedCallback();
-  }
-
-  disconnectedCallback() {
-    this.calls.abort();
-    super.disconnectedCallback();
-  }
-
-  get stateScope() {
-    return { contentInstanceId: this.contentInstanceId, widgetId: this.widgetId };
-  }
-
-  markDone() {
-    this.done = true;
-    writeStateBounded(
-      this.services,
-      this.stateScope,
-      { stateVersion: 1, payload: { done: true } },
-      this.calls.signal,
-      50,
-    );
-  }
-
-  focus() {
-    const target = this.renderRoot?.querySelector('.old-action');
-    target?.focus();
-    return this.renderRoot?.activeElement === target;
-  }
-
-  renderWidget() {
-    if (this.config === null) return html`<p class="old-empty">old empty</p>`;
-    return html`<button class="old-action" @click=${() => this.markDone()}>
-      ${this.done ? 'done' : 'not done'}
-    </button>`;
   }
 }
 
@@ -335,6 +267,20 @@ describe('a widget on the new contract', () => {
   });
 });
 
+describe('the old contract is retired', () => {
+  it('a subclass that overrides renderWidget() is not called', async () => {
+    recordingHost();
+    class Old extends Tally {
+      renderWidget() {
+        return html`<p class="old">old</p>`;
+      }
+    }
+    const element = await mount(Old, { config: { prompt: 'a' } });
+    expect(one(element, '.old')).toBeNull();
+    expect(one(element, '.prompt')?.textContent).toBe('a');
+  });
+});
+
 describe('memo', () => {
   it('keeps a value until its input changes, separately per key', async () => {
     recordingHost();
@@ -347,42 +293,6 @@ describe('memo', () => {
     const changed = element.memo('statement', 'two', make);
     expect(changed).not.toBe(first);
     expect(made).toBe(3);
-  });
-});
-
-describe('a widget on the old contract', () => {
-  it('renders through its own renderWidget', async () => {
-    recordingHost();
-    const element = await mount(OldStyle);
-    expect(one(element, '.old-empty')?.textContent).toBe('old empty');
-  });
-
-  it('saves and restores with its own plumbing', async () => {
-    const host = recordingHost();
-    const first = await mount(OldStyle, { config: {} });
-    one(first, '.old-action').click();
-    await settle(first);
-    expect(host.writes).toEqual([{ stateVersion: 1, payload: { done: true } }]);
-    const second = await mount(OldStyle, { config: {} });
-    expect(one(second, '.old-action')?.textContent.trim()).toBe('done');
-  });
-
-  it('keeps its own focus()', async () => {
-    recordingHost();
-    const element = await mount(OldStyle, { config: {} });
-    expect(element.focus()).toBe(true);
-    expect(element.shadowRoot.activeElement).toBe(one(element, '.old-action'));
-  });
-
-  it('keeps working after a move in the page', async () => {
-    const host = recordingHost();
-    const element = await mount(OldStyle, { config: {} });
-    element.remove();
-    document.body.append(element);
-    await settle(element);
-    one(element, '.old-action').click();
-    await settle(element);
-    expect(host.writes).toHaveLength(1);
   });
 });
 

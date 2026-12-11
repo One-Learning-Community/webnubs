@@ -718,6 +718,60 @@ test.describe('module topology — the three clauses that cannot be revised at a
     expect(general.detail.groutMarkdownVersions).toBe(0);
   });
 
+  // A SUBSTRATE THE COUNT CANNOT SEE IS NOT A PASS. Solid publishes no version registry in
+  // production, so the registries alone grade a Lit widget beside a Solid one as Lit alone. The
+  // verdict has to be `cantTell`, naming the substrate, on every page that loaded it; and a
+  // page that loaded none keeps the `pass` the control above asserts.
+  const SOLID_MARKDOWN = '/fixtures/solid-markdown-widget/index.js';
+
+  test('MODULE-006 and MODULE-028 — a Lit widget beside a Solid widget is cantTell, never pass', async ({
+    context,
+  }) => {
+    const [substrate, general] = await assertSingleSubstrateCopy(context, [
+      BUILD_A,
+      SOLID_MARKDOWN,
+    ]);
+    expect(substrate.requirementId).toBe('MODULE-006');
+    expectOutcome(substrate, 'cantTell');
+    expect(String(substrate.detail)).toContain('solid-js');
+    expect(general.requirementId).toBe('MODULE-028');
+    expectOutcome(general, 'cantTell');
+    expect(String(general.detail)).toContain('solid-js');
+  });
+
+  test('MODULE-006 and MODULE-028 — a Solid widget that also imports the parser is cantTell for both', async ({
+    context,
+  }) => {
+    // The case a count over registries alone passes for MODULE-028: the parser's registry reads
+    // one copy, and the Solid copies are not counted at all.
+    const [substrate, general] = await assertSingleSubstrateCopy(context, [SOLID_MARKDOWN]);
+    expectOutcome(substrate, 'cantTell');
+    // The zero-total wording says the widgets use no substrate, which is false of this page.
+    expect(String(substrate.detail)).toContain('solid-js');
+    expect(String(substrate.detail)).not.toContain('vacuously');
+    expectOutcome(general, 'cantTell');
+    expect(String(general.detail)).toContain('solid-js');
+  });
+
+  test('MODULE-006 — a duplicated Lit registry beside a Solid widget is still a fail', async ({
+    browser,
+    baseURL,
+  }) => {
+    // The uncounted substrate withholds a pass, never a finding: what could be counted and was
+    // found duplicated is reported as the failure it is.
+    const seeded = await browser.newContext({ baseURL });
+    try {
+      await seeded.addInitScript(() => {
+        (globalThis.litHtmlVersions ??= []).push('3.3.3', '3.3.3');
+      });
+      const [substrate] = await assertSingleSubstrateCopy(seeded, [BUILD_A, SOLID_MARKDOWN]);
+      expectOutcome(substrate, 'fail');
+      expect(String(substrate.detail)).toContain('litHtmlVersions');
+    } finally {
+      await seeded.close();
+    }
+  });
+
   test('MODULE-028 — a second copy of a member is counted as two, not as one', async ({
     browser,
     baseURL,

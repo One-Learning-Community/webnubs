@@ -1,7 +1,7 @@
 # 03 — Module topology and distribution
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.5.0-draft` — **Draft**
+**Version:** `0.6.0-draft` — **Draft**
 **Requirement ID section prefixes:** `MODULE`, `INTEGRITY`
 
 This document specifies what a widget module is, what it exports, who registers
@@ -30,10 +30,25 @@ a blob URL, and letting a module register itself — are each ruled out below wi
 the reason attached, because both are rediscovered by every implementer who has
 not been told why they fail.
 
-Throughout this document, **widget substrate** means the element base-class
-library a widget is built on, if it uses one at all. The specification names no
-particular library, and clause 1 is written so that a widget using none is a
-first-class case rather than an exception.
+Throughout this document, **widget substrate** means the library a widget's
+element is built on, whether that is its element base class or its rendering
+library, if it uses one at all. The specification names no particular library,
+and clause 1 is written so that a widget using none is a first-class case rather
+than an exception. A widget **declares** a substrate by naming it among the
+specifiers its distribution declares under MODULE-009; that declaration, and not
+the widget's source, is where a host reads which substrates the widget needs.
+A library the host supplies only as a layer over another substrate, so that a
+widget built on that substrate imports it as well, is not a separate substrate.
+
+A host may serve widgets built on different substrates at once, so two scopes
+are in use below and each requirement names the one it means. **Each widget
+substrate its widgets declare**, said of a host, ranges over every distinct
+substrate declared by any widget that host serves. **Each widget substrate the
+page's widgets declare** ranges over every distinct substrate declared by a
+widget instantiated on one page. A host serving widgets on two substrates has
+two in the first sense, and a page carrying widgets of only one of them has one
+in the second. Every requirement that says "each" holds for each substrate
+separately.
 
 Throughout this document, **host-provided runtime module** means a module the
 host supplies to the page once, that a widget imports by bare specifier, and
@@ -90,7 +105,8 @@ than aspirational.
 
 #### MODULE-003
 
-> A host **MUST** publish the version range of the widget substrate it supplies.
+> A host **MUST** publish, for each widget substrate its widgets declare, the
+> version range of that substrate it supplies.
 
 **Target:** host
 
@@ -98,18 +114,22 @@ Rationale (non-normative): because the substrate is external, substrate version
 skew is a conformance surface rather than an implementation detail. A widget
 author has no way to know what the widget will actually run against unless the
 host says so, and "the current version" is not an answer a widget can be tested
-against.
+against. The range is per substrate because the substrates do not move together:
+a host that supplies two has two ranges, and one number for the pair would be
+true of neither.
 
 #### MODULE-004
 
-> A conformance claim for a host **MUST** record the substrate versions at both
-> ends of the published range against which the conformance suite was run.
+> A conformance claim for a host **MUST** record, for each widget substrate its
+> widgets declare, the substrate versions at both ends of that substrate's
+> published range against which the conformance suite was run.
 
 **Target:** specification
 
 Rationale (non-normative): a range that has only ever been exercised at one
 point is a range in name only. Recording both ends is what turns MODULE-003 from
-a published number into a tested one.
+a published number into a tested one, and it has to be done once per substrate:
+a claim that records both ends for one substrate says nothing about the other.
 
 ### 2.1 The mechanism, stated once
 
@@ -152,12 +172,13 @@ distribution: a module whose frozen constants are emitted into more than one
 chunk holds two sets of constants that compare unequal to each other, which is
 the failure a second copy on the page produces, reached from inside one artefact.
 
-## 3. Clause 2 — the host page supplies the substrate
+## 3. Clause 2 — the host page supplies each widget substrate its widgets declare
 
 #### MODULE-005
 
-> A host **MUST** supply the widget substrate as a host-provided runtime module,
-> so that MODULE-023 governs how it reaches the page.
+> A host **MUST** supply each widget substrate its widgets declare as a
+> host-provided runtime module, so that MODULE-023 governs how each reaches the
+> page.
 
 **Target:** host
 
@@ -173,8 +194,8 @@ different parties.
 
 #### MODULE-006
 
-> A host **MUST** load exactly one copy of the widget substrate per page,
-> regardless of how many widget modules that page instantiates.
+> A host **MUST** load exactly one copy of each widget substrate the page's
+> widgets declare, regardless of how many widget modules that page instantiates.
 
 **Target:** host
 
@@ -182,13 +203,17 @@ Rationale (non-normative): the general form of this requirement is MODULE-028,
 which states the same property for every host-provided runtime module. This one
 is the widget substrate's instance of it, and the substrate is one member of that
 set rather than a special case beside it. Both identifiers stand, and this one
-keeps its meaning unchanged: a conformance claim recorded against it says what it
-said before the general form was written.
+keeps its meaning for a host with one substrate: a conformance claim recorded
+against it says what it said before the general form was written. For a host
+whose widgets declare more than one substrate this revision changes it, from one
+copy of the substrate to one copy of each that the page's widgets declare, and a
+claim recorded against the earlier text does not speak to the second.
 
 #### MODULE-007
 
-> A conformance assertion **MUST** count the widget substrate copies present on
-> the page after every widget on it has been instantiated.
+> A conformance assertion **MUST** count the copies of each widget substrate the
+> page's widgets declare that are present on the page, after every widget on it
+> has been instantiated.
 
 **Target:** specification
 

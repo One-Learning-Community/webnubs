@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 259,
+  "notYetAssertedCeiling": 261,
   "entries": [
     {
       "id": "A11Y-001",
@@ -709,32 +709,32 @@
     {
       "id": "INTEGRITY-005",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/tests/blob-csp.spec.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:870."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/tests/blob-csp.spec.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:895."
     },
     {
       "id": "INTEGRITY-006",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:887 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:912 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-007",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:902 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:927 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-008",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:925 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:950 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-009",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/origins.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:938."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/origins.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:963."
     },
     {
       "id": "INTEGRITY-010",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is apps/viewer-harness/test/config.test.js, packages/viewer/test/browser/viewer-boot.test.js, packages/viewer/test/no-hardcoded-origin.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:951."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is apps/viewer-harness/test/config.test.js, packages/viewer/test/browser/viewer-boot.test.js, packages/viewer/test/no-hardcoded-origin.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:976."
     },
     {
       "id": "INTEGRITY-011",
@@ -1014,12 +1014,12 @@
     {
       "id": "MODULE-001",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/single-chunk.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:57."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/single-chunk.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:72."
     },
     {
       "id": "MODULE-003",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:91 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:106 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-004",
@@ -1029,32 +1029,32 @@
     {
       "id": "MODULE-005",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:157 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:177 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-007",
-      "reason": "review-verified",
-      "citation": "Covered by the existence of assertSingleSubstrateCopy in packages/conformance/src/assertions/module-topology.js, which counts substrate copies on the page after every widget has been instantiated. The assertion SATISFIES this requirement rather than reporting on it: no branch of it can return MODULE-007, which is why the emittable map in packages/conformance/src/index.js omits the identifier in capitals, and why the honest answer is a register entry rather than a map edit."
+      "reason": "target-not-yet-asserted",
+      "citation": "Partly covered, and the other part is owed. assertSingleSubstrateCopy in packages/conformance/src/assertions/module-topology.js counts the copies of the Lit substrate (its three version registries) and the parser's, after every widget has been instantiated. It does not count Solid: Solid publishes no version global in production, so on any page that loads Solid the assertion reports MODULE-006 and MODULE-028 as cantTell naming solid-js, never pass (packages/conformance/tests/protocol.spec.js), and the Solid copy count is not made. The Solid count is the assertion owed. The assertion satisfies the Lit part rather than reporting on it: no branch of it can return MODULE-007, which is why the emittable map in packages/conformance/src/index.js omits the identifier."
     },
     {
       "id": "MODULE-008",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:526 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:551 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-009",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:570 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:595 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-015",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/register.test.js, widgets/mcq/test/export-contract.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:663."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/register.test.js, widgets/mcq/test/export-contract.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:688."
     },
     {
       "id": "MODULE-016",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/browser/registration.test.js, packages/widget-base/test/lit-entry-source.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:682."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/browser/registration.test.js, packages/widget-base/test/lit-entry-source.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:707."
     },
     {
       "id": "MODULE-019",
@@ -1064,42 +1064,42 @@
     {
       "id": "MODULE-021",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:775 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:800 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-022",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The suite grades a widget bundle for the substrate alone — assertSingleSubstrateCopy in packages/conformance/src/assertions/module-topology.js returns MODULE-006 — and nothing in it counts a bundled copy of any other member of the host-provided-runtime-module set, nor a bundled fallback for the case where the bare specifier does not resolve. The evidence that exists today is widgets/mcq/test/single-chunk.test.js, widgets/flashcard/test/single-chunk.test.js, which prove those two bundles name the substrate as a bare specifier rather than inlining it — implementation tests of this repository’s own widgets, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation’s own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:116."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The suite grades a widget bundle for the substrate alone — assertSingleSubstrateCopy in packages/conformance/src/assertions/module-topology.js returns MODULE-006 — and nothing in it counts a bundled copy of any other member of the host-provided-runtime-module set, nor a bundled fallback for the case where the bare specifier does not resolve. The evidence that exists today is widgets/mcq/test/single-chunk.test.js, widgets/flashcard/test/single-chunk.test.js, which prove those two bundles name the substrate as a bare specifier rather than inlining it — implementation tests of this repository’s own widgets, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation’s own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:136."
     },
     {
       "id": "MODULE-023",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet, and none can until a host tier exists: the suite grades a widget against a host it stands up itself, so it cannot fail the host it is supplying, and nothing in this repository grades a host at all — which is why the great majority of host-targeted requirements sit in this register. The evidence that exists today is apps/viewer-harness/test/config.test.js, packages/conformance/test/import-map-parity.test.js, which read the import map this repository’s own two hosts emit — implementation tests of this repository’s own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation’s own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:211."
+      "citation": "No assertion in the conformance suite emits this identifier yet, and none can until a host tier exists: the suite grades a widget against a host it stands up itself, so it cannot fail the host it is supplying, and nothing in this repository grades a host at all — which is why the great majority of host-targeted requirements sit in this register. The evidence that exists today is apps/viewer-harness/test/config.test.js, packages/conformance/test/import-map-parity.test.js, which read the import map this repository’s own two hosts emit — implementation tests of this repository’s own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation’s own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:236."
     },
     {
       "id": "MODULE-024",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. It is a membership statement about this specification rather than a behaviour a run can observe — a suite can grade what a host does with the Markdown parser and never whether the parser belongs to the set — so what is owed here is review against the admission test of MODULE-025, not an assertion. The requirement is prose at spec/protocol/03-module-topology.md:271 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. It is a membership statement about this specification rather than a behaviour a run can observe — a suite can grade what a host does with the Markdown parser and never whether the parser belongs to the set — so what is owed here is review against the admission test of MODULE-025, not an assertion. The requirement is prose at spec/protocol/03-module-topology.md:296 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-025",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. It binds the editors of this specification at the moment a module is proposed for the set, which is not a moment that occurs during a conformance run, so the coverage it will eventually carry is review rather than an assertion. The requirement is prose at spec/protocol/03-module-topology.md:302 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. It binds the editors of this specification at the moment a module is proposed for the set, which is not a moment that occurs during a conformance run, so the coverage it will eventually carry is review rather than an assertion. The requirement is prose at spec/protocol/03-module-topology.md:327 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-026",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet, and none can until a host tier exists. It is also not gradable in principle today: the requirement names no concrete major, because the specification defers that to the revision accompanying the first published release of a conforming parser, so there is no number for an assertion to compare a supplied module against. No test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:353 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier yet, and none can until a host tier exists. It is also not gradable in principle today: the requirement names no concrete major, because the specification defers that to the revision accompanying the first published release of a conforming parser, so there is no number for an assertion to compare a supplied module against. No test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:378 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-027",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet, and none can until a host tier exists — the registry is something a host’s supplied module publishes, and the suite supplies that module itself. The evidence that exists today is packages/markdown/test/registry-in-built-bytes.test.js, packages/markdown/test/version-literal-mirror.test.js, which assert against the built bytes that this repository’s own parser appends its version to groutMarkdownVersions rather than assigning over it — implementation tests of this repository’s own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation’s own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:397."
+      "citation": "No assertion in the conformance suite emits this identifier yet, and none can until a host tier exists — the registry is something a host’s supplied module publishes, and the suite supplies that module itself. The evidence that exists today is packages/markdown/test/registry-in-built-bytes.test.js, packages/markdown/test/version-literal-mirror.test.js, which assert against the built bytes that this repository’s own parser appends its version to groutMarkdownVersions rather than assigning over it — implementation tests of this repository’s own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation’s own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:422."
     },
     {
       "id": "MODULE-029",
-      "reason": "review-verified",
-      "citation": "Covered by the existence of assertSingleSubstrateCopy in packages/conformance/src/assertions/module-topology.js, which counts, for each host-provided runtime module the page’s widgets import, the copies present on the page after every widget has been instantiated — the substrate’s three registries and the Markdown parser’s groutMarkdownVersions, read from one page observation after the instantiation loop has awaited each element’s first render. The assertion SATISFIES this requirement rather than reporting on it: no branch of it can return MODULE-029, which is why the emittable map in packages/conformance/src/index.js omits the identifier in capitals, exactly as it omits MODULE-007 for the same reason and on the same assertion. This entry’s reason changed from target-not-yet-asserted when the generalised count landed, which is the second of the two decrements recorded as owed. Requirement prose at spec/protocol/03-module-topology.md:486."
+      "reason": "target-not-yet-asserted",
+      "citation": "Partly covered, and the other part is owed. assertSingleSubstrateCopy in packages/conformance/src/assertions/module-topology.js counts the copies of the Lit substrate (its three version registries) and of the Markdown parser (groutMarkdownVersions), read from one page observation after every widget has been instantiated. It counts no copy of solid-js or its subpaths, or of @webnubs/widget-base: those members publish no version registry, so on a page that loads solid-js the assertion reports MODULE-006 and MODULE-028 as cantTell naming it, and the count for those members is owed. The assertion satisfies the counted part rather than reporting on it: no branch of it can return MODULE-029, which is why the emittable map in packages/conformance/src/index.js omits the identifier. Requirement prose at spec/protocol/03-module-topology.md:511."
     },
     {
       "id": "STANDALONE-001",

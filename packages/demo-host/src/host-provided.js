@@ -32,10 +32,26 @@
  * blob-imported module, which is the least legible failure available on this page. That is
  * why the drift check exists at all.
  *
- * @type {ReadonlyArray<{specifier: string, file: string, resolvedFrom: 'self' | 'lit'}>}
+ * ── A ROW MAY CARRY `substrate` ──
+ *
+ * The row of a widget substrate (`lit`, `solid-js`) carries what `MODULE-003` and `MODULE-004`
+ * ask of a host for it: the published version `range`, and the `lowest` and `highest` versions
+ * the conformance suite ran against. It sits on the row, in the table the import map is built
+ * from, so there is one place to change it. A substrate is published as the one version this
+ * host supplies until the suite has run at both ends of a wider range, so all three are that
+ * version today. `substrateClaims` reads them, and the package's test checks them against the
+ * workspace catalog.
+ *
+ * @typedef {{range: string, lowest: string, highest: string}} SubstrateVersions
+ * @type {ReadonlyArray<{specifier: string, file: string, resolvedFrom: 'self' | 'lit' | 'browser', substrate?: SubstrateVersions}>}
  */
 export const HOST_PROVIDED_MODULES = Object.freeze([
-  Object.freeze({ specifier: 'lit', file: 'lit.js', resolvedFrom: 'self' }),
+  Object.freeze({
+    specifier: 'lit',
+    file: 'lit.js',
+    resolvedFrom: 'self',
+    substrate: Object.freeze({ range: '3.3.3', lowest: '3.3.3', highest: '3.3.3' }),
+  }),
   Object.freeze({ specifier: 'lit-html', file: 'lit-html.js', resolvedFrom: 'lit' }),
   Object.freeze({ specifier: 'lit-element', file: 'lit-element.js', resolvedFrom: 'lit' }),
   Object.freeze({
@@ -98,7 +114,12 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
   }),
   // The second substrate. `browser` resolves through the package's browser export conditions:
   // Node's own resolution picks solid-js's server renderer, which no page loads.
-  Object.freeze({ specifier: 'solid-js', file: 'solid.js', resolvedFrom: 'browser' }),
+  Object.freeze({
+    specifier: 'solid-js',
+    file: 'solid.js',
+    resolvedFrom: 'browser',
+    substrate: Object.freeze({ range: '1.9.20', lowest: '1.9.20', highest: '1.9.20' }),
+  }),
   Object.freeze({ specifier: 'solid-js/web', file: 'solid-web.js', resolvedFrom: 'browser' }),
   Object.freeze({ specifier: 'solid-js/store', file: 'solid-store.js', resolvedFrom: 'browser' }),
   Object.freeze({ specifier: 'solid-js/html', file: 'solid-html.js', resolvedFrom: 'browser' }),
@@ -122,3 +143,16 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
  * Where `buildHostProvidedModules` puts the modules above, relative to the published document.
  */
 export const VENDOR_DIR = 'vendor';
+
+/**
+ * The conformance claim's substrate entries: one per row of `modules` that carries `substrate`,
+ * in table order.
+ *
+ * @param {typeof HOST_PROVIDED_MODULES} [modules]
+ * @returns {Array<{specifier: string} & SubstrateVersions>}
+ */
+export function substrateClaims(modules = HOST_PROVIDED_MODULES) {
+  return modules.flatMap((row) =>
+    row.substrate === undefined ? [] : [{ specifier: row.specifier, ...row.substrate }],
+  );
+}

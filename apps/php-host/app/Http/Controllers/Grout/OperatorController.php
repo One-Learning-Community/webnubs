@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Grout;
 
 use App\Grout\Learner\LearnerResolver;
 use App\Grout\State\StateStore;
+use App\Grout\Viewer\SubstrateClaims;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
 use Illuminate\Contracts\View\View;
@@ -16,11 +17,12 @@ use Illuminate\Http\Request;
  */
 class OperatorController extends Controller
 {
-    public function show(ContentInstance $content, Request $request, LearnerResolver $learners, StateStore $store): View
+    public function show(ContentInstance $content, Request $request, LearnerResolver $learners, StateStore $store, SubstrateClaims $substrates): View
     {
         return view('operator.show', [
             'content' => $content,
             'summary' => $store->attemptSummary($learners->current($request), $content),
+            'substrates' => $substrates->all(),
         ]);
     }
 }

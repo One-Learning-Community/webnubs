@@ -33,7 +33,7 @@ final class ImportMap
      */
     private ?string $build = null;
 
-    /** @param array<string, array{file: string, resolve_via?: string}> $runtimeModules */
+    /** @param array<string, array{file: string, resolve_via?: string, substrate?: array{range: string, lowest: string, highest: string}}> $runtimeModules */
     public function __construct(
         private readonly array $runtimeModules,
         private readonly string $publicPath,

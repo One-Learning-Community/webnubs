@@ -22,6 +22,22 @@
 
 <p><a href="{{ route('content.show', $content) }}">Back to {{ $content->title }}</a></p>
 
+<h2>Widget substrates</h2>
+<p>The version range this host publishes for each widget substrate it supplies (MODULE-003), and the versions at both ends of it that the conformance suite ran against (MODULE-004).</p>
+<table>
+  <thead><tr><th>Substrate</th><th>Published range</th><th>Lowest tested</th><th>Highest tested</th></tr></thead>
+  <tbody>
+  @foreach ($substrates as $substrate)
+    <tr data-substrate="{{ $substrate['specifier'] }}">
+      <td>{{ $substrate['specifier'] }}</td>
+      <td>{{ $substrate['range'] }}</td>
+      <td>{{ $substrate['lowest'] }}</td>
+      <td>{{ $substrate['highest'] }}</td>
+    </tr>
+  @endforeach
+  </tbody>
+</table>
+
 <h2>Learner state</h2>
 <p>Whole attempt: <strong>{{ $summary['totalBytes'] }}</strong> of {{ $summary['capacityBytes'] }} bytes ({{ $summary['capacityProvenance'] }})</p>
 @if ($summary['rows'] === [])

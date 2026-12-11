@@ -173,13 +173,21 @@ return [
     | so the page gets the exact module graph lit loads and one
     | ReactiveElement identity, not a second copy satisfying every range.
     |
+    | A `substrate` entry marks the row of a widget substrate (`lit`, `solid-js`) and
+    | carries what MODULE-003 and MODULE-004 ask of the host for it: the published
+    | version `range`, and the `lowest` and `highest` versions the conformance suite
+    | ran against. A substrate is published as the one version this host supplies
+    | until the suite has run at both ends of a wider range, so all three are that
+    | version today. SubstrateClaims reads them from here for the operator view, and
+    | SubstrateClaimTest checks them against pnpm-workspace.yaml's catalog.
+    |
     | The `@webnubs/widget-base` subpaths are imported by a kit nub or the MCQ,
     | and ContentPageTest checks this table against widget-base's exports.
     |
     */
 
     'runtime_modules' => [
-        'lit' => ['file' => 'lit'],
+        'lit' => ['file' => 'lit', 'substrate' => ['range' => '3.3.3', 'lowest' => '3.3.3', 'highest' => '3.3.3']],
         'lit-html' => ['file' => 'lit-html', 'resolve_via' => 'lit'],
         'lit-element' => ['file' => 'lit-element', 'resolve_via' => 'lit'],
         '@lit/reactive-element' => ['file' => 'lit-reactive-element', 'resolve_via' => 'lit'],
@@ -193,7 +201,7 @@ return [
         '@webnubs/widget-base/drag' => ['file' => 'widget-base-drag'],
         '@webnubs/widget-base/core' => ['file' => 'widget-base-core'],
         '@webnubs/widget-base/solid' => ['file' => 'widget-base-solid'],
-        'solid-js' => ['file' => 'solid'],
+        'solid-js' => ['file' => 'solid', 'substrate' => ['range' => '1.9.20', 'lowest' => '1.9.20', 'highest' => '1.9.20']],
         'solid-js/web' => ['file' => 'solid-web'],
         'solid-js/store' => ['file' => 'solid-store'],
         'solid-js/html' => ['file' => 'solid-html'],

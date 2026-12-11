@@ -2674,7 +2674,7 @@
     "text": "A host MUST verify the content hash of each widget module against the manifest before that module is installed.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 821
+      "line": 846
     }
   },
   {
@@ -2687,7 +2687,7 @@
     "text": "A host MUST reject an install in which a computed module hash does not equal the hash recorded in the manifest, and report the mismatch to the administrator.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 828
+      "line": 853
     }
   },
   {
@@ -2700,7 +2700,7 @@
     "text": "A host MUST reject an install whose manifest records a hash in an algorithm the host does not implement, rather than proceeding without verifying that module.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 842
+      "line": 867
     }
   },
   {
@@ -2713,7 +2713,7 @@
     "text": "A host MAY additionally emit import-map integrity entries for the modules it supplies to the page.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 859
+      "line": 884
     }
   },
   {
@@ -2726,7 +2726,7 @@
     "text": "A host MUST NOT describe import-map integrity as the guarantee that widget modules are verified, because a browser without support for the integrity key ignores that key silently and loads the module anyway.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 870
+      "line": 895
     }
   },
   {
@@ -2739,7 +2739,7 @@
     "text": "An implementation MUST NOT describe a hash that no step in its pipeline verifies as either install-time verification or browser-enforced integrity.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 887
+      "line": 912
     }
   },
   {
@@ -2752,7 +2752,7 @@
     "text": "A host that claims browser-enforced integrity for lazily loaded widget modules MUST emit its import map from a blocking classic script that runs before the host module loads.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 902
+      "line": 927
     }
   },
   {
@@ -2765,7 +2765,7 @@
     "text": "A widget module URL recorded in a manifest MUST be absolute, immutable, and use the https scheme.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 925
+      "line": 950
     }
   },
   {
@@ -2778,7 +2778,7 @@
     "text": "A manifest MUST NOT pin the origin from which a widget module is served.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 938
+      "line": 963
     }
   },
   {
@@ -2791,7 +2791,7 @@
     "text": "A host MUST resolve widget module origins from configuration, with no origin written into implementation code.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 951
+      "line": 976
     }
   },
   {
@@ -2804,7 +2804,7 @@
     "text": "An integrity guarantee stated by an implementation or by this specification MUST name the point at which it is enforced and the behaviour when the mechanism is absent.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 965
+      "line": 990
     }
   },
   {
@@ -3896,7 +3896,7 @@
     "text": "A widget module MUST treat the widget substrate as a host-provided runtime module, so that MODULE-022 governs how the substrate reaches it.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 57
+      "line": 72
     }
   },
   {
@@ -3909,7 +3909,7 @@
     "text": "A widget MAY declare no framework at all and implement the element contract by extending the platform's own element base class.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 77
+      "line": 92
     }
   },
   {
@@ -3919,10 +3919,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host MUST publish the version range of the widget substrate it supplies.",
+    "text": "A host MUST publish, for each widget substrate its widgets declare, the version range of that substrate it supplies.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 91
+      "line": 106
     }
   },
   {
@@ -3932,10 +3932,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "specification",
-    "text": "A conformance claim for a host MUST record the substrate versions at both ends of the published range against which the conformance suite was run.",
+    "text": "A conformance claim for a host MUST record, for each widget substrate its widgets declare, the substrate versions at both ends of that substrate's published range against which the conformance suite was run.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 103
+      "line": 121
     }
   },
   {
@@ -3945,10 +3945,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host MUST supply the widget substrate as a host-provided runtime module, so that MODULE-023 governs how it reaches the page.",
+    "text": "A host MUST supply each widget substrate its widgets declare as a host-provided runtime module, so that MODULE-023 governs how each reaches the page.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 157
+      "line": 177
     }
   },
   {
@@ -3958,10 +3958,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host MUST load exactly one copy of the widget substrate per page, regardless of how many widget modules that page instantiates.",
+    "text": "A host MUST load exactly one copy of each widget substrate the page's widgets declare, regardless of how many widget modules that page instantiates.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 174
+      "line": 195
     }
   },
   {
@@ -3971,10 +3971,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "specification",
-    "text": "A conformance assertion MUST count the widget substrate copies present on the page after every widget on it has been instantiated.",
+    "text": "A conformance assertion MUST count the copies of each widget substrate the page's widgets declare that are present on the page, after every widget on it has been instantiated.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 188
+      "line": 212
     }
   },
   {
@@ -3987,7 +3987,7 @@
     "text": "A host MUST NOT load a widget module from a URL scheme under which that module's own relative sub-imports cannot resolve, or load a widget module whose bytes it has not verified against the manifest before they are evaluated, whatever the URL scheme.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 526
+      "line": 551
     }
   },
   {
@@ -4000,7 +4000,7 @@
     "text": "A widget distribution MUST declare every specifier it expects the host to resolve on its behalf.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 570
+      "line": 595
     }
   },
   {
@@ -4013,7 +4013,7 @@
     "text": "A widget module MUST NOT call customElements.define() at any point during its evaluation, nor register any element in the global CustomElementRegistry as a side effect of being imported.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 585
+      "line": 610
     }
   },
   {
@@ -4026,7 +4026,7 @@
     "text": "A widget module MUST export the widget's element class under the name WidgetClass and a suggested tag name, as a string, under the name suggestedTagName.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 602
+      "line": 627
     }
   },
   {
@@ -4039,7 +4039,7 @@
     "text": "A suggested tag name MUST carry a vendor prefix.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 626
+      "line": 651
     }
   },
   {
@@ -4052,7 +4052,7 @@
     "text": "A widget not published by this project MUST NOT use the webnubs- prefix in its suggested tag name.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 637
+      "line": 662
     }
   },
   {
@@ -4065,7 +4065,7 @@
     "text": "A host MUST reject a widget module whose exported suggested tag name is absent, empty, or contains only whitespace, and report the rejection as a named failure.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 648
+      "line": 673
     }
   },
   {
@@ -4078,7 +4078,7 @@
     "text": "A host MUST compare tag names as ASCII code-point equality over the platform's valid custom element name production, applying no Unicode normalisation, case folding, or other equivalence.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 663
+      "line": 688
     }
   },
   {
@@ -4091,7 +4091,7 @@
     "text": "A host MUST be the only party that registers a widget's element with the global custom element registry.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 682
+      "line": 707
     }
   },
   {
@@ -4104,7 +4104,7 @@
     "text": "A host MUST key its element registration cache by the widget's pinned module URL rather than by tag name.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 689
+      "line": 714
     }
   },
   {
@@ -4117,7 +4117,7 @@
     "text": "A host MUST perform at most one dynamic import and at most one element registration per pinned module URL for the lifetime of a page.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 708
+      "line": 733
     }
   },
   {
@@ -4130,7 +4130,7 @@
     "text": "Content, style selectors, and conformance assertions MUST NOT depend on the resolved tag name of a widget element.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 715
+      "line": 740
     }
   },
   {
@@ -4143,7 +4143,7 @@
     "text": "A widget element MUST attach its shadow root with attachShadow({ mode: 'open' }).",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 731
+      "line": 756
     }
   },
   {
@@ -4156,7 +4156,7 @@
     "text": "A host MUST NOT depend on scoped custom element registries for the coexistence behaviour required by this section.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 775
+      "line": 800
     }
   },
   {
@@ -4169,7 +4169,7 @@
     "text": "A widget module MUST NOT include a host-provided runtime module in its own bundle, whether as the copy it uses or as a fallback for the case where the bare specifier does not resolve; it declares each host-provided runtime module as an external dependency and imports it by bare specifier.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 116
+      "line": 136
     }
   },
   {
@@ -4182,7 +4182,7 @@
     "text": "A host MUST supply every host-provided runtime module to the page through an import map that maps its bare specifier to a pinned immutable URL.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 211
+      "line": 236
     }
   },
   {
@@ -4195,7 +4195,7 @@
     "text": "The Markdown parser specified by 08-rich-text.md SHALL be a host-provided runtime module.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 271
+      "line": 296
     }
   },
   {
@@ -4208,7 +4208,7 @@
     "text": "A module MUST NOT be admitted to the set of host-provided runtime modules unless all four of the following hold: it carries protocol semantics, in that two widgets running different versions of it would render or validate the same content differently; the duplication it would otherwise cause is material; a plurality of widgets need it; and its interface can be frozen.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 302
+      "line": 327
     }
   },
   {
@@ -4221,7 +4221,7 @@
     "text": "A host MUST supply, for each host-provided runtime module, a major version compatible with the version of this specification that the widget targets.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 353
+      "line": 378
     }
   },
   {
@@ -4234,7 +4234,7 @@
     "text": "A host MUST supply, for each host-provided runtime module, a module that announces its own version to the page as it initialises, by appending that version as a string to an array held in a global property whose name is derived from the module's name and ends in Versions, creating that array if it is absent and never replacing an array that already exists; the Markdown parser of 08-rich-text.md announces itself as groutMarkdownVersions.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 397
+      "line": 422
     }
   },
   {
@@ -4247,7 +4247,7 @@
     "text": "A host MUST load exactly one copy of each host-provided runtime module per page, regardless of how many widget modules that page instantiates.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 461
+      "line": 486
     }
   },
   {
@@ -4260,7 +4260,7 @@
     "text": "A conformance assertion MUST count, for each host-provided runtime module that the page's widgets import, the copies present after every widget on the page has been instantiated.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 486
+      "line": 511
     }
   },
   {
@@ -4273,7 +4273,7 @@
     "text": "A widget MUST function when its element is inserted into a shadow root that the widget does not own, exactly as it functions when its element is inserted into a document's light tree.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 747
+      "line": 772
     }
   },
   {

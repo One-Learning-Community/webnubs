@@ -165,6 +165,15 @@ export async function assertNoSelfRegistration(context, widgetUrl) {
   });
 }
 
+/**
+ * The host-supplied substrates that publish no version registry in production, by the bare
+ * specifier the harness page's import map carries. A page that loads one of them cannot have
+ * its copies counted, and MODULE-006 and MODULE-028 never pass over it. Carried into the page
+ * as data, as the registry table is. A substrate that gains a registry leaves this list in
+ * the same commit that adds the registry.
+ */
+const UNCOUNTED_SUBSTRATES = Object.freeze(['solid-js']);
+
 // Covers: MODULE-006, MODULE-007, MODULE-028, MODULE-029
 //
 // FOUR IDENTIFIERS: TWO EMITTED, AND TWO SATISFIED BY THIS FUNCTION EXISTING.
@@ -236,7 +245,7 @@ export async function assertSingleSubstrateCopy(context, widgetUrls) {
   const graded = await withHarnessPage(context, id, async (page) => {
     const evaluated = await evaluateGuarded(
       page,
-      async ({ urls, registerModule, hostModule }) => {
+      async ({ urls, registerModule, hostModule, uncountedSubstrates }) => {
         // Redeclared inside the page rather than shared with the rest of the file: a
         // function crossing the page boundary arrives without its closure. TOTAL, and
         // the totality is not decoration: every call to it below is inside a catch
@@ -265,6 +274,23 @@ export async function assertSingleSubstrateCopy(context, widgetUrls) {
         // 2026-08-13, and the property wanted here is "no path throws" rather than a
         // list of anticipated throws that somebody extends by hand.
         try {
+          // THE RESOURCE BUFFER IS WIDENED BEFORE ANYTHING IS LOADED, AND A FULL ONE IS A FAULT.
+          // Which uncountable substrates the page loaded is read from its resource entries
+          // below; a default buffer of 250 that filled would drop the entry and let the page
+          // fall back to a pass. Detecting the full buffer is the other half: an event, or
+          // entries at the limit, and either is reported as unreadable rather than guessed.
+          const bufferLimit = 5000;
+          let bufferFull = false;
+          try {
+            performance.setResourceTimingBufferSize(bufferLimit);
+            performance.addEventListener('resourcetimingbufferfull', () => {
+              bufferFull = true;
+            });
+          } catch {
+            // Read back below: a page that cannot size its buffer cannot vouch for its entries.
+            bufferFull = true;
+          }
+
           const { resolveElement } = await import(registerModule);
           const { createMinimalHost } = await import(hostModule);
           const host = createMinimalHost();
@@ -353,7 +379,40 @@ export async function assertSingleSubstrateCopy(context, widgetUrls) {
             // capitalised paragraph above draws is preserved by the caller, per name set:
             // an unreadable name inside a set is that set's `cantTell`, and a name outside
             // it changes nothing about that set's verdict.
-            return { counts, unreadableCounts: notArrays, substrateNames };
+            // WHICH UNCOUNTABLE SUBSTRATES THE PAGE ACTUALLY LOADED, FROM THE SAME PAGE.
+            // A substrate with no version registry cannot be counted, and a count that
+            // ignores it is not a pass about the page: a Lit widget beside a Solid one
+            // would be graded as Lit alone. The harness page owns the import map, so a
+            // substrate is loaded when the URL its specifier (or one of its subpaths)
+            // maps to appears among the page's resource entries. Evaluated after the
+            // widgets are instantiated, for the same reason the counts are.
+            const loadedUncounted = [];
+            try {
+              const mapText = document.querySelector('script[type="importmap"]')?.textContent;
+              const imports = (mapText ? JSON.parse(mapText).imports : null) ?? {};
+              const entries = performance.getEntriesByType('resource');
+              if (bufferFull || entries.length >= bufferLimit) {
+                return {
+                  readbackError:
+                    'the page resource buffer was full or could not be sized, so which ' +
+                    'substrates it loaded could not be read',
+                };
+              }
+              const fetched = new Set(entries.map((entry) => entry.name));
+              for (const specifier of uncountedSubstrates) {
+                const mapped = Object.entries(imports).filter(
+                  ([key]) => key === specifier || key.startsWith(`${specifier}/`),
+                );
+                if (
+                  mapped.some(([, target]) => fetched.has(new URL(target, document.baseURI).href))
+                ) {
+                  loadedUncounted.push(specifier);
+                }
+              }
+            } catch (error) {
+              return { readbackError: describe(error) };
+            }
+            return { counts, unreadableCounts: notArrays, substrateNames, loadedUncounted };
           } catch (error) {
             return { readbackError: describe(error) };
           }
@@ -361,7 +420,12 @@ export async function assertSingleSubstrateCopy(context, widgetUrls) {
           return { probeError: describe(error) };
         }
       },
-      { urls: widgetUrls, registerModule: REGISTER_MODULE, hostModule: MINIMAL_HOST_MODULE },
+      {
+        urls: widgetUrls,
+        registerModule: REGISTER_MODULE,
+        hostModule: MINIMAL_HOST_MODULE,
+        uncountedSubstrates: UNCOUNTED_SUBSTRATES,
+      },
     );
 
     // A rejection at the page boundary is folded into the probe-error field this
@@ -396,7 +460,7 @@ export async function assertSingleSubstrateCopy(context, widgetUrls) {
       return [cantTell(id, detail), cantTell('MODULE-028', detail)];
     }
 
-    const { counts, unreadableCounts, substrateNames } = outcome;
+    const { counts, unreadableCounts, substrateNames, loadedUncounted = [] } = outcome;
     const substrate = new Set(substrateNames);
     const everyName = [...Object.keys(counts), ...unreadableCounts].sort();
 
@@ -421,11 +485,27 @@ export async function assertSingleSubstrateCopy(context, widgetUrls) {
 
       const observed = Object.fromEntries(names.map((name) => [name, counts[name]]));
       const total = Object.values(observed).reduce((sum, n) => sum + n, 0);
-      if (total === 0) return cantTell(identifier, wording.none);
 
       const duplicated = Object.entries(observed).filter(([, n]) => n > 1);
-      if (duplicated.length === 0) return pass(identifier, observed);
-      return fail(identifier, wording.duplicated(duplicated));
+      if (duplicated.length > 0) return fail(identifier, wording.duplicated(duplicated));
+      // A PASS NEEDS EVERY LOADED SUBSTRATE TO HAVE BEEN COUNTED. A loaded one with no
+      // registry was not counted at all, so the honest verdict is that the page was not
+      // fully observed. A duplicate among the counted ones is still a failure, above:
+      // what was counted is still a finding.
+      if (loadedUncounted.length > 0) {
+        return cantTell(
+          identifier,
+          `the page loaded ${loadedUncounted.join(' and ')}, which publishes no version ` +
+            'registry and therefore cannot be counted from outside. The copies that could be ' +
+            `counted number ${JSON.stringify(observed)}, but a count that leaves a loaded ` +
+            'substrate out is not a verdict about the page.',
+        );
+      }
+      // AFTER THE UNCOUNTED CHECK, NOT BEFORE: a page whose only substrate is uncountable has a
+      // zero total too, and the zero wording ("these widgets use no substrate") would be false
+      // about it. Order: unreadable, duplicate, uncounted, zero, pass.
+      if (total === 0) return cantTell(identifier, wording.none);
+      return pass(identifier, observed);
     };
 
     const instantiated = `${widgetUrls.length} widget${widgetUrls.length === 1 ? '' : 's'}`;

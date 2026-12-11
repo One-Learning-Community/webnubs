@@ -376,6 +376,27 @@ describe('the load-bearing phrases of the host-supply mechanism', () => {
     expect(count.text).toContain('after every widget on the page has been instantiated');
   });
 
+  it('MODULE-003 to MODULE-007 say each widget substrate, not the substrate', () => {
+    // A page can carry widgets on two substrates (Lit and Solid). The singular wording
+    // made a host with two substrates conform by publishing, supplying and counting one.
+    // Each requirement is pinned on the phrase that carries "each"; a rewrite back to the
+    // singular drops the phrase, and with it the second substrate.
+    const expected = {
+      'MODULE-003': 'for each widget substrate its widgets declare',
+      'MODULE-004': 'for each widget substrate its widgets declare',
+      'MODULE-005': 'each widget substrate its widgets declare',
+      'MODULE-006': "each widget substrate the page's widgets declare",
+      'MODULE-007': "the copies of each widget substrate the page's widgets declare",
+    };
+    for (const [id, phrase] of Object.entries(expected)) {
+      const pinned = record(id);
+      expect(pinned, id).toBeDefined();
+      expect(pinned.text, id).toContain(phrase);
+    }
+    // MODULE-004's obligation is the two ends, per substrate.
+    expect(record('MODULE-004').text).toContain('at both ends');
+  });
+
   it('MODULE-008 no longer forbids a scheme for failing to resolve a bare specifier', () => {
     const pinned = record('MODULE-008');
     expect(pinned).toBeDefined();

@@ -21,6 +21,7 @@ use App\Grout\Viewer\HostAsset;
 use App\Grout\Viewer\ImportMap;
 use App\Grout\Viewer\Isolation;
 use App\Grout\Viewer\SubresourceIntegrity;
+use App\Grout\Viewer\SubstrateClaims;
 use App\Grout\Viewer\ViewerConfiguration;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -134,6 +135,8 @@ class AppServiceProvider extends ServiceProvider
             $app->make(HostAsset::class),
             $app->make(SubresourceIntegrity::class),
         ));
+
+        $this->app->bind(SubstrateClaims::class, fn () => new SubstrateClaims(config('grout.runtime_modules')));
 
         $this->app->bind(ViewerConfiguration::class, fn () => new ViewerConfiguration(
             config('grout.public_path'),

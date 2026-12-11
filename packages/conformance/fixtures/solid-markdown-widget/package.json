@@ -1,0 +1,11 @@
+{
+  "name": "@webnubs/solid-markdown-widget-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fixture only: a plain element that imports solid-js and @webnubs/markdown by bare specifier, so the copy-count assertions can be shown not to pass over a substrate they cannot count.",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./index.js"
+  }
+}

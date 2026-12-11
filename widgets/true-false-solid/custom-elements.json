@@ -72,6 +72,14 @@
               "description": "Optional. The empty-state and error-state container."
             },
             {
+              "name": "notice-heading",
+              "description": "Optional. The heading line of the empty-state and error-state notices."
+            },
+            {
+              "name": "notice-body",
+              "description": "Optional. The body line of the empty-state and error-state notices."
+            },
+            {
               "name": "statement",
               "description": "Optional. The authored statement, which labels the option group."
             },

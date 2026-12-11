@@ -425,3 +425,150 @@ describe('focus', () => {
     expect(root.activeElement).toBe(feedback);
   });
 });
+
+// A widget that owns its stored record: rating's shape, `{v: 1, p: '<pointId>'}`, decoded
+// against the points the current config has.
+const pointsOf = (config) => (Array.isArray(config?.points) ? config.points : []);
+const ownedState = {
+  write: (model, config) => ({ v: 1, p: model, of: pointsOf(config).length }),
+  read(value, config) {
+    if (value?.v !== 1) return { discarded: true, reason: 'unrecognised-version' };
+    if (!pointsOf(config).includes(value.p)) return { discarded: true, reason: 'unknown-point' };
+    return { discarded: false, model: value.p };
+  },
+};
+const scale = { prompt: 'p', points: ['low', 'high'] };
+
+describe('a widget that owns its stored record', () => {
+  it('stores exactly what write returns, handed the model and the current config', async () => {
+    const { adapter, core, host } = await started(
+      { config: scale },
+      definition({ state: ownedState }),
+    );
+    adapter.model = 'high';
+    await core.save();
+    expect(host.writes.map((write) => write.value)).toEqual([{ v: 1, p: 'high', of: 2 }]);
+  });
+
+  it('hands read the stored value and the current config, and restores its model', async () => {
+    const read = vi.fn(ownedState.read);
+    const { adapter } = await started(
+      { config: scale },
+      definition({ state: { ...ownedState, read } }),
+      { stored: { v: 1, p: 'low' } },
+    );
+    expect(read).toHaveBeenCalledWith({ v: 1, p: 'low' }, scale);
+    expect(adapter.restored).toEqual(['low']);
+  });
+
+  it("reports a discard with the widget's own reason through the discard path", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const element = new FakeElement({ config: scale });
+    const reasons = [];
+    element.addEventListener('webnubs-state-discarded', (event) =>
+      reasons.push(event.detail.reason),
+    );
+    attachHost(element, { stored: { v: 1, p: 'gone' } });
+    const adapter = recorder();
+    const core = createWidgetCore(element, definition({ state: ownedState }), adapter);
+    core.connected();
+    await turns();
+    core.rendered();
+    await turns();
+    expect(reasons).toEqual(['unknown-point']);
+    expect(warn).toHaveBeenCalledWith('[acme-counter] Discarded (unknown-point).');
+    expect(adapter.restored).toEqual([]);
+  });
+
+  it('a read that throws is a discard as uninterpretable, never an exception', async () => {
+    const reasons = [];
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const element = new FakeElement({ config: scale });
+    element.addEventListener('webnubs-state-discarded', (event) =>
+      reasons.push(event.detail.reason),
+    );
+    attachHost(element, { stored: { v: 1, p: 'low' } });
+    const read = () => {
+      throw new Error('defective decoder');
+    };
+    const core = createWidgetCore(
+      element,
+      definition({ state: { ...ownedState, read } }),
+      recorder(),
+    );
+    core.connected();
+    await turns();
+    core.rendered();
+    await turns();
+    expect(reasons).toEqual(['uninterpretable']);
+  });
+
+  it('refuses a state declaration of neither shape', () => {
+    const element = new FakeElement();
+    expect(() =>
+      createWidgetCore(element, definition({ state: { read: () => ({}) } }), recorder()),
+    ).toThrow(TypeError);
+  });
+});
+
+describe('what to show with no config, and with nothing to do', () => {
+  it('shows the empty notice with no config by default', async () => {
+    const { core } = await started({ config: null });
+    expect(core.view()).toBe('empty');
+  });
+
+  it("shows the view the widget names for no config: 'blank', 'invalid' or 'ready'", async () => {
+    for (const unconfigured of ['blank', 'invalid', 'ready']) {
+      const { core } = await started({ config: null }, definition({ unconfigured }));
+      expect(core.view()).toBe(unconfigured);
+    }
+  });
+
+  it('refuses a no-config view it does not know', () => {
+    expect(() =>
+      createWidgetCore(new FakeElement(), definition({ unconfigured: 'hidden' }), recorder()),
+    ).toThrow(TypeError);
+  });
+
+  it('shows the empty notice for a config with nothing to do, checked before the schema', async () => {
+    const empty = vi.fn((config) => pointsOf(config).length < 2);
+    const { element, core } = await started({ config: scale }, definition({ empty }));
+    expect(core.view()).toBe('ready');
+    element.config = { prompt: 'p', points: ['only'] };
+    expect(core.view()).toBe('empty');
+    // The schema refuses this one too (no prompt); having nothing to do is the sharper sentence.
+    element.config = { points: [] };
+    expect(core.view()).toBe('empty');
+    element.config = { points: ['a', 'b'] };
+    expect(core.view()).toBe('invalid');
+  });
+
+  it('never asks the empty rule about a missing config', async () => {
+    const empty = vi.fn(() => true);
+    const { core } = await started({ config: null }, definition({ empty, unconfigured: 'blank' }));
+    expect(core.view()).toBe('blank');
+    expect(empty).not.toHaveBeenCalled();
+  });
+
+  it('reads no state while the config has nothing to do, and reads once it has', async () => {
+    const empty = (config) => pointsOf(config).length < 2;
+    const { element, core, host, adapter } = await started(
+      { config: { prompt: 'p', points: ['only'] } },
+      definition({ empty, state: ownedState }),
+      { stored: { v: 1, p: 'low' } },
+    );
+    expect(host.reads).toEqual([]);
+    element.config = scale;
+    core.rendered();
+    await turns();
+    expect(host.reads).toHaveLength(1);
+    expect(adapter.restored).toEqual(['low']);
+  });
+
+  it('reads no state with no config, even when the widget shows its activity then', async () => {
+    const { host } = await started({ config: null }, definition({ unconfigured: 'ready' }), {
+      stored: STORED,
+    });
+    expect(host.reads).toEqual([]);
+  });
+});

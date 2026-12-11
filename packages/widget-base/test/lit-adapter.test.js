@@ -385,3 +385,59 @@ describe('a widget on the old contract', () => {
     expect(host.writes).toHaveLength(1);
   });
 });
+
+describe('a widget that states its own empty rules', () => {
+  /** A Tally that renders a bare root before config and counts a missing prompt as empty. */
+  class Quiet extends Tally {
+    static unconfigured = 'blank';
+    static empty = (config) => config.prompt === '';
+  }
+
+  it('renders the root wrapper and no notice before config', async () => {
+    recordingHost();
+    const element = await mount(Quiet);
+    const root = one(element, '.root');
+    expect(root?.getAttribute('lang')).toBe('en');
+    expect(one(element, '.notice')).toBeNull();
+    expect(one(element, '.action')).toBeNull();
+    expect(root?.textContent.trim()).toBe('');
+  });
+
+  it('shows the empty notice for a config with nothing to do', async () => {
+    recordingHost();
+    const element = await mount(Quiet, { config: { prompt: '' } });
+    expect(one(element, '.notice')?.textContent).toContain('Nothing yet');
+  });
+
+  it('startOver() begins a new activity: the saved record is read again', async () => {
+    const host = recordingHost({ stored: { stateVersion: 1, payload: { count: 3 } } });
+    const element = await mount(Tally, { config: { prompt: 'a' } });
+    expect(one(element, '.status')?.textContent).toBe('Count 3');
+    one(element, '.action').click();
+    await settle(element);
+    element.count = 0;
+    element.startOver();
+    await settle(element);
+    expect(host.reads).toHaveLength(2);
+    expect(one(element, '.status')?.textContent).toBe('Count 4');
+  });
+});
+
+describe('the notices', () => {
+  it('carry the heading and body classes and parts the widgets have always rendered', async () => {
+    recordingHost();
+    const element = await mount(Tally);
+    const notice = one(element, '.notice');
+    expect(notice?.getAttribute('part')).toBe('notice');
+    const [heading, body, ...rest] = notice.children;
+    expect(rest).toEqual([]);
+    expect(heading.localName).toBe('p');
+    expect(heading.getAttribute('class')).toBe('notice-heading');
+    expect(heading.getAttribute('part')).toBe('notice-heading');
+    expect(heading.textContent.trim()).toBe('Nothing yet');
+    expect(body.localName).toBe('p');
+    expect(body.getAttribute('class')).toBe('notice-body');
+    expect(body.getAttribute('part')).toBe('notice-body');
+    expect(body.textContent.trim()).toBe('No content.');
+  });
+});

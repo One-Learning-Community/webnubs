@@ -8,7 +8,9 @@
 //       static capabilities = capabilities;          // the services it calls (CHANNEL-007)
 //       static schema = formSchema;                  // and `static validate`, the checker
 //       static catalog = en;                         // its runtime text
-//       static state = { version: 1, encode, decode };
+//       static state = { version: 1, encode, decode }; // or { read, write }: see ./core.js
+//       static unconfigured = 'blank';               // optional: what shows before config
+//       static empty = (config) => pointsOf(config).length < 2; // optional: nothing to do
 //       static focusTarget = '.action';
 //       saveState() { return { count: this.count }; }
 //       restoreState(model) { this.count = model.count; }
@@ -34,10 +36,10 @@
 //
 // This module imports `lit` and its own package's modules, nothing else.
 
-import { LitElement, html } from 'lit';
+import { LitElement, html, nothing } from 'lit';
 
 import { PROTOCOL_REVISION } from './codes.js';
-import { HOST_INPUTS, createWidgetCore } from './core.js';
+import { HOST_INPUTS, NOTICE_PARTS, createWidgetCore } from './core.js';
 
 export class WebNubsElement extends LitElement {
   /**
@@ -85,6 +87,8 @@ export class WebNubsElement extends LitElement {
         catalog: widget.catalog,
         catalogPrefix: widget.catalogPrefix,
         state: widget.state,
+        unconfigured: widget.unconfigured,
+        empty: widget.empty,
         focusTarget: widget.focusTarget,
       },
       {
@@ -201,6 +205,16 @@ export class WebNubsElement extends LitElement {
     return value;
   }
 
+  /**
+   * Begin a new activity in this element: the saved record is read again on the next render,
+   * the learner has not yet acted in it, and no attempt is under way. For a config the host
+   * replaced with different content (other answers, another bank); the widget clears its own
+   * fields before calling it. A read issued before lands nowhere.
+   */
+  startOver() {
+    this.#core.reset();
+  }
+
   /** Mark an attempt restored from saved state as under way, without recording it again. */
   resumeAttempt() {
     this.#core.resumeAttempt();
@@ -239,7 +253,9 @@ export class WebNubsElement extends LitElement {
     const content =
       view === 'ready'
         ? this.renderActivity()
-        : this.#renderNotice(view === 'empty' ? 'empty' : 'error');
+        : view === 'blank'
+          ? nothing
+          : this.#renderNotice(view === 'empty' ? 'empty' : 'error');
     return html`<div class=${core.rootClass} lang=${core.language} dir=${core.dir}>
       ${content}
     </div>`;
@@ -253,9 +269,10 @@ export class WebNubsElement extends LitElement {
    */
   #renderNotice(kind) {
     const core = this.#core;
-    return html`<div class="notice" part="notice">
-      <p>${core.text(`${kind}.heading`)}</p>
-      <p>${core.text(`${kind}.body`)}</p>
+    const { notice, heading, body } = NOTICE_PARTS;
+    return html`<div class=${notice} part=${notice}>
+      <p class=${heading} part=${heading}>${core.text(`${kind}.heading`)}</p>
+      <p class=${body} part=${body}>${core.text(`${kind}.body`)}</p>
     </div>`;
   }
 }

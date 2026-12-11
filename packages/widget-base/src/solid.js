@@ -35,7 +35,7 @@
 import { createEffect, createMemo, createRenderEffect, createSignal, untrack } from 'solid-js';
 import { insert, render } from 'solid-js/web';
 
-import { HOST_INPUTS, createWidgetCore } from './core.js';
+import { HOST_INPUTS, NOTICE_PARTS, createWidgetCore } from './core.js';
 import { preferenceStyleSheet } from './preferences.js';
 import { STATE_DEADLINE_MS } from './state.js';
 
@@ -214,14 +214,20 @@ export function defineSolidWidget(definition, Component, options = {}) {
           return core.view();
         });
         const notice = (kind) =>
-          el('div', { class: 'notice', part: 'notice' }, [
-            el('p', {}, [core.text(`${kind}.heading`)]),
-            el('p', {}, [core.text(`${kind}.body`)]),
+          el('div', { class: NOTICE_PARTS.notice, part: NOTICE_PARTS.notice }, [
+            el('p', { class: NOTICE_PARTS.heading, part: NOTICE_PARTS.heading }, [
+              core.text(`${kind}.heading`),
+            ]),
+            el('p', { class: NOTICE_PARTS.body, part: NOTICE_PARTS.body }, [
+              core.text(`${kind}.body`),
+            ]),
           ]);
         const content = createMemo(() => {
           const shown = view();
           // The refused view is drawn outside the wrapper, below.
           if (shown === 'refused') return null;
+          // A widget that shows nothing before its config keeps the root wrapper, empty.
+          if (shown === 'blank') return null;
           // The notices read catalog text through the language signal, so a language change
           // redraws them.
           if (shown === 'empty' || shown === 'invalid') {

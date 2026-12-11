@@ -40,6 +40,17 @@ export const HOST_INPUTS = Object.freeze({
   widgetId: '',
 });
 
+/**
+ * The empty and error notices' markup, which both adapters draw from: a `div` with these class
+ * and part names, holding a heading `p` then a body `p`. The names are a host styling surface
+ * (each widget's `custom-elements.json` lists them as css parts), so they are written once.
+ */
+export const NOTICE_PARTS = Object.freeze({
+  notice: 'notice',
+  heading: 'notice-heading',
+  body: 'notice-body',
+});
+
 const DEFAULT_LOCALE = 'en';
 
 const FALLBACK = Object.freeze({
@@ -59,10 +70,81 @@ const FALLBACK = Object.freeze({
  * @property {(config: unknown, schema: object) => {valid: boolean}} [validate] Required with a schema.
  * @property {Record<string, string>} [catalog] Its runtime catalog, in English.
  * @property {string} [catalogPrefix] Defaults to `${name}.`.
- * @property {{version: number, encode: (model: unknown) => unknown, decode: (payload: object) => unknown}} [state]
- *   Its saved state; with none, nothing is read or written.
+ * @property {EnvelopeState | OwnedState} [state] Its saved state; with none, nothing is read or
+ *   written.
+ * @property {'empty' | 'blank' | 'invalid' | 'ready'} [unconfigured] What it shows before a host
+ *   sets a config: the empty notice (the default), its root wrapper with nothing in it, the error
+ *   notice, or its activity.
+ * @property {(config: unknown) => boolean} [empty] True when a config, present, gives a learner
+ *   nothing to do (too few points, no cards). Shown as the empty notice, and checked before the
+ *   schema, so the sharper sentence wins over the generic error. Never called without a config.
  * @property {string | ((root: ShadowRoot) => Element | null)} [focusTarget] What `focus()` focuses.
  */
+
+/**
+ * A saved state the core keeps in the `{stateVersion, payload}` envelope (STATE-001, STATE-020).
+ *
+ * @typedef {object} EnvelopeState
+ * @property {number} version The record version this widget reads and writes.
+ * @property {(model: unknown) => unknown} encode The payload for a model.
+ * @property {(payload: object) => unknown} decode The model for a payload, or `undefined` when it
+ *   cannot be read.
+ */
+
+/**
+ * A saved state whose stored value the widget owns, for a record that predates the envelope or
+ * that can only be read against the current config. The core stores what `write` returns as it
+ * is, and reports a discard with the reason `read` gives, as it reports its own.
+ *
+ * @typedef {object} OwnedState
+ * @property {(model: unknown, config: unknown) => unknown} write The value to store.
+ * @property {(value: unknown, config: unknown) => ({discarded: false, model: unknown} | {discarded: true, reason: string})} read
+ *   The model for a stored value, read against the current config, or the reason it was
+ *   discarded. A read that throws is a discard as `uninterpretable`.
+ */
+
+/** What a widget may show before a host sets a config. */
+const UNCONFIGURED_VIEWS = Object.freeze(['empty', 'blank', 'invalid', 'ready']);
+
+/**
+ * The widget's state declaration as one read and one write, whichever shape it was written in.
+ *
+ * @param {string} name
+ * @param {EnvelopeState | OwnedState | undefined} state
+ * @returns {{read: (value: unknown, config: unknown) => {discarded: boolean, model?: unknown, reason?: string}, write: (model: unknown, config: unknown) => unknown} | null}
+ */
+function stateCodec(name, state) {
+  if (state === undefined) return null;
+  if (typeof state?.read === 'function' && typeof state.write === 'function') {
+    return {
+      write: (model, config) => state.write(model, config),
+      read(value, config) {
+        let result;
+        try {
+          result = state.read(value, config);
+        } catch {
+          return { discarded: true, reason: 'uninterpretable' };
+        }
+        if (result?.discarded === false) return { discarded: false, model: result.model };
+        const reason = result?.discarded === true ? result.reason : undefined;
+        return {
+          discarded: true,
+          reason: typeof reason === 'string' && reason !== '' ? reason : 'uninterpretable',
+        };
+      },
+    };
+  }
+  if (typeof state?.encode === 'function' && typeof state.decode === 'function') {
+    return {
+      write: (model) => encodeStateRecord(state.version, state.encode(model)),
+      read: (value) => decodeStateRecord(value, state.version, state.decode),
+    };
+  }
+  throw new TypeError(
+    `${name} declares a state that is neither {version, encode, decode} (the core keeps the ` +
+      'record) nor {read, write} (the widget keeps it).',
+  );
+}
 
 /**
  * @typedef {object} WidgetAdapter
@@ -81,7 +163,17 @@ const FALLBACK = Object.freeze({
  * @param {WidgetAdapter} adapter
  */
 export function createWidgetCore(element, definition, adapter) {
-  const { name, capabilities = [], schema, validate, catalog, state, focusTarget } = definition;
+  const {
+    name,
+    capabilities = [],
+    schema,
+    validate,
+    catalog,
+    state,
+    focusTarget,
+    unconfigured = 'empty',
+    empty,
+  } = definition;
   if (typeof name !== 'string' || name === '') {
     throw new TypeError('createWidgetCore needs the widget name (its suggested tag name).');
   }
@@ -91,6 +183,13 @@ export function createWidgetCore(element, definition, adapter) {
         '`validate` export of the content-validate package) beside the schema.',
     );
   }
+  if (!UNCONFIGURED_VIEWS.includes(unconfigured)) {
+    throw new TypeError(
+      `${name} declares unconfigured: ${String(unconfigured)}; it is one of ` +
+        `${UNCONFIGURED_VIEWS.join(', ')}.`,
+    );
+  }
+  const codec = stateCodec(name, state);
   const logPrefix = `[${name}]`;
   const resolveText = createTextResolver({
     catalogs: { en: catalog ?? {} },
@@ -115,6 +214,19 @@ export function createWidgetCore(element, definition, adapter) {
   const isValidConfig = () => {
     if (!hasConfig()) return false;
     return configGate === null ? true : configGate(element.config, schema);
+  };
+
+  /**
+   * What the config calls for, in the order the widgets have always checked it: no config,
+   * nothing to do, a config the schema refuses, the activity.
+   *
+   * @returns {'empty' | 'blank' | 'invalid' | 'ready'}
+   */
+  const configView = () => {
+    if (!hasConfig()) return unconfigured;
+    if (typeof empty === 'function' && empty(element.config)) return 'empty';
+    if (!isValidConfig()) return 'invalid';
+    return 'ready';
   };
 
   /** Catalog text, or the fixed English fallback when the catalog lacks the key. */
@@ -146,13 +258,15 @@ export function createWidgetCore(element, definition, adapter) {
     },
   };
 
+  // A record is read only against a config the activity is drawn from: present, with something
+  // to do, and valid. Reading earlier would judge it against content that is not there.
   const restore =
-    state === undefined
+    codec === null
       ? null
       : createRestore(carrier, {
-          ready: () => services() !== undefined && isValidConfig(),
+          ready: () => services() !== undefined && hasConfig() && configView() === 'ready',
           apply(value) {
-            const decoded = decodeStateRecord(value, state.version, state.decode);
+            const decoded = codec.read(value, element.config);
             if (decoded.discarded) {
               reportStateDiscard(
                 element,
@@ -226,9 +340,7 @@ export function createWidgetCore(element, definition, adapter) {
     view() {
       const mode = connection?.mode;
       if (mode === 'incompatible' || mode === 'unavailable') return 'refused';
-      if (!hasConfig()) return 'empty';
-      if (!isValidConfig()) return 'invalid';
-      return 'ready';
+      return configView();
     },
 
     refusalText() {
@@ -278,10 +390,10 @@ export function createWidgetCore(element, definition, adapter) {
     save() {
       noteAction();
       const granted = services();
-      if (state === undefined || granted === undefined) {
+      if (codec === null || granted === undefined) {
         return Promise.resolve({ ok: false, code: 'unavailable' });
       }
-      const record = encodeStateRecord(state.version, state.encode(adapter.save()));
+      const record = codec.write(adapter.save(), element.config);
       return writeStateBounded(granted, scope(), record, lifetime.signal, deadline()).then(
         (answer) => {
           if (answer.ok !== true) {

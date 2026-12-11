@@ -286,3 +286,40 @@ describe('defineSolidWidget', () => {
     expect(one(element, '.status')?.textContent).toBe('Count 1');
   });
 });
+
+describe('a Solid widget that states its own empty rules', () => {
+  it('renders the root wrapper and no notice before config', async () => {
+    recordingHost();
+    const Quiet = defineSolidWidget({ ...definition, unconfigured: 'blank' }, Tally);
+    const tag = nextTag();
+    customElements.define(tag, class extends Quiet {});
+    const element = document.createElement(tag);
+    document.body.append(element);
+    mounted.push(element);
+    await settle();
+    const root = one(element, '.root');
+    expect(root?.getAttribute('lang')).toBe('en');
+    expect(one(element, '.notice')).toBeNull();
+    expect(one(element, '.action')).toBeNull();
+    expect(root?.textContent.trim()).toBe('');
+  });
+});
+
+describe('the Solid notices', () => {
+  it('carry the heading and body classes and parts the widgets have always rendered', async () => {
+    recordingHost();
+    const element = await mount({ config: { other: 1 } });
+    const notice = one(element, '.notice');
+    expect(notice?.getAttribute('part')).toBe('notice');
+    const [heading, body, ...rest] = notice.children;
+    expect(rest).toEqual([]);
+    expect(heading.localName).toBe('p');
+    expect(heading.getAttribute('class')).toBe('notice-heading');
+    expect(heading.getAttribute('part')).toBe('notice-heading');
+    expect(heading.textContent.trim()).toBe('Cannot load');
+    expect(body.localName).toBe('p');
+    expect(body.getAttribute('class')).toBe('notice-body');
+    expect(body.getAttribute('part')).toBe('notice-body');
+    expect(body.textContent.trim()).toBe('Bad content.');
+  });
+});

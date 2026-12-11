@@ -3,7 +3,8 @@
 // language, preferences and focus from the adapter and the core, as a Lit widget does.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRenderEffect, createSignal, onCleanup } from 'solid-js';
-import { HOST_EVENT_TYPE, PROTOCOL_REVISION } from '../src/codes.js';
+import { HOST_EVENT_TYPE, HOST_EXPECTED_ATTRIBUTE, PROTOCOL_REVISION } from '../src/codes.js';
+import { HOST_ABSENT_PART } from '../src/host-absent-notice.js';
 import { defineSolidWidget } from '../src/solid.js';
 
 const catalog = {
@@ -122,6 +123,16 @@ afterEach(() => {
 });
 
 describe('defineSolidWidget', () => {
+  it('shows the host-absent banner when no host answers', async () => {
+    document.documentElement.setAttribute(HOST_EXPECTED_ATTRIBUTE, '');
+    try {
+      const element = await mount();
+      expect(element.shadowRoot.querySelector(`[part~="${HOST_ABSENT_PART}"]`)).not.toBeNull();
+    } finally {
+      document.documentElement.removeAttribute(HOST_EXPECTED_ATTRIBUTE);
+    }
+  });
+
   it('returns a class and registers nothing', () => {
     expect(typeof Base).toBe('function');
     expect(Base.prototype).toBeInstanceOf(HTMLElement);

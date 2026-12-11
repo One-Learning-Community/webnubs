@@ -249,11 +249,14 @@ export function createWidgetCore(element, definition, adapter) {
     hasConfig,
     isValidConfig,
 
-    text(key, values) {
+    text(key, values, count) {
+      const options = {};
+      if (values !== undefined) options.values = values;
+      if (count !== undefined) options.count = count;
       return resolveText(
         element.contentLanguage,
         key,
-        values === undefined ? undefined : { values },
+        values === undefined && count === undefined ? undefined : options,
       );
     },
 

@@ -318,6 +318,20 @@ describe('text, language and preferences', () => {
     expect(core.text('greeting', { who: 'Ana' })).toBe('Hello Ana');
   });
 
+  it('text passes count through to the plural form', async () => {
+    const { core } = await started(
+      {},
+      definition({
+        catalog: {
+          'acme-counter.items.one': '{n} item',
+          'acme-counter.items.other': '{n} items',
+        },
+      }),
+    );
+    expect(core.text('items', { n: 1 }, 1)).toBe('1 item');
+    expect(core.text('items', { n: 3 }, 3)).toBe('3 items');
+  });
+
   it('follows the pushed language and direction', async () => {
     const { element, core } = await started();
     expect(core.language).toBe('en');

@@ -12,7 +12,7 @@
 //
 // The component is a plain function that never sees `this` or the custom element. It gets `w`:
 // the host inputs as accessors (`config()`, `language()`, `dir()`, `reducedMotion()`,
-// `contrast()`), reactive catalog text (`text(key, values)`), and the core's verbs (`save`,
+// `contrast()`), reactive catalog text (`text(key, values, count)`), and the core's verbs (`save`,
 // `record`, `announce`, `beginAttempt`, `endAttempt`, `resumeAttempt`, `noteAction`,
 // `focusAfterRender`, `services`). Everything else (the host connection, the notices, the root
 // wrapper with language, direction and preference classes, saving and restoring, the call
@@ -184,7 +184,7 @@ export function defineSolidWidget(definition, Component, options = {}) {
         dir: () => core.dir,
         reducedMotion: () => this.reducedMotion,
         contrast: () => this.contrast,
-        text: (key, values) => core.text(key, values),
+        text: (key, values, count) => core.text(key, values, count),
         services: () => core.services,
         state: (hooks) => {
           this.#hooks = hooks;
@@ -220,7 +220,8 @@ export function defineSolidWidget(definition, Component, options = {}) {
           ]);
         const content = createMemo(() => {
           const shown = view();
-          if (shown === 'refused') return el('p', { part: 'notice' }, [core.refusalText()]);
+          // The refused view is drawn outside the wrapper, below.
+          if (shown === 'refused') return null;
           // The notices read catalog text through the language signal, so a language change
           // redraws them.
           if (shown === 'empty' || shown === 'invalid') {
@@ -235,7 +236,7 @@ export function defineSolidWidget(definition, Component, options = {}) {
         });
         const wrapper = document.createElement('div');
         createRenderEffect(() => {
-          wrapper.setAttribute('class', view() === 'refused' ? '' : core.rootClass);
+          wrapper.setAttribute('class', core.rootClass);
           wrapper.setAttribute('lang', core.language);
           wrapper.setAttribute('dir', core.dir);
         });
@@ -246,7 +247,9 @@ export function defineSolidWidget(definition, Component, options = {}) {
           view();
           queueMicrotask(() => core.rendered());
         });
-        return wrapper;
+        // A refusal is a bare notice in the shadow root, as the Lit base draws it.
+        return () =>
+          view() === 'refused' ? el('p', { part: 'notice' }, [core.refusalText()]) : wrapper;
       }, this.shadowRoot);
     }
   }

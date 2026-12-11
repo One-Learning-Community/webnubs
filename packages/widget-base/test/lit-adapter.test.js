@@ -5,7 +5,8 @@
 // `calls` and `restore`) still runs, which is what keeps the unmoved widgets working.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { html } from 'lit';
-import { HOST_EVENT_TYPE, PROTOCOL_REVISION } from '../src/codes.js';
+import { HOST_EVENT_TYPE, HOST_EXPECTED_ATTRIBUTE, PROTOCOL_REVISION } from '../src/codes.js';
+import { HOST_ABSENT_PART } from '../src/host-absent-notice.js';
 import { WebNubsElement } from '../src/lit.js';
 import { createRestore, writeStateBounded } from '../src/state.js';
 
@@ -194,6 +195,31 @@ afterEach(() => {
 });
 
 describe('a widget on the new contract', () => {
+  it("a subclass's own text() and renderNotice() do not change the notices", async () => {
+    recordingHost();
+    class Own extends Tally {
+      text() {
+        return 'X';
+      }
+
+      renderNotice() {
+        return html``;
+      }
+    }
+    const element = await mount(Own);
+    expect(one(element, '.notice')?.textContent).toContain('Nothing yet');
+  });
+
+  it('shows the host-absent banner when no host answers', async () => {
+    document.documentElement.setAttribute(HOST_EXPECTED_ATTRIBUTE, '');
+    try {
+      const element = await mount(Tally);
+      expect(element.shadowRoot.querySelector(`[part~="${HOST_ABSENT_PART}"]`)).not.toBeNull();
+    } finally {
+      document.documentElement.removeAttribute(HOST_EXPECTED_ATTRIBUTE);
+    }
+  });
+
   it('shows the empty notice before config', async () => {
     recordingHost();
     const element = await mount(Tally);

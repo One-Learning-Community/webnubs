@@ -6,6 +6,7 @@
 // fixture.js`); only the mount differs, because this file mounts both builds by name.
 
 import { afterEach, describe, expect, test } from 'vitest';
+import { HOST_EVENT_TYPE } from '@webnubs/widget-base';
 import { WidgetClass as LitWidget } from '@webnubs/widget-true-false';
 import { WidgetClass as SolidWidget } from 'widget-under-test';
 import {
@@ -23,8 +24,22 @@ const builds = { lit: LitWidget, solid: SolidWidget };
 const mounted = [];
 let defined = 0;
 
+const detachers = [];
+
+/** A host that answers discovery with a protocol revision the widgets cannot run under. */
+function refusingHost(revision) {
+  const listener = (event) => {
+    event.detail.version = revision;
+    event.detail.connect = () => ({});
+    event.stopPropagation();
+  };
+  document.addEventListener(HOST_EVENT_TYPE, listener);
+  detachers.push(() => document.removeEventListener(HOST_EVENT_TYPE, listener));
+}
+
 afterEach(() => {
   for (const element of mounted.splice(0)) element.remove();
+  for (const detach of detachers.splice(0)) detach();
   teardown();
 });
 
@@ -107,10 +122,12 @@ describe('one config, one rendering', () => {
     ['an attempt counter', { ...VALID, maxAttempts: 2 }],
     ['the empty notice', null],
     ['the error notice', { statement: '' }],
+    ['the refusal notice', VALID, { revision: '9.0.0' }],
   ];
-  for (const [label, config] of configs) {
+  for (const [label, config, hostOptions] of configs) {
     test(`${label} renders the same markup in both builds`, async () => {
-      recordingHost();
+      if (hostOptions) refusingHost(hostOptions.revision);
+      else recordingHost();
       const lit = await mountBuild('lit', config);
       const solid = await mountBuild('solid', config);
       expect(markup(solid)).toBe(markup(lit));

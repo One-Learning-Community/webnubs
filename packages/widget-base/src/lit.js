@@ -27,7 +27,7 @@
 // it did before the core existed. That holds because the core lives in a private field, this
 // class defines no field or accessor a subclass of the older contract assigns, and the base
 // calls no overridable method of its own except `renderWidget()`, `renderActivity()`,
-// `renderNotice()`, `saveState()` and `restoreState()`.
+// `saveState()` and `restoreState()`.
 //
 // No decorators and nothing that needs a compiler: what is written here is what runs, so
 // copying it never makes our toolchain a prerequisite.
@@ -138,9 +138,9 @@ export class WebNubsElement extends LitElement {
     return this.#core.hostSignal;
   }
 
-  /** Catalog text in the pushed language, with `{placeholder}` values. */
-  text(key, values) {
-    return this.#core.text(key, values);
+  /** Catalog text in the pushed language, with `{placeholder}` values and an optional plural `count`. */
+  text(key, values, count) {
+    return this.#core.text(key, values, count);
   }
 
   /** Save the learner's work now, bounded by `stateDeadlineMs`. */
@@ -239,17 +239,23 @@ export class WebNubsElement extends LitElement {
     const content =
       view === 'ready'
         ? this.renderActivity()
-        : this.renderNotice(view === 'empty' ? 'empty' : 'error');
+        : this.#renderNotice(view === 'empty' ? 'empty' : 'error');
     return html`<div class=${core.rootClass} lang=${core.language} dir=${core.dir}>
       ${content}
     </div>`;
   }
 
-  /** @param {'empty' | 'error'} kind */
-  renderNotice(kind) {
+  /**
+   * Private, so a subclass's own `text()` or `renderNotice()` (the older contract has both,
+   * with other signatures) cannot change what the base draws.
+   *
+   * @param {'empty' | 'error'} kind
+   */
+  #renderNotice(kind) {
+    const core = this.#core;
     return html`<div class="notice" part="notice">
-      <p>${this.text(`${kind}.heading`)}</p>
-      <p>${this.text(`${kind}.body`)}</p>
+      <p>${core.text(`${kind}.heading`)}</p>
+      <p>${core.text(`${kind}.body`)}</p>
     </div>`;
   }
 }

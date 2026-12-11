@@ -93,6 +93,14 @@
               "description": "Optional. The empty-state and error-state container."
             },
             {
+              "name": "notice-heading",
+              "description": "The heading line of the notice shown instead of an activity"
+            },
+            {
+              "name": "notice-body",
+              "description": "The body line of the notice shown instead of an activity"
+            },
+            {
               "name": "pair",
               "description": "One row: a prompt and its slot"
             },

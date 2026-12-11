@@ -22,6 +22,7 @@ import {
   settle,
   slots,
   teardown,
+  text,
   verbs,
   wait,
 } from './fixture.js';
@@ -61,6 +62,43 @@ describe('before and without a usable config', () => {
       expect(all(element, 'select')).toEqual([]);
     });
   }
+});
+
+describe('the notices the base draws', () => {
+  const noticeText = (element) => ({
+    heading: one(element, '.notice-heading')?.textContent.trim(),
+    body: one(element, '.notice-body')?.textContent.trim(),
+    parts: [...element.renderRoot.querySelectorAll('.notice [part]')].map((node) =>
+      node.getAttribute('part'),
+    ),
+  });
+
+  test("no config: the empty notice, in the widget's own words, with its parts", async () => {
+    recordingHost();
+    const element = await mount(null);
+    expect(noticeText(element)).toEqual({
+      heading: text('empty.heading'),
+      body: text('empty.body'),
+      parts: ['notice-heading', 'notice-body'],
+    });
+    expect(one(element, '.notice').getAttribute('part')).toBe('notice');
+  });
+
+  test("an unusable config: the error notice, in the widget's own words", async () => {
+    recordingHost();
+    const element = await mount({ pairs: [{ prompt: 'France', answer: 'Paris' }] });
+    expect(noticeText(element).heading).toBe(text('error.heading'));
+    expect(noticeText(element).body).toBe(text('error.body'));
+  });
+
+  test('a discarded record writes the console line operators already grep for', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    recordingHost({ stored: 'not a record' });
+    await mount(PAIRS);
+    expect(warn).toHaveBeenCalledWith(
+      '[webnubs-matching] Stored learner state was discarded (uninterpretable). The activity has started from a clean state.',
+    );
+  });
 });
 
 describe('rendering', () => {
@@ -167,7 +205,12 @@ describe('checking', () => {
     expect(host.events.slice(1)).toEqual([
       {
         verb: 'item.responded',
-        payload: { itemId: 'pair-1', itemKind: 'matching', response: 'Paris', judgement: 'correct' },
+        payload: {
+          itemId: 'pair-1',
+          itemKind: 'matching',
+          response: 'Paris',
+          judgement: 'correct',
+        },
       },
       {
         verb: 'item.responded',
@@ -397,7 +440,73 @@ describe('layout', () => {
     for (const node of all(element, '*')) {
       expect(node.getBoundingClientRect().right).toBeLessThanOrEqual(right + 1);
     }
-    const tops = new Set(all(element, '.bank li').map((li) => Math.round(li.getBoundingClientRect().top)));
+    const tops = new Set(
+      all(element, '.bank li').map((li) => Math.round(li.getBoundingClientRect().top)),
+    );
     expect(tops.size).toBeGreaterThan(1);
+  });
+});
+
+describe('authored text: the Markdown nodes survive an unrelated render', () => {
+  const AUTHORED = {
+    instructions: 'Read the [guide](https://example.com/guide) first.',
+    pairs: [
+      { prompt: 'The *capital* of [France](https://example.com/f)', answer: 'Paris' },
+      { prompt: 'Italy', answer: 'Rome' },
+    ],
+  };
+
+  test('the instructions link and the prompt nodes are the same nodes after choosing and a preference push', async () => {
+    recordingHost();
+    const element = await mount(AUTHORED);
+    const link = one(element, '.instructions a');
+    const emphasis = one(element, '.prompt em');
+    const france = one(element, '.prompt a');
+    expect(link.getAttribute('href')).toBe('https://example.com/guide');
+    expect(emphasis.textContent).toBe('capital');
+    expect(france.getAttribute('href')).toBe('https://example.com/f');
+
+    await pick(element, 0, entryOf(element, 'Paris'));
+    element.reducedMotion = true;
+    element.contrast = 'more';
+    await element.updateComplete;
+    await check(element);
+
+    expect(one(element, '.instructions a')).toBe(link);
+    expect(one(element, '.prompt em')).toBe(emphasis);
+    expect(one(element, '.prompt a')).toBe(france);
+  });
+
+  test('focus on an authored link survives a re-render', async () => {
+    recordingHost();
+    const element = await mount(AUTHORED);
+    const link = one(element, '.prompt a');
+    link.focus();
+    expect(element.renderRoot.activeElement).toBe(link);
+    element.reducedMotion = true;
+    await element.updateComplete;
+    element.contentLanguage = 'en-GB';
+    await element.updateComplete;
+    expect(element.renderRoot.activeElement).toBe(link);
+  });
+});
+
+describe('where focus goes', () => {
+  test('choosing from the keyboard leaves focus on the select that was changed', async () => {
+    recordingHost();
+    const element = await mount(PAIRS);
+    const select = slots(element)[0];
+    select.focus();
+    await pick(element, 0, entryOf(element, 'Paris'));
+    expect(slots(element)[0]).toBe(select);
+    expect(element.renderRoot.activeElement).toBe(select);
+  });
+
+  test('focus() says false without a config, for an unusable one, and true for a usable one', async () => {
+    recordingHost();
+    expect((await mount(null)).focus()).toBe(false);
+    expect((await mount({ pairs: [{ prompt: 'France', answer: 'Paris' }] })).focus()).toBe(false);
+    const element = await mount(TWO);
+    expect(element.focus()).toBe(true);
   });
 });

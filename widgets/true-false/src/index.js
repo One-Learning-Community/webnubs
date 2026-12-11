@@ -29,7 +29,7 @@ import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
-import en from './i18n/en.json' with { type: 'json' };
+import en from './messages/en.json' with { type: 'json' };
 import { trueFalseState } from './state.js';
 import STYLES from './styles.css?inline';
 

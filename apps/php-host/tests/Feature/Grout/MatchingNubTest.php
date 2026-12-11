@@ -73,7 +73,7 @@ class MatchingNubTest extends TestCase
         $page = self::authorUrl($publicId, $widgetId);
         $data = $this->authorData($this->get($page)->assertOk()->getContent());
         $this->assertSame(file_get_contents("{$workspace}/widgets/matching/form-schema.json"), $this->get($data->files->formSchema)->assertOk()->getContent());
-        $this->assertSame(file_get_contents("{$workspace}/widgets/matching/i18n/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
+        $this->assertSame(file_get_contents("{$workspace}/widgets/matching/authoring/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
 
         // 4. A single pair is refused by the schema's minItems, and writes nothing.
         $one = ['pairs' => [['prompt' => 'France', 'answer' => 'Paris']]];

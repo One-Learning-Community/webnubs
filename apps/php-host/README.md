@@ -17,7 +17,7 @@ php artisan grout:runtime                                  # needs Node + the wo
 php artisan grout:studio                                   # the author page's build; needs Node + the workspace too
 for w in container flashcard mcq ordering rating short-answer; do  # each sample's whole distribution, from its package root
   php artisan grout:install ../../widgets/$w --trust-on-first-install \
-    --module=dist/webnubs-widget-$w.js --elements=dist/custom-elements.json --schema=form-schema.json --i18n=i18n
+    --module=dist/webnubs-widget-$w.js --elements=dist/custom-elements.json --schema=form-schema.json --i18n=authoring
 done
 php artisan grout:install nubs/webnubs-estimate --manifest=nubs/webnubs-estimate/manifest.json  # module-only, verified against the manifest the nub ships
 (cd ../.. && pnpm --filter @webnubs/widget-true-false grout:install)   # a widget from the nub kit: build, install, verified reinstall (packages/nub-kit/README.md)
@@ -164,7 +164,7 @@ normative (F-03), and a module-only manifest is still valid exactly as before.
     "files": [
       { "role": "element-manifest", "path": "dist/custom-elements.json", "integrity": "sha256-…" },
       { "role": "form-schema", "path": "form-schema.json", "integrity": "sha256-…" },
-      { "role": "catalog", "locale": "en", "path": "i18n/en.json", "integrity": "sha256-…" }
+      { "role": "catalog", "locale": "en", "path": "authoring/en.json", "integrity": "sha256-…" }
     ] } ] }
 ```
 
@@ -923,7 +923,7 @@ a reinstall against it:
 
 ```sh
 php artisan grout:install ../../widgets/container --trust-on-first-install \
-  --module=dist/webnubs-widget-container.js --elements=dist/custom-elements.json --schema=form-schema.json --i18n=i18n
+  --module=dist/webnubs-widget-container.js --elements=dist/custom-elements.json --schema=form-schema.json --i18n=authoring
 mkdir -p storage/app/grout/manifests   # storage/app is gitignored
 php artisan grout:manifest widgets/webnubs-widget-container.js > storage/app/grout/manifests/container.json
 php artisan grout:install ../../widgets/container --manifest=storage/app/grout/manifests/container.json  # every row prints "verified"

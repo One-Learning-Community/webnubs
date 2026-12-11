@@ -82,7 +82,7 @@ import {
   resolveFlipDurationMs,
   scheduleFaceSwap,
 } from './flip.js';
-import en from './i18n/en.json' with { type: 'json' };
+import en from './messages/en.json' with { type: 'json' };
 import { decodeState, encodeStateValue } from './state.js';
 import STYLES from './styles.css?inline';
 

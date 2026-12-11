@@ -184,7 +184,7 @@ describe('every file the README names exists', () => {
   });
 
   it('ships every one of them, so `files` and the README agree', () => {
-    for (const shipped of ['src', 'dist', 'i18n', 'form-schema.json', 'custom-elements.json', 'README.md']) {
+    for (const shipped of ['src', 'dist', 'authoring', 'form-schema.json', 'custom-elements.json', 'README.md']) {
       expect(MANIFEST.files, shipped).toContain(shipped);
     }
   });
@@ -358,7 +358,7 @@ describe('the accessibility claim distinguishes the tiers A11Y-021 requires', ()
 
 describe('the two-catalog claim, which is this package’s own departure', () => {
   it('says the author catalog opens with `//author`, and it does', () => {
-    const authorCatalog = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'i18n/en.json'), 'utf8'));
+    const authorCatalog = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'authoring/en.json'), 'utf8'));
     expect(README).toContain('`//author`');
     expect(Object.hasOwn(authorCatalog, '//author')).toBe(true);
     expect(Object.hasOwn(authorCatalog, '//')).toBe(false);
@@ -372,10 +372,10 @@ describe('the two-catalog claim, which is this package’s own departure', () =>
     const sharing = [];
     for (const widgetName of ['mcq', 'flashcard', 'rating', 'short-answer', 'ordering']) {
       const author = JSON.parse(
-        readFileSync(join(REPO_ROOT, 'widgets', widgetName, 'i18n/en.json'), 'utf8'),
+        readFileSync(join(REPO_ROOT, 'widgets', widgetName, 'authoring/en.json'), 'utf8'),
       );
       const learner = JSON.parse(
-        readFileSync(join(REPO_ROOT, 'widgets', widgetName, 'src/i18n/en.json'), 'utf8'),
+        readFileSync(join(REPO_ROOT, 'widgets', widgetName, 'src/messages/en.json'), 'utf8'),
       );
       if (Object.hasOwn(author, '//') && Object.hasOwn(learner, '//')) sharing.push(widgetName);
     }

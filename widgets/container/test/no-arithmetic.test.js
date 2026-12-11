@@ -68,7 +68,7 @@
 //
 //   2. THE TEXT OF STRING AND TEMPLATE LITERALS, blanked by `maskLiterals` below. A division
 //      cannot be inside a string literal, because a string literal is data. This removes every
-//      one of the 22: four module specifiers (`'@webnubs/widget-base/lit'`, `'./i18n/en.json'`,
+//      one of the 22: four module specifiers (`'@webnubs/widget-base/lit'`, `'./messages/en.json'`,
 //      `'./steps.js'`, `'./styles.css?inline'`) and eighteen HTML closing tags inside `html` templates.
 //      THE MASK KEEPS `${...}` INTERPOLATIONS AS CODE, which is what stops it hiding a real
 //      division: `html`<p>${total / n}</p>`` is exactly where somebody would compute an
@@ -122,7 +122,7 @@ const CHILD_REACH_ASSERTION = 'no-child-reach.test.js';
  *
  * LISTED RATHER THAN GLOBBED, on the Ordering's rule: a glob silently covers a new module and
  * silently stops covering a renamed one, and the list going stale is a fact worth failing on.
- * The completeness case below is what asserts the list is still the directory. `src/i18n/` is a
+ * The completeness case below is what asserts the list is still the directory. `src/messages/` is a
  * directory of catalogs rather than modules and holds no code, and `src/styles.css` is a plain
  * stylesheet with no expression syntax to scan: it is read by `token-fallbacks.test.js` and
  * `no-live-region.test.js`, which are the scans that can say something about CSS.

@@ -90,7 +90,7 @@ class TrueFalseNubTest extends TestCase
         $this->assertSame($widgetId, $data->widget->widgetId);
         $this->assertEquals((object) ['path' => self::NUB, 'configVersion' => 1, 'customFieldTags' => []], $data->module);
         $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/form-schema.json"), $this->get($data->files->formSchema)->assertOk()->getContent());
-        $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/i18n/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
+        $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/authoring/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
 
         // 4. An empty statement is refused by the schema's minLength (F-49), and writes nothing.
         $refused = self::answer($this->putRaw($page, json_encode(['config' => ['statement' => '', 'answer' => true], 'configVersion' => 1]))->assertOk());

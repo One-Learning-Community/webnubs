@@ -73,7 +73,7 @@ class FillBlanksNubTest extends TestCase
         $page = self::authorUrl($publicId, $widgetId);
         $data = $this->authorData($this->get($page)->assertOk()->getContent());
         $this->assertSame(file_get_contents("{$workspace}/widgets/fill-blanks/form-schema.json"), $this->get($data->files->formSchema)->assertOk()->getContent());
-        $this->assertSame(file_get_contents("{$workspace}/widgets/fill-blanks/i18n/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
+        $this->assertSame(file_get_contents("{$workspace}/widgets/fill-blanks/authoring/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
 
         // 4. An empty passage is refused by the schema's minLength (F-49), and writes nothing.
         $refused = self::answer($this->putRaw($page, json_encode(['config' => ['passage' => ''], 'configVersion' => 1]))->assertOk());

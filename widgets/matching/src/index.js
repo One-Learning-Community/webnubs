@@ -44,7 +44,7 @@ import {
 import { attachSlotDrag } from '@webnubs/widget-base/drag';
 import { placeEntry, syncSlotSelects } from '@webnubs/widget-base/slots';
 import formSchema from '../form-schema.json' with { type: 'json' };
-import en from './i18n/en.json' with { type: 'json' };
+import en from './messages/en.json' with { type: 'json' };
 import { buildAnswerBank, isMatch, readDistractors, readPairs, stateKeyFor } from './pairs.js';
 import { decodeState, encodeState } from './state.js';
 import STYLES from './styles.css?inline';

@@ -142,7 +142,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // The failure this prevents is a module added in a later plan that nothing here reads — which
     // is the same silent gap as a scan that never finds anything, arriving by a different route.
     // It has already fired once: `state.js` was added with the state codec and this case is what made
-    // adding it to the list above a requirement rather than a courtesy. `i18n/` is a directory of
+    // adding it to the list above a requirement rather than a courtesy. `messages/` is a directory of
     // catalogs rather than modules and is deliberately not in the list; it holds no markup.
     const present = readdirSync(SRC)
       .filter((name) => name.endsWith('.js') || name.endsWith('.css'))

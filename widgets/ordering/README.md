@@ -154,7 +154,7 @@ they disagreed the widget would have to choose which of the author's two answers
 What that costs is that **the author's experience of the field is not the learner's**: the author
 types the correct sequence and the learner is shown its reverse. An author who does not know that
 has published a question they have never seen, so the fact is paid for in the field's own label and
-description in `i18n/en.json` rather than left for a preview to reveal. `minItems` is 2 because a
+description in `authoring/en.json` rather than left for a preview to reveal. `minItems` is 2 because a
 list of one has exactly one arrangement — the learner cannot be wrong, and the score would be a
 division by a maximum-inversion count of zero.
 

@@ -42,7 +42,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import enCatalog from '../../src/i18n/en.json' with { type: 'json' };
+import enCatalog from '../../src/messages/en.json' with { type: 'json' };
 import { pendingSwap } from '../../src/flip.js';
 import {
   mountWithMotion,

@@ -177,7 +177,7 @@ The MCQ's list had four. This widget has no selection state and no correctness s
 
 ## Copywriting Contract
 
-**Two new catalogs, and the count of catalogs across this project goes from four to six.** `widgets/flashcard/src/i18n/en.json` holds every string a **learner** reads; `widgets/flashcard/i18n/en.json` holds every string an **author** reads in the studio (`FORM-028`, hashed by the install manifest under `FORM-029`, kept separate by `FORM-039`). A translator localising this widget's editor under `SCHEMA-04` touches the second file and nothing else. Conflating any two catalogs produces a surface half in one language. Phase 3's **I-1**, **I-2** (missing key renders the key itself, verbatim, in `--wn-fg-muted-strong`) and **I-3** (no display-string literals in components) all bind unchanged.
+**Two new catalogs, and the count of catalogs across this project goes from four to six.** `widgets/flashcard/src/messages/en.json` holds every string a **learner** reads; `widgets/flashcard/authoring/en.json` holds every string an **author** reads in the studio (`FORM-028`, hashed by the install manifest under `FORM-029`, kept separate by `FORM-039`). A translator localising this widget's editor under `SCHEMA-04` touches the second file and nothing else. Conflating any two catalogs produces a surface half in one language. Phase 3's **I-1**, **I-2** (missing key renders the key itself, verbatim, in `--wn-fg-muted-strong`) and **I-3** (no display-string literals in components) all bind unchanged.
 
 ### Runtime catalog — what the learner reads
 

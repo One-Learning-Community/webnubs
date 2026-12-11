@@ -13,42 +13,42 @@ import { CATALOG } from '../catalog.js';
 const LOADERS = {
   mcq: {
     schema: () => import('../../../../widgets/mcq/form-schema.json'),
-    catalog: () => import('../../../../widgets/mcq/i18n/en.json'),
+    catalog: () => import('../../../../widgets/mcq/authoring/en.json'),
     element: () => import('../../../../widgets/mcq/src/index.js'),
   },
   'true-false': {
     schema: () => import('../../../../widgets/true-false/form-schema.json'),
-    catalog: () => import('../../../../widgets/true-false/i18n/en.json'),
+    catalog: () => import('../../../../widgets/true-false/authoring/en.json'),
     element: () => import('../../../../widgets/true-false/src/index.js'),
   },
   'short-answer': {
     schema: () => import('../../../../widgets/short-answer/form-schema.json'),
-    catalog: () => import('../../../../widgets/short-answer/i18n/en.json'),
+    catalog: () => import('../../../../widgets/short-answer/authoring/en.json'),
     element: () => import('../../../../widgets/short-answer/src/index.js'),
   },
   'fill-blanks': {
     schema: () => import('../../../../widgets/fill-blanks/form-schema.json'),
-    catalog: () => import('../../../../widgets/fill-blanks/i18n/en.json'),
+    catalog: () => import('../../../../widgets/fill-blanks/authoring/en.json'),
     element: () => import('../../../../widgets/fill-blanks/src/index.js'),
   },
   matching: {
     schema: () => import('../../../../widgets/matching/form-schema.json'),
-    catalog: () => import('../../../../widgets/matching/i18n/en.json'),
+    catalog: () => import('../../../../widgets/matching/authoring/en.json'),
     element: () => import('../../../../widgets/matching/src/index.js'),
   },
   ordering: {
     schema: () => import('../../../../widgets/ordering/form-schema.json'),
-    catalog: () => import('../../../../widgets/ordering/i18n/en.json'),
+    catalog: () => import('../../../../widgets/ordering/authoring/en.json'),
     element: () => import('../../../../widgets/ordering/src/index.js'),
   },
   flashcard: {
     schema: () => import('../../../../widgets/flashcard/form-schema.json'),
-    catalog: () => import('../../../../widgets/flashcard/i18n/en.json'),
+    catalog: () => import('../../../../widgets/flashcard/authoring/en.json'),
     element: () => import('../../../../widgets/flashcard/src/index.js'),
   },
   rating: {
     schema: () => import('../../../../widgets/rating/form-schema.json'),
-    catalog: () => import('../../../../widgets/rating/i18n/en.json'),
+    catalog: () => import('../../../../widgets/rating/authoring/en.json'),
     element: () => import('../../../../widgets/rating/src/index.js'),
   },
 };

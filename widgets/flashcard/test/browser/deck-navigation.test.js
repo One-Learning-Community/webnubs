@@ -38,7 +38,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import enCatalog from '../../src/i18n/en.json' with { type: 'json' };
+import enCatalog from '../../src/messages/en.json' with { type: 'json' };
 import { WidgetClass } from '../../src/index.js';
 import {
   all,

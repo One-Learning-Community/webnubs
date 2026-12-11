@@ -79,7 +79,7 @@ import {
   renderFeedbackRegion,
   renderMarker,
 } from './feedback.js';
-import en from './i18n/en.json' with { type: 'json' };
+import en from './messages/en.json' with { type: 'json' };
 import { attachMultipleAnswerKeys } from './keys-multiple.js';
 import { applyScorePolicy, resolveThreshold, scoreSelection } from './score.js';
 import { decodeState, encodeStateValue } from './state.js';

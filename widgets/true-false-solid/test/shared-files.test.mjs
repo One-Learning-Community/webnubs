@@ -8,7 +8,7 @@ import { test } from 'node:test';
 const here = new URL('..', import.meta.url);
 const lit = new URL('../true-false/', here);
 
-for (const file of ['form-schema.json', 'i18n/en.json']) {
+for (const file of ['form-schema.json', 'authoring/en.json']) {
   test(`${file} is byte-identical to true-false's`, () => {
     assert.ok(
       readFileSync(new URL(file, here)).equals(readFileSync(new URL(file, lit))),

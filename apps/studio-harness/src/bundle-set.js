@@ -53,8 +53,8 @@
 // and watch it draw an empty heading.
 
 import promptCardContent from '../../../packages/migrate/test/fixtures/widget/content/v1.json';
-import promptCardCatalog from '../../../packages/migrate/test/fixtures/widget/i18n/en.json';
-import flashcardCatalog from '../../../widgets/flashcard/i18n/en.json';
+import promptCardCatalog from '../../../packages/migrate/test/fixtures/widget/authoring/en.json';
+import flashcardCatalog from '../../../widgets/flashcard/authoring/en.json';
 
 /**
  * The deck the Flashcard bundle opens, and the address the one image is attributed at.

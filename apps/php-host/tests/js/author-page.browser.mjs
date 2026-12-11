@@ -42,7 +42,7 @@ const CONTENT_PATH = '/content/photosynthesis-demo';
 /** The viewer's documented operator diagnostic in its no-adapter (preview) mode. */
 const NO_ADAPTER_DIAGNOSTIC = '[viewer] no adapter was supplied';
 
-const MCQ_CATALOG = JSON.parse(readFileSync(join(WORKSPACE, 'widgets/mcq/i18n/en.json'), 'utf8'));
+const MCQ_CATALOG = JSON.parse(readFileSync(join(WORKSPACE, 'widgets/mcq/authoring/en.json'), 'utf8'));
 
 /** Every CSP violation any author-page document raised, across every case. */
 const authorViolations = [];

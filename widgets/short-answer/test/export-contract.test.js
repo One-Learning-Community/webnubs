@@ -80,7 +80,7 @@ const CODE = stripComments(SOURCE);
 /** The comment-stripped state codec. Scanned beside `CODE` wherever the rule is about the answer. */
 const STATE_CODE = stripComments(STATE_SOURCE);
 
-const CATALOG = JSON.parse(readFileSync(join(SRC, 'i18n/en.json'), 'utf8'));
+const CATALOG = JSON.parse(readFileSync(join(SRC, 'messages/en.json'), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(resolve(HERE, '../custom-elements.json'), 'utf8'));
 
 /**

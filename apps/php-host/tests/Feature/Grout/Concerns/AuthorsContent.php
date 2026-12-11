@@ -75,7 +75,7 @@ trait AuthorsContent
     {
         $dir = config('grout.workspace')."/{$root}/{$widgetDir}";
         $schema = (string) file_get_contents("{$dir}/form-schema.json");
-        $catalog = (string) file_get_contents("{$dir}/i18n/en.json");
+        $catalog = (string) file_get_contents("{$dir}/authoring/en.json");
 
         $module->forceFill([
             'config_version' => json_decode($schema, false, 512, JSON_THROW_ON_ERROR)->configVersion,

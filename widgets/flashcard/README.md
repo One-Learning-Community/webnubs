@@ -78,8 +78,8 @@ goes blank at a learner's machine.
 
 | File               | Who reads it                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------- |
-| `i18n/en.json`     | An **author**, in the studio. The `FORM-028` field catalog: schema labels and descriptions. |
-| `src/i18n/en.json` | A **learner**. Every runtime display string.                                                |
+| `authoring/en.json`     | An **author**, in the studio. The `FORM-028` field catalog: schema labels and descriptions. |
+| `src/messages/en.json` | A **learner**. Every runtime display string.                                                |
 
 A translator localising the editor touches the first and nothing else. Six catalogs now exist
 across this project — these two, the MCQ's two, the viewer's chrome and the studio's chrome — and

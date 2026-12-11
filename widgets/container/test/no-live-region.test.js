@@ -177,7 +177,7 @@ describe('no live region — the container creates none anywhere in its tree (A1
   it('scans every module in src/, so the list cannot go stale unnoticed', () => {
     // The failure this prevents is a module added in a later plan that nothing here reads —
     // which is the same silent gap as a scan that never finds anything, arriving by a different
-    // route. `src/i18n/` is a directory of catalogs and holds no markup.
+    // route. `src/messages/` is a directory of catalogs and holds no markup.
     const present = readdirSync(SRC)
       .filter((name) => name.endsWith('.js') || name.endsWith('.css'))
       .sort();

@@ -342,7 +342,7 @@ A nub's display text and writing direction. It needs no Lit and no DOM.
 
 ```js
 import { createTextResolver, directionFor } from '@webnubs/widget-base/text';
-import en from './i18n/en.json' with { type: 'json' };
+import en from './messages/en.json' with { type: 'json' };
 
 const resolveText = createTextResolver({ catalogs: { en }, prefix: 'my-nub.' });
 

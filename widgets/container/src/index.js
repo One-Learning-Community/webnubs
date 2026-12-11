@@ -338,7 +338,7 @@ import { html, nothing, unsafeCSS } from 'lit';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 
-import en from './i18n/en.json' with { type: 'json' };
+import en from './messages/en.json' with { type: 'json' };
 import {
   FIRST_STEP,
   clampStep,

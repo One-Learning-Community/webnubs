@@ -226,7 +226,7 @@ class AuthorPageTest extends TestCase
 
         foreach ([
             [$data->files->formSchema, "{$workspace}/widgets/mcq/form-schema.json"],
-            [$data->files->catalog, "{$workspace}/widgets/mcq/i18n/en.json"],
+            [$data->files->catalog, "{$workspace}/widgets/mcq/authoring/en.json"],
         ] as [$url, $source]) {
             $response = $this->get($url)->assertOk();
 

@@ -179,7 +179,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
   it('scans every module in src/, so the list cannot go stale unnoticed', () => {
     // The failure this prevents is a module added in a later plan that nothing here reads — which
     // is the same silent gap as a scan that never finds anything, arriving by a different route.
-    // `i18n/` is a directory of catalogs rather than modules and is deliberately not in the list;
+    // `messages/` is a directory of catalogs rather than modules and is deliberately not in the list;
     // it holds no markup.
     const present = readdirSync(SRC)
       .filter((name) => name.endsWith('.js') || name.endsWith('.css'))

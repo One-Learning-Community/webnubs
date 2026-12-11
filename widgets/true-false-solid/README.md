@@ -8,7 +8,7 @@ package holds is the question.
 
 ## One widget, two builds
 
-- **Same config.** `form-schema.json` and `i18n/en.json` are byte copies of true-false's,
+- **Same config.** `form-schema.json` and `authoring/en.json` are byte copies of true-false's,
   asserted by `test/shared-files.test.mjs`. An author edits one config for either build.
 - **Same saved work.** The stored record is true-false's
   (`{stateVersion: 1, payload: {attempt, response, checked, best}}`, from

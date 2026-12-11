@@ -87,8 +87,8 @@ sentinel is a second meaning for a number that already has one and the first per
 
 | File               | Who reads it                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------- |
-| `i18n/en.json`     | An **author**, in the studio. The `FORM-028` field catalog: schema labels and descriptions. |
-| `src/i18n/en.json` | A **learner**. Every runtime display string.                                                |
+| `authoring/en.json`     | An **author**, in the studio. The `FORM-028` field catalog: schema labels and descriptions. |
+| `src/messages/en.json` | A **learner**. Every runtime display string.                                                |
 
 A translator localising the editor touches the first and nothing else. Four catalogs exist across
 this project — these two, the viewer's chrome, and the studio's chrome — and conflating any two

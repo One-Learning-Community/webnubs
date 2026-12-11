@@ -17,7 +17,7 @@ phase's decision D-13, on the grounds that `WIDG-07` is filed under Widgets and 
 authors can actually use is the point of admitting the container to v1 at all.
 
 **The price of the override is the full gate set**, and this package carries it: a form schema
-validated against the meta-schema, two `i18n/` catalogs, a `custom-elements.json` emitted as a build
+validated against the meta-schema, two catalogs (`authoring/` and `src/messages/`), a `custom-elements.json` emitted as a build
 output, a **derived** `.size-limit.json` budget, export-contract, single-chunk and token-fallback
 tests, browser specs, `gate:boundary-depcruise` with no `ajv` on any path, and `gate:determinism`.
 
@@ -213,8 +213,8 @@ pnpm conformance                                # all three engines, including c
 | `src/index.js`          | The element. Imports `lit`, `@webnubs/widget-base/lit`, and three local files. |
 | `src/steps.js`          | Slot ordering and step moves as a pure module, exported to nothing outside.   |
 | `src/styles.css`        | The stylesheet, every fallback transcribed from `04-UI-SPEC.md`.              |
-| `src/i18n/en.json`      | The **learner**-facing runtime catalog (`FORM-028`).                          |
-| `i18n/en.json`          | The **author**-facing field catalog, keyed `//author` — see below.            |
+| `src/messages/en.json`      | The **learner**-facing runtime catalog (`FORM-028`).                          |
+| `authoring/en.json`          | The **author**-facing field catalog, keyed `//author` — see below.            |
 | `form-schema.json`      | The authoring contract, deliberately empty.                                   |
 | `custom-elements.json`  | The manifest, emitted into `dist/` and hashed alongside the module.           |
 | `.size-limit.json`      | The derived budget, with its whole derivation in the `name` field.            |

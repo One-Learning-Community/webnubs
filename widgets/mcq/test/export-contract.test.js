@@ -53,7 +53,7 @@ export function stripComments(source) {
 }
 
 const CODE = stripComments(SOURCE);
-const CATALOG = JSON.parse(readFileSync(join(SRC, 'i18n/en.json'), 'utf8'));
+const CATALOG = JSON.parse(readFileSync(join(SRC, 'messages/en.json'), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(resolve(HERE, '../custom-elements.json'), 'utf8'));
 
 /**

@@ -70,7 +70,7 @@ const SOURCE = readFileSync(join(SRC, 'index.js'), 'utf8');
 /** The comment-stripped element source. EVERY source-level scan below reads this, never `SOURCE`. */
 const CODE = stripComments(SOURCE);
 
-const CATALOG = JSON.parse(readFileSync(join(SRC, 'i18n/en.json'), 'utf8'));
+const CATALOG = JSON.parse(readFileSync(join(SRC, 'messages/en.json'), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(resolve(HERE, '../custom-elements.json'), 'utf8'));
 
 /**

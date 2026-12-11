@@ -73,7 +73,7 @@ class SampleDistributionInstallTest extends TestCase
             '--module' => $module,
             '--elements' => 'dist/custom-elements.json',
             '--schema' => 'form-schema.json',
-            '--i18n' => 'i18n',
+            '--i18n' => 'authoring',
         ], $from);
 
         $this->assertSame(0, $exit, $output);

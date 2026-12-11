@@ -256,7 +256,7 @@ const CANDIDATE_CHORDS = Object.freeze([
  * An ordering question whose prompt exercises the block Markdown tier.
  *
  * THE DECLARED ORDER IS THE TARGET ORDER and the learner is shown its reverse — the form schema
- * argues that decision and `widgets/ordering/i18n/en.json` warns the author about it. So the
+ * argues that decision and `widgets/ordering/authoring/en.json` warns the author about it. So the
  * rendered starting arrangement here is `Strain, Wait, Pour, Boil`, which is what every
  * measurement in this file was taken against.
  *

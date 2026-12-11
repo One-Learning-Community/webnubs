@@ -241,7 +241,7 @@ Additional required copy for this phase:
 
 ### i18n
 
-- **I-1.** **Two catalogs, never conflated.** The *widget field catalog* (`i18n/en.json` beside `form-schema.json`, D-13) supplies `x-webnubs.label` and `description` values. The *studio chrome catalog* supplies "Required", "Add item", "Remove", "Publish content", and every error template. A translator working SCHEMA-04 touches only the first. The spec text must state this separation.
+- **I-1.** **Two catalogs, never conflated.** The *widget field catalog* (`authoring/en.json` beside `form-schema.json`, D-13) supplies `x-webnubs.label` and `description` values. The *studio chrome catalog* supplies "Required", "Add item", "Remove", "Publish content", and every error template. A translator working SCHEMA-04 touches only the first. The spec text must state this separation.
 - **I-2.** **Missing-key fallback (D-13 requires this rule be written down).** Resolution order: platform override catalog (D-14) → widget bundle catalog → **the key itself, rendered verbatim in `--wn-fg-muted`**. Never blank, never a hardcoded English fallback. Rendering the key is the loud failure; blank is the silent one, and this project prefers loud.
 - **I-3.** No string literals in components. Every user-visible string resolves through a catalog, which makes I-1 and I-2 lint-checkable.
 

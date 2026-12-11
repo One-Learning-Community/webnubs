@@ -149,21 +149,21 @@ class DistributionInstallTest extends TestCase
     #[Test]
     public function a_catalog_a_schema_and_an_element_manifest_all_verify_and_are_stored_by_canonical_name(): void
     {
-        $catalog = $this->write('i18n/en.json', '{"a.label":"A"}');
+        $catalog = $this->write('authoring/en.json', '{"a.label":"A"}');
         $schema = $this->write('form-schema.json', self::schemaJson(1));
         $elements = $this->write('dist/custom-elements.json', self::elementManifest());
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
             $this->file('element-manifest', 'dist/custom-elements.json'),
             $this->file('form-schema', 'form-schema.json'),
-            $this->file('catalog', 'i18n/en.json', locale: 'en'),
+            $this->file('catalog', 'authoring/en.json', locale: 'en'),
         ])])]);
 
         $this->assertSame(0, $exit, $output);
         $expected = [
             ['element-manifest', '', $elements, 'custom-elements.json', 'dist/custom-elements.json'],
             ['form-schema', '', $schema, 'form-schema.json', 'form-schema.json'],
-            ['catalog', 'en', $catalog, 'en.json', 'i18n/en.json'],
+            ['catalog', 'en', $catalog, 'en.json', 'authoring/en.json'],
         ];
         foreach ($expected as [$role, $locale, $bytes, $name, $sourcePath]) {
             $stored = substr(hash('sha256', $bytes), 0, 16)."/{$name}";
@@ -183,18 +183,18 @@ class DistributionInstallTest extends TestCase
         $this->write('b/b.js', 'export const b = 1;');
         $this->write('form-schema.json', self::schemaJson(1));
         $this->write('b/form-schema.json', self::schemaJson(2));
-        $this->write('i18n/en.json', '{"a.label":"A"}');
+        $this->write('authoring/en.json', '{"a.label":"A"}');
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([
             $this->module('widgets/w.js', null, [$this->file('form-schema', 'form-schema.json')]),
             $this->module('widgets/b.js', 'b/b.js', [
                 $this->file('form-schema', 'b/form-schema.json'),
-                $this->file('catalog', 'i18n/en.json', integrity: 'sha256-'.hash('sha256', '{}'), locale: 'en'),
+                $this->file('catalog', 'authoring/en.json', integrity: 'sha256-'.hash('sha256', '{}'), locale: 'en'),
             ]),
         ])]);
 
         $this->assertNotSame(0, $exit);
-        foreach (['i18n/en.json', 'catalog', 'FORM-029', 'INTEGRITY-002'] as $needle) {
+        foreach (['authoring/en.json', 'catalog', 'FORM-029', 'INTEGRITY-002'] as $needle) {
             $this->assertStringContainsString($needle, $output);
         }
         $this->assertNothingInstalled();
@@ -217,24 +217,24 @@ class DistributionInstallTest extends TestCase
     #[DataProvider('badCatalogs')]
     public function a_catalog_that_is_not_a_flat_string_map_is_refused(string $bytes, string $expected): void
     {
-        $this->write('i18n/en.json', $bytes);
+        $this->write('authoring/en.json', $bytes);
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('catalog', 'i18n/en.json', locale: 'en'),
+            $this->file('catalog', 'authoring/en.json', locale: 'en'),
         ])])]);
 
         $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString("i18n/en.json of widgets/w.js: {$expected}", $output);
+        $this->assertStringContainsString("authoring/en.json of widgets/w.js: {$expected}", $output);
         $this->assertNothingInstalled();
     }
 
     #[Test]
     public function a_numeric_keyed_catalog_is_an_object_and_is_accepted(): void
     {
-        $this->write('i18n/en.json', '{"0":"z"}');
+        $this->write('authoring/en.json', '{"0":"z"}');
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('catalog', 'i18n/en.json', locale: 'en'),
+            $this->file('catalog', 'authoring/en.json', locale: 'en'),
         ])])]);
 
         $this->assertSame(0, $exit, $output);
@@ -477,10 +477,10 @@ class DistributionInstallTest extends TestCase
     #[DataProvider('unsafeLocales')]
     public function an_unsafe_locale_is_refused(string $locale): void
     {
-        $this->write('i18n/en.json', '{"a":"A"}');
+        $this->write('authoring/en.json', '{"a":"A"}');
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('catalog', 'i18n/en.json', locale: $locale),
+            $this->file('catalog', 'authoring/en.json', locale: $locale),
         ])])]);
 
         $this->assertNotSame(0, $exit);
@@ -522,12 +522,12 @@ class DistributionInstallTest extends TestCase
     #[Test]
     public function two_catalogs_for_one_locale_are_refused(): void
     {
-        $this->write('i18n/en.json', '{"a":"A"}');
-        $this->write('i18n/en-2.json', '{"a":"B"}');
+        $this->write('authoring/en.json', '{"a":"A"}');
+        $this->write('authoring/en-2.json', '{"a":"B"}');
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('catalog', 'i18n/en.json', locale: 'en'),
-            $this->file('catalog', 'i18n/en-2.json', locale: 'en'),
+            $this->file('catalog', 'authoring/en.json', locale: 'en'),
+            $this->file('catalog', 'authoring/en-2.json', locale: 'en'),
         ])])]);
 
         $this->assertNotSame(0, $exit);
@@ -564,10 +564,10 @@ class DistributionInstallTest extends TestCase
     #[Test]
     public function a_json_file_over_the_cap_is_refused_before_it_is_hashed(): void
     {
-        $this->write('i18n/en.json', '{"a":"'.str_repeat('x', 1048576).'"}');
+        $this->write('authoring/en.json', '{"a":"'.str_repeat('x', 1048576).'"}');
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('catalog', 'i18n/en.json', integrity: 'sha256-'.hash('sha256', 'not these bytes'), locale: 'en'),
+            $this->file('catalog', 'authoring/en.json', integrity: 'sha256-'.hash('sha256', 'not these bytes'), locale: 'en'),
         ])])]);
 
         $this->assertNotSame(0, $exit);
@@ -579,12 +579,12 @@ class DistributionInstallTest extends TestCase
     #[Test]
     public function different_bytes_at_a_files_digest_path_are_refused_and_the_module_placed_this_run_is_removed(): void
     {
-        $catalog = $this->write('i18n/en.json', '{"a":"A"}');
+        $catalog = $this->write('authoring/en.json', '{"a":"A"}');
         $planted = "{$this->authoring}/".substr(hash('sha256', $catalog), 0, 16).'/en.json';
         $this->write(basename($planted), '{"a":"someone else"}', dirname($planted));
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('catalog', 'i18n/en.json', locale: 'en'),
+            $this->file('catalog', 'authoring/en.json', locale: 'en'),
         ])])]);
 
         $this->assertNotSame(0, $exit);
@@ -599,10 +599,10 @@ class DistributionInstallTest extends TestCase
     public function reinstalling_identical_bytes_changes_no_mtime_in_the_authoring_root(): void
     {
         $this->write('form-schema.json', self::schemaJson(1));
-        $this->write('i18n/en.json', '{"a":"A"}');
+        $this->write('authoring/en.json', '{"a":"A"}');
         $manifest = $this->manifest([$this->module('widgets/w.js', null, [
             $this->file('form-schema', 'form-schema.json'),
-            $this->file('catalog', 'i18n/en.json', locale: 'en'),
+            $this->file('catalog', 'authoring/en.json', locale: 'en'),
         ])]);
         $this->assertSame(0, $this->install(['--manifest' => $manifest])[0]);
 
@@ -693,11 +693,11 @@ class DistributionInstallTest extends TestCase
     }
 
     #[Test]
-    public function an_i18n_directory_with_no_catalogs_is_refused(): void
+    public function an_authoring_directory_with_no_catalogs_is_refused(): void
     {
-        File::ensureDirectoryExists("{$this->source}/i18n");
+        File::ensureDirectoryExists("{$this->source}/authoring");
 
-        [$exit, $output] = $this->install(['--trust-on-first-install' => true, '--module' => 'w.js', '--i18n' => 'i18n']);
+        [$exit, $output] = $this->install(['--trust-on-first-install' => true, '--module' => 'w.js', '--i18n' => 'authoring']);
 
         $this->assertNotSame(0, $exit);
         $this->assertStringContainsString('i18n', $output);
@@ -721,8 +721,8 @@ class DistributionInstallTest extends TestCase
             [
                 ['element-manifest', null, 'dist/custom-elements.json'],
                 ['form-schema', null, 'form-schema.json'],
-                ['catalog', 'en', 'i18n/en.json'],
-                ['catalog', 'fr', 'i18n/fr.json'],
+                ['catalog', 'en', 'authoring/en.json'],
+                ['catalog', 'fr', 'authoring/fr.json'],
                 ['migrations', null, 'migrations.js'],
             ],
             array_map(fn (array $f) => [$f['role'], $f['locale'] ?? null, $f['path']], $entry['files']),
@@ -752,7 +752,7 @@ class DistributionInstallTest extends TestCase
         '--module' => 'dist/w.js',
         '--elements' => 'dist/custom-elements.json',
         '--schema' => 'form-schema.json',
-        '--i18n' => 'i18n',
+        '--i18n' => 'authoring',
         '--migrations' => 'migrations.js',
     ];
 
@@ -763,8 +763,8 @@ class DistributionInstallTest extends TestCase
         $this->write('dist/w.js', self::MODULE, $pkg);
         $this->write('dist/custom-elements.json', self::elementManifest(['acme-hotspot-picker']), $pkg);
         $this->write('form-schema.json', self::schemaJson(1), $pkg);
-        $this->write('i18n/en.json', '{"a.label":"A"}', $pkg);
-        $this->write('i18n/fr.json', '{"a.label":"A (fr)"}', $pkg);
+        $this->write('authoring/en.json', '{"a.label":"A"}', $pkg);
+        $this->write('authoring/fr.json', '{"a.label":"A (fr)"}', $pkg);
         $this->write('migrations.js', 'export const migrations = [];', $pkg);
 
         return $pkg;

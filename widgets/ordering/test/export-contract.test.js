@@ -97,7 +97,7 @@ const SCORE_CODE = stripComments(SCORE_SOURCE);
 /** The comment-stripped state codec, on the same terms. */
 const STATE_CODE = stripComments(STATE_SOURCE);
 
-const CATALOG = JSON.parse(readFileSync(join(SRC, 'i18n/en.json'), 'utf8'));
+const CATALOG = JSON.parse(readFileSync(join(SRC, 'messages/en.json'), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(resolve(HERE, '../custom-elements.json'), 'utf8'));
 
 /**

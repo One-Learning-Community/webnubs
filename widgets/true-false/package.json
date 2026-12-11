@@ -16,14 +16,14 @@
   "exports": {
     ".": "./src/index.js",
     "./state": "./src/state.js",
-    "./catalog": "./src/i18n/en.json",
+    "./catalog": "./src/messages/en.json",
     "./styles": "./src/styles.css",
     "./package.json": "./package.json"
   },
   "files": [
     "src",
     "dist",
-    "i18n",
+    "authoring",
     "form-schema.json",
     "custom-elements.json",
     "README.md"

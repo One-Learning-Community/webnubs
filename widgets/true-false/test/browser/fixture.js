@@ -12,7 +12,7 @@
 import { vi } from 'vitest';
 import { PROTOCOL_REVISION } from '@webnubs/widget-base';
 import { WidgetClass, suggestedTagName } from 'widget-under-test';
-import en from '../../src/i18n/en.json' with { type: 'json' };
+import en from '../../src/messages/en.json' with { type: 'json' };
 
 export const HOST_EVENT_TYPE = 'webnubs:host';
 export const DISCARD_EVENT = 'webnubs-state-discarded';

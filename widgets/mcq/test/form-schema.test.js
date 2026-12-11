@@ -40,7 +40,7 @@ import { describe, expect, it } from 'vitest';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCHEMA_TEXT = readFileSync(resolve(HERE, '../form-schema.json'), 'utf8');
-const CATALOG_TEXT = readFileSync(resolve(HERE, '../i18n/en.json'), 'utf8');
+const CATALOG_TEXT = readFileSync(resolve(HERE, '../authoring/en.json'), 'utf8');
 
 const schema = JSON.parse(SCHEMA_TEXT);
 const catalog = JSON.parse(CATALOG_TEXT);

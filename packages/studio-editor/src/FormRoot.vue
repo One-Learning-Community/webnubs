@@ -101,24 +101,38 @@ function askWidget(checkConfig, config, chrome) {
   const refusal = (reason) => [
     { pointer: '', message: fill(chrome('studio.publish.widgetRefusal.failed'), { reason }) },
   ];
-  let answer;
+  // ALL OF IT INSIDE THE TRY, the shape check and the copy included: the answer is the widget's
+  // object, and a proxy or a throwing getter can throw from any read of it. A throw is a refusal.
   try {
-    answer = checkConfig(config);
+    const answer = checkConfig(config);
+    if (!Array.isArray(answer)) return refusal('its answer was not a list');
+    const problems = [];
+    for (const problem of answer) {
+      const pointer = problem?.pointer;
+      const message = problem?.message;
+      if (typeof pointer !== 'string' || !(pointer === '' || pointer.startsWith('/'))) {
+        return refusal('a problem in its answer had no usable pointer');
+      }
+      if (typeof message !== 'string' || message.trim() === '') {
+        return refusal('a problem in its answer had no message');
+      }
+      problems.push({ pointer, message });
+    }
+    return problems;
   } catch (error) {
-    return refusal(error instanceof Error && error.message !== '' ? error.message : String(error));
+    return refusal(describeThrown(error));
   }
-  if (!Array.isArray(answer)) return refusal('its answer was not a list');
-  for (const problem of answer) {
-    const pointer = problem?.pointer;
-    const message = problem?.message;
-    if (typeof pointer !== 'string' || !(pointer === '' || pointer.startsWith('/'))) {
-      return refusal('a problem in its answer had no usable pointer');
-    }
-    if (typeof message !== 'string' || message.trim() === '') {
-      return refusal('a problem in its answer had no message');
-    }
+}
+
+/** A thrown value's message, never throwing itself: the value is the widget's. */
+function describeThrown(error) {
+  try {
+    const message = error?.message;
+    if (typeof message === 'string' && message !== '') return message;
+    return String(error);
+  } catch {
+    return 'an error whose description could not be read';
   }
-  return answer.map(({ pointer, message }) => ({ pointer, message }));
 }
 
 export default defineComponent({

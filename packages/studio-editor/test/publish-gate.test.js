@@ -275,6 +275,8 @@ function mount(props = {}) {
 const refusal = () => document.querySelector('.wn-refusal');
 const refusalHeading = () => document.querySelector('.wn-refusal__heading');
 const entries = () => [...document.querySelectorAll('.wn-refusal__link')];
+/** Every row of the refusal, a control or not. */
+const rows = () => [...document.querySelectorAll('.wn-refusal__entry')];
 const publishButton = () => document.querySelector('.wn-button--publish');
 const liveRegion = () => document.querySelector('.wn-live-region');
 const fieldAt = (pointer) => document.querySelector(`[data-wn-pointer="${pointer}"]`);
@@ -963,6 +965,11 @@ describe('opening is never gated (MIGRATE-045)', () => {
   });
 });
 
+/** A getter that throws, for a hostile answer. */
+function fail() {
+  throw new Error('hostile');
+}
+
 /** `homepage` filled in with a value its subschema refuses; every hole attended to. */
 const ATTENDED_BUT_BAD = Object.freeze({ ...ATTENDED, homepage: 'ftp://example.org/notes' });
 
@@ -1021,11 +1028,40 @@ describe("publishing is refused while the widget's own check refuses (LIFECYCLE-
     expect(fieldAt('/hints/1/weight').contains(document.activeElement)).toBe(true);
   });
 
-  it('shows a problem that names no field by its message alone', async () => {
+  it('shows a problem that names no field by its message alone, as text and not a control', async () => {
     await page.viewport(WIDE.width, WIDE.height);
     mount({ config: ATTENDED, checkConfig: () => [{ pointer: '', message: 'Add a blank.' }] });
     await publishNow();
-    expect(entries().map((entry) => entry.textContent.trim())).toEqual(['Add a blank.']);
+    expect(rows().map((row) => row.textContent.trim())).toEqual(['Add a blank.']);
+    // A button that focuses nothing is a control that does nothing.
+    expect(entries()).toEqual([]);
+  });
+
+  it('says the widget did not accept the settings when no problem names a field', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    mount({ config: ATTENDED, checkConfig: () => [{ pointer: '', message: 'Add a blank.' }] });
+    await publishNow();
+    expect(refusalHeading().textContent.trim()).toBe(
+      CHROME_EN['studio.publish.widgetRefusal.unplaced.heading'],
+    );
+    expect(refusal().textContent).toContain(
+      CHROME_EN['studio.publish.widgetRefusal.unplaced.body'],
+    );
+  });
+
+  it('keeps the per-field heading when one problem names a field and another does not', async () => {
+    await page.viewport(WIDE.width, WIDE.height);
+    mount({
+      config: ATTENDED,
+      checkConfig: () => [
+        { pointer: '/title', message: 'Make the title a question.' },
+        { pointer: '', message: 'Add a blank.' },
+      ],
+    });
+    await publishNow();
+    expect(refusalHeading().textContent.trim()).toBe(widgetHeading(2));
+    expect(entries()).toHaveLength(1);
+    expect(rows()).toHaveLength(2);
   });
 
   it('refuses when the check throws, rather than publishing unchecked', async () => {
@@ -1038,8 +1074,26 @@ describe("publishing is refused while the widget's own check refuses (LIFECYCLE-
     });
     await publishNow();
     expect(publish).not.toHaveBeenCalled();
-    expect(entries()).toHaveLength(1);
-    expect(entries()[0].textContent).toContain('boom');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].textContent).toContain('boom');
+  });
+
+  it.each([
+    [
+      'a list whose length getter throws',
+      () => new Proxy([], { get: (t, k) => (k === 'length' ? fail() : Reflect.get(t, k)) }),
+    ],
+    [
+      'a problem whose pointer getter throws',
+      () => [Object.defineProperty({ message: 'x' }, 'pointer', { get: fail, enumerable: true })],
+    ],
+  ])('refuses, rather than throwing, on %s', async (_name, answer) => {
+    await page.viewport(WIDE.width, WIDE.height);
+    const { publish } = mount({ config: ATTENDED, checkConfig: answer });
+    await publishNow();
+    expect(publish).not.toHaveBeenCalled();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].textContent).toContain('hostile');
   });
 
   it('publishes when the check accepts', async () => {

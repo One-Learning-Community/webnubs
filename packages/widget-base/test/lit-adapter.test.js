@@ -137,6 +137,21 @@ describe('a widget on the new contract', () => {
     expect(document.querySelectorAll('*').length).toBe(before);
   });
 
+  it('with no widgetName, checkConfig words its problems from the catalog render reads', () => {
+    // No widgetName and no catalogPrefix: render names the widget by its tag, so the check must
+    // too, or the author reads the base's fallback where the learner reads the widget's words.
+    class Unnamed extends WebNubsElement {
+      static schema = schema;
+      static validate = validate;
+      static empty = (config) => config.prompt === '';
+      static catalog = { 'lit-adapter-unnamed.check.empty': 'Write a prompt first.' };
+    }
+    customElements.define('lit-adapter-unnamed', Unnamed);
+    expect(Unnamed.checkConfig({ prompt: '' })).toEqual([
+      { pointer: '', message: 'Write a prompt first.' },
+    ]);
+  });
+
   it("a subclass's own text() and renderNotice() do not change the notices", async () => {
     recordingHost();
     class Own extends Tally {

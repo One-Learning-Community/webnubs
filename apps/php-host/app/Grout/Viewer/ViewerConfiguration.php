@@ -153,19 +153,23 @@ final readonly class ViewerConfiguration
      * of the AUTHORING copy, resolved as the render path resolves it but without the
      * MIGRATE-035 comparison (the server's own Publish check refuses a stale configVersion),
      * with the origins and the install record the viewer's loader needs. An entry whose module
-     * cannot be resolved is left out here; the server's Publish refuses it by name.
+     * cannot be resolved (not installed, or recorded without a served path) is carried in
+     * `unresolved` with the reason, and the page refuses it by widgetId: it cannot be asked.
      *
-     * @return array{origins: array<string, string>, manifest: array<string, mixed>, content: array{widgets: list<array<string, mixed>>}}
+     * @return array{origins: array<string, string>, manifest: array<string, mixed>, content: array{widgets: list<array<string, mixed>>}, unresolved: list<array{widgetId: string, message: string}>}
      */
     public function draftFor(ContentInstance $content): array
     {
         $installed = InstalledModule::all()->keyBy('path');
         $widgets = [];
+        // An entry the viewer could not load is NAMED, not dropped: the page cannot ask a widget it
+        // cannot load, and an entry it was never told about would publish unchecked.
+        $unresolved = [];
         foreach ($content->authoringWidgets() as $widget) {
             try {
                 $widgets[] = self::entry($widget, $installed, false);
-            } catch (ModuleNotInstalled) {
-                continue;
+            } catch (ModuleNotInstalled $e) {
+                $unresolved[] = ['widgetId' => $e->widgetId, 'message' => $e->getMessage()];
             }
         }
 
@@ -176,6 +180,7 @@ final readonly class ViewerConfiguration
             'origins' => $this->origins(),
             'manifest' => array_intersect_key(self::manifest($installed), $used),
             'content' => ['widgets' => $widgets],
+            'unresolved' => $unresolved,
         ];
     }
 

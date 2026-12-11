@@ -98,10 +98,18 @@ export default defineComponent({
     /** The heading, so the refusal can put focus on it the moment it appears. */
     const headingElement = ref(null);
 
-    const prefix = computed(() =>
-      props.kind === 'widget' ? 'studio.publish.widgetRefusal' : 'studio.publish.refusal',
+    // A widget refusal in which no problem names a field is said as a whole, not counted: the
+    // count would number settings the author has nowhere to find.
+    const prefix = computed(() => {
+      if (props.kind !== 'widget') return 'studio.publish.refusal';
+      const placed = props.entries.some((entry) => entry.fieldPointer !== '');
+      return placed ? 'studio.publish.widgetRefusal' : 'studio.publish.widgetRefusal.unplaced';
+    });
+    const heading = computed(() =>
+      prefix.value.endsWith('.unplaced')
+        ? chrome(`${prefix.value}.heading`)
+        : chrome(`${prefix.value}.heading`, props.entries.length),
     );
-    const heading = computed(() => chrome(`${prefix.value}.heading`, props.entries.length));
 
     watch(
       // TWO SOURCES, AND EACH COVERS AN ATTEMPT THE OTHER DOES NOT.
@@ -234,9 +242,16 @@ function describeWidgetEntry(entry, editor, chrome) {
 
     <ol class="wn-refusal__list">
       <li v-for="row in rows" :key="row.key" class="wn-refusal__entry">
-        <button type="button" class="wn-refusal__link" @click="reveal(row.pointer)">
+        <!-- A row that names no field is text: a button here would focus nothing. -->
+        <button
+          v-if="row.pointer !== ''"
+          type="button"
+          class="wn-refusal__link"
+          @click="reveal(row.pointer)"
+        >
           {{ row.text }}
         </button>
+        <span v-else class="wn-refusal__text">{{ row.text }}</span>
       </li>
     </ol>
   </section>
@@ -284,7 +299,8 @@ function describeWidgetEntry(entry, editor, chrome) {
 }
 
 .wn-refusal__heading-text,
-.wn-refusal__body {
+.wn-refusal__body,
+.wn-refusal__text {
   overflow-wrap: anywhere;
 }
 
@@ -316,6 +332,9 @@ function describeWidgetEntry(entry, editor, chrome) {
  */
 .wn-refusal__link {
   display: inline;
+  /* A button is an inline block whatever `display` says, and an inline block sits on its LAST
+   * line's baseline, so a wrapped entry pulled the list's "1." down to its second line. */
+  vertical-align: top;
   margin: 0;
   padding: 0;
   font-family: inherit;

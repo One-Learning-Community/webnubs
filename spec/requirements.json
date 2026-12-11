@@ -2063,7 +2063,7 @@
     "text": "A widget element MUST expose a method named focus that takes no arguments, returns synchronously, and returns the boolean true if and only if the call moved focus into the widget.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 463
+      "line": 465
     }
   },
   {
@@ -2076,7 +2076,7 @@
     "text": "A widget MUST return false from focus, without moving focus, in each of the following cases: it contains no focusable content; it is inside a collapsed or otherwise hidden region; it has not yet been hydrated; or it is not connected to the document.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 484
+      "line": 486
     }
   },
   {
@@ -2089,7 +2089,7 @@
     "text": "A caller that receives false from focus MUST move on to the next focus candidate.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 504
+      "line": 506
     }
   },
   {
@@ -2102,7 +2102,7 @@
     "text": "A caller MUST NOT call focus on the same widget more than once in response to a single focus attempt.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 518
+      "line": 520
     }
   },
   {
@@ -2115,7 +2115,7 @@
     "text": "A widget MUST NOT return true from focus unless the element that now holds focus is within the widget's own subtree, including within its shadow root.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 530
+      "line": 532
     }
   },
   {
@@ -2128,7 +2128,7 @@
     "text": "A widget MUST NOT move focus as a side effect of receiving a configuration, a language value, or a user preference.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 543
+      "line": 545
     }
   },
   {
@@ -2960,7 +2960,7 @@
     "text": "A widget that is disconnected from the document and later reconnected MUST retain its configuration across the disconnection, without the host delivering it again.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 273
+      "line": 275
     }
   },
   {
@@ -2973,7 +2973,7 @@
     "text": "A widget MUST NOT record an event or otherwise emit telemetry while it is disconnected from the document.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 285
+      "line": 287
     }
   },
   {
@@ -2986,7 +2986,7 @@
     "text": "A widget MUST release every timer, observer, and event listener it registered outside its own subtree when it is disconnected from the document.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 297
+      "line": 299
     }
   },
   {
@@ -2999,7 +2999,7 @@
     "text": "A widget MUST tolerate removal from the document at any point in its lifecycle without throwing.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 309
+      "line": 311
     }
   },
   {
@@ -3012,7 +3012,7 @@
     "text": "The services a widget may obtain from a host MUST be exactly the six listed in §3, and no more.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 335
+      "line": 337
     }
   },
   {
@@ -3025,7 +3025,7 @@
     "text": "A service added to the surface defined in §3 MUST be published as a minor revision of this specification.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 348
+      "line": 350
     }
   },
   {
@@ -3038,7 +3038,7 @@
     "text": "A service added to the surface defined in §3 after a widget's claimed specification revision MUST NOT be required of that widget.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 355
+      "line": 357
     }
   },
   {
@@ -3051,7 +3051,7 @@
     "text": "A widget MUST treat an unsuccessful or absent response to a state-read request as meaning that no prior state exists.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 371
+      "line": 373
     }
   },
   {
@@ -3064,7 +3064,7 @@
     "text": "A widget MUST NOT treat a state-write request as having succeeded before the host's response reports success.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 378
+      "line": 380
     }
   },
   {
@@ -3077,7 +3077,7 @@
     "text": "A widget MUST NOT depend on a response to a recorded event.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 389
+      "line": 391
     }
   },
   {
@@ -3090,7 +3090,7 @@
     "text": "A widget MUST NOT depend on whether or when an announcement it enqueued is delivered.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 400
+      "line": 402
     }
   },
   {
@@ -3103,7 +3103,7 @@
     "text": "A host MUST deliver the content language and the user preferences to a widget by setting the properties contentLanguage, reducedMotion and contrast on the element, before the widget first renders.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 412
+      "line": 414
     }
   },
   {
@@ -3116,7 +3116,7 @@
     "text": "A conformant implementation MUST satisfy the service semantics in §3 independently of the transport used to carry them.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 442
+      "line": 444
     }
   },
   {
@@ -3129,7 +3129,7 @@
     "text": "A requirement of this specification MUST NOT require a widget to use a particular framework, element base class, decorator syntax, build toolchain, or module bundler.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 557
+      "line": 559
     }
   },
   {
@@ -3142,7 +3142,7 @@
     "text": "A requirement of this specification MUST NOT name a vendor-specific extension point, diagnostic code, or product.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 573
+      "line": 575
     }
   },
   {
@@ -3168,7 +3168,7 @@
     "text": "A widget's checkConfig MUST return an array: empty when the widget would accept the configuration, and otherwise holding one object per problem, each with a pointer member, a JSON Pointer (RFC 6901) into the configuration, the empty string naming the whole configuration, and a message member, a non-empty string written for the person authoring the content.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 211
+      "line": 213
     }
   },
   {
@@ -3181,7 +3181,7 @@
     "text": "A widget's checkConfig MUST be synchronous, MUST NOT have side effects, and MUST be callable before the element is defined, constructed, or connected, and without access to a document.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 226
+      "line": 228
     }
   },
   {
@@ -3194,7 +3194,7 @@
     "text": "A widget that declares checkConfig MUST NOT present interactive content for a configuration for which the method reports a problem, and MUST NOT refuse, on configuration grounds, a configuration for which it reports none.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 240
+      "line": 242
     }
   },
   {
@@ -3207,7 +3207,7 @@
     "text": "A host SHOULD call a widget's checkConfig, where the widget declares one, before publishing content containing that widget, and SHOULD show each problem to the author against the field its pointer names. A host MUST NOT treat a widget's not declaring checkConfig as a refusal, and MUST treat a call that throws, or that returns anything other than the shape LIFECYCLE-028 fixes, as a refusal.",
     "source": {
       "file": "spec/protocol/01-element-contract.md",
-      "line": 254
+      "line": 256
     }
   },
   {

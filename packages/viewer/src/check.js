@@ -55,26 +55,27 @@ export function checkConfigWith(WidgetClass, config, options = {}) {
   }
   if (typeof method !== 'function') return [];
 
-  let answer;
+  // The call, the shape check and the copy all sit in the try: the answer is the widget's
+  // object, and a proxy or a throwing getter can throw from any read of it.
   try {
-    answer = method.call(WidgetClass, config, options);
+    const answer = method.call(WidgetClass, config, options);
+    if (!Array.isArray(answer)) return refusal('its answer was not a list');
+    const problems = [];
+    for (const problem of answer) {
+      const pointer = problem?.pointer;
+      const message = problem?.message;
+      if (typeof pointer !== 'string' || !(pointer === '' || pointer.startsWith('/'))) {
+        return refusal('a problem in its answer had no usable pointer');
+      }
+      if (typeof message !== 'string' || message.trim() === '') {
+        return refusal('a problem in its answer had no message');
+      }
+      problems.push({ pointer, message });
+    }
+    return problems;
   } catch (error) {
     return refusal(describe(error));
   }
-  if (!Array.isArray(answer)) return refusal('its answer was not a list');
-  const problems = [];
-  for (const problem of answer) {
-    const pointer = problem?.pointer;
-    const message = problem?.message;
-    if (typeof pointer !== 'string' || !(pointer === '' || pointer.startsWith('/'))) {
-      return refusal('a problem in its answer had no usable pointer');
-    }
-    if (typeof message !== 'string' || message.trim() === '') {
-      return refusal('a problem in its answer had no message');
-    }
-    problems.push({ pointer, message });
-  }
-  return problems;
 }
 
 /**

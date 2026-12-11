@@ -274,6 +274,15 @@ async function widgetProblems(check) {
   const { checkConfigWith, loadWidgetClasses } = await import('@webnubs/viewer');
   const loaded = await loadWidgetClasses(check);
   const problems = [];
+  // Entries the host could not resolve to a module the viewer can load: never asked, so refused.
+  for (const entry of Array.isArray(check.unresolved) ? check.unresolved : []) {
+    problems.push({
+      rule: 'widget-check',
+      widgetId: entry.widgetId,
+      pointer: '',
+      message: `The widget could not be loaded to check its settings (${entry.message}).`,
+    });
+  }
   for (const entry of check.content.widgets) {
     const found = loaded.get(entry.widgetId);
     const answer = found?.ok
@@ -301,12 +310,16 @@ async function perform(name, control) {
   const refusedHeading = operation.refusedHeading ?? 'Not saved';
   try {
     // PUBLISH ASKS FIRST, IN THE AUTHOR PAGE'S ORDER: the server's own checks without writing
-    // (`dryRun`), then each widget's (LIFECYCLE-031), then the publish itself.
-    if (name === 'publish' && data.check !== undefined) {
-      if (refusedBy(await send(url, 'POST', { dryRun: true }), refusedHeading)) return;
+    // (`dryRun`), which also answer the CURRENT draft's check data and revision; then each
+    // widget's own check on exactly that draft (LIFECYCLE-031); then the publish, bound to that
+    // revision, so a draft that changed in between is refused rather than published unchecked.
+    let body = operation.body(control);
+    if (name === 'publish') {
+      const dry = await send(url, 'POST', { dryRun: true });
+      if (refusedBy(dry, refusedHeading)) return;
       let problems;
       try {
-        problems = await widgetProblems(data.check);
+        problems = await widgetProblems(dry.answer.check);
       } catch (error) {
         problems = [{ rule: 'widget-check', pointer: '', message: `The widgets could not be checked (${error instanceof Error ? error.message : String(error)}).` }];
       }
@@ -314,9 +327,16 @@ async function perform(name, control) {
         refuse(refusedHeading, "widget-check: Some widgets can't use their settings, so nothing was published. Fix each one in its editor, then publish.", problems);
         return;
       }
+      // No revision means no draft when the widgets were asked. `{}` would publish whatever
+      // draft exists when it arrives, which nobody checked, so nothing is sent.
+      if (typeof dry.answer.revision !== 'string') {
+        refuse(refusedHeading, 'There was no draft to publish when the widgets were checked, so nothing was published. Reload the page and try again.');
+        return;
+      }
+      body = { revision: dry.answer.revision };
     }
 
-    const sent = await send(url, operation.method ?? 'POST', operation.body(control));
+    const sent = await send(url, operation.method ?? 'POST', body);
     if (refusedBy(sent, refusedHeading)) return;
 
     const record = operation.done(sent.answer, control);

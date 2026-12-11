@@ -475,12 +475,18 @@ class ContentComposer
      * @throws PublishUnavailable a gate could not run
      * @throws ContentCheckFailed the structure check could not run
      */
-    public function publish(ContentInstance $content, bool $dryRun = false): array
+    public function publish(ContentInstance $content, bool $dryRun = false, ?string $revision = null): array
     {
-        return DB::transaction(function () use ($content, $dryRun) {
+        return DB::transaction(function () use ($content, $dryRun, $revision) {
             $fresh = ContentInstance::whereKey($content->getKey())->firstOrFail();
             if (! $fresh->hasDraft()) {
                 return self::ok(null);
+            }
+            // The page asked the widgets about one revision of the draft (LIFECYCLE-031); a draft
+            // that has moved since was never asked about, so it is not published.
+            if ($revision !== null && ! hash_equals((string) self::revisionOf($fresh), $revision)) {
+                return self::refused([self::problem('host:draft-changed', '',
+                    'The content changed after its widgets were checked. Nothing was published. Publish again to check the current version.')]);
             }
 
             $widgets = $fresh->authoringWidgets();
@@ -500,6 +506,22 @@ class ContentComposer
 
             return self::ok(null);
         });
+    }
+
+    /**
+     * The draft's revision: a digest of its stored bytes, or null with no draft. What a dry run
+     * answers, and what a publish naming it is bound to.
+     */
+    public function draftRevision(ContentInstance $content): ?string
+    {
+        return self::revisionOf(ContentInstance::whereKey($content->getKey())->firstOrFail());
+    }
+
+    private static function revisionOf(ContentInstance $fresh): ?string
+    {
+        $bytes = $fresh->getRawOriginal('draft_widgets');
+
+        return is_string($bytes) ? hash('sha256', $bytes) : null;
     }
 
     // The one write path --------------------------------------------------------------------

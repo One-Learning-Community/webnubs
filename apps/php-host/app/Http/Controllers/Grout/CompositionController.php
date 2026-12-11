@@ -85,7 +85,7 @@ class CompositionController extends Controller
     }
 
     /** GET /author/content/{content}: the composition page. */
-    public function show(ContentInstance $content, ContentComposer $composer, HostAsset $assets, ImportMap $importMap, ViewerConfiguration $viewer): View
+    public function show(ContentInstance $content, ContentComposer $composer, HostAsset $assets, ImportMap $importMap): View
     {
         self::composable($content);
 
@@ -133,10 +133,6 @@ class CompositionController extends Controller
             ];
         }
 
-        // LIFECYCLE-031: what Publish asks each widget, in the browser, before it posts.
-        $check = $viewer->draftFor($content);
-        $check['editUrls'] = (object) array_column($items, 'editUrl', 'widgetId');
-
         return view('author.compose', [
             'content' => $content,
             'items' => $items,
@@ -156,7 +152,6 @@ class CompositionController extends Controller
                 'content' => ['contentInstanceId' => $content->public_id, 'title' => $content->title],
                 'csrfToken' => csrf_token(),
                 'locale' => app()->getLocale(),
-                'check' => $check,
                 'urls' => [
                     'add' => route('author.compose.add', $content),
                     'publish' => route('author.compose.publish', $content),
@@ -346,22 +341,60 @@ class CompositionController extends Controller
     }
 
     /** POST /author/content/{content}/publish {}. */
-    public function publish(ContentInstance $content, Request $request, ContentComposer $composer): JsonResponse
+    public function publish(ContentInstance $content, Request $request, ContentComposer $composer, ViewerConfiguration $viewer): JsonResponse
     {
         self::composable($content);
         // `{}` publishes. `{"dryRun": true}` runs every check a publish runs and writes nothing:
         // the page asks it first, then asks each widget its own check (LIFECYCLE-031) in the
         // browser, so the author meets the server's refusals before the widgets' ones, in the
         // author page's order.
-        $body = self::body($request, [], ['dryRun']);
+        // A dry run answers the CURRENT draft's check data and its revision, and the publish that
+        // follows names that revision: the page publishes exactly what it asked the widgets about.
+        $body = self::body($request, [], ['dryRun'], ['revision']);
         if ($body instanceof JsonResponse) {
             return $body;
         }
         if (property_exists($body, 'dryRun') && $body->dryRun !== true) {
             return self::malformed();
         }
+        if (property_exists($body, 'revision') && ! is_string($body->revision)) {
+            return self::malformed();
+        }
+        if (! property_exists($body, 'dryRun')) {
+            return self::run(fn () => $composer->publish($content, revision: $body->revision ?? null), withFocus: false);
+        }
 
-        return self::run(fn () => $composer->publish($content, dryRun: property_exists($body, 'dryRun')), withFocus: false);
+        $checked = self::run(fn () => $composer->publish($content, dryRun: true), withFocus: false);
+        if ($checked->getData()->ok !== true) {
+            return $checked;
+        }
+        $revision = $composer->draftRevision($content);
+        $fresh = $content->fresh();
+
+        return response()->json(['ok' => true, 'check' => $this->checkData($fresh, $viewer), 'revision' => $revision]);
+    }
+
+    /**
+     * What the page asks each widget about (LIFECYCLE-031): the authoring copy's entries as the
+     * viewer resolves them, and each one's editor link when its module has a form schema.
+     *
+     * @return array<string, mixed>
+     */
+    private function checkData(ContentInstance $content, ViewerConfiguration $viewer): array
+    {
+        $check = $viewer->draftFor($content);
+        $modules = InstalledModule::query()->get()->keyBy('path');
+        $editUrls = [];
+        foreach ($content->authoringWidgets() as $entry) {
+            $widgetId = is_string($entry['widgetId'] ?? null) ? $entry['widgetId'] : '';
+            $module = is_string($entry['module'] ?? null) ? $modules->get($entry['module']) : null;
+            $editUrls[$widgetId] = $module?->config_version !== null && $widgetId !== ''
+                ? route('author.widget.show', ['content' => $content, 'widget' => $widgetId])
+                : null;
+        }
+        $check['editUrls'] = (object) $editUrls;
+
+        return $check;
     }
 
     // ---------------------------------------------------------------------------------------

@@ -87,6 +87,26 @@ describe('checkConfigWith', () => {
       ]);
     }
   });
+
+  it('treats an answer that throws while it is read as a refusal, never a throw', () => {
+    const hostile = () => {
+      throw new Error('hostile');
+    };
+    for (const answer of [
+      new Proxy([], { get: (t, k) => (k === 'length' ? hostile() : Reflect.get(t, k)) }),
+      [Object.defineProperty({ message: 'x' }, 'pointer', { get: hostile, enumerable: true })],
+      [Object.defineProperty({ pointer: '' }, 'message', { get: hostile, enumerable: true })],
+    ]) {
+      class Widget {
+        static checkConfig() {
+          return answer;
+        }
+      }
+      expect(checkConfigWith(Widget, {}, {})).toEqual([
+        { pointer: '', message: expect.stringContaining('hostile') },
+      ]);
+    }
+  });
 });
 
 describe('loadWidgetClasses', () => {

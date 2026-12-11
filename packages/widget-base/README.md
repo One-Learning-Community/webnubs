@@ -80,7 +80,9 @@ What a widget declares:
 What the class answers a host with: `WidgetClass.checkConfig(config, { locale })` returns `[]`
 or one `{ pointer, message }` per problem (LIFECYCLE-027..030 in the element contract). It is
 built from the declarations above, the same function the render gate uses, so a config it
-accepts is a config the widget shows. It needs no element and no document.
+accepts is a config the widget shows. It needs no element and no document. That holds only if
+every refusal on config grounds goes through `empty`, the schema or `extraChecks`: a notice drawn
+from `renderActivity` on a config condition is one the check never hears about.
 
 What a widget writes (Lit names; Solid passes the same two through `w.state({ save, restore })`):
 

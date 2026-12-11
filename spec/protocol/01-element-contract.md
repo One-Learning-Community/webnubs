@@ -206,7 +206,9 @@ place to ask, that verdict is private, and the first person to learn of a slip
 is a learner looking at a refusal notice. This method gives the widget's own
 verdict an address. It does not oblige a widget to validate against its form
 schema, which remains the open question `03-module-topology.md` §3.4 records; it
-asks the widget what it already decides.
+asks the widget what it already decides. A host calls it as a method of the
+class, `WidgetClass.checkConfig(config, options)`, as any static method is
+called; a widget whose implementation reads `this` may rely on that.
 
 #### LIFECYCLE-028
 

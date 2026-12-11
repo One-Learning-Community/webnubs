@@ -427,7 +427,7 @@ write needs the CSRF token.
 | `POST /author/content/{content}/rename` | `{widgetId, newWidgetId}` |
 | `POST /author/content/{content}/remove` | `{widgetId}` |
 | `PUT /author/content/{content}/container` | `{widgetId, slots, aggregationPolicy, unattemptedChildPolicy, gates}` |
-| `POST /author/content/{content}/publish` | `{}`, or `{"dryRun": true}`: every check, nothing written |
+| `POST /author/content/{content}/publish` | `{}`; `{"dryRun": true}`: every check, nothing written, answers `{ok, check, revision}`; `{"revision"}`: publish only that revision of the draft |
 | `POST /author/content/{content}/discard` | `{}` |
 
 The JSON routes are `throttle:grout`, like the author page's save. A widgetId travels in the
@@ -452,11 +452,14 @@ in node exactly as the author page's save runs them. Every problem across every 
 each linked to its editor.
 
 **The widgets are asked too, in the browser (LIFECYCLE-031).** The page's Publish button first
-posts `{"dryRun": true}`, which runs every check above and writes nothing. Then it imports the
-runtime viewer (the page carries the render path's import map, nonced), loads each draft entry's
-class with `loadWidgetClasses` from the `check` block in its data, and asks `checkConfig`. Any
-problem refuses the publish before it is sent: rule `widget-check`, the widget, the pointer, the
-widget's own message, and the entry's editor link when it has one. Only then does it post `{}`.
+posts `{"dryRun": true}`, which runs every check above, writes nothing, and answers the current
+draft's `check` data (each entry as the viewer resolves it, the install records it uses, each
+editor link) and its `revision`, a digest of the draft's stored bytes. Then it imports the runtime
+viewer (the page carries the render path's import map, nonced), loads each entry's class with
+`loadWidgetClasses` and asks `checkConfig`. Any problem refuses the publish before it is sent:
+rule `widget-check`, the widget, the pointer, the widget's own message, and the editor link. Only
+then does it post `{"revision": …}`; a draft that changed since the dry run is refused
+(`host:draft-changed`) rather than published unchecked.
 The server's Publish does not run widget code; it cannot. A client that posts `{}` directly skips
 the widgets' check, and the widget then refuses the content at render, as it always did. If there is none, the draft's bytes become `widgets`' bytes in one
 transaction and the draft is cleared. Discard clears the draft. The render path, the state, event

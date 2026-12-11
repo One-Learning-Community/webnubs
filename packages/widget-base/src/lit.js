@@ -69,7 +69,7 @@ function definitionOf(widget, fallbackName) {
   };
 }
 
-/** Each widget class's config check, built once on first ask. */
+/** Each widget class's config check, with the name it was built for. */
 const checks = new WeakMap();
 
 /** Classes already told that they use the retired contract, so each is told once. */
@@ -123,12 +123,18 @@ export class WebNubsElement extends LitElement {
    * @returns {Array<{pointer: string, message: string}>}
    */
   static checkConfig(config, options) {
-    let check = checks.get(this);
-    if (check === undefined) {
-      check = createConfigCheck(definitionOf(this, 'widget'));
-      checks.set(this, check);
+    // With no `widgetName`, render names the widget by its tag, and so the catalog prefix; the
+    // check names it the same way once the class is registered. Before that there is no tag yet,
+    // and `widget` stands in. Rebuilt when the name changes, which is once at most.
+    const name =
+      (typeof customElements === 'undefined' ? undefined : customElements.getName?.(this)) ??
+      'widget';
+    let cached = checks.get(this);
+    if (cached === undefined || cached.name !== name) {
+      cached = { name, check: createConfigCheck(definitionOf(this, name)) };
+      checks.set(this, cached);
     }
-    return check(config, options);
+    return cached.check(config, options);
   }
 
   #core;

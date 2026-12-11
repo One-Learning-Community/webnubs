@@ -244,6 +244,23 @@ async function pressAndAnswer(t, locator, pathSuffix) {
   assert.fail(`no answer from ${pathSuffix}`);
 }
 
+/**
+ * Press Publish and answer the publish itself: Publish first posts a dry run, whose answer carries
+ * the draft's `check` data and `revision` (LIFECYCLE-031), then the publish bound to it.
+ */
+async function publishAndAnswer(t) {
+  await t.page.getByRole('button', { name: 'Publish', exact: true }).focus();
+  const seen = t.answers.length;
+  await t.page.keyboard.press('Enter');
+  const end = Date.now() + 15000;
+  while (Date.now() < end) {
+    const answer = t.answers.slice(seen).find((a) => a.path.endsWith('/publish') && !('check' in (a.body ?? {})));
+    if (answer) return answer;
+    await settle(50);
+  }
+  assert.fail('no answer from the publish');
+}
+
 /** Create content from the index page, by keyboard; answers the compose page's path. */
 async function createFromIndex(t, title) {
   await t.page.goto(`${base}/author`);
@@ -301,7 +318,7 @@ describe('the composition pages', () => {
       await configure(t, path.split('/')[3], fact, TRUE_FALSE_CONFIG);
       await t.page.reload();
 
-      const { body } = await pressAndAnswer(t, t.page.getByRole('button', { name: 'Publish', exact: true }), '/publish');
+      const { body } = await publishAndAnswer(t);
       assert.deepEqual(body, { ok: true });
       await focusSettles(t.page, (f) => f.id === 'publish-heading', 'the Publish heading');
 
@@ -353,7 +370,7 @@ describe('the composition pages', () => {
 
       // Publish while both MCQs need attention: refused, summarised, focused, and linked to the
       // MCQ's editor.
-      const { body: refused } = await pressAndAnswer(t, t.page.getByRole('button', { name: 'Publish', exact: true }), '/publish');
+      const { body: refused } = await publishAndAnswer(t);
       assert.equal(refused.rule, 'MIGRATE-044');
       await focusSettles(t.page, (f) => f.id === 'compose-refusal', 'the refusal summary');
       assert.equal(await summary.getByRole('heading', { name: 'Not published', exact: true }).count(), 1);
@@ -482,7 +499,7 @@ describe('the composition pages', () => {
       const composeAxe = await analyseRaw(t.page);
       assert.ok(composeAxe.passedNodes > 0, 'axe inspected nothing');
       assert.deepEqual(composeAxe.violatingRules.map((r) => r.id), [], 'axe on the composition page');
-      const { body: published } = await pressAndAnswer(t, t.page.getByRole('button', { name: 'Publish', exact: true }), '/publish');
+      const { body: published } = await publishAndAnswer(t);
       assert.deepEqual(published, { ok: true });
       await focusSettles(t.page, (f) => f.id === 'publish-heading', 'the Publish heading');
 
@@ -517,17 +534,85 @@ describe('the composition pages', () => {
       assert.match(text, new RegExp(`${blanks} /passage: widget-check\\. .*\\{\\{`));
       const edit = summary.getByRole('link', { name: `Edit ${blanks}`, exact: true });
       assert.equal(new URL(await edit.getAttribute('href')).pathname, `/author/content/${contentId}/widgets/${blanks}`);
-      assert.deepEqual(publishes().map((a) => a.body), [{ ok: true }], 'only the dry run reached the server');
+      assert.equal(publishes().length, 1, 'only the dry run reached the server');
+      assert.equal(typeof publishes()[0].body.revision, 'string', 'the dry run answered a revision');
 
       // Fixed, it publishes, and mounts.
       await configure(t, contentId, blanks, { passage: 'Mend the {{fence}} before the {{hat}} blows away.' });
       await t.page.reload();
-      const { body } = await pressAndAnswer(t, t.page.getByRole('button', { name: 'Publish', exact: true }), '/publish');
+      const { body } = await publishAndAnswer(t);
       assert.deepEqual(body, { ok: true });
       await focusSettles(t.page, (f) => f.id === 'publish-heading', 'the Publish heading');
       const status = await mountedStatus(t.page, path);
       assert.equal(status.text, 'mounted 1 of 1 widget(s)');
       assert.deepEqual(t.violations, [], 'CSP violations');
+      assert.deepEqual(t.errors, [], 'console errors');
+    } finally {
+      await t.close();
+    }
+  });
+
+  it('E: an entry the host could not resolve to a loadable module is refused by name, never published unchecked', async () => {
+    const t = await open();
+    try {
+      const path = await createFromIndex(t, 'Case E');
+      const contentId = path.split('/')[3];
+      const fact = await addByKeyboard(t, TRUE_FALSE, 'Boiling point');
+      await configure(t, contentId, fact, TRUE_FALSE_CONFIG);
+      await t.page.reload();
+
+      // The host names an entry it could not resolve (a module recorded without a served path,
+      // which CompositionTest covers server-side); the page must refuse it rather than skip it.
+      const sent = [];
+      await t.page.route(`${base}/author/content/${contentId}/publish`, async (route) => {
+        const body = JSON.parse(route.request().postData() ?? '{}');
+        sent.push(body);
+        const response = await route.fetch();
+        const answer = await response.json();
+        if (body.dryRun === true && answer.ok === true) {
+          answer.check.unresolved = [{ widgetId: 'ghost-entry', message: 'no content-addressed served path' }];
+        }
+        return route.fulfill({ response, json: answer });
+      });
+
+      await t.page.getByRole('button', { name: 'Publish', exact: true }).focus();
+      await t.page.keyboard.press('Enter');
+      const summary = t.page.locator('#compose-refusal');
+      await focusSettles(t.page, (f) => f.id === 'compose-refusal', 'the refusal summary');
+      assert.match(await summary.innerText(), /ghost-entry.*widget-check\. The widget could not be loaded to check its settings \(no content-addressed served path\)/);
+      assert.deepEqual(sent, [{ dryRun: true }], 'only the dry run reached the server');
+      assert.deepEqual(t.errors, [], 'console errors');
+    } finally {
+      await t.close();
+    }
+  });
+
+  it('F: a dry run that answers no revision publishes nothing, rather than an unbound draft', async () => {
+    const t = await open();
+    try {
+      const path = await createFromIndex(t, 'Case F');
+      const contentId = path.split('/')[3];
+      const fact = await addByKeyboard(t, TRUE_FALSE, 'Boiling point');
+      await configure(t, contentId, fact, TRUE_FALSE_CONFIG);
+      await t.page.reload();
+
+      // The draft vanished between page load and the dry run (published from another tab): a
+      // following `{}` would publish whatever draft exists by then, which nobody checked.
+      const sent = [];
+      await t.page.route(`${base}/author/content/${contentId}/publish`, async (route) => {
+        const body = JSON.parse(route.request().postData() ?? '{}');
+        sent.push(body);
+        const response = await route.fetch();
+        const answer = await response.json();
+        if (body.dryRun === true && answer.ok === true) answer.revision = null;
+        return route.fulfill({ response, json: answer });
+      });
+
+      await t.page.getByRole('button', { name: 'Publish', exact: true }).focus();
+      await t.page.keyboard.press('Enter');
+      await focusSettles(t.page, (f) => f.id === 'compose-refusal', 'the refusal summary');
+      assert.match(await t.page.locator('#compose-refusal').innerText(), /no draft to publish/);
+      assert.deepEqual(sent, [{ dryRun: true }], 'only the dry run reached the server');
       assert.deepEqual(t.errors, [], 'console errors');
     } finally {
       await t.close();

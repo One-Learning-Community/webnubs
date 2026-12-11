@@ -343,6 +343,12 @@ export const CHROME_EN = Object.freeze({
     "Cannot publish yet — the widget can't use {n} settings",
   'studio.publish.widgetRefusal.body':
     "The widget checked these settings and can't show them to learners. Fix each one, then publish.",
+  // When no problem names a field — the check failed, had not loaded, or refused the content as
+  // a whole — "N settings" would count things the author cannot find, so the refusal says this.
+  'studio.publish.widgetRefusal.unplaced.heading':
+    'Cannot publish yet — the widget did not accept these settings',
+  'studio.publish.widgetRefusal.unplaced.body':
+    "Learners can't be shown this content until the widget accepts it. The reason is below.",
   // One entry: the field, then the widget's message about it.
   'studio.publish.widgetRefusal.entry': '{label}: {message}',
   // The check threw or answered in a shape the protocol does not allow: a refusal, never a pass.

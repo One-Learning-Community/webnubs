@@ -5,6 +5,7 @@ namespace Tests\Feature\Grout;
 use App\Grout\Authoring\StructureCheck;
 use App\Grout\Authoring\WidgetIds;
 use App\Models\ContentInstance;
+use App\Models\InstalledModule;
 use Database\Seeders\ConformanceContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -163,7 +164,7 @@ class CompositionTest extends TestCase
         $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
         $before = self::columns($publicId);
 
-        $this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertTrue(self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk())->ok);
         $this->assertSame($before, self::columns($publicId), 'a dry run writes nothing');
 
         $mcq = $this->addWidget($publicId, self::MCQ, 'Pick the gas');
@@ -176,10 +177,60 @@ class CompositionTest extends TestCase
     }
 
     #[Test]
+    public function a_dry_run_answers_the_current_drafts_check_data_and_revision(): void
+    {
+        $publicId = $this->createContent();
+        $estimate = $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
+
+        $answer = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk());
+
+        $this->assertSame(['ok', 'check', 'revision'], array_keys(get_object_vars($answer)));
+        $this->assertSame([$estimate], array_column($answer->check->content->widgets, 'widgetId'));
+        $this->assertObjectHasProperty('origins', $answer->check);
+        $this->assertSame(hash('sha256', self::columns($publicId)['draft_widgets']), $answer->revision);
+    }
+
+    #[Test]
+    public function a_dry_run_names_an_entry_whose_module_has_no_served_path_rather_than_dropping_it(): void
+    {
+        $publicId = $this->createContent();
+        $unserved = $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
+        // Recorded, but not at a content-addressed path this host will emit: the viewer can't
+        // load it, so the page can't ask it, and it must be named rather than skipped.
+        InstalledModule::query()->where('path', self::ESTIMATE)->update(['served_path' => 'elsewhere/'.self::ESTIMATE]);
+
+        $answer = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk());
+
+        $this->assertTrue($answer->ok);
+        $this->assertSame([], $answer->check->content->widgets);
+        $this->assertSame([$unserved], array_column($answer->check->unresolved, 'widgetId'));
+        $this->assertStringContainsString('no content-addressed served path', $answer->check->unresolved[0]->message);
+    }
+
+    #[Test]
+    public function a_publish_naming_a_revision_the_draft_has_moved_past_is_refused_and_writes_nothing(): void
+    {
+        $publicId = $this->createContent();
+        $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
+        $checked = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk())->revision;
+        $this->addWidget($publicId, self::ESTIMATE, 'Added in another tab');
+        $before = self::columns($publicId);
+
+        $answer = self::answer($this->op("/author/content/{$publicId}/publish", ['revision' => $checked])->assertOk());
+        $this->assertFalse($answer->ok);
+        $this->assertSame('host:draft-changed', $answer->rule);
+        $this->assertSame($before, self::columns($publicId));
+
+        $current = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk())->revision;
+        $this->op("/author/content/{$publicId}/publish", ['revision' => $current])->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertNull(self::columns($publicId)['draft_widgets']);
+    }
+
+    #[Test]
     public function a_publish_body_other_than_empty_or_a_dry_run_is_malformed(): void
     {
         $publicId = $this->createContent();
-        foreach ([['dryRun' => false, 'x' => 1], ['dry' => true], ['dryRun' => 'yes']] as $body) {
+        foreach ([['dryRun' => false, 'x' => 1], ['dry' => true], ['dryRun' => 'yes'], ['revision' => 7]] as $body) {
             $this->op("/author/content/{$publicId}/publish", $body)->assertStatus(422);
         }
     }
@@ -584,12 +635,9 @@ class CompositionTest extends TestCase
     }
 
     #[Test]
-    public function the_compose_page_carries_the_render_path_import_map_and_what_publish_asks_each_widget(): void
+    public function the_compose_page_carries_the_render_path_import_map(): void
     {
         $publicId = $this->createContent();
-        $estimate = $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
-        $mcq = $this->addWidget($publicId, self::MCQ, 'Pick the gas');
-
         $response = $this->get("/author/content/{$publicId}")->assertOk();
         $html = $response->getContent();
 
@@ -597,15 +645,7 @@ class CompositionTest extends TestCase
         $this->assertNotEmpty($importMap, 'the compose page carries a nonced import map');
         $this->assertStringContainsString("'nonce-{$importMap[1]}'", (string) $response->headers->get('Content-Security-Policy'));
 
-        $check = self::composeData($html)->check;
-        $this->assertSame([$estimate, $mcq], array_column($check->content->widgets, 'widgetId'));
-        foreach ($check->content->widgets as $entry) {
-            $this->assertObjectHasProperty('integrity', $entry->module);
-        }
-        $this->assertObjectHasProperty('origins', $check);
-        $this->assertObjectHasProperty('manifest', $check);
-        $this->assertNull($check->editUrls->{$estimate}, 'a module with no form schema has no editor to link');
-        $this->assertSame(route('author.widget.show', ['content' => $publicId, 'widget' => $mcq]), $check->editUrls->{$mcq});
+        $this->assertObjectNotHasProperty('check', self::composeData($html), 'Publish takes its check data from the dry run, not from the page');
     }
 
     // Confinement ---------------------------------------------------------------------------

@@ -141,9 +141,6 @@ describe('fill-blanks-no-markdown-path', () => {
   const count = (code, pattern) => (code.match(pattern) ?? []).length;
   const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  /** The code with its one `css` template removed: styles are not code and name many words. */
-  const withoutCss = (code) => code.replace(/css`[\s\S]*?`;/, '');
-
   /** The body of one method: from its signature to the next method at the same indent. */
   function methodBody(code, signature) {
     const at = code.indexOf(`  ${signature}`);
@@ -365,7 +362,7 @@ describe('fill-blanks-no-markdown-path', () => {
       if (!ok) failed.push(name);
     };
     const templates = count(source, /css`/g);
-    const code = withoutCss(source);
+    const code = source;
     const flat = norm(code);
     const activity = methodBody(code, 'renderActivity() {');
 
@@ -379,9 +376,11 @@ describe('fill-blanks-no-markdown-path', () => {
       expect_(`exact call ${call}`, count(flat, new RegExp(escape(call), 'g')) === 1);
     }
     expect_('memo calls', count(code, /\bthis\.memo\(/g) === 2);
+    // The stylesheet is a plain CSS file: no `css` template survives in the module, and the one
+    // `unsafeCSS` call takes the `?inline` import of the widget's own file.
     expect_(
-      'one css template without interpolation',
-      templates === 1 && !/css`[^`]*\$\{/.test(source),
+      'no css template; the stylesheet is the inlined file',
+      templates === 0 && count(code, /\bunsafeCSS\(STYLES\)/g) === 1,
     );
 
     // (b) Each source is bound once, to the author's configured text and nothing else.
@@ -451,15 +450,16 @@ describe('fill-blanks-no-markdown-path', () => {
         "import { inline } from '@webnubs/markdown-dom';",
     );
     expect_('no renamed sink', !/\b(?:block|inline)\s+as\b/.test(code));
-    // `inline`: the import specifier and its two calls. `block`: none.
-    expect_('inline tokens', count(code, /\binline\b/g) === 3);
+    // `inline`: the import specifier and its two calls, plus the `?inline` query on the stylesheet import.
+    // `block`: none.
+    expect_('inline tokens', count(code, /\binline\b/g) === 4);
     expect_('block tokens', count(code, /\bblock\b/g) === 0);
     // `markdown` appears once: in the `@webnubs/markdown-dom` import specifier.
     expect_('markdown tokens', count(code, /markdown/g) === 1);
-    // `import` appears 13 times: the thirteen import lines at the top (lit, content-validate,
+    // `import` appears 14 times: the fourteen import lines at the top (lit, content-validate,
     // markdown-dom, widget-base, widget-base/lit, widget-base/state, widget-base/attempts,
-    // widget-base/drag, widget-base/slots, form-schema.json, blanks.js, en.json, state.js).
-    expect_('import tokens', count(code, /\bimport\b/g) === 13);
+    // widget-base/drag, widget-base/slots, form-schema.json, blanks.js, en.json, state.js, styles.css?inline).
+    expect_('import tokens', count(code, /\bimport\b/g) === 14);
 
     // (e) NO CALLABLE ROUTE: no helper that takes the text as a parameter, and no computed member
     // access (`this['render' + 'Blank'](...)` is how a method is reached without its name).
@@ -493,7 +493,7 @@ describe('fill-blanks-no-markdown-path', () => {
   });
 
   it('feeds each sink only the value its own memo key names', () => {
-    const flat = norm(withoutCss(ELEMENT_CODE));
+    const flat = norm(ELEMENT_CODE);
     expect(flat).toContain(
       "this.memo('instructions', instructionSource, () => inline(instructionSource, LINKS))",
     );

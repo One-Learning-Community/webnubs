@@ -238,7 +238,7 @@ WCAG 2.1 AA".
 ### Known gaps, named rather than assumed away
 
 - **The submit control's boundary is the user agent's, and one engine draws it below the floor.**
-  `.submit` has no rule in `src/styles.js`, so its entire appearance is the browser default:
+  `.submit` has no rule in `src/styles.css`, so its entire appearance is the browser default:
   measured 21.00:1 on Chromium, 3.19:1 on Firefox and **1.82:1 on WebKit**. WCAG 1.4.11 exempts a
   component "where the appearance of the component is determined by the user agent and not modified
   by the author", which is this case exactly — so the floor is not lowered and nothing is excluded

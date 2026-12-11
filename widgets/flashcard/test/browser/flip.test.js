@@ -19,7 +19,7 @@
 // framework binding that chose the property over the attribute, `Object.defineProperty` on the
 // instance — would behave inertly to a click, satisfy a property assertion, and leave the
 // attribute absent. That is a passing widget and a failing gate for one tree, and the
-// `?inert=` boolean-attribute binding plus `styles.js`'s `.card.card--static .face[inert]`
+// `?inert=` boolean-attribute binding plus `styles.css`'s `.card.card--static .face[inert]`
 // selector are two independent consumers of the attribute's presence. Neither can see a
 // property. Do not "simplify" these into a property read — and note that the check which says
 // so is `test/flip-guards.test.js`, a scan over this file's RAW source for the property form,

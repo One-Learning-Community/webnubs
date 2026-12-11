@@ -60,7 +60,7 @@
 // precisely. CONTAINER-017 enumerates reading a property, calling a method and traversing a
 // shadow root; setting `hidden` is on none of the three and is exactly the coupling the
 // requirement exists to prevent. A step is hidden by styling the container's OWN wrapper
-// around the slot, never by touching the child. `./styles.js` holds the mechanism and the
+// around the slot, never by touching the child. `./styles.css` holds the mechanism and the
 // written rejection of every alternative to it.
 //
 // ── THE FOUR CONTROLS THAT ARE NOT BUILT, AND WHAT EACH WOULD HAVE COST ──
@@ -299,7 +299,7 @@
 // THE LAST OF THEM LANDED. Its three-engine assertions — that a non-current
 // step is absent from the accessibility tree AND unreachable by Tab — are in
 // `packages/conformance/tests/container-a11y.spec.js`, which is the artifact that runs Chromium,
-// Firefox and WebKit. The mechanism is in `./styles.js`, `test/browser/hidden-step.test.js` asserts the CONSEQUENCE on
+// Firefox and WebKit. The mechanism is in `./styles.css`, `test/browser/hidden-step.test.js` asserts the CONSEQUENCE on
 // Chromium, and SL-2's backstop is now discharged: the claim
 // about what three browsers do with `display: none` on a slot's wrapper is one no Vitest browser
 // project in this repository could ever have made, because all seven are Chromium-only by
@@ -334,7 +334,7 @@
 // its dependency path at all. The slot's `label` is plain text by ENVELOPE-032 and is
 // rendered as a name.
 
-import { html, nothing } from 'lit';
+import { html, nothing, unsafeCSS } from 'lit';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 
@@ -350,7 +350,9 @@ import {
   readOwn,
   readSlotList,
 } from './steps.js';
-import { styles } from './styles.js';
+import STYLES from './styles.css?inline';
+
+const styles = unsafeCSS(STYLES);
 
 /**
  * The tag name this module suggests to a host (MODULE-011, MODULE-012).
@@ -720,7 +722,7 @@ export class WidgetClass extends WebNubsElement {
    * The wrapper around each `<slot>` is the container's OWN node, and that is the point:
    * rendering runs over the flat tree, so a non-rendered ancestor of a `<slot>` removes the
    * assigned light-DOM nodes from the accessibility tree and from the tab order at once, and
-   * it does it WITHOUT the container touching the child (CS-2). `./styles.js` holds the
+   * it does it WITHOUT the container touching the child (CS-2). `./styles.css` holds the
    * mechanism and the rejection of every alternative.
    *
    * @returns {unknown}

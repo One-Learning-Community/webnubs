@@ -107,7 +107,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const STYLES = resolve(HERE, '../src/styles.js');
+const STYLES = resolve(HERE, '../src/styles.css');
 const ELEMENT = resolve(HERE, '../src/index.js');
 
 const source = readFileSync(STYLES, 'utf8');
@@ -115,7 +115,7 @@ const source = readFileSync(STYLES, 'utf8');
 /**
  * Every token this contract documents, with its documented default.
  *
- * TRANSCRIBED FROM `04-UI-SPEC.md` and not from `src/styles.js`; a test that read its expectation
+ * TRANSCRIBED FROM `04-UI-SPEC.md` and not from `src/styles.css`; a test that read its expectation
  * from the file under test would assert only that the file equals itself.
  *
  * THE TABLE IS WIDER THAN WHAT THIS WIDGET REFERENCES, AND THE WIDTH IS THE POINT. It is the set of
@@ -130,7 +130,7 @@ const source = readFileSync(STYLES, 'utf8');
  *
  * `--wn-fg-muted` IS ABSENT FROM THIS TABLE ON PURPOSE. It is the studio's weaker token (`#545c69`,
  * measured 6.75:1 / 6.07:1 / 5.69:1) and a widget must not reference it; its absence is what makes
- * a reference to it a reported violation rather than a silently accepted one. `src/styles.js`'s own
+ * a reference to it a reported violation rather than a silently accepted one. `src/styles.css`'s own
  * header names that divergence and must not be "fixed" back.
  *
  * `--wn-motion-duration-flip` IS ALSO ABSENT, on the Rating's reasoning transferred without change:
@@ -217,7 +217,7 @@ const TOKEN_DEFAULTS = Object.freeze({
  * SIXTEEN DOCUMENTED TOKENS ARE DELIBERATELY NOT IN THIS LIST, each for a reason:
  *
  *   `--wn-border-subtle`   — at 1.65:1 it fails outright as a control boundary, and the contract is
- *                            explicit that it is for decorative dividers only. `src/styles.js` says
+ *                            explicit that it is for decorative dividers only. `src/styles.css` says
  *                            so in terms, in a comment, which is why the stripper below matters.
  *   `--wn-border-width-strong` — applied by `index.js` as a pushed-preference declaration under
  *                            `A-19`, not by this stylesheet. The sheet reads `--wn-border-width` and
@@ -277,7 +277,12 @@ const REQUIRED_REFERENCES = Object.freeze([
  *
  * @type {ReadonlyArray<string>}
  */
-const TRANSITIONABLE = Object.freeze(['opacity', 'background-color', 'border-color', 'outline-color']);
+const TRANSITIONABLE = Object.freeze([
+  'opacity',
+  'background-color',
+  'border-color',
+  'outline-color',
+]);
 
 /**
  * Remove comments, so every scan below reads DECLARATIONS rather than the prose that argues for
@@ -290,16 +295,16 @@ const TRANSITIONABLE = Object.freeze(['opacity', 'background-color', 'border-col
  * comment inside a `url()` and a general rule would eat the rest of the line. Pointing this file at
  * a shared stripper would be a consolidation that changes what it measures.
  *
- * THE STRIPPER IS LOAD-BEARING ON THIS FILE AND IT IS MEASURED RATHER THAN ASSERTED. `src/styles.js`
+ * THE STRIPPER IS LOAD-BEARING ON THIS FILE AND IT IS MEASURED RATHER THAN ASSERTED. `src/styles.css`
  * names `--wn-fg-muted` twice and `--wn-border-subtle` once, in PROSE, to say that neither may be
  * used — and both are absent from `TOKEN_DEFAULTS` and from `REQUIRED_REFERENCES` precisely so that
  * a real reference to either is reported. A scan over the raw text would report the file as
  * violating the rules it explains, which is a failure already measured on earlier widgets and hit
  * again. The case below counts both occurrences.
  *
- * The same stripper serves both languages: a CSS comment and a JavaScript block comment are the
- * same syntax, and this stylesheet is a set of tagged templates inside a module that documents its
- * own rules at length. `src/styles.js` is 458 lines of which roughly 120 are declarations.
+ * The same stripper serves both languages in this repository: a CSS comment and a JavaScript block
+ * comment are the same syntax, and this stylesheet is a plain CSS file whose own comments document
+ * its rules at length. `src/styles.css` is about 420 lines of which roughly 120 are declarations.
  *
  * @param {string} text
  * @returns {string}
@@ -422,7 +427,8 @@ const PROHIBITED_DECLARATIONS = Object.freeze([
     // CONTAINS NO SUCH RULE TODAY — it renders no prose (LY-6) — so the exemption is carried for
     // the shape rather than because a declaration needs it, and that is said rather than implied.
     rule: 'inner-scroll-container',
-    requirement: 'UI-SPEC SL-4 — a tall child makes a longer page; the container does not scroll it',
+    requirement:
+      'UI-SPEC SL-4 — a tall child makes a longer page; the container does not scroll it',
     pattern: /overflow(?:-inline|-block|-y)?\s*:\s*(?:scroll|auto)/g,
   },
   {
@@ -439,7 +445,8 @@ const PROHIBITED_DECLARATIONS = Object.freeze([
     // anything) and `line-height` are not matched. A floor grows with its content; a fixed size
     // clips it — and here it would clip a widget whose height the container cannot know.
     rule: 'fixed-block-size',
-    requirement: 'UI-SPEC L-1 / SL-4 — a fixed block size clips a child the container cannot measure',
+    requirement:
+      'UI-SPEC L-1 / SL-4 — a fixed block size clips a child the container cannot measure',
     pattern: /(?:^|[^-\w])(?:block-size|height)\s*:\s*\d+(?:px|rem|em|vh|vmin|vmax|pt|cm|mm|in)/g,
   },
   {
@@ -457,7 +464,7 @@ const PROHIBITED_DECLARATIONS = Object.freeze([
   {
     rule: 'step-change-motion',
     requirement:
-      'UI-SPEC A-15 / A-17, styles.js header entry 3 — the animated region contains a third-party shadow root, and the announcement would disagree with the picture for the whole duration',
+      'UI-SPEC A-15 / A-17, styles.css header entry 3 — the animated region contains a third-party shadow root, and the announcement would disagree with the picture for the whole duration',
     pattern: /\btransform\s*:|\banimation(?:-[a-z]+)?\s*:|@keyframes\b/g,
   },
 ]);
@@ -494,11 +501,11 @@ function findProhibitedDeclarations(text) {
  * outside this rule by construction rather than by an exemption somebody has to maintain — which
  * matters because it is the one `display` declaration in this file and it is REQUIRED (SL-2).
  *
- * THE CAPTURED SELECTOR IS TRIMMED BACK TO ITS LAST JAVASCRIPT BOUNDARY. This stylesheet is a set
- * of tagged templates inside a module, so the text between one rule's closing brace and the next
- * rule's opening brace is not always CSS — it can be `` `; const CONTROLS = css` `` — and a naive
- * capture reports that as part of the selector, which is the difference between a report a reader
- * acts on and one they have to decode. Backticks and semicolons cannot appear in a CSS selector.
+ * THE CAPTURED SELECTOR IS TRIMMED BACK PAST ANY BACKTICK OR SEMICOLON. The stylesheet used to be a
+ * set of tagged templates inside a module, and the text between one rule's closing brace and the
+ * next rule's opening brace was then not always CSS. It is a plain CSS file now and the trim is
+ * kept because the function is also fed fragments. Backticks and semicolons cannot appear in a CSS
+ * selector.
  *
  * @param {string} text A stylesheet, or a fragment of one.
  * @returns {string[]} The offending selectors, whitespace collapsed.
@@ -545,7 +552,7 @@ describe('the stripper the whole file depends on', () => {
 
   it('removes the two tokens this file names in prose to forbid them — MEASURED', () => {
     // THE MEASUREMENT THE STRIPPER EXISTS FOR, kept as a case rather than as a claim in a header.
-    // Both of these appear in `src/styles.js` only because the module explains why it does NOT use
+    // Both of these appear in `src/styles.css` only because the module explains why it does NOT use
     // them, and both are absent from `TOKEN_DEFAULTS` precisely so a real reference is reported. A
     // scan over the raw text would report this file as violating the rules it explains.
     expect(source, '--wn-fg-muted should appear in the prose').toContain('--wn-fg-muted`');
@@ -574,14 +581,30 @@ describe('the stripper the whole file depends on', () => {
     // A line comment is matched only where one STARTS A LINE. A general rule would eat the rest of
     // the line after a `url(https://…)`, which is a declaration this stylesheet does not have today
     // and which the next stylesheet to render an image will.
-    expect(stripComments('  background: url(https://example.invalid/a.png);')).toContain(
-      'a.png',
-    );
+    expect(stripComments('  background: url(https://example.invalid/a.png);')).toContain('a.png');
   });
 });
 
 describe('token-fallbacks', () => {
   const scan = scanTokenReferences(source);
+
+  it('parses rules out of every region of the stylesheet, so a moved or empty file cannot pass vacuously', () => {
+    // The stylesheet is a plain CSS file composed of six regions (root, band, slot region, controls,
+    // score, notices). Each must contribute at least one rule, found by its own selector, and the
+    // total rule count must be non-zero, so every scan below is reading something.
+    const stripped = stripComments(source);
+    expect((stripped.match(/\{/g) ?? []).length).toBeGreaterThan(15);
+    for (const selector of [
+      ':host',
+      '.band',
+      '.slot-region',
+      '.step-control',
+      '.score',
+      '.notice',
+    ]) {
+      expect(stripped, selector).toContain(`${selector} {`);
+    }
+  });
 
   it('finds custom-property references at all, so an empty result would be a failure', () => {
     // The first thing a broken scan produces is nothing, and nothing satisfies every assertion
@@ -726,7 +749,9 @@ describe('the checkers report a violation when there is one — proven, not assu
       scanTokenReferences('a { color: var(--wn-fg, #000000); }').violations.map((v) => v.kind),
     ).toEqual(['disagrees']);
     expect(
-      scanTokenReferences('a { color: var(--wn-fg-muted, #545c69); }').violations.map((v) => v.kind),
+      scanTokenReferences('a { color: var(--wn-fg-muted, #545c69); }').violations.map(
+        (v) => v.kind,
+      ),
     ).toEqual(['unknown-token']);
   });
 
@@ -783,11 +808,11 @@ describe('the checkers report a violation when there is one — proven, not assu
   });
 
   it('does not report the declarations this stylesheet genuinely contains', () => {
-    // The checker must DISTINGUISH. Every one of these is in `src/styles.js` and every one is one
+    // The checker must DISTINGUISH. Every one of these is in `src/styles.css` and every one is one
     // edit away from a violation.
-    expect(findProhibitedDeclarations('.a { min-block-size: var(--wn-target-min, 44px); }')).toEqual(
-      [],
-    );
+    expect(
+      findProhibitedDeclarations('.a { min-block-size: var(--wn-target-min, 44px); }'),
+    ).toEqual([]);
     expect(findProhibitedDeclarations('.a { line-height: 1.5; }')).toEqual([]);
     expect(findProhibitedDeclarations('.a { inline-size: 100%; }')).toEqual([]);
     expect(findProhibitedDeclarations('.step.is-hidden { display: none; }')).toEqual([]);
@@ -801,14 +826,17 @@ describe('the checkers report a violation when there is one — proven, not assu
     // A checker can be correct on a five-line fragment and still miss the same defect at the bottom
     // of a four-hundred-line file — a mis-anchored regex is the usual way. The anchor is a real rule
     // and the damage is made where a real change would be made.
-    const anchor = '.step.is-hidden {\n    display: none;\n  }';
+    const anchor = '.step.is-hidden {\n  display: none;\n}';
     expect(source, 'the anchor must exist').toContain(anchor);
 
     for (const [payload, rule] of [
-      ['.step.is-hidden {\n    display: none;\n    transform: translateX(-100%);\n  }', 'step-change-motion'],
-      ['.step.is-hidden {\n    display: none;\n    border-radius: 4px;\n  }', 'border-radius'],
-      ['.step.is-hidden {\n    display: none;\n    block-size: 400px;\n  }', 'fixed-block-size'],
-      ['.step.is-hidden {\n    display: none;\n    overflow-y: auto;\n  }', 'inner-scroll-container'],
+      [
+        '.step.is-hidden {\n  display: none;\n  transform: translateX(-100%);\n}',
+        'step-change-motion',
+      ],
+      ['.step.is-hidden {\n  display: none;\n  border-radius: 4px;\n}', 'border-radius'],
+      ['.step.is-hidden {\n  display: none;\n  block-size: 400px;\n}', 'fixed-block-size'],
+      ['.step.is-hidden {\n  display: none;\n  overflow-y: auto;\n}', 'inner-scroll-container'],
     ]) {
       const damaged = source.replace(anchor, payload);
       expect(damaged, 'the manufacture must change the source').not.toBe(source);
@@ -819,11 +847,12 @@ describe('the checkers report a violation when there is one — proven, not assu
   it('reports the hover-reveal that would make this widget unoperable', () => {
     // Manufactured on the real control, because a reveal arrives as an edit to a state rule that
     // already exists rather than as a new block at the end of the file.
-    const anchor = '.step-control:hover {\n    background-color: var(--wn-surface-panel, #f1f3f5);\n  }';
+    const anchor =
+      '.step-control:hover {\n  background-color: var(--wn-surface-panel, #f1f3f5);\n}';
     expect(source).toContain(anchor);
     const damaged = source.replace(
       anchor,
-      '.controls .step-control {\n    display: none;\n  }\n\n  .controls:hover .step-control {\n    display: inline-flex;\n  }',
+      '.controls .step-control {\n  display: none;\n}\n\n.controls:hover .step-control {\n  display: inline-flex;\n}',
     );
     expect(damaged).not.toBe(source);
     expect(revealedOnInteraction(damaged)).toEqual(['.controls:hover .step-control']);
@@ -834,8 +863,8 @@ describe('the checkers report a violation when there is one — proven, not assu
       'inline-size',
     ]);
     const damaged = source.replace(
-      'transition:\n      opacity var(--wn-motion-duration, 120ms) linear,',
-      'transition:\n      block-size var(--wn-motion-duration, 120ms) linear,\n      opacity var(--wn-motion-duration, 120ms) linear,',
+      'transition:\n    opacity var(--wn-motion-duration, 120ms) linear,',
+      'transition:\n    block-size var(--wn-motion-duration, 120ms) linear,\n    opacity var(--wn-motion-duration, 120ms) linear,',
     );
     expect(damaged).not.toBe(source);
     expect(transitionedProperties(damaged)).toContain('block-size');
@@ -846,7 +875,7 @@ describe('the checkers report a violation when there is one — proven, not assu
     // element, which is the coupling this package's whole design is arranged to make unreachable —
     // and it is the single most inviting edit here, because a container that could tidy its
     // children's margins would look better on every page it appears on.
-    const damaged = `${source}\nconst LEAK = css\`\n  ::slotted(*) { margin-block: 0; }\n\`;\n`;
+    const damaged = `${source}\n::slotted(*) {\n  margin-block: 0;\n}\n`;
     expect(damaged).not.toBe(source);
     expect(stripComments(damaged)).toContain('::slotted');
     expect(stripComments(source)).not.toContain('::slotted');

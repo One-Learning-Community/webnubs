@@ -31,7 +31,7 @@ import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './i18n/en.json' with { type: 'json' };
 import { trueFalseState } from './state.js';
-import { STYLES } from './styles.js';
+import STYLES from './styles.css?inline';
 
 /** The tag name this module suggests to a host (MODULE-011, MODULE-012). */
 export const suggestedTagName = 'webnubs-true-false';

@@ -34,7 +34,7 @@ import { defineSolidWidget } from '@webnubs/widget-base/solid';
 import { readOwn } from '@webnubs/widget-base/state';
 import en from '@webnubs/widget-true-false/catalog' with { type: 'json' };
 import { trueFalseState } from '@webnubs/widget-true-false/state';
-import { STYLES } from '@webnubs/widget-true-false/styles';
+import STYLES from '@webnubs/widget-true-false/styles?inline';
 import formSchema from '../form-schema.json' with { type: 'json' };
 
 /** The tag name this module suggests to a host (MODULE-011, MODULE-012). */

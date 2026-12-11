@@ -696,14 +696,7 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
   const norm = (code) => code.replace(/\s+/g, ' ');
   const count = (code, pattern) => (code.match(pattern) ?? []).length;
 
-  const HELPERS = [
-    'bands.js',
-    'feedback.js',
-    'keys-multiple.js',
-    'score.js',
-    'state.js',
-    'styles.js',
-  ];
+  const HELPERS = ['bands.js', 'feedback.js', 'keys-multiple.js', 'score.js', 'state.js'];
   const helperCode = () =>
     HELPERS.map((name) => [name, stripComments(readFileSync(join(SRC, name), 'utf8'))]);
 
@@ -1019,15 +1012,16 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
         "import { block, inline } from '@webnubs/markdown-dom';",
     );
     expect_('no renamed sink', !/\b(?:block|inline)\s+as\b/.test(code));
-    // `block`: the import specifier and its two calls. `inline`: the specifier and its one call.
+    // `block`: the import specifier and its two calls. `inline`: the specifier and its one call,
+    // plus the `?inline` query on the stylesheet import.
     expect_('block tokens', count(code, /\bblock\b/g) === 3);
-    expect_('inline tokens', count(code, /\binline\b/g) === 2);
+    expect_('inline tokens', count(code, /\binline\b/g) === 3);
     // `markdown` appears once: in the `@webnubs/markdown-dom` import specifier.
     expect_('markdown tokens', count(code, /markdown/g) === 1);
     // `import` appears 16 times: the sixteen import lines at the top (lit, content-validate,
     // markdown-dom, widget-base, widget-base/lit, widget-base/state, widget-base/attempts,
     // widget-base/keys-single, form-schema.json, bands.js, feedback.js, en.json,
-    // keys-multiple.js, score.js, state.js, styles.js). A dynamic `import(` or a seventeenth adds one.
+    // keys-multiple.js, score.js, state.js, styles.css?inline). A dynamic `import(` or a seventeenth adds one.
     expect_('import tokens', count(code, /\bimport\b/g) === 16);
 
     // (e) NO CALLABLE ROUTE: no helper that takes the text as a parameter, and no computed member

@@ -17,7 +17,7 @@
     ".": "./src/index.js",
     "./state": "./src/state.js",
     "./catalog": "./src/i18n/en.json",
-    "./styles": "./src/styles.js",
+    "./styles": "./src/styles.css",
     "./package.json": "./package.json"
   },
   "files": [

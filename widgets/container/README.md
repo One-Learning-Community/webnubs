@@ -137,7 +137,7 @@ announcement — each step move, and each refusal at a sequence boundary — goe
 Rendering runs over the flattened tree, so a non-rendered ancestor of a `<slot>` removes the assigned
 light-DOM nodes from the accessibility tree **and** from the tab order at once — and it does it
 without the container touching the child, which is the whole point. Every alternative is rejected in
-writing in `src/styles.js`'s header rather than merely unused; `opacity: 0` is the one the tests use
+writing in `src/styles.css`'s header rather than merely unused; `opacity: 0` is the one the tests use
 as a counterfactual, because it hides nothing and produces a keyboard trap with no visible cause.
 
 **No control is ever disabled, at either end of the sequence.** A greyed control leaves the tab
@@ -212,7 +212,7 @@ pnpm conformance                                # all three engines, including c
 | ----------------------- | ------------------------------------------------------------------------------ |
 | `src/index.js`          | The element. Imports `lit`, `@webnubs/widget-base/lit`, and three local files. |
 | `src/steps.js`          | Slot ordering and step moves as a pure module, exported to nothing outside.   |
-| `src/styles.js`         | The stylesheet, every fallback transcribed from `04-UI-SPEC.md`.              |
+| `src/styles.css`        | The stylesheet, every fallback transcribed from `04-UI-SPEC.md`.              |
 | `src/i18n/en.json`      | The **learner**-facing runtime catalog (`FORM-028`).                          |
 | `i18n/en.json`          | The **author**-facing field catalog, keyed `//author` — see below.            |
 | `form-schema.json`      | The authoring contract, deliberately empty.                                   |

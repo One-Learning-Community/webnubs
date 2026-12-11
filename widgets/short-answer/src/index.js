@@ -149,7 +149,7 @@
 // measured), and the widget therefore renders in development and goes blank in a
 // real deployment.
 
-import { html, nothing } from 'lit';
+import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { block } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
@@ -158,7 +158,9 @@ import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './i18n/en.json' with { type: 'json' };
 import { decodeState, encodeStateValue } from './state.js';
-import { styles } from './styles.js';
+import STYLES from './styles.css?inline';
+
+const styles = unsafeCSS(STYLES);
 
 /**
  * The tag name this module suggests to a host (MODULE-011, MODULE-012).

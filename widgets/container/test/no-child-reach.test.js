@@ -63,15 +63,15 @@
 //   - A `querySelector` on a receiver other than this widget's own root. It is not banned,
 //     because banning it would forbid the container querying ITS OWN root, which is legitimate
 //     and merely not done today; the fence is on the child-yielding sources instead.
-//   - Anything a dependency does. This scan reads three files.
+//   - Anything a dependency does. This scan reads two modules; `src/styles.css` holds no code (see `SOURCES`).
 //
 // ── TWO INPUTS, AND THE SPLIT IS DELIBERATE ──
 //
 // THE LITERAL BANS RUN ON COMMENT-STRIPPED TEXT. THE MEMBER-ACCESS RULES RUN ON MASKED TEXT.
 // A Lit boolean attribute binding — `?hidden=${...}` — lives in a template literal's STATIC
 // text, so a mask that blanks literal text would blind the ban that exists to catch it. The
-// scope walk, on the other hand, counts braces, and the `{` of every CSS rule in `styles.js`
-// and every `${` in every `html` template would have to be reasoned about without one. So each
+// scope walk, on the other hand, counts braces, and every `${` in every `html` template
+// would have to be reasoned about without one. So each
 // rule reads the input it can be correct on, and both are stated rather than left to be
 // inferred from which variable a case happens to use.
 //
@@ -106,8 +106,11 @@ const SRC = resolve(HERE, '../src');
 /** The behavioural tier of this same claim, named by path so the pair is discoverable here. */
 const RECORDED_TRAVERSAL_ASSERTION = 'browser/element.test.js';
 
-/** Every module in this package's `src/`; the completeness case keeps the list from going stale. */
-const SOURCES = ['index.js', 'steps.js', 'styles.js'];
+/**
+ * Every JavaScript module in this package's `src/`; the completeness case keeps the list from going
+ * stale. `src/styles.css` is a plain stylesheet and holds no code for these scans to read.
+ */
+const SOURCES = ['index.js', 'steps.js'];
 
 /**
  * The source with the TEXT of every string and template literal blanked, and interpolations left
@@ -386,13 +389,12 @@ describe('container-source-never-reaches-a-child', () => {
   it('container-source-never-reaches-a-child scanned real code rather than an empty string', () => {
     // Anti-vacuity for the stripper AND for the mask. Either could return blanks and every
     // assertion above would pass over nothing while looking like a suite. The size floor is on
-    // the STRIPPED text because `styles.js` is one `css` template and masking it correctly
-    // leaves under two hundred characters of code; the marker is a declaration, which is code
-    // and survives masking, so it proves the mask did not eat what the floor measured.
+    // the STRIPPED text because masking an `html` template leaves far less code than the module
+    // holds; the marker is a declaration, which is code and survives masking, so it proves the
+    // mask did not eat what the floor measured.
     const markers = {
       'index.js': 'assignedToCurrentStep()',
       'steps.js': 'export function readSlotList',
-      'styles.js': 'export const styles',
     };
     for (const [name, marker] of Object.entries(markers)) {
       const { masked, stripped } = sourceOf(name);
@@ -451,7 +453,7 @@ describe('container-source-never-reaches-a-child — the scan reports a reach wh
       [],
     );
     expect(reachVectors('if (thing.hidden === true) return;')).toEqual([]);
-    expect(reachVectors("import { styles } from './styles.js';")).toEqual([]);
+    expect(reachVectors("import STYLES from './styles.css?inline';")).toEqual([]);
     expect(reachVectors('const total = places.length;')).toEqual([]);
   });
 
@@ -580,18 +582,6 @@ describe('container-source-never-reaches-a-child — the scan reports a reach wh
     const damaged = `${stripped}\nexport function mount(doc, tag) {\n  return doc.createElement(tag);\n}\n`;
     expect(reachVectors(stripped)).toEqual([]);
     expect(reachVectors(damaged)).toEqual(['createElement']);
-  });
-
-  it('container-source-never-reaches-a-child catches a hidden write added to the REAL stylesheet module', () => {
-    // A stylesheet module cannot touch a child, but it is where the trace of somebody who did
-    // would be left — and `styles.js` is the module holding the written rejection of every
-    // alternative to styling the container's OWN wrapper. Scanning it is what makes that route
-    // fail here rather than in review.
-    const { stripped } = sourceOf('styles.js');
-    expect(reachVectors(stripped)).toEqual([]);
-
-    const damaged = `${stripped}\nexport function hide(child) {\n  child.hidden = true;\n}\n`;
-    expect(reachVectors(damaged)).toEqual(['hidden-write']);
   });
 
   it('container-source-never-reaches-a-child strips prose that names the reaches, and hides nothing behind it', () => {

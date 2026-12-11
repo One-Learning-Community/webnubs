@@ -47,7 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const STYLES = resolve(HERE, '../src/styles.js');
+const STYLES = resolve(HERE, '../src/styles.css');
 
 const source = readFileSync(STYLES, 'utf8');
 
@@ -187,7 +187,7 @@ const REQUIRED_REFERENCES = Object.freeze([
  * for them.
  *
  * The same stripper serves both languages: a CSS comment and a JavaScript block comment are
- * the same syntax, and this stylesheet is a set of tagged templates inside a module that
+ * the same syntax, and this stylesheet is a plain CSS file whose own comments
  * documents its own rules at length. The naive version of this scan was found
  * reporting a file as violating the rules it explains, and in a repository whose files argue
  * for their own constraints that is wrong in general rather than once.
@@ -318,6 +318,16 @@ function findProhibitedDeclarations(text) {
 
 describe('token-fallbacks', () => {
   const scan = scanTokenReferences(source);
+
+  it('parses rules out of the stylesheet, so an empty or moved file cannot pass vacuously', () => {
+    // The stylesheet is a plain CSS file. Count rule bodies in the comment-stripped text and
+    // require the selectors of the widget's base region to be present.
+    const stripped = stripComments(source);
+    expect((stripped.match(/\{/g) ?? []).length).toBeGreaterThan(15);
+    for (const selector of [':host', '.root', '.notice']) {
+      expect(stripped, selector).toContain(`${selector} {`);
+    }
+  });
 
   it('finds custom-property references at all, so an empty result would be a failure', () => {
     // The first thing a broken scan produces is nothing, and nothing satisfies every

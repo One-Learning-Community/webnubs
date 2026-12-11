@@ -98,7 +98,7 @@ const RENDERED_TREE_ASSERTION = 'browser/notices.test.js';
 const CONFORMANCE_ASSERTION = 'packages/conformance/tests/container-a11y.spec.js';
 
 /** Every module in this package's `src/`; the completeness case keeps the list from going stale. */
-const SOURCES = ['index.js', 'steps.js', 'styles.js'];
+const SOURCES = ['index.js', 'steps.js', 'styles.css'];
 
 /**
  * The roles that carry implicit live-region semantics.
@@ -130,7 +130,7 @@ export function liveRegionForms(code) {
 
   for (const role of LIVE_ROLES) {
     // The role is matched as a whole quoted value rather than as a substring, so `status` does
-    // not match this widget's `step-status` class — which it renders, and which `styles.js`
+    // not match this widget's `step-status` class — which it renders, and which `styles.css`
     // selects on — and `log` does not match `console.log`, of which this package has three. The
     // shapes covered are a static attribute, a bound one, and a property assignment.
     const quoted = new RegExp(`role\\s*=\\s*["'\`]${role}["'\`]`);
@@ -166,7 +166,7 @@ describe('no live region — the container creates none anywhere in its tree (A1
     const markers = {
       'index.js': 'export class WidgetClass',
       'steps.js': 'export function readSlotList',
-      'styles.js': 'export const styles',
+      'styles.css': ':host {',
     };
     for (const [name, marker] of Object.entries(markers)) {
       expect(rawSource(name), name).toContain(marker);
@@ -179,7 +179,7 @@ describe('no live region — the container creates none anywhere in its tree (A1
     // which is the same silent gap as a scan that never finds anything, arriving by a different
     // route. `src/i18n/` is a directory of catalogs and holds no markup.
     const present = readdirSync(SRC)
-      .filter((name) => name.endsWith('.js'))
+      .filter((name) => name.endsWith('.js') || name.endsWith('.css'))
       .sort();
     expect(present).toEqual([...SOURCES].sort());
   });
@@ -255,7 +255,7 @@ describe('the scan reports a live region when there is one — proven, not assum
   it('does not report the correct implementation as a violation', () => {
     // The checker must DISTINGUISH rather than reject everything it is shown. All five of these
     // are in `widgets/container/src/` today and each is one loose pattern away from being
-    // reported: this widget renders a `step-status` class, `styles.js` selects on it, the slot
+    // reported: this widget renders a `step-status` class, `styles.css` selects on it, the slot
     // region carries `role="group"`, and the package makes three `console.log`-family calls.
     expect(liveRegionForms('html`<p class="step-status" part="step-status">`')).toEqual([]);
     expect(liveRegionForms('.step-status { display: flex; }')).toEqual([]);
@@ -305,10 +305,10 @@ describe('the scan reports a live region when there is one — proven, not assum
   it('catches a region added to the REAL stylesheet, which is the module nobody scans', () => {
     // A stylesheet cannot set an attribute, but it can select on one — and an `[aria-live]` rule
     // is the trace left behind when somebody adds a region and then styles it.
-    const real = rawSource('styles.js');
+    const real = rawSource('styles.css');
     expect(liveRegionForms(real)).toEqual([]);
 
-    const damaged = `${real}\nconst LEAK = css\`[aria-live] { position: absolute; }\`;\n`;
+    const damaged = `${real}\n[aria-live] {\n  position: absolute;\n}\n`;
     expect(damaged).not.toBe(real);
     expect(liveRegionForms(damaged)).toEqual(['aria-live']);
   });

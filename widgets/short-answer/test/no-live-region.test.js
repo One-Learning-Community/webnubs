@@ -37,7 +37,7 @@
 //
 // ── THE SUBJECT IS EVERY MODULE THAT RENDERS, NOT `index.js` ──
 //
-// The prohibition is about the widget's TREE. A region introduced from `styles.js` would be as
+// The prohibition is about the widget's TREE. A region introduced from `styles.css` would be as
 // much a violation as one introduced from `index.js`, and `state.js` is scanned too even though
 // it renders nothing — it is the module that decides a stored answer was discarded, and on THIS
 // widget a discard means a learner's own prose has gone. That is the event somebody would most
@@ -72,7 +72,7 @@ const RENDERED_TREE_ASSERTION = 'test/browser/notices.test.js';
  * what the completeness case below asserts. `state.js` arrived with the state codec and is in the list
  * because the completeness case made its arrival a failure until it was.
  */
-const RENDERING_SOURCES = ['index.js', 'state.js', 'styles.js'];
+const RENDERING_SOURCES = ['index.js', 'state.js', 'styles.css'];
 
 /**
  * The roles that carry implicit live-region semantics.
@@ -145,7 +145,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // adding it to the list above a requirement rather than a courtesy. `i18n/` is a directory of
     // catalogs rather than modules and is deliberately not in the list; it holds no markup.
     const present = readdirSync(SRC)
-      .filter((name) => name.endsWith('.js'))
+      .filter((name) => name.endsWith('.js') || name.endsWith('.css'))
       .sort();
     expect(present).toEqual([...RENDERING_SOURCES].sort());
   });
@@ -265,8 +265,8 @@ describe('the scan reports a live region when there is one — proven, not assum
   it('catches a region added to the REAL stylesheet, which is the module nobody scans', () => {
     // A stylesheet cannot set an attribute, but it can select on one — and a `[aria-live]` rule is
     // the trace left behind when somebody adds a region and then styles it. The scan covers
-    // `styles.js` for exactly this, and here it is proved to.
-    const real = stripComments(readFileSync(join(SRC, 'styles.js'), 'utf8'));
+    // `styles.css` for exactly this, and here it is proved to.
+    const real = stripComments(readFileSync(join(SRC, 'styles.css'), 'utf8'));
     const damaged = `${real}\nconst LEAK = css\`[aria-live] { position: absolute; }\`;\n`;
     expect(damaged).not.toBe(real);
     expect(liveRegionForms(damaged)).toEqual(['aria-live']);

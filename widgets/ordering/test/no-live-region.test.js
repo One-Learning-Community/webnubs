@@ -59,7 +59,7 @@
 //
 // ── THE SUBJECT IS EVERY MODULE IN `src/`, NOT `index.js`, AND NOT THE THREE THE PLAN NAMED ──
 //
-// The prohibition is about the widget's TREE, so a region introduced from `src/styles.js` would
+// The prohibition is about the widget's TREE, so a region introduced from `src/styles.css` would
 // be as much a violation as one from `src/index.js`. `src/keys-reorder.js` is scanned because it
 // COMPOSES THE ANNOUNCEMENT PATH — it builds a descriptor, asks the element to turn it into a
 // sentence, and hands that sentence to `announce` exactly once — so it is the module where
@@ -107,7 +107,7 @@ const CONFORMANCE_ASSERTION = 'packages/conformance/tests/ordering-a11y.spec.js'
  * arrived later and that case is what made adding it to the list a requirement rather
  * than a courtesy.
  */
-const RENDERING_SOURCES = ['index.js', 'keys-reorder.js', 'score.js', 'state.js', 'styles.js'];
+const RENDERING_SOURCES = ['index.js', 'keys-reorder.js', 'score.js', 'state.js', 'styles.css'];
 
 /**
  * The roles that carry implicit live-region semantics.
@@ -167,7 +167,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
       'keys-reorder.js': 'export function attachReorderKeys',
       'score.js': 'export function scoreArrangement',
       'state.js': 'export function decodeState',
-      'styles.js': 'export const styles',
+      'styles.css': ':host {',
     };
     for (const [name, marker] of Object.entries(markers)) {
       const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
@@ -182,7 +182,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // `i18n/` is a directory of catalogs rather than modules and is deliberately not in the list;
     // it holds no markup.
     const present = readdirSync(SRC)
-      .filter((name) => name.endsWith('.js'))
+      .filter((name) => name.endsWith('.js') || name.endsWith('.css'))
       .sort();
     expect(present).toEqual([...RENDERING_SOURCES].sort());
   });
@@ -372,8 +372,8 @@ function speak(group, text) {
   it('catches a region added to the REAL stylesheet, which is the module nobody scans', () => {
     // A stylesheet cannot set an attribute, but it can select on one — and a `[aria-live]` rule is
     // the trace left behind when somebody adds a region and then styles it. The scan covers
-    // `styles.js` for exactly this, and here it is proved to.
-    const real = stripComments(readFileSync(join(SRC, 'styles.js'), 'utf8'));
+    // `styles.css` for exactly this, and here it is proved to.
+    const real = stripComments(readFileSync(join(SRC, 'styles.css'), 'utf8'));
     expect(liveRegionForms(real)).toEqual([]);
 
     const damaged = `${real}\nconst LEAK = css\`[aria-live] { position: absolute; }\`;\n`;

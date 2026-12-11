@@ -36,8 +36,9 @@
 //    does not own it; a second stripper written here would be a second copy of a rule, which is
 //    the duplication the house rejects everywhere else. So every scan below whose subject is "the
 //    code does not contain X" reads the BUILT MODULE, where a comment cannot exist by
-//    construction — the minifier removes them, which is exactly why `src/styles.js` keeps its
-//    argument in JavaScript comments rather than inside its `css` templates. `test/no-arithmetic.
+//    construction — the minifier removes them, which is exactly why `src/styles.css` is a plain CSS
+//    file the build inlines and minifies, comments gone, rather than a string template that would
+//    carry them. `test/no-arithmetic.
 //    test.js` and `test/no-child-reach.test.js` own the source-level scans.
 //
 // C. THE EXTERNALITY ASSERTION IS HERE AS WELL AS IN `single-chunk.test.js`, AND THE OVERLAP IS
@@ -219,11 +220,7 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
     // through this module rather than pushing them, which inverts the direction of D-16's licence
     // — the container RECEIVES facts and decides nothing, and a re-exported reader is a route for
     // a page to have the container decide on its behalf.
-    expect(Object.keys(widget).sort()).toEqual([
-      'WidgetClass',
-      'capabilities',
-      'suggestedTagName',
-    ]);
+    expect(Object.keys(widget).sort()).toEqual(['WidgetClass', 'capabilities', 'suggestedTagName']);
     for (const internal of [
       'FIRST_STEP',
       'readOwn',
@@ -421,7 +418,7 @@ describe('the substrate is IMPORTED and not CONTAINED — departure C', () => {
   it('names EXACTLY those three and nothing else, which is this package’s whole import surface', () => {
     // FOUR MODULES ENTER THIS BUNDLE AND THREE STAY OUTSIDE IT. The three outside are the substrate
     // (`lit`, widget-base's Lit entry, and widget-base's main entry for the shared preferences sheet);
-    // the three inside are `src/index.js`, `src/steps.js` and `src/styles.js` plus the JSON
+    // the three inside are `src/index.js`, `src/steps.js` and `src/styles.css` (inlined with `?inline`) plus the JSON
     // catalogue. A third specifier appearing here is a dependency somebody added — and on this
     // package the one that would arrive is `@webnubs/markdown`, which UI-SPEC LY-6 keeps off this
     // dependency path and `.size-limit.json`'s attribution table records as absent.

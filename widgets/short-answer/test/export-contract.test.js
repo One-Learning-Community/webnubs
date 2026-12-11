@@ -73,7 +73,6 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(HERE, '../src');
 const SOURCE = readFileSync(join(SRC, 'index.js'), 'utf8');
 const STATE_SOURCE = readFileSync(join(SRC, 'state.js'), 'utf8');
-const STYLES_SOURCE = readFileSync(join(SRC, 'styles.js'), 'utf8');
 
 /** The comment-stripped element source. EVERY source-level scan below reads this, never `SOURCE`. */
 const CODE = stripComments(SOURCE);
@@ -665,13 +664,11 @@ describe('no learner value reaches a markup sink — the structural half', () =>
     expect(CODE.match(/markdown/g)).toHaveLength(1);
     // `import` appears exactly 10 times: the ten import lines at the top (lit, content-validate,
     // markdown-dom, widget-base, widget-base/lit, widget-base/state, form-schema.json, en.json,
-    // state.js, styles.js). A dynamic `import(` or an eleventh import adds one.
+    // state.js, styles.css?inline). A dynamic `import(` or an eleventh import adds one.
     expect(CODE.match(/\bimport\b/g)).toHaveLength(10);
-    // The two files this module imports carry no route to the renderer: neither names Markdown,
-    // and styles.js re-exports nothing.
-    expect(stripComments(STYLES_SOURCE)).not.toContain('markdown');
+    // The one JavaScript file this module imports carries no route to the renderer: it does not
+    // name Markdown. (The stylesheet is a plain CSS file, which cannot carry one.)
     expect(STATE_CODE).not.toContain('markdown');
-    expect(stripComments(STYLES_SOURCE)).not.toMatch(/\bexport\b[^;]*\bfrom\b/);
   });
 
   it('keeps the state codec out of the markup tier entirely', () => {

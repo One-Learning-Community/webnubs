@@ -47,10 +47,10 @@ const SRC = resolve(HERE, '../src');
 
 /**
  * Every module that renders anything, because the prohibition is about the widget's TREE and
- * not about one file. A region introduced from `styles.js` would be as much a violation as one
+ * not about one file. A region introduced from `styles.css` would be as much a violation as one
  * introduced from `index.js`, and a scan of a single file would report the widget clean.
  */
-const RENDERING_SOURCES = ['index.js', 'styles.js', 'flip.js', 'state.js'];
+const RENDERING_SOURCES = ['index.js', 'styles.css', 'flip.js', 'state.js'];
 
 /**
  * The roles that carry implicit live-region semantics.

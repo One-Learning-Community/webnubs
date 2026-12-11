@@ -40,7 +40,6 @@ import { describe, expect, it } from 'vitest';
 
 import ELEMENT_SOURCE from '../../src/index.js?raw';
 import STATE_SOURCE from '../../src/state.js?raw';
-import STYLES_SOURCE from '../../src/styles.js?raw';
 import { all, answer, mount, one, questionConfig, recordingHost } from './fixture.js';
 
 /** The source with its comments removed, so a scan matches code and never the argument for it. */
@@ -334,12 +333,10 @@ describe('short-answer-no-markdown-path', () => {
     expect(ELEMENT_CODE.match(/markdown/g)).toHaveLength(1);
     // `import` appears exactly 10 times: the ten import lines at the top (lit, content-validate,
     // markdown-dom, widget-base, widget-base/lit, widget-base/state, form-schema.json, en.json,
-    // state.js, styles.js). A dynamic `import(` or an eleventh import adds one.
+    // state.js, styles.css?inline). A dynamic `import(` or an eleventh import adds one.
     expect(ELEMENT_CODE.match(/\bimport\b/g)).toHaveLength(10);
-    // The two files this module imports carry no route to the renderer: neither names Markdown,
-    // and styles.js re-exports nothing.
-    expect(stripComments(STYLES_SOURCE)).not.toContain('markdown');
+    // The one JavaScript file this module imports carries no route to the renderer: it does not
+    // name Markdown. (The stylesheet is a plain CSS file, which cannot carry one.)
     expect(stripComments(STATE_SOURCE)).not.toContain('markdown');
-    expect(stripComments(STYLES_SOURCE)).not.toMatch(/\bexport\b[^;]*\bfrom\b/);
   });
 });

@@ -118,7 +118,7 @@ describe('ordering-list', () => {
     expect(controls.every((control) => control.disabled === false)).toBe(true);
 
     // THE ENDS ARE ASSERTED SEPARATELY BECAUSE THEY ARE WHERE THE OBVIOUS IMPLEMENTATION DIFFERS.
-    // Greying out "move earlier" on the first row is what everybody writes, and `src/styles.js`'s
+    // Greying out "move earlier" on the first row is what everybody writes, and `src/styles.css`'s
     // second absence refuses it for two compounding reasons: a disabled control is removed from the
     // tab order, so a learner arriving by keyboard cannot reach it to find out why nothing happens,
     // and it answers nothing when activated — which is exactly the silence `A11Y-015`'s rationale

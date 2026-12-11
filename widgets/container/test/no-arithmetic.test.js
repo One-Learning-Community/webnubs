@@ -69,7 +69,7 @@
 //   2. THE TEXT OF STRING AND TEMPLATE LITERALS, blanked by `maskLiterals` below. A division
 //      cannot be inside a string literal, because a string literal is data. This removes every
 //      one of the 22: four module specifiers (`'@webnubs/widget-base/lit'`, `'./i18n/en.json'`,
-//      `'./steps.js'`, `'./styles.js'`) and eighteen HTML closing tags inside `html` templates.
+//      `'./steps.js'`, `'./styles.css?inline'`) and eighteen HTML closing tags inside `html` templates.
 //      THE MASK KEEPS `${...}` INTERPOLATIONS AS CODE, which is what stops it hiding a real
 //      division: `html`<p>${total / n}</p>`` is exactly where somebody would compute an
 //      aggregate on the way to rendering it, and the second `describe` proves that case is
@@ -123,9 +123,11 @@ const CHILD_REACH_ASSERTION = 'no-child-reach.test.js';
  * LISTED RATHER THAN GLOBBED, on the Ordering's rule: a glob silently covers a new module and
  * silently stops covering a renamed one, and the list going stale is a fact worth failing on.
  * The completeness case below is what asserts the list is still the directory. `src/i18n/` is a
- * directory of catalogs rather than modules and holds no code.
+ * directory of catalogs rather than modules and holds no code, and `src/styles.css` is a plain
+ * stylesheet with no expression syntax to scan: it is read by `token-fallbacks.test.js` and
+ * `no-live-region.test.js`, which are the scans that can say something about CSS.
  */
-const SOURCES = ['index.js', 'steps.js', 'styles.js'];
+const SOURCES = ['index.js', 'steps.js'];
 
 /**
  * The source with the TEXT of every string and template literal blanked, and interpolations
@@ -356,17 +358,14 @@ describe('container-source-has-no-arithmetic', () => {
     // is checked with a token only that module has, so a mix-up in the list fails here too.
     //
     // THE SIZE FLOOR IS ON THE STRIPPED TEXT AND NOT ON THE MASKED TEXT, AND THAT IS A
-    // MEASUREMENT RATHER THAN A CONVENIENCE. `styles.js` is one `css` template with a short
-    // module wrapper around it, so masking its literal text correctly leaves 178 non-whitespace
-    // characters of code — under any floor a reader would think reasonable for a 24kB module.
-    // A floor on the masked text would therefore have to be set so low that a genuinely blanked
-    // `index.js` would clear it, which is the vacuity this case exists to catch. So the floor
-    // proves the STRIPPER produced code, and the marker — a declaration, which is code and
-    // survives masking — proves the MASK did not eat it.
+    // MEASUREMENT RATHER THAN A CONVENIENCE. Masking the literal text of an `html` template
+    // leaves far less code than the module holds, so a floor on the masked text would have to be
+    // set so low that a genuinely blanked `index.js` would clear it, which is the vacuity this
+    // case exists to catch. So the floor proves the STRIPPER produced code, and the marker — a
+    // declaration, which is code and survives masking — proves the MASK did not eat it.
     const markers = {
       'index.js': 'export class WidgetClass',
       'steps.js': 'export function readSlotList',
-      'styles.js': 'export const styles',
     };
     for (const [name, marker] of Object.entries(markers)) {
       const { masked, stripped } = maskedSource(name);
@@ -417,7 +416,6 @@ describe('container-source-has-no-arithmetic — the stated limit, measured rath
       SOURCES.map((name) => [name, admittedArithmetic(maskedSource(name).masked).numericAdditive]),
     );
     expect(byFile['index.js']).toEqual([]);
-    expect(byFile['styles.js']).toEqual([]);
     expect(byFile['steps.js'].map((hit) => hit.text)).toEqual([
       'return index + 1;',
       'if (index >= total) return total - 1;',
@@ -485,7 +483,7 @@ describe('container-source-has-no-arithmetic — the scan reports a breach when 
     // are in `widgets/container/src/` today, and a scan that reported any of them would be red
     // against correct code on the day it landed.
     expect(
-      aggregationFindings(maskLiterals("import { styles } from './styles.js';").masked),
+      aggregationFindings(maskLiterals("import STYLES from './styles.css?inline';").masked),
     ).toEqual([]);
     expect(
       aggregationFindings(maskLiterals('const a = html`<div class="step"></div>`;').masked),

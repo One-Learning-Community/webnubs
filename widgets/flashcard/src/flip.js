@@ -17,7 +17,7 @@
 //   scan would report this module as violating the rule it documents. The same file asserts
 //   the complement, which is the half that makes the rule mean something: the documented
 //   default exists in exactly ONE place, as the `var()` fallback at its point of use in
-//   `styles.js`, where the cascade can see it and this module can therefore read it back.
+//   `styles.css`, where the cascade can see it and this module can therefore read it back.
 // - UI-SPEC `F-4` — a `transitionend` / `transitioncancel` handler reconciles the final
 //   state UNCONDITIONALLY. The timer is an optimisation of *when*; the handler is the
 //   guarantee of *what*.
@@ -44,7 +44,7 @@
 // DECLARED the property, and it is silently wrong everywhere else — which is most of them.
 //
 // The token's documented default is written as a `var()` FALLBACK at its point of use
-// (`styles.js` explains why the self-referential declaration form is a CSS cycle rather than
+// (`styles.css` explains why the self-referential declaration form is a CSS cycle rather than
 // a default). A fallback is not a declaration: with no token layer on the page and no pushed
 // preference, `getPropertyValue('--wn-motion-duration-flip')` returns the EMPTY STRING while
 // the transition it feeds is running for the full documented duration. A module that read
@@ -228,7 +228,7 @@ function transitionDurationMs(style) {
  * reduced motion the `rotateY` is not applied rather than applied over zero duration, because
  * a zero-duration rotation still produces a repaint at a transformed position on some
  * engines. The element takes that decision from THIS function's answer — the same number the
- * timer takes — so the two cannot disagree. `styles.js` carries the class the element applies.
+ * timer takes — so the two cannot disagree. `styles.css` carries the class the element applies.
  *
  * @param {unknown} element The element carrying the flip transition — the rotation container.
  *   It also inherits the custom property from the widget's own root, where a pushed

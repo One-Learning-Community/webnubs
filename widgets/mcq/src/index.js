@@ -62,7 +62,7 @@
 // response — which is why scoring is synchronous and local, and why the control that starts
 // it has no loading state and no spinner.
 
-import { html, nothing } from 'lit';
+import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { block, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
@@ -83,7 +83,9 @@ import en from './i18n/en.json' with { type: 'json' };
 import { attachMultipleAnswerKeys } from './keys-multiple.js';
 import { applyScorePolicy, resolveThreshold, scoreSelection } from './score.js';
 import { decodeState, encodeStateValue } from './state.js';
-import { styles } from './styles.js';
+import STYLES from './styles.css?inline';
+
+const styles = unsafeCSS(STYLES);
 
 /**
  * The tag name this module suggests to a host (MODULE-011, MODULE-012).

@@ -68,7 +68,7 @@
 // catalog, and a literal is the single easiest thing to add here by accident, because it is
 // what typing the words does.
 
-import { html, nothing } from 'lit';
+import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { block, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
@@ -84,7 +84,9 @@ import {
 } from './flip.js';
 import en from './i18n/en.json' with { type: 'json' };
 import { decodeState, encodeStateValue } from './state.js';
-import { styles } from './styles.js';
+import STYLES from './styles.css?inline';
+
+const styles = unsafeCSS(STYLES);
 
 /**
  * The tag name this module suggests to a host (MODULE-011, MODULE-012).
@@ -490,7 +492,7 @@ export class WidgetClass extends WebNubsElement {
    * `?inert=` IS A BOOLEAN ATTRIBUTE BINDING AND THAT IS THE POINT. The engine reads the
    * ATTRIBUTE, not a computed inertness, and a non-reflecting property assignment leaves the
    * attribute absent while the element behaves inertly — a passing widget and a failing gate
-   * for the same tree. `styles.js`'s reduced-motion rule reads the same attribute in a
+   * for the same tree. `styles.css`'s reduced-motion rule reads the same attribute in a
    * selector, so there are now two consumers of its presence and neither can see a property.
    *
    * THE ROTATION CLASS FOLLOWS THE LEARNER'S REQUEST AND THE INERT SWAP FOLLOWS THE PAINT.

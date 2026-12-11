@@ -781,9 +781,9 @@ describe('SCAN A — no dead or pointer-only drag mechanism', () => {
 
   it('names none in the stylesheet either, which is where the trace would survive', () => {
     // A stylesheet cannot set an attribute, but `[draggable] { cursor: grab; }` is what somebody
-    // leaves behind after removing the handler and forgetting the rule. `src/styles.js` is read
+    // leaves behind after removing the handler and forgetting the rule. `src/styles.css` is read
     // here rather than in a separate case because the scan is the same one.
-    const styles = stripComments(readFileSync(join(SRC, 'styles.js'), 'utf8'));
+    const styles = stripComments(readFileSync(join(SRC, 'styles.css'), 'utf8'));
     expect(dragMechanisms(styles)).toEqual([]);
   });
 
@@ -895,16 +895,15 @@ describe('no label reaches a markup sink — the structural half', () => {
     expect(CODE.match(/markdown/g)).toHaveLength(1);
     // `import` appears exactly 12 times: the twelve import lines at the top (lit,
     // content-validate, markdown-dom, widget-base, widget-base/lit, widget-base/state,
-    // form-schema.json, en.json, keys-reorder.js, score.js, state.js, styles.js). A dynamic
+    // form-schema.json, en.json, keys-reorder.js, score.js, state.js, styles.css?inline). A dynamic
     // `import(` or a thirteenth import adds one.
     expect(CODE.match(/\bimport\b/g)).toHaveLength(12);
-    // The files this module imports carry no route to the renderer: none names Markdown, and
-    // `styles.js` re-exports nothing.
+    // The JavaScript files this module imports carry no route to the renderer: none names
+    // Markdown. (The stylesheet is a plain CSS file, which cannot carry one.)
     for (const [name, code] of [
       ['keys-reorder.js', KEYS_CODE],
       ['score.js', SCORE_CODE],
       ['state.js', STATE_CODE],
-      ['styles.js', stripComments(readFileSync(join(SRC, 'styles.js'), 'utf8'))],
     ]) {
       expect(code, name).not.toContain('markdown');
       expect(code, name).not.toMatch(/\bexport\b[^;]*\bfrom\b/);
@@ -1702,7 +1701,7 @@ describe('the custom elements manifest agrees with the module', () => {
     // name nothing exposes is a theming contract that silently does nothing.
     //
     // TWO OF THESE ARE DOING MORE WORK HERE THAN ON ANY SIBLING, AND IT IS A DEBT RATHER THAN A
-    // FEATURE. `submit` and `recorded` have no rule in `src/styles.js` at all, so `::part(submit)`
+    // FEATURE. `submit` and `recorded` have no rule in `src/styles.css` at all, so `::part(submit)`
     // is currently the only route a host has to give either of them this design system's chrome.
     // `token-fallbacks.test.js` holds the ledger of that debt; this case only asserts the names
     // agree.

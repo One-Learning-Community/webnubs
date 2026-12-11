@@ -29,7 +29,7 @@
 //   text turned into nodes, at exactly two places in `renderActivity`, each fed from the
 //   authored config. What a learner chooses never reaches either.
 
-import { css, html, nothing } from 'lit';
+import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
@@ -47,6 +47,9 @@ import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './i18n/en.json' with { type: 'json' };
 import { buildAnswerBank, isMatch, readDistractors, readPairs, stateKeyFor } from './pairs.js';
 import { decodeState, encodeState } from './state.js';
+import STYLES from './styles.css?inline';
+
+const styles = unsafeCSS(STYLES);
 
 /**
  * The tag name this module suggests to a host (MODULE-011, MODULE-012). `webnubs-` is this
@@ -116,171 +119,6 @@ function stateContextOf(config) {
   const { pairs, bank, key } = activityOf(config);
   return { pairCount: pairs.length, bankSize: bank.length, key };
 }
-
-// ── Styles ───────────────────────────────────────────────────────────────────────────────
-
-// No media query anywhere: reduced motion and contrast arrive as pushed properties and are
-// applied as custom properties on the root region (A11Y-011, A11Y-012). Every icon is CSS
-// content with empty alternative text: seen, never read twice, and no one-character text node
-// for a contrast check to be unable to grade.
-const styles = css`
-  :host {
-    display: block;
-  }
-  .root {
-    color: var(--wn-fg, inherit);
-    background: var(--wn-surface, transparent);
-  }
-  .instructions,
-  .attempts {
-    margin: 0 0 0.75em;
-  }
-  .bank {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5em;
-    margin: 0 0 0.75em;
-    padding: 0;
-    list-style: none;
-  }
-  .bank li {
-    padding: 0.25em 0.75em;
-    border: var(--wn-border-width, 1px) solid currentColor;
-    border-radius: var(--wn-radius, 4px);
-    overflow-wrap: anywhere;
-  }
-  .bank li.used {
-    border-style: dashed;
-  }
-  .pairs {
-    margin: 0 0 0.75em;
-    padding-inline-start: 1.5em;
-  }
-  .pair {
-    margin-block: 0.5em;
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25em 0.75em;
-  }
-  .prompt {
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-  }
-  /* The inline renderer wraps each run in a block (F-77); a prompt is one run of text. */
-  .prompt > * {
-    display: inline;
-  }
-  .choice {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25em;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-  .slot {
-    display: inline-flex;
-    align-items: baseline;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-  }
-  select {
-    font: inherit;
-    color: inherit;
-    min-block-size: 1.8em;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    padding: 0 0.25em;
-    background: var(--wn-surface, transparent);
-    border: none;
-    border-block-end: calc(var(--wn-border-width, 1px) + 1px) solid currentColor;
-    appearance: none;
-    cursor: pointer;
-    text-overflow: ellipsis;
-  }
-  /* The slot's chevron sits beside the select, not painted on it: a background image under
-     the text is something a contrast check cannot grade. */
-  .slot::after {
-    content: '▾' / '';
-    margin-inline-start: -0.1em;
-  }
-  .slot:has(select:disabled)::after {
-    content: none;
-  }
-  select:disabled {
-    cursor: default;
-    opacity: 1;
-  }
-  select:focus-visible,
-  .action:focus-visible,
-  .summary:focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: 2px;
-  }
-  /* Dragging: a second interface over the selects. An answer drags from the bank, or from a
-     filled slot by its grip, because a pointerdown on a select opens its picker. */
-  .bank li[data-entry]:not([data-used]) {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-  }
-  .grip {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    padding-inline-end: 0.15em;
-  }
-  .grip::before {
-    content: '⠿' / '';
-  }
-  [data-dragging] {
-    opacity: 0.5;
-  }
-  [data-drop-target] {
-    outline: 2px dashed currentColor;
-    outline-offset: 2px;
-  }
-  [data-drag-ghost] {
-    padding: 0.25em 0.75em;
-    font: inherit;
-    border: var(--wn-border-width, 1px) solid currentColor;
-    border-radius: var(--wn-radius, 4px);
-    color: var(--wn-fg, CanvasText);
-    background: var(--wn-surface, Canvas);
-  }
-  .mark {
-    font-size: 0.9em;
-    font-weight: bold;
-  }
-  .mark.right::before {
-    content: '✓ ' / '';
-  }
-  .mark.wrong::before {
-    content: '✗ ' / '';
-  }
-  .action {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    padding: 0.5em 1em;
-    font: inherit;
-    color: inherit;
-    background: var(--wn-surface, transparent);
-    border: var(--wn-border-width, 1px) solid currentColor;
-    border-radius: var(--wn-radius, 4px);
-    cursor: pointer;
-    transition: background-color var(--wn-motion-duration, 150ms);
-  }
-  .summary {
-    margin: 0 0 0.75em;
-    font-weight: bold;
-  }
-  .notice p {
-    margin: 0 0 0.5em;
-  }
-`;
 
 // ── The element ──────────────────────────────────────────────────────────────────────────
 

@@ -31,7 +31,7 @@
 //   Authored Markdown (the instructions and each run of passage text) is the only text turned
 //   into nodes, at exactly two places in `renderActivity`, each fed from the authored config.
 
-import { css, html, nothing } from 'lit';
+import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
@@ -49,6 +49,9 @@ import formSchema from '../form-schema.json' with { type: 'json' };
 import { buildBank, matches, parsePassage } from './blanks.js';
 import en from './i18n/en.json' with { type: 'json' };
 import { decodeState, encodeState } from './state.js';
+import STYLES from './styles.css?inline';
+
+const styles = unsafeCSS(STYLES);
 
 /**
  * The tag name this module suggests to a host (MODULE-011, MODULE-012). `webnubs-` is this
@@ -147,156 +150,6 @@ function stateContextOf(config) {
   const { answers, presentation, bank, key } = activityOf(config);
   return { blankCount: answers.length, presentation, bankSize: bank.length, key };
 }
-
-// ── Styles ───────────────────────────────────────────────────────────────────────────────
-
-const styles = css`
-  :host {
-    display: block;
-  }
-  .root {
-    color: var(--wn-fg, inherit);
-    background: var(--wn-surface, transparent);
-  }
-  .instructions,
-  .attempts {
-    margin: 0 0 0.75em;
-  }
-  .passage {
-    margin: 0 0 0.75em;
-    line-height: 2.2;
-  }
-  /* The inline renderer wraps each run in a block; in a passage the runs and the blanks are
-     one sentence. */
-  .segment > * {
-    display: inline;
-  }
-  .blank {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.25em;
-  }
-  input {
-    font: inherit;
-    color: inherit;
-    min-block-size: 1.8em;
-    padding: 0 0.25em;
-    background: var(--wn-surface, transparent);
-    border: none;
-    border-block-end: calc(var(--wn-border-width, 1px) + 1px) solid currentColor;
-  }
-  input:focus-visible,
-  .action:focus-visible,
-  .summary:focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: 2px;
-  }
-  select {
-    font: inherit;
-    color: inherit;
-    min-block-size: 1.8em;
-    padding: 0 0.25em;
-    background: var(--wn-surface, transparent);
-    border: none;
-    border-block-end: calc(var(--wn-border-width, 1px) + 1px) solid currentColor;
-    appearance: none;
-    cursor: pointer;
-  }
-  /* The slot's chevron sits beside the select, not painted on it: a background image under
-     the text is something a contrast check cannot grade. Empty alternative text: never read. */
-  .slot::after {
-    content: '▾' / '';
-    margin-inline-start: -0.1em;
-  }
-  .slot:has(select:disabled)::after {
-    content: none;
-  }
-  select:focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: 2px;
-  }
-  select:disabled {
-    cursor: default;
-    opacity: 1;
-  }
-  .bank {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5em;
-    margin: 0 0 0.75em;
-    padding: 0;
-    list-style: none;
-  }
-  .bank li {
-    padding: 0.25em 0.75em;
-    border: var(--wn-border-width, 1px) solid currentColor;
-    border-radius: var(--wn-radius, 4px);
-  }
-  .bank li.used {
-    border-style: dashed;
-  }
-  /* Dragging: a second interface over the selects. A word drags from the bank, or from a filled
-     blank by its grip, because a pointerdown on a select opens its picker. The grip is CSS
-     content with empty alternative text, hidden and not focusable. */
-  .bank li[data-entry]:not([data-used]) {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-  }
-  .grip {
-    cursor: grab;
-    touch-action: none;
-    user-select: none;
-    padding-inline-end: 0.15em;
-  }
-  .grip::before {
-    content: '⠿' / '';
-  }
-  [data-dragging] {
-    opacity: 0.5;
-  }
-  [data-drop-target] {
-    outline: 2px dashed currentColor;
-    outline-offset: 2px;
-  }
-  [data-drag-ghost] {
-    padding: 0.25em 0.75em;
-    font: inherit;
-    border: var(--wn-border-width, 1px) solid currentColor;
-    border-radius: var(--wn-radius, 4px);
-    color: var(--wn-fg, CanvasText);
-    background: var(--wn-surface, Canvas);
-  }
-  .mark {
-    font-size: 0.9em;
-    font-weight: bold;
-  }
-  .mark.right::before {
-    content: '✓ ' / '';
-  }
-  .mark.wrong::before {
-    content: '✗ ' / '';
-  }
-  .action {
-    min-block-size: 44px;
-    min-inline-size: 44px;
-    padding: 0.5em 1em;
-    font: inherit;
-    color: inherit;
-    background: var(--wn-surface, transparent);
-    border: var(--wn-border-width, 1px) solid currentColor;
-    border-radius: var(--wn-radius, 4px);
-    cursor: pointer;
-    transition: background-color var(--wn-motion-duration, 150ms);
-  }
-  .summary {
-    margin: 0 0 0.75em;
-    font-weight: bold;
-  }
-  .notice p {
-    margin: 0 0 0.5em;
-  }
-`;
 
 // ── The element ──────────────────────────────────────────────────────────────────────────
 

@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const STYLES = resolve(HERE, '../src/styles.js');
+const STYLES = resolve(HERE, '../src/styles.css');
 
 const source = readFileSync(STYLES, 'utf8');
 
@@ -153,9 +153,9 @@ const REQUIRED_REFERENCES = Object.freeze([
 /**
  * Remove comments, so the scan reads code rather than the prose that explains it.
  *
- * The same stripper serves both languages here: a CSS comment and a JavaScript block
- * comment are the same syntax, and the stylesheet is a tagged template inside a module that
- * documents its own rules at length. The naive version of this scan was found reporting a
+ * The same stripper serves both languages in this repository: a CSS comment and a JavaScript block
+ * comment are the same syntax, and the stylesheet is a plain CSS file whose own comments
+ * document its rules at length. The naive version of this scan was found reporting a
  * file as violating the rules it explains, and in a repository whose files argue for their
  * own constraints that is wrong in general rather than once.
  *
@@ -233,6 +233,26 @@ function scanTokenReferences(text) {
 
 describe('token-fallbacks', () => {
   const scan = scanTokenReferences(source);
+
+  it('parses rules out of the stylesheet, so an empty or moved file cannot pass vacuously', () => {
+    // The stylesheet is a plain CSS file. Count rule bodies in the comment-stripped text and
+    // require the selectors of every composed region (base, question, options, markers,
+    // controls, feedback, notice) to be present.
+    const stripped = stripComments(source);
+    expect((stripped.match(/\{/g) ?? []).length).toBeGreaterThan(30);
+    for (const selector of [
+      ':host',
+      '.root',
+      '.question',
+      '.options',
+      '.option--correct',
+      '.control',
+      '.feedback',
+      '.notice',
+    ]) {
+      expect(stripped, selector).toContain(`${selector} {`);
+    }
+  });
 
   it('finds custom-property references at all, so an empty result would be a failure', () => {
     // The first thing a broken scan produces is nothing, and nothing satisfies every

@@ -20,7 +20,7 @@
 //
 // ── THE ABSENCES, AND WHY EACH ONE IS CHECKED HERE RATHER THAN REVIEWED ──
 //
-// The first three are THIS WIDGET'S OWN and are the reason `src/styles.js` was a plan of its own.
+// The first three are THIS WIDGET'S OWN and are the reason `src/styles.css` was a plan of its own.
 // A reorderable list is the first widget in this line whose PRIMARY OPERATION has a visual
 // affordance, so it is the first one where a styling decision can remove a learner's ability to
 // answer the question at all.
@@ -105,11 +105,11 @@
 // gap in the structural contract: a class the element renders can have no declaration whatsoever
 // and every scan in this battery stays green, because every scan reads what IS there.
 //
-// `src/styles.js` is not this plan's file and is not edited. What is added is the LEDGER: the
+// `src/styles.css` is not this plan's file and is not edited. What is added is the LEDGER: the
 // classes the element renders are compared against the classes the stylesheet declares, and the
 // difference is asserted to be exactly the two names whose debt `src/index.js` records — `.submit`
 // and `.recorded`. A THIRD unstyled class now fails here. So does the SECOND one disappearing,
-// which is the point rather than an inconvenience: when a plan that owns `src/styles.js` pays the
+// which is the point rather than an inconvenience: when a plan that owns `src/styles.css` pays the
 // debt, this case goes red at the moment somebody is already editing the stylesheet, and updating
 // the ledger is a one-line edit made with the reason in front of them. An exception list that
 // silently kept accepting `submit` after a rule existed would be a stale exemption, which is the
@@ -128,7 +128,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const STYLES = resolve(HERE, '../src/styles.js');
+const STYLES = resolve(HERE, '../src/styles.css');
 const ELEMENT = resolve(HERE, '../src/index.js');
 
 const source = readFileSync(STYLES, 'utf8');
@@ -139,7 +139,7 @@ const source = readFileSync(STYLES, 'utf8');
  * TRANSCRIBED FROM `04-UI-SPEC.md`. Every value here was read out of the contract's tables —
  * § Spacing Scale and its exceptions, § Typography's two font stacks and four roles, § Color's
  * 60/30/10 table and its foreground table, and `A-15`'s motion duration — and not out of
- * `src/styles.js`; a test that read its expectation from the file under test would assert only
+ * `src/styles.css`; a test that read its expectation from the file under test would assert only
  * that the file equals itself.
  *
  * THE TABLE IS WIDER THAN WHAT THIS WIDGET REFERENCES, AND THE WIDTH IS THE POINT. It is the set
@@ -232,7 +232,7 @@ const TOKEN_DEFAULTS = Object.freeze({
  *   `--wn-on-accent` IS NOT HERE AND IS IN THE SHORT ANSWER'S. That token is for text on an
  *   accent FILL, and its list carries it because the submit button there is filled. THIS WIDGET
  *   HAS NO ACCENT-FILLED CONTROL AT ALL — the accent list is closed at the focus ring, which
- *   `src/styles.js` states in terms — and its submit control has no rule in the stylesheet
+ *   `src/styles.css` states in terms — and its submit control has no rule in the stylesheet
  *   whatever. See the ledger at the bottom of this file's header.
  *
  * THIRTEEN DOCUMENTED TOKENS ARE DELIBERATELY NOT IN THIS LIST, each for a reason:
@@ -308,9 +308,9 @@ const TRANSITIONABLE = Object.freeze([
 ]);
 
 /**
- * The two classes the element renders for which `src/styles.js` declares no rule at all.
+ * The two classes the element renders for which `src/styles.css` declares no rule at all.
  *
- * THIS IS A DEBT LEDGER AND NOT A PERMISSION. `src/styles.js` landed one plan before the element
+ * THIS IS A DEBT LEDGER AND NOT A PERMISSION. `src/styles.css` landed one plan before the element
  * and closed its accent list at "the focus ring, and nothing else in this widget", written for a
  * widget with no commit action. The element then acquired one, because `TELEMETRY-013` needs a
  * moment at which the result of record is final and a reorder has no such moment of its own. So
@@ -346,10 +346,10 @@ const UNSTYLED_BY_DEBT = Object.freeze(['recorded', 'submit']);
  * in `./strip-comments.js` as well, at the other end.
  *
  * The same stripper serves both languages: a CSS comment and a JavaScript block comment are the
- * same syntax, and this stylesheet is a set of tagged templates inside a module that documents
+ * same syntax, and this stylesheet is a plain CSS file whose own comments document
  * its own rules at length. The naive version of this scan was once found reporting a file as
  * violating the rules it explains, and in a repository whose files argue for their own
- * constraints that is wrong in general rather than once. `src/styles.js` is 431 lines of which
+ * constraints that is wrong in general rather than once. `src/styles.css` is 431 lines of which
  * roughly 140 are declarations.
  *
  * @param {string} text
@@ -630,6 +630,16 @@ export function declaredClasses(sheet) {
 describe('token-fallbacks', () => {
   const scan = scanTokenReferences(source);
 
+  it('parses rules out of the stylesheet, so an empty or moved file cannot pass vacuously', () => {
+    // The stylesheet is a plain CSS file. Count rule bodies in the comment-stripped text and
+    // require the selectors of the widget's base region to be present.
+    const stripped = stripComments(source);
+    expect((stripped.match(/\{/g) ?? []).length).toBeGreaterThan(15);
+    for (const selector of [':host', '.root', '.notice']) {
+      expect(stripped, selector).toContain(`${selector} {`);
+    }
+  });
+
   it('finds custom-property references at all, so an empty result would be a failure', () => {
     // The first thing a broken scan produces is nothing, and nothing satisfies every assertion
     // below. This case is what stops that reading as a pass.
@@ -740,7 +750,7 @@ describe('the ledger of what the element renders with no rule at all', () => {
   // THE HOLE RECORDED EARLIER AND EXPECTED NOTHING TO CATCH. Every other scan in this
   // battery reads what IS in the stylesheet, so a class with no declaration whatsoever is
   // invisible to all of them. See this file's header for why the list is exact rather than a
-  // ceiling, and why `src/styles.js` is not edited here.
+  // ceiling, and why `src/styles.css` is not edited here.
 
   const CODE = readFileSync(ELEMENT, 'utf8')
     .replaceAll(/\/\*[\s\S]*?\*\//g, '')
@@ -773,7 +783,7 @@ describe('the ledger of what the element renders with no rule at all', () => {
     // against a module that records the debt exactly as required. A slice is a guess about where
     // prose lives; the file is the fact.
     const prose = readFileSync(ELEMENT, 'utf8');
-    expect(prose).toContain('styles.js');
+    expect(prose).toContain('styles.css');
     for (const name of UNSTYLED_BY_DEBT) expect(prose).toContain(`.${name}`);
     expect(prose).toMatch(/no (?:declaration|rule|style)/i);
   });
@@ -1077,7 +1087,7 @@ describe('token-fallbacks anti-vacuity', () => {
   it('does not report a legitimate sizing declaration as a fixed size or a scroller', () => {
     // THE FALSE POSITIVES THIS RULE ACTUALLY PRODUCED IN THE ANALOG, kept as cases rather than
     // fixed and forgotten. Every literal below is verbatim from a stylesheet in this repository,
-    // and the first is verbatim from THIS one — `.wn-md__pre` is in `src/styles.js`, so the
+    // and the first is verbatim from THIS one — `.wn-md__pre` is in `src/styles.css`, so the
     // narrowing is load-bearing here rather than inherited.
     expect(findProhibitedDeclarations('.wn-md__pre { max-inline-size: 100%; }')).toEqual([]);
     expect(

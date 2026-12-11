@@ -6,7 +6,7 @@
 // The design contract files SL-2 as a **backstop** in those words: "A browser spec on Chromium,
 // Firefox and WebKit must show that a non-current child is (a) absent from the accessibility
 // tree and (b) unreachable by Tab." An earlier spec asserted the consequence on ONE engine and
-// said so at the top of its own file, in `styles.js`, in the widget's header, and in its
+// said so at the top of its own file, in `styles.css`, in the widget's header, and in its
 // summary's coverage block as `human_judgment: true` — because every one of this repository's
 // Vitest browser projects is Chromium-only by configuration, and a backstop discharged on one
 // engine is a backstop still owed.
@@ -132,7 +132,7 @@ const HIDDEN = 'answer for the real question';
  * `Locked` — come from a catalog compiled into the bundle, and the bundle ships `en` only. There
  * is no locale this spec can select from outside to make them long, and editing the shipped
  * catalog is what the plan forbids. So the chrome's long-text behaviour is NOT asserted here. It
- * is not unasserted in general: `styles.js` gives every one of those elements `overflow-wrap:
+ * is not unasserted in general: `styles.css` gives every one of those elements `overflow-wrap:
  * anywhere`, no fixed block size, and `min-inline-size`/`min-block-size` rather than a size, and
  * the wrapping half of that is exercised below by the long label passing through the same band.
  * What is not exercised is a long `Previous step`. Recorded rather than smoothed over.
@@ -626,7 +626,7 @@ test.describe('a non-current step is genuinely hidden — the SL-2 backstop, on 
         for (const [property, value] of Object.entries(css)) wrapper.style[property] = value;
       }, declarations);
 
-    // `opacity: 0` HIDES NOTHING. `styles.js` entry 4 says so in those words.
+    // `opacity: 0` HIDES NOTHING. `styles.css` entry 4 says so in those words.
     await showWith({ display: 'block', opacity: '0' });
     expect(
       await ariaTree(page),

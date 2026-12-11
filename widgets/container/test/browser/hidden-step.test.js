@@ -30,7 +30,7 @@
 // Because the ONE-engine fact was also unasserted. the repository had no precedent for it:
 // nothing in this repository asserts that a `display: none` ancestor of a
 // `<slot>` removes the ASSIGNED LIGHT-DOM CHILD from the accessibility tree and from
-// sequential focus navigation. Research files it as assumption A1 and `./styles.js` entry 4
+// sequential focus navigation. Research files it as assumption A1 and `./styles.css` entry 4
 // provides the mechanism. Mechanism plus assumption is not evidence, and one engine's evidence
 // is strictly more than none.
 //
@@ -241,7 +241,7 @@ describe('container-hidden-step-absent-from-a11y-tree', () => {
     const { hiddenWrapper } = await scenario();
     expect(inTree(HIDDEN)).toBe(0);
 
-    // ── `opacity: 0` HIDES NOTHING, AND `./styles.js` ENTRY 4 SAYS SO IN THOSE WORDS. The
+    // ── `opacity: 0` HIDES NOTHING, AND `./styles.css` ENTRY 4 SAYS SO IN THOSE WORDS. The
     // child stays in the accessibility tree. This is the anti-vacuity control: an absence that
     // held under every alternative mechanism would be an absence this test was not measuring. ──
     hiddenWrapper.style.display = 'block';
@@ -270,7 +270,7 @@ describe('container-hidden-step-absent-from-a11y-tree', () => {
     // from sequential focus navigation, so a check that passes under `display: none` passes
     // under `visibility: hidden` too — and a counterfactual that cannot fail proves nothing.
     //
-    // `./styles.js` entry 4 is already right about why SL-2 rejects it, and the reason is
+    // `./styles.css` entry 4 is already right about why SL-2 rejects it, and the reason is
     // LAYOUT rather than accessibility: "removes it from the tree but the box still takes its
     // space, so five steps would reserve five steps' worth of blank page". That is asserted
     // here, because it is the property that actually separates the two mechanisms. ──

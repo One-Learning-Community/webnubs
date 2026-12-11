@@ -17,7 +17,7 @@
 //    numbers, and the symptom is a window in which the accessibility tree and the screen
 //    disagree — which no test written against either one alone will catch. A constant in that
 //    module IS the second copy. The documented default lives in one place only: the `var()`
-//    fallback at the point of use in `styles.js`, which is where the cascade can see it.
+//    fallback at the point of use in `styles.css`, which is where the cascade can see it.
 //
 // 2. THE MOTION PREFERENCE IS NOT READ FROM A MEDIA FEATURE. `A11Y-011` delivers it from the
 //    HOST as a pushed property. In an embedded deployment the widget's environment is not the
@@ -26,7 +26,7 @@
 //    thing for a later edit to "simplify" towards, because the media query is shorter.
 //
 // 3. INERTNESS IS AN ATTRIBUTE, NEVER THE IDL PROPERTY. The analysis engine the accessibility
-//    tier runs reads the ATTRIBUTE, and `styles.js` selects on `[inert]`. A property
+//    tier runs reads the ATTRIBUTE, and `styles.css` selects on `[inert]`. A property
 //    assignment through a non-reflecting path leaves the attribute absent while the element
 //    behaves inertly: a passing widget and a failing gate, in the one place where the two
 //    trees are allowed to disagree for 120 milliseconds and nowhere else.
@@ -63,7 +63,7 @@ const SRC = resolve(HERE, '../src');
 const BROWSER_TESTS = resolve(HERE, 'browser');
 
 /** Every module that could carry a duration, a media feature or an inertness decision. */
-const RENDERING_SOURCES = ['index.js', 'styles.js', 'flip.js', 'state.js'];
+const RENDERING_SOURCES = ['index.js', 'styles.css', 'flip.js', 'state.js'];
 
 /** @param {string} name @returns {string} */
 const readSource = (name) => readFileSync(join(SRC, name), 'utf8');
@@ -170,7 +170,7 @@ describe('flip-source-guards', () => {
     // THE COMPLEMENT, AND WITHOUT IT THE RULE IS SATISFIED BY DELETING THE DEFAULT ALTOGETHER.
     // The number has to exist somewhere the cascade can see it, or `resolveFlipDurationMs`'s
     // second read resolves nothing and every ordinary page takes the synchronous path.
-    const styles = stripComments(readSource('styles.js'));
+    const styles = stripComments(readSource('styles.css'));
 
     expect(styles).toContain('var(--wn-motion-duration-flip, 240ms)');
     expect(durationConstants(styles.replaceAll(/var\([^)]*\)/g, 'var(--token)'))).toEqual([]);
@@ -185,7 +185,7 @@ describe('flip-source-guards', () => {
     // scan again by hand to find out which file and which number.
     expect(offenders).toEqual({
       'index.js': [],
-      'styles.js': [],
+      'styles.css': [],
       'flip.js': [],
       'state.js': [],
     });
@@ -202,7 +202,7 @@ describe('flip-source-guards', () => {
 
     expect(offenders).toEqual({
       'index.js': [],
-      'styles.js': [],
+      'styles.css': [],
       'flip.js': [],
       'state.js': [],
     });
@@ -210,7 +210,7 @@ describe('flip-source-guards', () => {
 
   it('binds inertness as an attribute in the element, and never as the IDL property', () => {
     const element = readSource('index.js');
-    const styles = readSource('styles.js');
+    const styles = readSource('styles.css');
 
     // THE POSITIVE FIRST. "No property form" is also true of a widget that never marks a face
     // inert at all, which is a different defect with the same clean scan — and one this
@@ -254,7 +254,7 @@ describe('flip-source-guards-anti-vacuity', () => {
   });
 
   it('catches a time literal declared outside a var() fallback', () => {
-    const real = stripComments(readSource('styles.js'));
+    const real = stripComments(readSource('styles.css'));
     const damaged = real.replace(
       'transition: transform var(--wn-motion-duration-flip, 240ms) linear;',
       'transition: transform 240ms linear;',

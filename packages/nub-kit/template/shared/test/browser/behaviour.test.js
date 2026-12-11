@@ -17,7 +17,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { PROTOCOL_REVISION } from '@webnubs/widget-base';
 import { WidgetClass, suggestedTagName } from 'widget-under-test';
-import en from '../../src/i18n/en.json' with { type: 'json' };
+import en from '../../src/messages/en.json' with { type: 'json' };
 
 const HOST_EVENT_TYPE = 'webnubs:host';
 const DISCARD_EVENT = 'webnubs-state-discarded';

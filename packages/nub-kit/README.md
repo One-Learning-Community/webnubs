@@ -70,10 +70,10 @@ are one file that does not know which of them it is testing.
 template/
   shared/                 copied for both frameworks
     form-schema.json      the authoring contract: 2020-12, configVersion, x-grout annotations
-    i18n/en.json          the field catalog: form labels and descriptions (FORM-028)
-    src/i18n/en.json      the runtime catalog: what the learner reads
+    authoring/en.json     the field catalog: what an author sees in the form (FORM-028)
+    src/messages/en.json  the runtime catalog: what a learner sees
     src/state.js          the saved record's payload, framework-free
-    src/styles.js         the stylesheet as text, used by both frameworks
+    src/styles.css        the stylesheet, imported with `?inline` by both frameworks
     test/browser/behaviour.test.js   the behaviour tests, importing `widget-under-test`
     test/distribution.test.mjs       the kit's checks and conformance, through node:test
     README.md             the widget's own README
@@ -91,14 +91,21 @@ widgets/acme-<name>/
   package.json            scripts: build, test, grout:install; the framework is a peer
   vite.config.js          @webnubs/build-config's createWidgetBuildConfig (plus Solid's plugin)
   vitest.config.ts        the nub's own browser project; `widget-under-test` is its entry
-  form-schema.json, custom-elements.json, i18n/en.json
+  form-schema.json, custom-elements.json, authoring/en.json
   src/index.js | .jsx     the widget; plumbing imported from widget-base
-  src/state.js, src/styles.js, src/i18n/en.json
+  src/state.js, src/styles.css, src/messages/en.json
   test/browser/behaviour.test.js
   test/distribution.test.mjs
   README.md
   dist/                   build output, gitignored
 ```
+
+- `authoring/` is what an author sees in the form.
+- `src/messages/` is what a learner sees.
+- Styles live in `src/styles.css`.
+
+A nub made before this layout (`i18n/`, `src/i18n/`, `src/styles.js`) is told by the checks and
+by `install-nub` that `i18n/` is now `authoring/` and `src/i18n/` is now `src/messages/`.
 
 The element manifest is per framework, because the class, its superclass and the file differ.
 
@@ -129,7 +136,7 @@ exercise what the nub renders, because the configured grade mounts exactly that.
 - **F-49.** Every required string carries `minLength: 1`, so an empty required field cannot
   publish. The check walks `properties` and `items` and names the pointer.
 - **The catalogs.** No `//` comment keys shipped as entries (F-39), string values only, and
-  every `x-grout` label and description key resolves in `i18n/en.json`.
+  every `x-grout` label and description key resolves in `authoring/en.json`.
 - **The element manifest** declares a custom element class and the exports `WidgetClass`,
   `suggestedTagName` and `capabilities`. `dist/custom-elements.json` says the same as the
   source, compared parsed, because the build re-emits it with sorted keys.

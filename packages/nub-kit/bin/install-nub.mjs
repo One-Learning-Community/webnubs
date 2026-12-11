@@ -8,7 +8,7 @@
 //
 //   1. `vite build`, resolved from the nub's own dependencies;
 //   2. `grout:install <from> --trust-on-first-install --module=dist/<name>.js
-//      --elements=dist/custom-elements.json --schema=form-schema.json --i18n=i18n`;
+//      --elements=dist/custom-elements.json --schema=form-schema.json --i18n=authoring`;
 //   3. `grout:manifest widgets/<name>.js`, written to
 //      `storage/app/grout/manifests/<name>.json` under the host (gitignored);
 //   4. `grout:install <from> --manifest=<that file>`, which must print only `verified` rows.
@@ -30,7 +30,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
-import { moduleFileName } from '../src/checks.mjs';
+import { moduleFileName, oldLayoutProblems } from '../src/checks.mjs';
 
 const run = promisify(execFile);
 
@@ -87,8 +87,10 @@ function readNub(dir) {
   }
   if (!existsSync(join(dir, 'form-schema.json')))
     throw new Refusal(`${dir} has no form-schema.json.`);
-  if (!existsSync(join(dir, 'i18n')) || !statSync(join(dir, 'i18n')).isDirectory()) {
-    throw new Refusal(`${dir} has no i18n/ directory of catalogs.`);
+  const moved = oldLayoutProblems(dir);
+  if (moved.length > 0) throw new Refusal(`${dir}: ${moved.join(' ')}`);
+  if (!existsSync(join(dir, 'authoring')) || !statSync(join(dir, 'authoring')).isDirectory()) {
+    throw new Refusal(`${dir} has no authoring/ directory of catalogs.`);
   }
   return name;
 }
@@ -158,7 +160,7 @@ async function main() {
       `--module=dist/${name}.js`,
       '--elements=dist/custom-elements.json',
       '--schema=form-schema.json',
-      '--i18n=i18n',
+      '--i18n=authoring',
     ],
     host,
   );

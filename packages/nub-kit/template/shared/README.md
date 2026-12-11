@@ -11,14 +11,14 @@ when the nub's own behaviour replaces the skeleton's.
 ## Config
 
 `form-schema.json` is the authoring contract (JSON Schema 2020-12, `configVersion` 1). Every
-field's label and description are keys in `i18n/en.json`.
+field's label and description are keys in `authoring/en.json`.
 
 | Field       | Type                   | Required | Notes                                                                      |
 | ----------- | ---------------------- | -------- | -------------------------------------------------------------------------- |
 | `statement` | string, `minLength: 1` | yes      | Inline Markdown (emphasis, code, https links). The kit's placeholder field |
 
 _To write:_ the nub's own fields. Every required string carries `minLength: 1` (F-49), and every
-`x-grout` label and description key resolves in `i18n/en.json`. The distribution checks fail,
+`x-grout` label and description key resolves in `authoring/en.json`. The distribution checks fail,
 naming the pointer, if either is missing.
 
 ## Behaviour

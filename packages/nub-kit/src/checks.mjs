@@ -14,7 +14,7 @@
 //   cannot publish (F-49);
 // - every catalog is a flat map of strings with no `//` comment keys, because a host installs
 //   a catalog as data and a comment key ships as an entry (F-39, FORM-028), and every
-//   `x-grout` label and description key resolves in `i18n/en.json` (FORM-029);
+//   `x-grout` label and description key resolves in `authoring/en.json` (FORM-029);
 // - the element manifest parses, ships into `dist/` saying the same thing, declares a custom element
 //   and names the three exports a host reads (AUTHORING-004);
 // - the built module imports only what a host provides, and queries no preference
@@ -226,7 +226,7 @@ export function checkCatalog(catalog, label) {
  * Every `x-grout` `label` and `description` key in the schema resolves in the catalog.
  *
  * @param {unknown} schema
- * @param {Record<string, unknown>} catalog The field catalog, `i18n/en.json`.
+ * @param {Record<string, unknown>} catalog The field catalog, `authoring/en.json`.
  * @returns {string[]}
  */
 export function checkCatalogKeys(schema, catalog) {
@@ -244,7 +244,7 @@ export function checkCatalogKeys(schema, catalog) {
           if (catalogKey === undefined) continue;
           if (typeof catalogKey !== 'string' || !Object.hasOwn(catalog ?? {}, catalogKey)) {
             problems.push(
-              `form-schema.json${pointer}/x-grout/${member}: "${catalogKey}" is not a key in i18n/en.json.`,
+              `form-schema.json${pointer}/x-grout/${member}: "${catalogKey}" is not a key in authoring/en.json.`,
             );
           }
         }
@@ -414,6 +414,30 @@ export function nubLayout(dir) {
   return { root, name, module: join(root, 'dist', `${base}.js`) };
 }
 
+/** What a widget made before the catalog folders were renamed is told. Install reuses these. */
+export const OLD_AUTHORING_MESSAGE =
+  'i18n/ is now authoring/: rename the folder of form labels and descriptions.';
+export const OLD_MESSAGES_MESSAGE =
+  'src/i18n/ is now src/messages/: rename the folder of learner strings.';
+
+/**
+ * Problems for a widget still on the old catalog layout: `i18n/` with no `authoring/`, and
+ * `src/i18n/` with no `src/messages/`.
+ *
+ * @param {string} root The widget's directory.
+ * @returns {string[]}
+ */
+export function oldLayoutProblems(root) {
+  const problems = [];
+  if (existsSync(join(root, 'i18n')) && !existsSync(join(root, 'authoring'))) {
+    problems.push(OLD_AUTHORING_MESSAGE);
+  }
+  if (existsSync(join(root, 'src', 'i18n')) && !existsSync(join(root, 'src', 'messages'))) {
+    problems.push(OLD_MESSAGES_MESSAGE);
+  }
+  return problems;
+}
+
 /**
  * Every static check, over a nub's files, as `{name, run}` pairs. `run` returns problems.
  *
@@ -423,7 +447,7 @@ export function nubLayout(dir) {
 export function staticChecks({ dir, demoConfig }) {
   const { root, module } = nubLayout(dir);
   const schema = () => readJson(join(root, 'form-schema.json'));
-  const catalogDirs = ['i18n', join('src', 'i18n')];
+  const catalogDirs = ['authoring', join('src', 'messages')];
 
   return [
     {
@@ -435,7 +459,11 @@ export function staticChecks({ dir, demoConfig }) {
       run: () =>
         guarded(() => {
           const problems = [];
-          if (!existsSync(join(root, 'i18n', 'en.json'))) problems.push('i18n/en.json is missing.');
+          const moved = oldLayoutProblems(root);
+          problems.push(...moved);
+          if (!existsSync(join(root, 'authoring', 'en.json')) && moved.length === 0) {
+            problems.push('authoring/en.json is missing.');
+          }
           for (const catalogDir of catalogDirs) {
             for (const file of jsonFilesIn(join(root, catalogDir))) {
               const label = join(catalogDir, file);
@@ -446,8 +474,13 @@ export function staticChecks({ dir, demoConfig }) {
         }),
     },
     {
-      name: 'every x-grout label and description key resolves in i18n/en.json (FORM-029)',
-      run: () => guarded(() => checkCatalogKeys(schema(), readJson(join(root, 'i18n', 'en.json')))),
+      name: 'every x-grout label and description key resolves in authoring/en.json (FORM-029)',
+      run: () =>
+        guarded(() => {
+          // An old-layout widget is told once, by the catalog check, that its folders moved.
+          if (oldLayoutProblems(root).length > 0) return [];
+          return checkCatalogKeys(schema(), readJson(join(root, 'authoring', 'en.json')));
+        }),
     },
     {
       name: 'the element manifest declares the element and its exports, and ships unchanged (AUTHORING-004)',

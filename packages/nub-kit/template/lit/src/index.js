@@ -8,9 +8,9 @@ import { httpsOnly, inline } from '@webnubs/markdown-dom';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
-import en from './i18n/en.json' with { type: 'json' };
+import en from './messages/en.json' with { type: 'json' };
 import { CHOICES, state } from './state.js';
-import { STYLES } from './styles.js';
+import STYLES from './styles.css?inline';
 
 /** The tag name this module suggests to a host. */
 export const suggestedTagName = '__NUB_NAME__';

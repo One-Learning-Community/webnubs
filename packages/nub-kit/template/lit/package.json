@@ -13,7 +13,7 @@
   "files": [
     "src",
     "dist",
-    "i18n",
+    "authoring",
     "form-schema.json",
     "custom-elements.json",
     "README.md"

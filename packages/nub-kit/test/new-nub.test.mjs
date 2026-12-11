@@ -36,6 +36,8 @@ import { after, describe, test } from 'node:test';
 
 import {
   HOST_PROVIDED,
+  OLD_AUTHORING_MESSAGE,
+  OLD_MESSAGES_MESSAGE,
   checkBuiltModule,
   checkCatalog,
   checkCatalogKeys,
@@ -45,6 +47,7 @@ import {
   isFirstParty,
   moduleFileName,
   runWidgetTier,
+  oldLayoutProblems,
   staticChecks,
   tierArgs,
 } from '../src/checks.mjs';
@@ -308,13 +311,25 @@ describe('the two skeletons', () => {
     }
   });
 
+  test('neither generation carries the old layout: no src/styles.js, i18n/ or src/i18n/', () => {
+    for (const framework of FRAMEWORKS) {
+      const files = walk(generated[framework]);
+      for (const wanted of ['src/styles.css', 'authoring/en.json', 'src/messages/en.json']) {
+        assert.ok(files.includes(wanted), `${framework}: ${wanted} is missing`);
+      }
+      for (const old of ['src/styles.js', 'i18n/en.json', 'src/i18n/en.json']) {
+        assert.ok(!files.includes(old), `${framework}: ${old} was generated`);
+      }
+    }
+  });
+
   test('both build on the same shared layer, so they share one behaviour test and one record', () => {
     for (const file of [
       'form-schema.json',
-      'i18n/en.json',
-      'src/i18n/en.json',
+      'authoring/en.json',
+      'src/messages/en.json',
       'src/state.js',
-      'src/styles.js',
+      'src/styles.css',
       'test/browser/behaviour.test.js',
       'test/distribution.test.mjs',
     ]) {
@@ -369,6 +384,64 @@ describe("the widget tier: first party only for the project's own scope (MODULE-
   });
 });
 
+describe('a widget still on the old layout is told what moved', () => {
+  const INSTALLER = join(KIT, 'bin', 'install-nub.mjs');
+
+  /** A nub with the kit's old catalog folders (`i18n/`, `src/i18n/`) and none of the new. */
+  function oldLayoutNub() {
+    const dir = scratchDir('old-layout');
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'acme-old' }));
+    writeFileSync(join(dir, 'form-schema.json'), '{}');
+    mkdirSync(join(dir, 'i18n'));
+    writeFileSync(join(dir, 'i18n', 'en.json'), '{}');
+    mkdirSync(join(dir, 'src', 'i18n'), { recursive: true });
+    writeFileSync(join(dir, 'src', 'i18n', 'en.json'), '{}');
+    return dir;
+  }
+
+  test('the catalog checks carry only the two "is now" messages, no ENOENT or key-resolution cascade', () => {
+    const nub = oldLayoutNub();
+    const catalogChecks = staticChecks({ dir: nub, demoConfig: {} }).filter(
+      ({ name }) => /catalog|FORM-029/.test(name),
+    );
+    assert.equal(catalogChecks.length, 2);
+    const problems = catalogChecks.flatMap(({ run }) => run());
+    assert.deepEqual(problems.sort(), [OLD_AUTHORING_MESSAGE, OLD_MESSAGES_MESSAGE].sort());
+    for (const problem of problems) assert.doesNotMatch(problem, /ENOENT|x-grout|not a key/);
+  });
+
+  test('the checks say i18n/ is now authoring/ and src/i18n/ is now src/messages/', () => {
+    const nub = oldLayoutNub();
+    const all = staticChecks({ dir: nub, demoConfig: {} }).flatMap(({ run }) => run());
+    assert.ok(
+      all.some((problem) => problem.includes('i18n/ is now authoring/')),
+      all.join('\n'),
+    );
+    assert.ok(
+      all.some((problem) => problem.includes('src/i18n/ is now src/messages/')),
+      all.join('\n'),
+    );
+  });
+
+  test('oldLayoutProblems is empty for the new layout', () => {
+    const dir = scratchDir('new-layout');
+    mkdirSync(join(dir, 'authoring'));
+    mkdirSync(join(dir, 'src', 'messages'), { recursive: true });
+    assert.deepEqual(oldLayoutProblems(dir), []);
+  });
+
+  test('install-nub refuses with the same wording', () => {
+    const host = scratchDir('not-a-host');
+    const result = spawnSync(process.execPath, [INSTALLER, oldLayoutNub(), '--host', host], {
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /i18n\/ is now authoring\//);
+    assert.match(result.stderr, /src\/i18n\/ is now src\/messages\//);
+    assert.doesNotMatch(result.stderr, /ENOENT|no authoring\/|is missing/);
+  });
+});
+
 describe('install-nub: the package name', () => {
   const INSTALLER = join(KIT, 'bin', 'install-nub.mjs');
 
@@ -377,7 +450,7 @@ describe('install-nub: the package name', () => {
     const dir = scratchDir('install');
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name }));
     writeFileSync(join(dir, 'form-schema.json'), '{}');
-    mkdirSync(join(dir, 'i18n'));
+    mkdirSync(join(dir, 'authoring'));
     return dir;
   }
 
@@ -467,7 +540,7 @@ describe('distribution checks: each one passes the skeleton and fails its violat
   });
 
   test('a catalog: flat strings pass', () => {
-    assert.deepEqual(checkCatalog(templateJson('i18n/en.json'), 'i18n/en.json'), []);
+    assert.deepEqual(checkCatalog(templateJson('authoring/en.json'), 'authoring/en.json'), []);
   });
 
   test('a catalog: a "//" key fails (F-39)', () => {
@@ -482,9 +555,9 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     assert.equal(checkCatalog(['a'], 'en.json').length, 1);
   });
 
-  test('catalog keys: every x-grout label and description resolves in i18n/en.json', () => {
+  test('catalog keys: every x-grout label and description resolves in authoring/en.json', () => {
     const schema = templateJson('form-schema.json');
-    const catalog = templateJson('i18n/en.json');
+    const catalog = templateJson('authoring/en.json');
     assert.deepEqual(checkCatalogKeys(schema, catalog), []);
 
     delete catalog['acme-fixture.statement.description'];
@@ -648,7 +721,7 @@ for (const framework of FRAMEWORKS)
       const manifest = JSON.parse(readFileSync(join(nub, 'package.json'), 'utf8'));
       assert.equal(manifest.name, 'acme-kit-probe');
 
-      for (const catalog of ['i18n/en.json', 'src/i18n/en.json']) {
+      for (const catalog of ['authoring/en.json', 'src/messages/en.json']) {
         const keys = Object.keys(JSON.parse(readFileSync(join(nub, catalog), 'utf8')));
         assert.ok(keys.length > 0, `${catalog} is empty`);
         for (const key of keys) {

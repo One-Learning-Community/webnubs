@@ -30,6 +30,7 @@
     "gate:boundary-selftest": "node scripts/gate-boundary-selftest.mjs",
     "gate:boundary-tarball": "node scripts/gate-boundary-tarball.mjs",
     "gate:determinism": "node scripts/gate-determinism.mjs",
+    "gate:determinism-selftest": "node scripts/gate-determinism-selftest.mjs",
     "gate:test-selectors": "node scripts/gate-test-selectors.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -b",

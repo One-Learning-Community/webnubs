@@ -126,20 +126,40 @@ function findBuildConfigs() {
   return found.sort();
 }
 
-/** Every output directory in the tree, sorted, without descending into them. */
-function findOutputDirs() {
+/**
+ * Every output directory under a root, sorted, without descending into them.
+ * Exported so a test can assert which directories it returns.
+ *
+ * @param {string} [root]
+ * @returns {string[]}
+ */
+export function findOutputDirs(root = REPO_ROOT) {
   /** @type {string[]} */
   const found = [];
   walkSorted(
-    REPO_ROOT,
+    root,
     (full, name) => {
       if (name !== OUTPUT_DIR_NAME) return true;
-      found.push(full);
+      if (!tracksFiles(root, full)) found.push(full);
       return false;
     },
     () => {},
   );
   return found.sort();
+}
+
+/**
+ * Whether git tracks any file under a directory. A `dist` that does is committed
+ * output (the cold-proof gate grades those exact bytes), not a build product, so
+ * it is never returned and never deleted. Git decides, so the rule holds for any
+ * committed output anywhere and no path is named.
+ *
+ * @param {string} root
+ * @param {string} dir
+ */
+function tracksFiles(root, dir) {
+  const listed = execFileSync('git', ['ls-files', '--', dir], { cwd: root, encoding: 'utf8' });
+  return listed.trim() !== '';
 }
 
 /** Every incremental-build state file, sorted. */

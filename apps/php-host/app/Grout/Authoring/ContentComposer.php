@@ -475,9 +475,9 @@ class ContentComposer
      * @throws PublishUnavailable a gate could not run
      * @throws ContentCheckFailed the structure check could not run
      */
-    public function publish(ContentInstance $content): array
+    public function publish(ContentInstance $content, bool $dryRun = false): array
     {
-        return DB::transaction(function () use ($content) {
+        return DB::transaction(function () use ($content, $dryRun) {
             $fresh = ContentInstance::whereKey($content->getKey())->firstOrFail();
             if (! $fresh->hasDraft()) {
                 return self::ok(null);
@@ -490,6 +490,9 @@ class ContentComposer
             }
             if ($problems !== []) {
                 return self::refused($problems);
+            }
+            if ($dryRun) {
+                return self::ok(null);
             }
 
             $fresh->publishDraft();

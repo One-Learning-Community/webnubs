@@ -6,6 +6,8 @@ use App\Grout\Authoring\ContentCheckFailed;
 use App\Grout\Authoring\ContentComposer;
 use App\Grout\Authoring\PublishUnavailable;
 use App\Grout\Viewer\HostAsset;
+use App\Grout\Viewer\ImportMap;
+use App\Grout\Viewer\ViewerConfiguration;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
 use App\Models\InstalledModule;
@@ -83,7 +85,7 @@ class CompositionController extends Controller
     }
 
     /** GET /author/content/{content}: the composition page. */
-    public function show(ContentInstance $content, ContentComposer $composer, HostAsset $assets): View
+    public function show(ContentInstance $content, ContentComposer $composer, HostAsset $assets, ImportMap $importMap, ViewerConfiguration $viewer): View
     {
         self::composable($content);
 
@@ -131,11 +133,19 @@ class CompositionController extends Controller
             ];
         }
 
+        // LIFECYCLE-031: what Publish asks each widget, in the browser, before it posts.
+        $check = $viewer->draftFor($content);
+        $check['editUrls'] = (object) array_column($items, 'editUrl', 'widgetId');
+
         return view('author.compose', [
             'content' => $content,
             'items' => $items,
+            'importMap' => $importMap->toArray(),
             'modules' => $installable = $composer->installableModules(),
-            'leafModules' => array_values(array_filter($installable, fn (array $m) => ! $m['holdsSlots'])),
+            // A module with no form schema has no editor here (FORM-001), so adding one would
+            // leave an entry nobody can configure: it is named below the control instead.
+            'leafModules' => array_values(array_filter($installable, fn (array $m) => ! $m['holdsSlots'] && $m['hasFormSchema'])),
+            'unauthorableModules' => array_values(array_filter($installable, fn (array $m) => ! $m['holdsSlots'] && ! $m['hasFormSchema'])),
             'containerModules' => array_values(array_filter($installable, fn (array $m) => $m['holdsSlots'])),
             'aggregationPolicies' => ContentComposer::AGGREGATION_POLICIES,
             'unattemptedPolicies' => ContentComposer::UNATTEMPTED_POLICIES,
@@ -145,6 +155,8 @@ class CompositionController extends Controller
             'data' => [
                 'content' => ['contentInstanceId' => $content->public_id, 'title' => $content->title],
                 'csrfToken' => csrf_token(),
+                'locale' => app()->getLocale(),
+                'check' => $check,
                 'urls' => [
                     'add' => route('author.compose.add', $content),
                     'publish' => route('author.compose.publish', $content),
@@ -337,12 +349,19 @@ class CompositionController extends Controller
     public function publish(ContentInstance $content, Request $request, ContentComposer $composer): JsonResponse
     {
         self::composable($content);
-        $body = self::body($request, []);
+        // `{}` publishes. `{"dryRun": true}` runs every check a publish runs and writes nothing:
+        // the page asks it first, then asks each widget its own check (LIFECYCLE-031) in the
+        // browser, so the author meets the server's refusals before the widgets' ones, in the
+        // author page's order.
+        $body = self::body($request, [], ['dryRun']);
         if ($body instanceof JsonResponse) {
             return $body;
         }
+        if (property_exists($body, 'dryRun') && $body->dryRun !== true) {
+            return self::malformed();
+        }
 
-        return self::run(fn () => $composer->publish($content), withFocus: false);
+        return self::run(fn () => $composer->publish($content, dryRun: property_exists($body, 'dryRun')), withFocus: false);
     }
 
     // ---------------------------------------------------------------------------------------

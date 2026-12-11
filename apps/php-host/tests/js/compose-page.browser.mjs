@@ -34,6 +34,10 @@ const APP = fileURLToPath(new URL('../../', import.meta.url));
 const LIVE_DB = join(APP, 'database/database.sqlite');
 
 const ESTIMATE = 'widgets/webnubs-estimate.js';
+const TRUE_FALSE = 'widgets/webnubs-widget-true-false.js';
+const FILL_BLANKS = 'widgets/webnubs-widget-fill-blanks.js';
+/** A true-or-false config its form schema and its own check both accept. */
+const TRUE_FALSE_CONFIG = Object.freeze({ statement: 'Water boils at 100 °C at sea level.', answer: true });
 const MCQ = 'widgets/webnubs-widget-mcq.js';
 const CONTAINER = 'widgets/webnubs-widget-container.js';
 
@@ -264,6 +268,17 @@ async function addByKeyboard(t, module, name) {
   return body.focus;
 }
 
+/** Configure one entry through the author page's real save endpoint, in this browser session. */
+async function configure(t, contentId, widgetId, config) {
+  const data = JSON.parse(await t.page.locator('#grout-compose-data').textContent());
+  const response = await t.page.request.put(`${base}/author/content/${contentId}/widgets/${widgetId}`, {
+    data: JSON.stringify({ config, configVersion: 1 }),
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': data.csrfToken },
+  });
+  assert.equal(response.status(), 200);
+  assert.deepEqual(await response.json(), { ok: true });
+}
+
 /** Open the content page and read its status line once it has mounted. */
 async function mountedStatus(page, path) {
   await page.goto(`${base}${path.replace('/author/content/', '/content/')}`);
@@ -273,11 +288,18 @@ async function mountedStatus(page, path) {
 }
 
 describe('the composition pages', () => {
-  it('A: create content, add webnubs-estimate by keyboard, publish, and it mounts', async () => {
+  it('A: create content, add a widget by keyboard, configure it, publish, and it mounts', async () => {
     const t = await open();
     try {
       const path = await createFromIndex(t, 'Earth facts');
-      await addByKeyboard(t, ESTIMATE, 'Earth circumference');
+      // The estimate has no form schema, so Add names it instead of offering it.
+      const modules = await t.page.locator('form[data-op="add"]').getByRole('combobox', { name: 'Module', exact: true }).locator('option').evaluateAll((options) => options.map((o) => o.value));
+      assert.ok(!modules.includes(ESTIMATE), 'the estimate is not offered');
+      assert.match(await t.page.locator('section[aria-labelledby="add-heading"]').innerText(), /Not offered: .*\(widgets\/webnubs-estimate\.js\)\. It was installed without an authoring form/);
+
+      const fact = await addByKeyboard(t, TRUE_FALSE, 'Boiling point');
+      await configure(t, path.split('/')[3], fact, TRUE_FALSE_CONFIG);
+      await t.page.reload();
 
       const { body } = await pressAndAnswer(t, t.page.getByRole('button', { name: 'Publish', exact: true }), '/publish');
       assert.deepEqual(body, { ok: true });
@@ -297,7 +319,7 @@ describe('the composition pages', () => {
     const t = await open();
     try {
       await createFromIndex(t, 'Case B');
-      const estimate = await addByKeyboard(t, ESTIMATE, 'Seconds estimate');
+      const estimate = await addByKeyboard(t, TRUE_FALSE, 'Seconds estimate');
       const mcq = await addByKeyboard(t, MCQ, 'Pick the gas');
       const item = (id) => t.page.locator('#widget-list > li').filter({ has: t.page.locator(`[data-focus-target]`, { hasText: new RegExp(`^${id} `) }) });
 
@@ -366,7 +388,7 @@ describe('the composition pages', () => {
       const composePath = await createFromIndex(t, 'Case C');
       const contentId = composePath.split('/')[3];
       const mcq = await addByKeyboard(t, MCQ, 'Pick the gas');
-      const estimate = await addByKeyboard(t, ESTIMATE, 'Estimate it');
+      const estimate = await addByKeyboard(t, TRUE_FALSE, 'Estimate it');
       const item = (id) => t.page.locator('#widget-list > li').filter({ has: t.page.locator('[data-focus-target]', { hasText: new RegExp(`^${id} `) }) });
 
       // Reorder by keyboard, then duplicate the MCQ.
@@ -445,6 +467,7 @@ describe('the composition pages', () => {
         },
         configVersion: 1,
       });
+      await configure(t, contentId, estimate, TRUE_FALSE_CONFIG);
       for (const [id, stem] of [[mcq, 'Which gas do plants take in?'], [copy, 'Which gas do we breathe out?']]) {
         const response = await t.page.request.put(`${base}/author/content/${contentId}/widgets/${id}`, {
           data: JSON.stringify(valid(stem)),
@@ -474,4 +497,41 @@ describe('the composition pages', () => {
       await t.close();
     }
   });
+  it("D: Publish asks each widget its own check, and single braces in a passage are refused with the widget's words and an edit link", async () => {
+    const t = await open();
+    try {
+      const path = await createFromIndex(t, 'Case D');
+      const contentId = path.split('/')[3];
+      const blanks = await addByKeyboard(t, FILL_BLANKS, 'Mend the fence');
+      // The form schema cannot check blank markers, so the server accepts this save.
+      await configure(t, contentId, blanks, { passage: 'Mend the {fence} before the {hat} blows away.' });
+      await t.page.reload();
+
+      const publishes = () => t.answers.filter((a) => a.path.endsWith('/publish'));
+      await t.page.getByRole('button', { name: 'Publish', exact: true }).focus();
+      await t.page.keyboard.press('Enter');
+      const summary = t.page.locator('#compose-refusal');
+      await focusSettles(t.page, (f) => f.id === 'compose-refusal', 'the refusal summary');
+      const text = await summary.innerText();
+      assert.match(text, /widget-check/);
+      assert.match(text, new RegExp(`${blanks} /passage: widget-check\\. .*\\{\\{`));
+      const edit = summary.getByRole('link', { name: `Edit ${blanks}`, exact: true });
+      assert.equal(new URL(await edit.getAttribute('href')).pathname, `/author/content/${contentId}/widgets/${blanks}`);
+      assert.deepEqual(publishes().map((a) => a.body), [{ ok: true }], 'only the dry run reached the server');
+
+      // Fixed, it publishes, and mounts.
+      await configure(t, contentId, blanks, { passage: 'Mend the {{fence}} before the {{hat}} blows away.' });
+      await t.page.reload();
+      const { body } = await pressAndAnswer(t, t.page.getByRole('button', { name: 'Publish', exact: true }), '/publish');
+      assert.deepEqual(body, { ok: true });
+      await focusSettles(t.page, (f) => f.id === 'publish-heading', 'the Publish heading');
+      const status = await mountedStatus(t.page, path);
+      assert.equal(status.text, 'mounted 1 of 1 widget(s)');
+      assert.deepEqual(t.violations, [], 'CSP violations');
+      assert.deepEqual(t.errors, [], 'console errors');
+    } finally {
+      await t.close();
+    }
+  });
+
 });

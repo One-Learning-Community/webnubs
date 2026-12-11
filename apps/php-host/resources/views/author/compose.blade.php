@@ -8,9 +8,12 @@
 
   Every author value (title, widgetId, module title) goes through the escaping double-brace
   echo, in text and in attributes. The data block is inert JSON read with textContent (@json
-  escapes <, >, & and quotes). One module script, compose.js, with its integrity, and no import map.
+  escapes <, >, & and quotes). One module script, compose.js, with its integrity, after the render
+  path's own import map, nonced: Publish imports the runtime viewer to ask each widget about its
+  config before posting (LIFECYCLE-031).
 --}}
 @push('head')
+<script type="importmap" nonce="{{ $cspNonce }}">@json($importMap)</script>
 <style nonce="{{ $cspNonce }}">
   .disclaimer { border: 1px solid #c90; background: #fff8e6; padding: .5rem .75rem; }
   .refusal { border: 2px solid #c44; background: #fdf0f0; padding: .5rem .75rem; margin: 1rem 0; }
@@ -118,6 +121,9 @@
     <p><label>Name (optional; the widget's id is made from it) <input type="text" name="name" maxlength="200" autocomplete="off"></label></p>
     <button type="submit">Add widget</button>
   </form>
+  @if ($unauthorableModules !== [])
+  <p>Not offered: {{ collect($unauthorableModules)->map(fn ($m) => "{$m['title']} ({$m['path']})")->join(', ') }}. {{ count($unauthorableModules) === 1 ? 'It was' : 'They were' }} installed without an authoring form, so {{ count($unauthorableModules) === 1 ? 'it' : 'they' }} can't be configured here.</p>
+  @endif
 </section>
 
 <section aria-labelledby="add-container-heading">

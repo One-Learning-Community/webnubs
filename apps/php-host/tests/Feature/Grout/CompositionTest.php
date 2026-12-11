@@ -157,6 +157,34 @@ class CompositionTest extends TestCase
     }
 
     #[Test]
+    public function a_dry_run_publish_checks_everything_and_writes_nothing(): void
+    {
+        $publicId = $this->createContent();
+        $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
+        $before = self::columns($publicId);
+
+        $this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertSame($before, self::columns($publicId), 'a dry run writes nothing');
+
+        $mcq = $this->addWidget($publicId, self::MCQ, 'Pick the gas');
+        $before = self::columns($publicId);
+        $answer = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk());
+        $this->assertFalse($answer->ok);
+        $this->assertSame('MIGRATE-044', $answer->rule, 'the same refusal a real publish gives');
+        $this->assertSame($mcq, $answer->problems[0]->widgetId);
+        $this->assertSame($before, self::columns($publicId));
+    }
+
+    #[Test]
+    public function a_publish_body_other_than_empty_or_a_dry_run_is_malformed(): void
+    {
+        $publicId = $this->createContent();
+        foreach ([['dryRun' => false, 'x' => 1], ['dry' => true], ['dryRun' => 'yes']] as $body) {
+            $this->op("/author/content/{$publicId}/publish", $body)->assertStatus(422);
+        }
+    }
+
+    #[Test]
     public function publishing_with_no_draft_is_a_no_op(): void
     {
         $before = self::columns('photosynthesis-demo');
@@ -362,7 +390,9 @@ class CompositionTest extends TestCase
 
         $html = $this->get("/author/content/{$publicId}")->assertOk()->getContent();
         $this->assertStringNotContainsString('grout-host-probe', $html);
-        $this->assertStringContainsString('value="'.self::ESTIMATE.'"', $html);
+        // The estimate is installed without a form schema, so Add names it rather than offering it.
+        $this->assertStringContainsString('(widgets/webnubs-estimate.js)', $html);
+        $this->assertStringNotContainsString('value="'.self::ESTIMATE.'"', $html);
         $this->assertStringContainsString('value="'.self::MCQ.'"', $html);
     }
 
@@ -486,7 +516,14 @@ class CompositionTest extends TestCase
             $this->assertCount(1, $modules, $uri);
             $this->assertMatchesRegularExpression('#src="'.preg_quote(asset('grout/compose.js'), '#').'\?v=[0-9a-f]{16}"#', $modules[0]);
             foreach ($scripts[1] as $attributes) {
-                $this->assertTrue(str_contains($attributes, 'type="module"') || str_contains($attributes, 'type="application/json"'), "<script{$attributes}>");
+                // The compose page's import map is the render path's, nonced: its Publish imports
+                // the runtime viewer to ask each widget about its config (LIFECYCLE-031).
+                $this->assertTrue(
+                    str_contains($attributes, 'type="module"')
+                    || str_contains($attributes, 'type="application/json"')
+                    || preg_match('/^ type="importmap" nonce="[^"]+"$/', $attributes) === 1,
+                    "<script{$attributes}>",
+                );
             }
 
             $text = self::text($page->getContent());
@@ -528,6 +565,47 @@ class CompositionTest extends TestCase
         $this->assertStringNotContainsString(route('author.widget.show', ['content' => $publicId, 'widget' => $estimate]), $html);
         $this->assertStringContainsString('<h1 id="compose-heading" tabindex="-1">', $html);
         $this->assertStringContainsString('<div id="compose-refusal" tabindex="-1" hidden', $html);
+    }
+
+    #[Test]
+    public function add_offers_only_modules_with_a_form_schema_and_names_the_others(): void
+    {
+        $publicId = $this->createContent();
+
+        $html = $this->get("/author/content/{$publicId}")->assertOk()->getContent();
+
+        preg_match('/<form data-op="add">(.*?)<\/form>/s', $html, $leafForm);
+        $this->assertStringContainsString('value="'.self::MCQ.'"', $leafForm[1]);
+        $this->assertStringNotContainsString('value="'.self::ESTIMATE.'"', $leafForm[1]);
+        $this->assertMatchesRegularExpression(
+            '/Not offered: [^<]*\(widgets\/webnubs-estimate\.js\)\. It was installed without an authoring form, so it can(\'|&#039;)t be configured here\./',
+            self::text($html),
+        );
+    }
+
+    #[Test]
+    public function the_compose_page_carries_the_render_path_import_map_and_what_publish_asks_each_widget(): void
+    {
+        $publicId = $this->createContent();
+        $estimate = $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
+        $mcq = $this->addWidget($publicId, self::MCQ, 'Pick the gas');
+
+        $response = $this->get("/author/content/{$publicId}")->assertOk();
+        $html = $response->getContent();
+
+        preg_match('/<script type="importmap" nonce="([^"]+)">/', $html, $importMap);
+        $this->assertNotEmpty($importMap, 'the compose page carries a nonced import map');
+        $this->assertStringContainsString("'nonce-{$importMap[1]}'", (string) $response->headers->get('Content-Security-Policy'));
+
+        $check = self::composeData($html)->check;
+        $this->assertSame([$estimate, $mcq], array_column($check->content->widgets, 'widgetId'));
+        foreach ($check->content->widgets as $entry) {
+            $this->assertObjectHasProperty('integrity', $entry->module);
+        }
+        $this->assertObjectHasProperty('origins', $check);
+        $this->assertObjectHasProperty('manifest', $check);
+        $this->assertNull($check->editUrls->{$estimate}, 'a module with no form schema has no editor to link');
+        $this->assertSame(route('author.widget.show', ['content' => $publicId, 'widget' => $mcq]), $check->editUrls->{$mcq});
     }
 
     // Confinement ---------------------------------------------------------------------------

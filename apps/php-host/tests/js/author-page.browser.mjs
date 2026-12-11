@@ -43,6 +43,7 @@ const CONTENT_PATH = '/content/photosynthesis-demo';
 const NO_ADAPTER_DIAGNOSTIC = '[viewer] no adapter was supplied';
 
 const MCQ_CATALOG = JSON.parse(readFileSync(join(WORKSPACE, 'widgets/mcq/authoring/en.json'), 'utf8'));
+const FB_CATALOG = JSON.parse(readFileSync(join(WORKSPACE, 'widgets/fill-blanks/authoring/en.json'), 'utf8'));
 
 /** Every CSP violation any author-page document raised, across every case. */
 const authorViolations = [];
@@ -310,6 +311,37 @@ describe('the author page', () => {
         'no PUT was sent',
       );
       assert.deepEqual(await storedEntry(), before, 'the stored entry is unchanged');
+      assert.deepEqual(t.errors, [], 'console errors');
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("H: single braces in a passage are refused by the widget's own check, at the passage, before anything is sent", async () => {
+    const t = await open();
+    try {
+      const path = '/author/content/fill-blanks-demo/widgets/paris-typed';
+      const response = await t.page.goto(`${base}${path}`);
+      assert.equal(response.status(), 200);
+      const passage = t.page.getByRole('textbox', { name: FB_CATALOG['webnubs-fill-blanks.passage.label'], exact: true });
+      await passage.waitFor({ state: 'visible', timeout: 15000 });
+
+      await passage.fill('Mend the {fence} before the {hat} blows away.');
+      await passage.blur();
+      await t.page.getByRole('button', { name: 'Publish content' }).click();
+
+      const refusal = t.page.locator('.wn-refusal');
+      await refusal.waitFor({ state: 'visible', timeout: 5000 });
+      const heading = (await refusal.locator('.wn-refusal__heading').textContent()).trim();
+      assert.equal(heading, CHROME_EN['studio.publish.widgetRefusal.heading.one'].replace('{n}', '1'));
+      const entry = refusal.locator('.wn-refusal__link');
+      const text = (await entry.textContent()).trim();
+      assert.ok(text.startsWith(`${FB_CATALOG['webnubs-fill-blanks.passage.label']}: `), `the entry names the passage: ${text}`);
+      assert.match(text, /\{\{/, 'the message shows the double-brace syntax');
+
+      await entry.click();
+      assert.equal(await focusedId(t.page), await passage.getAttribute('id'), 'activating the entry focuses the passage');
+      assert.deepEqual(t.requests.filter((r) => r.method === 'PUT'), [], 'no PUT was sent');
       assert.deepEqual(t.errors, [], 'console errors');
     } finally {
       await t.close();

@@ -1,4 +1,5 @@
-// The composition pages' one script (quick task 260928-g4h). Hand-written, no imports, no build.
+// The composition pages' one script (quick task 260928-g4h). Hand-written, no build. Its one
+// import is the runtime viewer, dynamic, on Publish only, resolved by the page's import map.
 //
 // It is progressive enhancement over server-rendered markup, and it decides nothing: every
 // operation is a JSON request whose verdict is the server's (ContentComposer). What it owns is
@@ -218,6 +219,79 @@ function refuse(heading, message, problems = []) {
   summary.focus();
 }
 
+/**
+ * Send one operation's JSON. Answers `{status, answer}`, or `{unreachable: true}` when the
+ * request never reached the server.
+ */
+async function send(url, method, body) {
+  let response;
+  try {
+    response = await fetch(url, {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': data.csrfToken ?? '',
+      },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return { unreachable: true };
+  }
+  let answer = null;
+  try {
+    answer = await response.json();
+  } catch {
+    answer = null;
+  }
+  return { status: response.status, answer };
+}
+
+/** Show a refused or failed answer. Answers whether there was one to show. */
+function refusedBy(sent, heading) {
+  if (sent.unreachable) {
+    refuse(heading, 'The server could not be reached. Nothing was saved. Check the connection and try again.');
+    return true;
+  }
+  if (sent.status === 200 && sent.answer?.ok === true) return false;
+  if (sent.status === 200 && sent.answer?.ok === false && typeof sent.answer.rule === 'string') {
+    refuse(heading, `${sent.answer.rule}: ${sent.answer.message}`, Array.isArray(sent.answer.problems) ? sent.answer.problems : []);
+    return true;
+  }
+  refuse(heading, TRANSPORT[sent.status] ?? `The server answered HTTP ${sent.status}. Nothing was saved.`);
+  return true;
+}
+
+/**
+ * Ask every widget on the page about its own config before publishing (LIFECYCLE-031), through
+ * the runtime viewer: the same module resolution, install gate and verified registration the
+ * learner's page uses. Answers the problems, each shaped like a server problem, with the
+ * widget's edit link when it has one. A widget that cannot be loaded is a problem too: publishing
+ * unchecked is the silent pass the check exists to prevent.
+ */
+async function widgetProblems(check) {
+  const { checkConfigWith, loadWidgetClasses } = await import('@webnubs/viewer');
+  const loaded = await loadWidgetClasses(check);
+  const problems = [];
+  for (const entry of check.content.widgets) {
+    const found = loaded.get(entry.widgetId);
+    const answer = found?.ok
+      ? checkConfigWith(found.WidgetClass, entry.config, { locale: data.locale })
+      : [{ pointer: '', message: `The widget could not be loaded to check its settings (${found?.message ?? 'not found'}).` }];
+    for (const problem of answer) {
+      problems.push({
+        rule: 'widget-check',
+        widgetId: entry.widgetId,
+        pointer: problem.pointer,
+        message: problem.message,
+        ...(typeof check.editUrls?.[entry.widgetId] === 'string' ? { editUrl: check.editUrls[entry.widgetId] } : {}),
+      });
+    }
+  }
+  return problems;
+}
+
 async function perform(name, control) {
   const operation = OPERATIONS[name];
   const url = data.urls?.[name];
@@ -226,44 +300,29 @@ async function perform(name, control) {
 
   const refusedHeading = operation.refusedHeading ?? 'Not saved';
   try {
-    let response;
-    try {
-      response = await fetch(url, {
-        method: operation.method ?? 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          'X-CSRF-TOKEN': data.csrfToken ?? '',
-        },
-        body: JSON.stringify(operation.body(control)),
-      });
-    } catch {
-      refuse(refusedHeading, 'The server could not be reached. Nothing was saved. Check the connection and try again.');
-      return;
+    // PUBLISH ASKS FIRST, IN THE AUTHOR PAGE'S ORDER: the server's own checks without writing
+    // (`dryRun`), then each widget's (LIFECYCLE-031), then the publish itself.
+    if (name === 'publish' && data.check !== undefined) {
+      if (refusedBy(await send(url, 'POST', { dryRun: true }), refusedHeading)) return;
+      let problems;
+      try {
+        problems = await widgetProblems(data.check);
+      } catch (error) {
+        problems = [{ rule: 'widget-check', pointer: '', message: `The widgets could not be checked (${error instanceof Error ? error.message : String(error)}).` }];
+      }
+      if (problems.length > 0) {
+        refuse(refusedHeading, "widget-check: Some widgets can't use their settings, so nothing was published. Fix each one in its editor, then publish.", problems);
+        return;
+      }
     }
 
-    let answer = null;
-    try {
-      answer = await response.json();
-    } catch {
-      answer = null;
-    }
+    const sent = await send(url, operation.method ?? 'POST', operation.body(control));
+    if (refusedBy(sent, refusedHeading)) return;
 
-    if (response.status === 200 && answer?.ok === true) {
-      const record = operation.done(answer, control);
-      remember({ path: record.path ?? location.pathname, widgetId: record.widgetId, heading: record.heading });
-      if (typeof record.navigate === 'string') location.assign(record.navigate);
-      else location.reload();
-      return;
-    }
-
-    if (response.status === 200 && answer?.ok === false && typeof answer.rule === 'string') {
-      refuse(refusedHeading, `${answer.rule}: ${answer.message}`, Array.isArray(answer.problems) ? answer.problems : []);
-      return;
-    }
-
-    refuse(refusedHeading, TRANSPORT[response.status] ?? `The server answered HTTP ${response.status}. Nothing was saved.`);
+    const record = operation.done(sent.answer, control);
+    remember({ path: record.path ?? location.pathname, widgetId: record.widgetId, heading: record.heading });
+    if (typeof record.navigate === 'string') location.assign(record.navigate);
+    else location.reload();
   } finally {
     inFlight = false;
   }

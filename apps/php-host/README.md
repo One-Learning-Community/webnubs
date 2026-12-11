@@ -339,6 +339,16 @@ then the key verbatim (FORM-031..034; there is no override catalog). The page do
 entry at another `configVersion`; the render path does (MIGRATE-035), and this is where such an
 entry is migrated.
 
+**The widget's own check.** Before anything is sent, the page asks the widget itself
+(LIFECYCLE-031 in the element contract). It loads the entry's class through the runtime viewer's
+`loadWidgetClasses`, by the same reference rules, install gate and verified registration the
+preview mounts it with, and passes `WidgetClass.checkConfig` to FormRoot as `checkConfig`. FormRoot
+asks it at publish, after its own gates, and lists each problem against the field its pointer
+names: fill-in-the-blanks with `{fence}` is refused at the passage, with the `{{answer}}` syntax.
+A widget that declares no check is not refused. A class that cannot be loaded, a check that
+throws, or one still loading refuses with a reason rather than publishing unchecked. The server's
+checks below are unchanged; it cannot run widget code.
+
 **The save.** The body is exactly `{"config": ..., "configVersion": <int>}`, decoded in object
 mode. The server decides in this order, and each refusal writes nothing:
 
@@ -417,7 +427,7 @@ write needs the CSRF token.
 | `POST /author/content/{content}/rename` | `{widgetId, newWidgetId}` |
 | `POST /author/content/{content}/remove` | `{widgetId}` |
 | `PUT /author/content/{content}/container` | `{widgetId, slots, aggregationPolicy, unattemptedChildPolicy, gates}` |
-| `POST /author/content/{content}/publish` | `{}` |
+| `POST /author/content/{content}/publish` | `{}`, or `{"dryRun": true}`: every check, nothing written |
 | `POST /author/content/{content}/discard` | `{}` |
 
 The JSON routes are `throttle:grout`, like the author page's save. A widgetId travels in the
@@ -439,7 +449,16 @@ the page would have to refuse to render it, which MIGRATE-045 forbids. Publish r
 draft, then per entry: its `configVersion` is its module's installed one (MIGRATE-035), nothing
 needs attention (MIGRATE-044), and the browser's own validator accepts it (FORM-026), the last two
 in node exactly as the author page's save runs them. Every problem across every entry is listed,
-each linked to its editor. If there is none, the draft's bytes become `widgets`' bytes in one
+each linked to its editor.
+
+**The widgets are asked too, in the browser (LIFECYCLE-031).** The page's Publish button first
+posts `{"dryRun": true}`, which runs every check above and writes nothing. Then it imports the
+runtime viewer (the page carries the render path's import map, nonced), loads each draft entry's
+class with `loadWidgetClasses` from the `check` block in its data, and asks `checkConfig`. Any
+problem refuses the publish before it is sent: rule `widget-check`, the widget, the pointer, the
+widget's own message, and the entry's editor link when it has one. Only then does it post `{}`.
+The server's Publish does not run widget code; it cannot. A client that posts `{}` directly skips
+the widgets' check, and the widget then refuses the content at render, as it always did. If there is none, the draft's bytes become `widgets`' bytes in one
 transaction and the draft is cleared. Discard clears the draft. The render path, the state, event
 and incident routes, the operator page and the conformance tier read `widgets` only;
 `CompositionTest` fails if anything under `app/` other than `ContentInstance` and
@@ -481,6 +500,10 @@ A refusal writes nothing. A structure check that cannot run, times out or answer
   as webnubs-estimate). The starting config is `{}`, never the schema's `default`s: the defaults the
   samples declare are on optional fields, and MIGRATE-040 already counts a required field with a
   default as filled, so `{}` needs attention for exactly the required fields with no default.
+  The page's Add control offers only modules with a form schema, and names the others below it
+  ("Not offered: … installed without an authoring form"), because nothing here could configure
+  them. The server still accepts such a module (the seeded pages and container children use the
+  estimate), and the widget's own check refuses its `{}` at Publish.
 - **Move** swaps an entry with its neighbour. Order is array order and nothing else; no key
   records a position (ENVELOPE-027). Past either end: `host:order-boundary`.
 - **Duplicate** inserts the copy right after its source, with a fresh widgetId (ENVELOPE-009)

@@ -38,6 +38,7 @@ import { createSeam } from '../../../studio-harness/src/editor-seam.js';
 import { loadInputs, openEntry } from './open.js';
 import { applyChange, labelKeyAt, localProblems } from './document.js';
 import { createPreview } from './preview.js';
+import { widgetCheckFor } from './widget-check.js';
 import { PublishRefused, saveEntry } from './save.js';
 
 /** How long the edits must be quiet before the preview is updated. */
@@ -80,6 +81,8 @@ export default defineComponent({
     const warnings = ref([]);
     const config = shallowRef({});
     const published = ref(false);
+    /** The widget's own check (LIFECYCLE-031), once its class has loaded; null until then. */
+    const checkConfig = shallowRef(null);
     /** The last server refusal, or null. */
     const refusal = shallowRef(null);
     const refusalHeading = ref(null);
@@ -122,6 +125,10 @@ export default defineComponent({
     });
 
     onMounted(async () => {
+      // Started first and awaited by nothing: the form opens while the class loads.
+      widgetCheckFor(data.preview, data.widget.widgetId, data.locale).then((check) => {
+        checkConfig.value = check;
+      });
       // The artifact a failure names is the module's logical path: a protocol fact, not a URL.
       const resolved = await resolveBundle(() => loadInputs(data.files), data.module.path);
       if (resolved.state === BUNDLE_STATE.ready) {
@@ -219,6 +226,14 @@ export default defineComponent({
       installedWidget: computed(() => ({ customFieldTags: data.module.customFieldTags })),
       seam,
       publish,
+      /**
+       * Never absent, so a Publish pressed before the class has loaded is refused with a reason
+       * rather than sent unchecked.
+       */
+      askWidget: (edited) =>
+        checkConfig.value === null
+          ? [{ pointer: '', message: 'The widget is still loading its own check. Try again in a moment.' }]
+          : checkConfig.value(edited),
       root,
       refusal,
       refusalHeading,
@@ -259,6 +274,7 @@ export default defineComponent({
       :validate-field="seam"
       :installed-widget="installedWidget"
       :publish="publish"
+      :check-config="askWidget"
       @change="onChange"
       @refused="onRefused"
     />

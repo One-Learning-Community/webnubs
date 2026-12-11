@@ -148,6 +148,37 @@ final readonly class ViewerConfiguration
         ];
     }
 
+    /**
+     * What the composition page's Publish asks each widget about (LIFECYCLE-031): every entry
+     * of the AUTHORING copy, resolved as the render path resolves it but without the
+     * MIGRATE-035 comparison (the server's own Publish check refuses a stale configVersion),
+     * with the origins and the install record the viewer's loader needs. An entry whose module
+     * cannot be resolved is left out here; the server's Publish refuses it by name.
+     *
+     * @return array{origins: array<string, string>, manifest: array<string, mixed>, content: array{widgets: list<array<string, mixed>>}}
+     */
+    public function draftFor(ContentInstance $content): array
+    {
+        $installed = InstalledModule::all()->keyBy('path');
+        $widgets = [];
+        foreach ($content->authoringWidgets() as $widget) {
+            try {
+                $widgets[] = self::entry($widget, $installed, false);
+            } catch (ModuleNotInstalled) {
+                continue;
+            }
+        }
+
+        // Only the modules this draft uses: the page needs no record of anything else installed.
+        $used = array_flip(array_map(fn (array $entry) => $entry['module']['integrity'], $widgets));
+
+        return [
+            'origins' => $this->origins(),
+            'manifest' => array_intersect_key(self::manifest($installed), $used),
+            'content' => ['widgets' => $widgets],
+        ];
+    }
+
     /** @return array<string, string> */
     private function origins(): array
     {

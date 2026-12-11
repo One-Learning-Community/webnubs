@@ -52,9 +52,9 @@ import { html, nothing } from 'lit';
  */
 export const MARKER_KEYS = Object.freeze(
   Object.assign(Object.create(null), {
-    correct: 'mcq.marker.correct',
-    missed: 'mcq.marker.missed',
-    incorrect: 'mcq.marker.incorrect',
+    correct: 'marker.correct',
+    missed: 'marker.missed',
+    incorrect: 'marker.incorrect',
   }),
 );
 

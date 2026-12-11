@@ -395,7 +395,7 @@ export function createWidgetCore(element, definition, adapter) {
 
     noteAction,
 
-    save() {
+    save(values) {
       noteAction();
       const granted = services();
       if (codec === null || granted === undefined) {
@@ -406,7 +406,9 @@ export function createWidgetCore(element, definition, adapter) {
         (answer) => {
           if (answer.ok !== true) {
             const code = typeof answer.code === 'string' ? answer.code : 'unknown';
-            console.warn(diagnostic('diagnostic.notSaved', { code }, FALLBACK.notSaved(code)));
+            console.warn(
+              diagnostic('diagnostic.notSaved', { ...values, code }, FALLBACK.notSaved(code)),
+            );
           }
           return answer;
         },

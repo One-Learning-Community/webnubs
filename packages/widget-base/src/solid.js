@@ -190,7 +190,7 @@ export function defineSolidWidget(definition, Component, options = {}) {
           this.#hooks = hooks;
           after();
         },
-        save: () => core.save(),
+        save: (values) => core.save(values),
         record: (verb, payload) => core.record(verb, payload),
         announce: (text) => core.announce(text),
         beginAttempt: () => core.beginAttempt(),

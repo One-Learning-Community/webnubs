@@ -147,9 +147,14 @@ export class WebNubsElement extends LitElement {
     return this.#core.text(key, values, count);
   }
 
-  /** Save the learner's work now, bounded by `stateDeadlineMs`. */
-  save() {
-    return this.#core.save();
+  /**
+   * Save the learner's work now, bounded by `stateDeadlineMs`. `values` are extra placeholders
+   * for the `diagnostic.notSaved` line (the failure `code` always wins).
+   *
+   * @param {Record<string, string | number>} [values]
+   */
+  save(values) {
+    return this.#core.save(values);
   }
 
   /** Send a telemetry event; a throwing host costs a console line, never an exception. */

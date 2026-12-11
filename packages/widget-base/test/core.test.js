@@ -320,6 +320,24 @@ describe('saved state', () => {
     expect(warn).toHaveBeenCalledWith('[acme-counter] Not saved (quota).');
   });
 
+  it('merges the values a caller gives save() into the not-saved line, and the code wins', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const withValues = definition({
+      catalog: {
+        ...catalog,
+        'acme-counter.diagnostic.notSaved': 'Round {round}: not saved ({code}).',
+      },
+    });
+    const { core } = await started({}, withValues, { write: 'fail' });
+    await core.save({ round: 3, code: 'forged' });
+    expect(warn).toHaveBeenCalledWith('[acme-counter] Round 3: not saved (quota).');
+    // With no values the line is as before.
+    warn.mockClear();
+    const plain = await started({}, definition(), { write: 'fail' });
+    await plain.core.save();
+    expect(warn).toHaveBeenCalledWith('[acme-counter] Not saved (quota).');
+  });
+
   it("bounds a write by the element class's deadline", async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { core } = await started({}, definition(), { write: 'never' });

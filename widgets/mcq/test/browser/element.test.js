@@ -552,3 +552,221 @@ describe('score-policy', () => {
     expect(element.retainedScore).toBe(1);
   });
 });
+
+// ── Authored Markdown is built once, and every learner-driven focus move lands ──
+
+describe('authored-text', () => {
+  const linked = () =>
+    singleAnswerConfig({
+      stem: 'Which is **true**? See [the guide](https://example.org/guide).',
+      options: [
+        { id: 'a', label: '*Alpha* [one](https://example.org/one)', correct: true },
+        { id: 'b', label: '*Beta*', correct: false },
+        { id: 'c', label: '*Beta*', correct: false },
+      ],
+      feedbackBands: [
+        { from: 0, feedback: 'Try the **basics** again.' },
+        { from: 0.5, feedback: 'Well on your way, see [more](https://example.org/more).' },
+      ],
+    });
+
+  beforeEach(() => {
+    host = recordingHost();
+  });
+
+  it('keeps the stem and option nodes across a selection and a pushed preference change', async () => {
+    const element = track(await mount(linked()));
+    const stem = one(element, '.question strong');
+    const stemLink = one(element, '.question a');
+    const alphaLink = one(element, '.option a');
+    expect(stem).not.toBeNull();
+    expect(stemLink).not.toBeNull();
+    expect(alphaLink).not.toBeNull();
+
+    all(element, '.option')[1].click();
+    await settle(element);
+    expect(one(element, '.question strong')).toBe(stem);
+    expect(one(element, '.question a')).toBe(stemLink);
+    expect(one(element, '.option a')).toBe(alphaLink);
+
+    element.contrast = 'more';
+    await settle(element);
+    expect(one(element, '.question strong')).toBe(stem);
+    expect(one(element, '.question a')).toBe(stemLink);
+    expect(one(element, '.option a')).toBe(alphaLink);
+  });
+
+  it('keeps focus on a link in the stem and in an option through a re-render', async () => {
+    const element = track(await mount(linked()));
+    const stemLink = one(element, '.question a');
+    stemLink.focus();
+    expect(element.renderRoot.activeElement).toBe(stemLink);
+    element.reducedMotion = true;
+    await settle(element);
+    expect(one(element, '.question a')).toBe(stemLink);
+    expect(element.renderRoot.activeElement).toBe(stemLink);
+
+    const optionLink = one(element, '.option a');
+    optionLink.focus();
+    all(element, '.option')[2].click();
+    await settle(element);
+    expect(one(element, '.option a')).toBe(optionLink);
+    expect(element.renderRoot.activeElement).toBe(optionLink);
+  });
+
+  it('gives two options with the same text a node each', async () => {
+    const element = track(await mount(linked()));
+    const labels = all(element, '.option-label');
+    const [, beta, gamma] = labels.map((label) => label.querySelector('em'));
+    expect(beta).not.toBeNull();
+    expect(gamma).not.toBeNull();
+    expect(beta).not.toBe(gamma);
+    expect(labels[1].textContent.trim()).toBe('Beta');
+    expect(labels[2].textContent.trim()).toBe('Beta');
+    // …and they stay two after a re-render.
+    all(element, '.option')[2].click();
+    await settle(element);
+    expect(all(element, '.option-label')[1].textContent.trim()).toBe('Beta');
+    expect(all(element, '.option-label')[2].textContent.trim()).toBe('Beta');
+  });
+
+  it('keeps the band feedback node while shown, and shows the band the score falls in', async () => {
+    const element = track(await mount(linked()));
+    all(element, '.option')[1].click();
+    await settle(element);
+    one(element, '.submit').click();
+    await settle(element);
+    expect(one(element, '.feedback').textContent).toContain('Try the basics again.');
+    const strong = one(element, '.feedback strong');
+    expect(strong).not.toBeNull();
+
+    element.contrast = 'more';
+    await settle(element);
+    expect(one(element, '.feedback strong')).toBe(strong);
+
+    one(element, '.retry').click();
+    await settle(element);
+    all(element, '.option')[0].click();
+    await settle(element);
+    one(element, '.submit').click();
+    await settle(element);
+    expect(one(element, '.feedback').textContent).toContain('Well on your way');
+    expect(one(element, '.feedback a')).not.toBeNull();
+    expect(one(element, '.feedback strong')).toBeNull();
+  });
+});
+
+describe('learner-driven focus', () => {
+  const active = (element) => element.renderRoot.activeElement;
+
+  beforeEach(() => {
+    host = recordingHost();
+  });
+
+  async function pressKey(element, target, key) {
+    target.dispatchEvent(
+      new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true }),
+    );
+    await settle(element);
+  }
+
+  it('keeps focus on a single-answer option through the selection the activation key makes', async () => {
+    const element = track(await mount(singleAnswerConfig()));
+    const options = all(element, '.option');
+    options[0].focus();
+    await pressKey(element, options[0], 'ArrowDown');
+    expect(active(element)).toBe(options[1]);
+    expect(options.filter((option) => option.tabIndex === 0)).toEqual([options[1]]);
+
+    await pressKey(element, options[1], ' ');
+    expect(chosenIndexes(element)).toEqual([1]);
+    expect(active(element)).toBe(options[1]);
+    expect(all(element, '.option')[1]).toBe(options[1]);
+  });
+
+  it('keeps focus on a multiple-answer option through the selection the activation key makes', async () => {
+    const element = track(await mount(multipleAnswerConfig()));
+    const options = all(element, '.option');
+    options[2].focus();
+    await pressKey(element, options[2], ' ');
+    expect(chosenIndexes(element)).toEqual([2]);
+    expect(active(element)).toBe(options[2]);
+    expect(options.every((option) => option.tabIndex === 0)).toBe(true);
+  });
+
+  it('moves focus to the confirmation, and back to the retry control on Escape', async () => {
+    const element = track(await mount(singleAnswerConfig({ scorePolicy: 'latest' })));
+    all(element, '.option')[0].click();
+    await settle(element);
+    one(element, '.submit').click();
+    await settle(element);
+    one(element, '.retry').click();
+    await settle(element);
+
+    expect(active(element)).toBe(one(element, '.confirm-proceed'));
+    await pressKey(element, one(element, '.confirm-proceed'), 'Escape');
+    expect(one(element, '.confirm')).toBeNull();
+    expect(active(element)).toBe(one(element, '.retry'));
+  });
+
+  it('returns focus to the retry control when the learner keeps their score', async () => {
+    const element = track(await mount(singleAnswerConfig({ scorePolicy: 'latest' })));
+    all(element, '.option')[0].click();
+    await settle(element);
+    one(element, '.submit').click();
+    await settle(element);
+    one(element, '.retry').click();
+    await settle(element);
+    one(element, '.confirm-cancel').click();
+    await settle(element);
+    expect(active(element)).toBe(one(element, '.retry'));
+  });
+
+  it('moves focus nowhere on selection, scoring or a retry that needs no confirmation', async () => {
+    const element = track(await mount(singleAnswerConfig()));
+    all(element, '.option')[0].click();
+    await settle(element);
+    expect(active(element)).toBeNull();
+    one(element, '.submit').click();
+    await settle(element);
+    expect(active(element)).toBeNull();
+    one(element, '.retry').click();
+    await settle(element);
+    expect(active(element)).toBeNull();
+  });
+});
+
+describe('protocol-focus', () => {
+  beforeEach(() => {
+    host = recordingHost();
+  });
+
+  it('lands on the option carrying the tab stop for a single-answer question', async () => {
+    const element = track(await mount(singleAnswerConfig()));
+    const stop = all(element, '.option').find((option) => option.tabIndex === 0);
+    expect(element.focus()).toBe(true);
+    expect(element.renderRoot.activeElement).toBe(stop);
+  });
+
+  it('lands on the first option for a multiple-answer question', async () => {
+    const element = track(await mount(multipleAnswerConfig()));
+    expect(element.focus()).toBe(true);
+    expect(element.renderRoot.activeElement).toBe(all(element, '.option')[0]);
+  });
+
+  it('lands on the feedback region once the attempt is scored', async () => {
+    const element = track(await mount(singleAnswerConfig()));
+    all(element, '.option')[0].click();
+    await settle(element);
+    one(element, '.submit').click();
+    await settle(element);
+    expect(element.focus()).toBe(true);
+    expect(element.renderRoot.activeElement).toBe(one(element, '.feedback'));
+  });
+
+  it('reports false with no configuration, an empty question or an unreadable one', async () => {
+    expect(track(await mount(undefined)).focus()).toBe(false);
+    expect(track(await mount(singleAnswerConfig({ options: [] }))).focus()).toBe(false);
+    expect(track(await mount({ stem: 5 })).focus()).toBe(false);
+  });
+});

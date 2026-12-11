@@ -1,5 +1,14 @@
-// The reference MCQ widget's module: the three exports a host resolves, the element a learner
-// uses, and the string resolver every display string goes through.
+// The reference MCQ widget's module: the three exports a host resolves and the element a learner
+// uses.
+//
+// Everything that is protocol rather than this widget (the host connection, the host-set
+// properties, the empty and error notices, the root wrapper with language, direction and
+// preferences, saving and restoring, the call lifetime, telemetry plumbing and `focus()`) is the
+// base class's: `WebNubsElement` from `@webnubs/widget-base/lit`. What is here is the question:
+// the options, the two keyboards, the score, the feedback and the retry.
+//
+// Lit, `@webnubs/widget-base` and `@webnubs/markdown` are host-provided (MODULE-001): imported
+// by the specifiers a host maps, never bundled. `@webnubs/markdown-dom` is bundled.
 //
 // No decorators, no TypeScript, no class field that needs a transform. `static properties`
 // in plain JS, exactly as `@webnubs/widget-base`'s own base class does it and for the same
@@ -26,9 +35,10 @@
 // 2. THE WIDGET NEVER MOVES FOCUS ON ITS OWN INITIATIVE (`F-3`) — not on selection, not on
 //    scoring, not on retry. Only host-initiated moves are pending operations under `A11Y-008`,
 //    so a widget that grabs focus while it scores produces precisely the race the host exists
-//    to sequence, while being invisible to the host that is supposed to sequence it. There is
-//    exactly one focus move in this file and it is the destructive-confirmation flow, which is
-//    a direct response to a learner pressing a control.
+//    to sequence, while being invisible to the host that is supposed to sequence it. The only
+//    focus moves in this file are the destructive-confirmation flow's two, each a direct
+//    response to a learner pressing a control, and each asked of the base with
+//    `focusAfterRender` so it lands on the DOM as `updated()` leaves it.
 //
 // ── WHAT IS ABSENT, STATED SO THE ABSENCES ARE NOT READ AS OVERSIGHTS ──
 //
@@ -41,11 +51,11 @@
 // carries implicit live semantics. The verdict reaches a screen-reader user through the
 // host's single region, by way of the granted announcement service.
 //
-// No markup string is formed at any point. The stem and the option labels are parsed to a
-// tree and rendered through the closed-set renderer in `@webnubs/markdown-lit`; the forms
-// that would break that are enumerated once, in `packages/eslint-config`'s ban list, which
-// lints this package and ships to third parties as an installable rule. Naming them again
-// here would be a second list to drift.
+// No markup string is formed at any point. The stem, the option labels and the band feedback
+// are authored Markdown, and each is built to DOM nodes by `@webnubs/markdown-dom`, memoised
+// under its own key by the base's `this.memo`; the forms that would break that are enumerated
+// once, in `packages/eslint-config`'s ban list, which lints this package and ships to third
+// parties as an installable rule. Naming them again here would be a second list to drift.
 //
 // The recording service is never awaited. `CHANNEL-017` makes it return nothing precisely so
 // that there is nothing to await, and `LIFECYCLE-021` forbids a widget depending on a
@@ -54,22 +64,12 @@
 
 import { html, nothing } from 'lit';
 import { validate } from '@webnubs/content-validate';
-import { parseBlock, parseInline } from '@webnubs/markdown';
-import { renderMarkdown } from '@webnubs/markdown-lit';
-import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
+import { block, inline } from '@webnubs/markdown-dom';
+import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
-import {
-  STATE_DEADLINE_MS,
-  beginAttempt,
-  createConfigGate,
-  createRestore,
-  readOwn,
-  reportStateDiscard,
-  writeStateBounded,
-} from '@webnubs/widget-base/state';
-import { attemptLimit, recordScoredAttempt } from '@webnubs/widget-base/attempts';
+import { readOwn } from '@webnubs/widget-base/state';
+import { attemptLimit } from '@webnubs/widget-base/attempts';
 import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
-import { createTextResolver, directionFor } from '@webnubs/widget-base/text';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import { BandOverlapError, deriveBands, selectBand } from './bands.js';
 import {
@@ -134,17 +134,14 @@ export const suggestedTagName = 'webnubs-mcq';
  */
 export const capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
 
-/** The locale used when the host has pushed none. */
-/** This widget's console prefix, on every diagnostic line it or the runtime writes for it. */
+/** This widget's console prefix on the one line it writes itself (the band diagnostic). */
 const LOG_PREFIX = '[webnubs-mcq]';
-
-const DEFAULT_LOCALE = 'en';
 
 /**
  * The permitted URL schemes, as a SET rather than a pattern (TEXT-009, TEXT-011).
  *
  * The closed list is `packages/content-validate`'s and is restated here rather than imported
- * because that package publishes no entry point for it, and because `@webnubs/markdown-lit`
+ * because that package publishes no entry point for it, and because `@webnubs/markdown-dom`
  * deliberately does not know what a permitted scheme is — it takes the policy as an argument
  * so that the renderer has no second answer to diverge from. One member, and adding one is a
  * specification minor rather than an edit to this file.
@@ -184,35 +181,17 @@ function isPermittedUrl(url) {
   return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase());
 }
 
-/**
- * The resolver over the catalogs this bundle ships (FORM-028). No prefix: this widget's keys
- * are already written in full, `mcq.`-namespaced.
- */
-const resolveCatalogText = createTextResolver({ catalogs: { en }, defaultLocale: DEFAULT_LOCALE });
-
-/**
- * Resolve one display string: the catalog entry for the host-pushed content language, with
- * `Intl.PluralRules` categories and `{name}` substitution, or the key itself verbatim, never
- * English and never blank (FORM-033, FORM-034). `@webnubs/widget-base/text` carries the
- * reasoning; this export is kept so the module's surface is unchanged.
- *
- * @param {unknown} language The host-pushed content language (A11Y-010).
- * @param {string} key
- * @param {{count?: number, values?: Record<string, string | number>}} [options]
- * @returns {string} Never empty, and this function does not throw.
- */
-export function resolveText(language, key, options) {
-  return resolveCatalogText(language, key, options);
-}
+/** The one option set every authored-Markdown call passes: the URL policy, and nothing else. */
+const LINKS = Object.freeze({ urlPolicy: isPermittedUrl });
 
 /**
  * Whether a configuration has an options list with nothing in it.
  *
- * Separate from the schema verdict, and checked FIRST, because zero options is a schema
- * violation that has its own stated message. Falling through to the generic error state
- * would replace a sentence naming the exact problem — "this question has no answer options"
- * — with one that names nothing, and whoever has to act on it would lose the only detail
- * that says what to fix.
+ * The widget's `empty` rule, so the base checks it BEFORE the schema verdict: zero options is
+ * a schema violation that has its own stated message. Falling through to the generic error
+ * state would replace a sentence naming the exact problem — "this question has no answer
+ * options" — with one that names nothing, and whoever has to act on it would lose the only
+ * detail that says what to fix.
  *
  * @param {unknown} config
  * @returns {boolean}
@@ -223,11 +202,40 @@ function hasNoOptions(config) {
 }
 
 /**
+ * The option list of a configuration, reduced to entries this widget can act on.
+ *
+ * @param {unknown} config
+ * @returns {ReadonlyArray<{id: string, label: unknown, correct: boolean}>}
+ */
+function optionsOf(config) {
+  const authored = readOwn(config, 'options');
+  if (!Array.isArray(authored)) return [];
+  const options = [];
+  for (const option of authored) {
+    if (option === null || typeof option !== 'object') continue;
+    if (typeof option.id !== 'string' || option.id.length === 0) continue;
+    options.push({ id: option.id, label: option.label, correct: option.correct === true });
+  }
+  return options;
+}
+
+/**
+ * The configured retry policy: which attempt's score the record keeps.
+ *
+ * @param {unknown} config
+ * @returns {string}
+ */
+function policyOf(config) {
+  const policy = readOwn(config, 'scorePolicy');
+  return typeof policy === 'string' ? policy : 'highest';
+}
+
+/**
  * The element class (MODULE-011).
  *
  * Extends the shared Lit base, which supplies host discovery, the revision check, the
- * capability grant, the connection teardown of LIFECYCLE-014 and the CHANNEL-005 refusal
- * notice.
+ * capability grant, the connection teardown of LIFECYCLE-014, the CHANNEL-005 refusal notice
+ * and the empty and error notices.
  *
  * THE OPEN SHADOW ROOT IS INHERITED AND IS NEVER RE-DECLARED HERE. The base states the
  * mode explicitly (MODULE-020) because axe-core cannot traverse a closed root at all, so a
@@ -249,59 +257,70 @@ function hasNoOptions(config) {
  * optional.
  */
 export class WidgetClass extends WebNubsElement {
+  static widgetName = suggestedTagName;
   static capabilities = capabilities;
+  static schema = formSchema;
+  static validate = validate;
+  static catalog = en;
+  static catalogPrefix = 'mcq.';
+
+  // No configuration yet is shown as the error notice, as it always was: there is no question
+  // to show and no blank state in this widget's contract.
+  static unconfigured = 'invalid';
+
+  // Zero options has its own stated message and is checked before the schema verdict.
+  static empty = hasNoOptions;
+
+  /**
+   * The widget keeps its own inline record, `{v, s?, a, d?, h?}`, around `./state.js`. Both
+   * halves need the configuration: the decoder judges a stored selection against the options
+   * that exist now, and the encoder omits the retained score under the keep-the-latest policy.
+   */
+  static state = {
+    write: (model, config) => encodeStateValue(model, policyOf(config)),
+    read(value, config) {
+      const result = decodeState(value, optionsOf(config));
+      return result.discarded === true
+        ? { discarded: true, reason: result.reason }
+        : { discarded: false, model: result.model };
+    },
+  };
+
+  /**
+   * FOCUS-001 lands where F-2 fixes it. After scoring it is the feedback region, because that
+   * is what the learner asked to see; before scoring it is the option carrying the tab stop in
+   * single-answer mode and the first option in multiple-answer mode. Read off the DOM: the
+   * feedback region exists only while scored, and the two modes are different control kinds.
+   */
+  static focusTarget = (root) => {
+    const region = root.querySelector('.feedback');
+    if (region !== null) return region;
+
+    const options = [...root.querySelectorAll('.option')];
+    if (options.length > 0) {
+      if (options[0].getAttribute('role') === 'checkbox') return options[0];
+      return options.find((option) => option.tabIndex === 0) ?? options[0];
+    }
+
+    return root.querySelector('.control');
+  };
 
   static styles = [styles, preferenceStyleSheet()];
 
   /**
-   * The deadline this widget puts on every state read and write, in milliseconds
-   * (CHANNEL-014). CHANNEL-014's default, owned by the caller because a host that never
-   * resolves is also a host that never fires a timeout of its own; the seam a test subclass
-   * shortens.
-   */
-  static stateDeadlineMs = STATE_DEADLINE_MS;
-
-  /**
-   * `static properties` rather than decorators, per the header.
+   * `static properties` rather than decorators, per the header. The six host inputs are the
+   * base's; this adds the platform's mastery score the adapter pushes and this widget's own
+   * state.
    *
-   * `attribute: false` on everything the host supplies. LIFECYCLE-023 makes these PROPERTIES
-   * a host sets before the widget first renders, and A11Y-002 is explicit that anything the
-   * host supplies arrives as a property rather than as an IDREF. Exposing attributes as well
-   * would be a second way to say each of these things, and two ways to say one thing are two
-   * things to keep in agreement.
-   *
-   * The three preference properties are PUSHED AND NEVER QUERIED. A11Y-012 forbids a widget
-   * determining reduced motion by reading its own environment, including by querying a user
-   * preference media feature, and A11Y-011 puts the obligation on the host instead. In an
-   * embedded deployment the widget's environment is not the learner's environment, so a
-   * preference media query inside a widget stylesheet is a conformance violation rather than
-   * a shortcut — the studio's `tokens.css` carries one and is correct to, because the studio
-   * is the host.
+   * `platformThreshold` is the platform's own mastery score, already normalised to the unit
+   * interval by the adapter that read it. Consulted only where content declines to name a
+   * threshold (D-04). Pushed as a property and never an attribute (A11Y-002, LIFECYCLE-023).
    *
    * The members marked as state are this widget's own and are deliberately not settable from
    * outside: a page that could assign a learner's score would be a page that could assign a
    * learner's score.
    */
   static properties = {
-    /** The authored configuration, validated against this widget's own form schema. */
-    config: { attribute: false },
-    /** Content language (A11Y-010). Sets `lang` and `dir` inside this root and nothing outside it. */
-    contentLanguage: { attribute: false },
-    /** Pushed, never queried (A11Y-011, A11Y-012). */
-    reducedMotion: { attribute: false },
-    /** Pushed, never queried. `'normal' | 'more'` — the vocabulary the studio established. */
-    contrast: { attribute: false },
-    /**
-     * The two halves of the state key (`06-state.md`). The tuple rather than either half: a
-     * widget-only key makes one learner's answer on a copied page appear on every other copy
-     * of it, which is the cross-contamination the two-part key exists to prevent.
-     */
-    contentInstanceId: { attribute: false },
-    widgetId: { attribute: false },
-    /**
-     * The platform's own mastery score, already normalised to the unit interval by the
-     * adapter that read it. Consulted only where content declines to name a threshold (D-04).
-     */
     platformThreshold: { attribute: false },
 
     selection: { state: true },
@@ -318,12 +337,6 @@ export class WidgetClass extends WebNubsElement {
     // clone, at a moment nobody chose and possibly for an element never inserted into a
     // document — so no network, no learner state and no telemetry can correctly happen
     // here, and the host has not been acquired yet in any case.
-    this.config = null;
-    this.contentLanguage = DEFAULT_LOCALE;
-    this.reducedMotion = false;
-    this.contrast = 'normal';
-    this.contentInstanceId = '';
-    this.widgetId = '';
     this.platformThreshold = undefined;
 
     this.selection = [];
@@ -333,93 +346,35 @@ export class WidgetClass extends WebNubsElement {
     this.retainedScore = undefined;
     this.confirming = false;
 
-    // Not reactive, and each for a reason.
-    //
-    // `attemptUnderway` decides whether the start event has already been emitted for the
-    // attempt in progress. Nothing renders from it, and a settable one would let a page
-    // suppress a widget's telemetry from outside.
-    this.attemptUnderway = false;
-    // The widget's own cancellation hook (CHANNEL-013), aborted on disconnection.
-    this.calls = new AbortController();
-    // The keyboard module currently attached, and what it was attached to.
+    // Not reactive: the keyboard module currently attached, and what it was attached to.
     this.detachKeys = null;
     this.keyboardGroup = null;
     this.keyboardMode = null;
-    // One focus move, deferred to after the render that creates its target. See `updated`.
-    this.pendingFocus = null;
-    // Memoised so a validator does not run once per render and a band diagnostic is not
-    // logged once per render. The gate owns the validator's memo; this widget passes it the
-    // validator it bundles.
-    this.configGate = createConfigGate(validate);
+    // Memoised so a band diagnostic is not logged once per render.
     this.bandSource = undefined;
     this.bands = [];
-    // Write bookkeeping, so a settlement can be attributed to the attempt it belongs to.
-    this.writeToken = 0;
-    // The stored record, read once when both the host and a usable configuration exist, and
-    // read again after a move cut the read short (F-87). Neither implies the other: a record's
-    // selection is interpretable only against the options that exist now, so decoding before
-    // the content arrives would discard every record for naming options not seen yet.
-    this.restore = createRestore(this, {
-      ready: () =>
-        this.services !== undefined && !hasNoOptions(this.config) && this.isValidConfig(),
-      apply: (value) => this.applyStoredState(value),
-    });
-    this.addController(this.restore);
   }
 
-  connectedCallback() {
-    // Reconnected: disconnection aborted the lifetime every call runs under (LIFECYCLE-014), so
-    // calls from here on get a new one, or every later state write settles aborted (F-81).
-    if (this.calls.signal.aborted) this.calls = new AbortController();
-    super.connectedCallback();
-    // AN ATTEMPT IS DELIBERATELY NOT STARTED HERE, and the absence is the requirement
-    // rather than an omission. TELEMETRY-007 puts the start event on the first learner
-    // INTERACTION of an attempt, and the specification calls emitting it on connection "the
-    // most likely implementation mistake in this whole document". Two things make it wrong:
-    // a restore from saved state connects without the learner having done anything, and an
-    // element moved between two parents reconnects. Both would mint an attempt nobody made,
-    // and the inflation is invisible because nothing failed.
-  }
+  // AN ATTEMPT IS DELIBERATELY NOT STARTED ON CONNECTION, and the absence is the requirement
+  // rather than an omission. TELEMETRY-007 puts the start event on the first learner
+  // INTERACTION of an attempt, and the specification calls emitting it on connection "the
+  // most likely implementation mistake in this whole document". Two things make it wrong:
+  // a restore from saved state connects without the learner having done anything, and an
+  // element moved between two parents reconnects. Both would mint an attempt nobody made,
+  // and the inflation is invisible because nothing failed. The base starts one only when
+  // `beginAttempt()` is called, and both callers here are learner actions.
 
   disconnectedCallback() {
-    // LIFECYCLE-014. Aborting settles every call issued under this signal without the host's
-    // cooperation, and detaching removes the listeners this widget added to its own root.
-    this.calls.abort();
+    // LIFECYCLE-014. Detaching removes the listeners this widget added to its own root; the
+    // base closes the connection after, which settles every call issued under its lifetime.
     this.detachKeys?.();
     this.detachKeys = null;
     this.keyboardGroup = null;
     this.keyboardMode = null;
-
-    // The base closes the connection, which aborts its lifetime signal and settles every
-    // call issued under it. Called after, and not elided: `ReactiveElement` disconnects its
-    // own controllers here.
     super.disconnectedCallback();
   }
 
-  /**
-   * The state key this widget reads and writes under (CHANNEL-018).
-   *
-   * @returns {{contentInstanceId: string, widgetId: string}}
-   */
-  get stateScope() {
-    return { contentInstanceId: this.contentInstanceId, widgetId: this.widgetId };
-  }
-
   // ── Configuration readers ──────────────────────────────────────────────────────────────
-
-  /**
-   * The schema verdict, computed once per configuration rather than once per render.
-   *
-   * FORM-026 and SCHEMA-03: the same validator and the same verdict at author time and at
-   * render time, because the studio and this widget import the same module. The check is not
-   * redundant with the install gate — content reaches a renderer by routes that never passed
-   * one: imported, migrated, or written by hand.
-   *
-   * @returns {boolean}
-   */
-  isValidConfig() {
-    return this.configGate(this.config, formSchema);
-  }
 
   /**
    * The option list, reduced to entries this widget can act on.
@@ -427,15 +382,7 @@ export class WidgetClass extends WebNubsElement {
    * @returns {ReadonlyArray<{id: string, label: unknown, correct: boolean}>}
    */
   optionList() {
-    const authored = readOwn(this.config, 'options');
-    if (!Array.isArray(authored)) return [];
-    const options = [];
-    for (const option of authored) {
-      if (option === null || typeof option !== 'object') continue;
-      if (typeof option.id !== 'string' || option.id.length === 0) continue;
-      options.push({ id: option.id, label: option.label, correct: option.correct === true });
-    }
-    return options;
+    return optionsOf(this.config);
   }
 
   /**
@@ -455,11 +402,10 @@ export class WidgetClass extends WebNubsElement {
 
   /** @returns {string} */
   scorePolicy() {
-    const policy = readOwn(this.config, 'scorePolicy');
-    return typeof policy === 'string' ? policy : 'highest';
+    return policyOf(this.config);
   }
 
-  /** @returns {number|undefined} */
+  /** @returns {number|null} */
   maxAttempts() {
     // Absence is the only spelling of unlimited. There is no sentinel, which is why the
     // attempt counter is omitted entirely rather than rendered against an infinity.
@@ -492,7 +438,7 @@ export class WidgetClass extends WebNubsElement {
       // Aimed at whoever authored the question, and it names the bound and both rows in the
       // order they were written, because that is the order the author is looking at.
       console.warn(
-        `[webnubs-mcq] Two feedback bands share the lower bound ${error.from}. ` +
+        `${LOG_PREFIX} Two feedback bands share the lower bound ${error.from}. ` +
           'The score and the verdict are shown; the range feedback is not. ' +
           'Give one of the two bands a different lower bound.',
       );
@@ -501,15 +447,6 @@ export class WidgetClass extends WebNubsElement {
   }
 
   // ── The attempt lifecycle ──────────────────────────────────────────────────────────────
-
-  // THE START EVENT, once per attempt, on the first thing the learner does, is
-  // `beginAttempt(this, this.services, LOG_PREFIX)` from `@webnubs/widget-base/state`. TELEMETRY-006 wants
-  // exactly one per attempt and TELEMETRY-007 forbids emitting it because an element
-  // connected. Both callers are learner actions: choosing an option, and committing an
-  // answer. Committing an empty selection is one of them, because it is a real attempt that
-  // scores zero. The two refusal shapes carry no services at all, and the helper records
-  // nothing then. This widget keeps the flag's other two writers: `retry` resets it and a
-  // restore derives it from the record.
 
   /**
    * Choose or unchoose one option.
@@ -537,7 +474,7 @@ export class WidgetClass extends WebNubsElement {
     const option = options[index];
     if (option === undefined) return;
 
-    beginAttempt(this, this.services, LOG_PREFIX);
+    this.beginAttempt();
 
     if (this.isMultipleAnswer()) {
       this.selection = this.selection.includes(option.id)
@@ -570,7 +507,7 @@ export class WidgetClass extends WebNubsElement {
   submitAttempt() {
     if (this.scored || !this.isValidConfig()) return;
 
-    beginAttempt(this, this.services, LOG_PREFIX);
+    this.beginAttempt();
 
     const options = this.optionList();
     const score = scoreSelection(this.selection, options);
@@ -578,15 +515,23 @@ export class WidgetClass extends WebNubsElement {
     this.retainedScore = applyScorePolicy(this.scorePolicy(), this.retainedScore, score);
     this.scored = true;
 
-    // Per-item detail first, then the result, then one announcement, all through
-    // `recordScoredAttempt` from `@webnubs/widget-base/attempts`. Identifiers rather than
+    // Per-item detail first, then the result, then one announcement. Identifiers rather than
     // labels, and no field for anything about the learner: TELEMETRY-022 keeps identity on the
     // host side and the event schema refuses a name-shaped property outright.
     //
     // THE JUDGEMENT IS ABOUT EACH OPTION RATHER THAN ABOUT THE QUESTION: leaving a distractor
     // unchosen is a correct decision, and a report that called it incorrect would mark most of
     // every question wrong.
-    //
+    for (const option of options) {
+      const chosen = this.selection.includes(option.id);
+      this.record('item.responded', {
+        itemId: option.id,
+        itemKind: 'choice',
+        response: chosen,
+        judgement: chosen === option.correct ? 'correct' : 'incorrect',
+      });
+    }
+
     // THE NEUTRAL PAIR, AND THE TWO HALVES ARE INDEPENDENT (TELEMETRY-014). `complete` says the
     // learner finished an attempt; it is not a restatement of the score and it is not
     // conditional on it. Committing an answer is what finishing an attempt means, so a learner
@@ -601,26 +546,14 @@ export class WidgetClass extends WebNubsElement {
     // platform holds. Under `latest` the retained value IS the attempt's value. ONE SCORE FIELD
     // AND NOT TWO: TELEMETRY-017 keeps target-specific decisions out of the neutral surface, so
     // an attempt's own outcome is deliberately not carried alongside.
-    //
+    this.record('result.scored', { score: this.retainedScore, complete: true });
+
     // THE ANNOUNCEMENT TAKES THE OTHER NUMBER, AND THAT IS NOT A SLIP. The score reports the
     // learner's standing result to the platform; the announcement speaks the verdict for the
     // answer they just gave. Under `highest` a worse retry is announced as the worse attempt it
     // was while the record keeps the better score, which is what both audiences need. ONE
     // ANNOUNCEMENT, ONE CALL (A11Y-007).
-    recordScoredAttempt(
-      this.services,
-      options.map((option) => {
-        const chosen = this.selection.includes(option.id);
-        return {
-          itemId: option.id,
-          itemKind: 'choice',
-          response: chosen,
-          judgement: chosen === option.correct ? 'correct' : 'incorrect',
-        };
-      }),
-      { score: this.retainedScore, complete: true, summary: this.announcementText(score) },
-      LOG_PREFIX,
-    );
+    this.announce(this.announcementText(score));
 
     this.persist();
   }
@@ -639,10 +572,10 @@ export class WidgetClass extends WebNubsElement {
     if (!this.scored) return;
     if (this.scorePolicy() === 'latest' && typeof this.retainedScore === 'number') {
       this.confirming = true;
-      // THE ONE FOCUS MOVE IN THIS FILE, and it is a direct response to the learner pressing
-      // a control rather than something the widget decided to do. F-3 forbids the initiative,
-      // not the response.
-      this.pendingFocus = '.confirm-proceed';
+      // A DIRECT RESPONSE to the learner pressing a control rather than something the widget
+      // decided to do. F-3 forbids the initiative, not the response. Asked of the base, which
+      // lands it after the render that creates the control.
+      this.focusAfterRender('.confirm-proceed');
       return;
     }
     this.retry();
@@ -663,7 +596,7 @@ export class WidgetClass extends WebNubsElement {
     this.scored = false;
     this.attemptScore = undefined;
     this.attempt += 1;
-    this.attemptUnderway = false;
+    this.endAttempt();
     this.persist();
   }
 
@@ -679,7 +612,7 @@ export class WidgetClass extends WebNubsElement {
   cancelRetry() {
     if (!this.confirming) return;
     this.confirming = false;
-    this.pendingFocus = '.retry';
+    this.focusAfterRender('.retry');
   }
 
   /**
@@ -695,9 +628,38 @@ export class WidgetClass extends WebNubsElement {
   // ── Learner state ──────────────────────────────────────────────────────────────────────
 
   /**
-   * Apply a found record: whatever the learner left behind. `this.restore` reads it once,
-   * after the host and the content are both available, bounded by this widget's own deadline
-   * and its lifetime (CHANNEL-013, CHANNEL-014), and hands over only a found value.
+   * Save now, naming the attempt the write is issued for, so a failure the host reports later
+   * is attributed to that attempt and not to whichever is current when it settles.
+   *
+   * @returns {void}
+   */
+  persist() {
+    this.save({ attempt: this.attempt });
+  }
+
+  /**
+   * What `save()` stores: the learner's work, handed to this widget's `state.write`.
+   *
+   * EVERY SAVE CARRIES THE ATTEMPT IT BELONGS TO: the model is taken when `save()` is called,
+   * so a write that fails after the learner has started the next attempt is a fact about the
+   * attempt it was issued for, and nothing on screen is rolled back. NOTHING VISIBLE CHANGES
+   * WHEN A WRITE FAILS, and that is the requirement rather than an omission: the answer was
+   * scored correctly and only the saving of it failed.
+   *
+   * @returns {{selectedIds: ReadonlyArray<string>, attempt: number, scored: boolean, retainedScore: number|undefined}}
+   */
+  saveState() {
+    return {
+      selectedIds: this.selection,
+      attempt: this.attempt,
+      scored: this.scored,
+      retainedScore: this.retainedScore,
+    };
+  }
+
+  /**
+   * Apply a found record: whatever the learner left behind. The base reads it once, after the
+   * host and the content are both available, and hands over only a decoded model.
    *
    * A RESTORE IS NOT AN ATTEMPT AND NEVER EMITS THE START EVENT. Whether the restored attempt
    * had already started is DERIVED from the record rather than stored in it: this widget
@@ -710,188 +672,24 @@ export class WidgetClass extends WebNubsElement {
    * found nothing are both "no prior state", never reach here, and leave this element exactly
    * as its constructor left it.
    *
-   * @param {unknown} value
+   * @param {{selectedIds: ReadonlyArray<string>, attempt: number, scored?: boolean, retainedScore?: number}} model
    * @returns {void}
    */
-  applyStoredState(value) {
-    const result = decodeState(value, this.optionList());
-    if (result.discarded === true) {
-      this.reportDiscard(result.reason);
-      return;
-    }
-
-    const model = result.model;
+  restoreState(model) {
     this.selection = [...model.selectedIds];
     this.attempt = model.attempt;
     this.retainedScore = model.retainedScore;
     this.scored = model.scored === true;
-    this.attemptUnderway = model.selectedIds.length > 0 || model.scored === true;
+    if (model.selectedIds.length > 0 || model.scored === true) this.resumeAttempt();
     if (this.scored) this.attemptScore = scoreSelection(this.selection, this.optionList());
-  }
-
-  /**
-   * Report a discarded record (STATE-006).
-   *
-   * The reason travels with it, because the caller of a discard report maps a reason to
-   * operator-facing copy and "something was discarded" is a report nobody can act on. The
-   * discard itself is the conformant behaviour rather than a fault: what the report buys is
-   * an answer to "the learner says their work vanished", which otherwise has two
-   * indistinguishable ones.
-   *
-   * @param {string} reason
-   * @returns {void}
-   */
-  reportDiscard(reason) {
-    // STATE-006 requires a discard to be reported to the host, and the closed declarable
-    // service surface has no member for it. So the report is a composed DOM event on the
-    // element the host itself mounted, plus a console diagnostic so it survives on a page with
-    // no listener: the event is what an integrating host records under STATE-007, the line is
-    // what an operator finds when nobody wired one up. The runtime dispatches both.
-    reportStateDiscard(
-      this,
-      reason,
-      `${LOG_PREFIX} Stored learner state was discarded (${reason}). ` +
-        'The question has started from a clean state.',
-    );
-  }
-
-  /**
-   * Write the learner's work.
-   *
-   * EVERY WRITE CARRIES THE ATTEMPT IT BELONGS TO, and its settlement is attributed to that
-   * attempt rather than to whichever attempt is current when the promise resolves. A write
-   * issued for attempt 1 that fails after the learner has already started attempt 2 is a
-   * fact about attempt 1: reporting it against attempt 2, or letting it touch what is on
-   * screen, would roll back answers the learner can see.
-   *
-   * NOTHING VISIBLE CHANGES WHEN A WRITE FAILS, and that is the requirement rather than an
-   * omission. The answer was scored correctly and only the saving of it failed; a widget that
-   * withdrew the score would misreport which of those two happened. The learner-facing notice
-   * for a full state budget is the viewer's surface, rendered by the party that measured the
-   * overflow.
-   *
-   * @returns {void}
-   */
-  persist() {
-    const services = this.services;
-    if (services === undefined) return;
-
-    // THE RECORD, NOT A STRING. `writeState` takes a `JsonValue` and the host performs the
-    // only encoding on the path (STATE-008). This local was called `serialised` while
-    // holding a string the host then stringified again, and the name is the reason the
-    // double encode survived review — it read as though the encoding had already happened,
-    // so the second one looked like the first.
-    let record;
-    try {
-      record = encodeStateValue(
-        {
-          selectedIds: this.selection,
-          attempt: this.attempt,
-          scored: this.scored,
-          retainedScore: this.retainedScore,
-        },
-        this.scorePolicy(),
-      );
-    } catch (error) {
-      // `encodeStateValue` throws on a model this widget could not have produced, which
-      // makes it this widget's own programming error rather than a learner's Tuesday.
-      console.error('[webnubs-mcq] Could not encode learner state.', error);
-      return;
-    }
-
-    const attemptAtWrite = this.attempt;
-    this.writeToken += 1;
-
-    // Bounded by this widget's own deadline and its lifetime (CHANNEL-014, F-18). The call
-    // never rejects: a host that throws, rejects or never answers settles as a failure code,
-    // `transport` or `timeout`, reported against the attempt the write was issued for.
-    writeStateBounded(
-      services,
-      this.stateScope,
-      record,
-      this.calls.signal,
-      this.constructor.stateDeadlineMs,
-    ).then((answer) => this.onWriteSettled(attemptAtWrite, answer));
-  }
-
-  /**
-   * @param {number} attemptAtWrite The attempt the write was issued for.
-   * @param {{ok?: boolean, code?: string}} answer
-   * @returns {void}
-   */
-  onWriteSettled(attemptAtWrite, answer) {
-    if (answer?.ok === true) return;
-    const code = typeof answer?.code === 'string' ? answer.code : 'unknown';
-    console.warn(
-      `[webnubs-mcq] Attempt ${attemptAtWrite}: learner state was not saved (${code}). ` +
-        'The score is unaffected; only the saving of it failed.',
-    );
-  }
-
-  // ── Focus ──────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * FOCUS-001: takes no arguments, returns synchronously, and reports whether the call moved
-   * focus into this widget.
-   *
-   * FOCUS-002's four refusal cases each return `false` without moving anything: an element
-   * not connected to the document, one that has not rendered yet, one inside a hidden region,
-   * and one with no focusable content — which the two notice states are, because a question
-   * that could not be shown has nothing to answer.
-   *
-   * F-2 fixes the target. Before scoring it is the option carrying the tab stop in
-   * single-answer mode and the first option in multiple-answer mode; after scoring it is the
-   * feedback region, because that is what the learner asked to see.
-   *
-   * FOCUS-005: the answer is CHECKED rather than asserted. A caller that believes a false
-   * `true` stops searching and leaves the learner's focus wherever it happened to be.
-   *
-   * @returns {boolean}
-   */
-  focus() {
-    if (!this.isConnected) return false;
-
-    const root = this.renderRoot;
-    if (root === null || root === undefined) return false;
-    if (typeof this.checkVisibility === 'function' && !this.checkVisibility()) return false;
-
-    const target = this.focusTarget();
-    if (target === null) return false;
-
-    target.focus();
-    return root.activeElement === target;
-  }
-
-  /**
-   * @returns {HTMLElement|null}
-   */
-  focusTarget() {
-    const root = this.renderRoot;
-    if (root === null || root === undefined) return null;
-
-    if (this.scored) {
-      const region = root.querySelector('.feedback');
-      if (region !== null) return region;
-    }
-
-    const options = [...root.querySelectorAll('.option')];
-    if (options.length > 0) {
-      if (this.isMultipleAnswer()) return options[0];
-      return options.find((option) => option.tabIndex === 0) ?? options[0];
-    }
-
-    return root.querySelector('.control');
   }
 
   // ── Rendering ──────────────────────────────────────────────────────────────────────────
 
   /**
-   * The two states that replace the question, and the question itself.
-   *
-   * Called by the base's `render()`, which handles the CHANNEL-005 refusal notice first. The
-   * order below is precedence and it is deliberate: the empty state is checked before the
-   * schema verdict, because zero options is a schema violation with a specific message and
-   * the generic error state would throw that specificity away.
+   * The question itself. The base draws the root wrapper and the two notices, and decides
+   * which to show: no configuration and an unreadable one are the error notice, and the empty
+   * rule (zero options) is checked before the schema verdict.
    *
    * A PARTIAL QUESTION IS NEVER RENDERED. A learner answering the three options that happened
    * to parse would be scored against a question nobody wrote, and the score would be recorded
@@ -901,52 +699,38 @@ export class WidgetClass extends WebNubsElement {
    * content already in hand when the element upgrades. There is no per-option fetch, so the
    * widget renders complete or renders one of the two notices.
    *
-   * @returns {unknown}
-   */
-  renderWidget() {
-    if (hasNoOptions(this.config)) {
-      return this.wrap(this.renderNotice('mcq.empty.heading', 'mcq.empty.body'));
-    }
-    if (!this.isValidConfig()) {
-      return this.wrap(this.renderNotice('mcq.error.heading', 'mcq.error.body'));
-    }
-    return this.wrap(this.renderQuestion());
-  }
-
-  /**
-   * The element's own root region: language, direction, and the two pushed preferences.
+   * THE STEM IS AUTHORED MARKDOWN AT THE BLOCK TIER (TEXT-005, TEXT-006), and the whole chain
+   * from the configuration to the sink is written here, inline: the configured stem, bound to
+   * a local, handed to `block` under a memo key of its own. There is no helper taking a
+   * parameter, because a helper is a route another string could be sent down.
    *
-   * THE PREFERENCES ARE CLASSES ON THIS WIDGET'S OWN ROOT, and widget-base's shared preferences
-   * stylesheet turns them into custom-property values there, which is what makes them
-   * indistinguishable from a platform token at the point of use and is why no second code path
-   * grows for them. Nothing here reads a media feature.
+   * ── THE OPTION ROWS ──
    *
-   * @param {unknown} content
+   * THE WHOLE ROW IS THE CONTROL. It carries the role, the checked state, the tab stop the
+   * keyboard module writes, and the hit area, which is what makes the minimum interactive
+   * target mean something on a row whose label is the word "True". AFTER SCORING THE OPTIONS
+   * STAY VISIBLE AND STOP ANSWERING: they are not replaced and not hidden, because partial
+   * credit is meaningless if the learner cannot see which options produced it. The unavailable
+   * state is `aria-disabled` rather than removal from the tab order.
+   *
+   * EACH LABEL IS AUTHORED MARKDOWN AT THE INLINE TIER, memoised under the OPTION'S IDENTITY:
+   * its id, never its position and never its text, so two options with the same words each keep
+   * a node of their own. The chain from the configuration to the sink is written inline in the
+   * `options.map` callback, and the row is not a method: a method taking an option is a route
+   * another value could be sent down.
+   *
    * @returns {unknown}
    */
-  wrap(content) {
-    const language = this.contentLanguage;
-    return html`
-      <div
-        class="root ${preferenceClasses(this)}"
-        lang=${language}
-        dir=${directionFor(language, DEFAULT_LOCALE)}
-      >
-        ${content}
-      </div>
-    `;
-  }
-
-  /**
-   * @returns {unknown}
-   */
-  renderQuestion() {
+  renderActivity() {
     const multiple = this.isMultipleAnswer();
     const options = this.optionList();
 
+    const stem = readOwn(this.config, 'stem');
+    const stemSource = typeof stem === 'string' ? stem : '';
+
     return html`
       <div class="question" part="question" id="stem">
-        ${this.renderRichText(readOwn(this.config, 'stem'), 'block')}
+        ${this.memo('stem', stemSource, () => block(stemSource, LINKS))}
       </div>
 
       <div
@@ -956,76 +740,47 @@ export class WidgetClass extends WebNubsElement {
         aria-labelledby="stem"
         aria-describedby=${this.scored ? 'feedback' : nothing}
       >
-        ${options.map((option, index) => this.renderOption(option, index, multiple))}
+        ${options.map((option, index) => {
+          const chosen = this.selection.includes(option.id);
+          const marker = this.scored ? markerKindFor(option.correct, chosen) : null;
+          const label = typeof option.label === 'string' ? option.label : '';
+          const labelNode = this.memo(`option:${option.id}`, label, () => inline(label, LINKS));
+
+          const classes = ['option'];
+          if (marker === 'correct' || marker === 'missed') classes.push('option--correct');
+          if (marker === 'incorrect') classes.push('option--incorrect');
+
+          /* eslint-disable lit-a11y/click-events-have-key-events --
+             The keyboard for this row is owned by the module attached to the GROUP, and the rule
+             cannot see that from here. Putting a handler on the row instead would be the single
+             shared implementation K-6 forbids: the two modes are incompatible key surfaces. The
+             row is reachable and operable either way: the module writes its tab stop, consumes
+             the activation key, and hands activation back through the callback this element
+             passes it, and the browser tier asserts the traversal in a real engine. */
+          return html`
+            <div
+              class=${classes.join(' ')}
+              part="option"
+              role=${multiple ? 'checkbox' : 'radio'}
+              aria-checked=${chosen ? 'true' : 'false'}
+              aria-disabled=${this.scored ? 'true' : 'false'}
+              @click=${() => this.activateOption(index)}
+            >
+              <span
+                class="mark ${multiple ? 'mark--multiple' : 'mark--single'}"
+                aria-hidden="true"
+              ></span>
+              <span class="option-label">${labelNode}</span>
+              ${marker === null ? nothing : renderMarker(marker, this.text(MARKER_KEYS[marker]))}
+            </div>
+          `;
+          /* eslint-enable lit-a11y/click-events-have-key-events */
+        })}
       </div>
 
       ${this.renderAttemptMeta()} ${this.renderControls()}
       ${this.scored ? this.renderFeedback() : nothing}
     `;
-  }
-
-  /**
-   * One option row.
-   *
-   * THE WHOLE ROW IS THE CONTROL. It carries the role, the checked state, the tab stop the
-   * keyboard module writes, and the hit area — rather than being a box around a small native
-   * input with dead space between them. That is what makes the minimum interactive target
-   * mean something on a row whose label is the word "True".
-   *
-   * AFTER SCORING THE OPTIONS STAY VISIBLE AND STOP ANSWERING. They are not replaced and not
-   * hidden: partial credit is meaningless if the learner cannot see which options produced
-   * it, and the attempt that scores at the floor is the one that most needs the breakdown.
-   * The unavailable state is announced through `aria-disabled` rather than by removing the
-   * row from the tab order, so a learner reading the result with a keyboard can still reach
-   * every row and read its marker — the same reasoning that keeps the commit control
-   * available throughout.
-   *
-   * @param {{id: string, label: unknown, correct: boolean}} option
-   * @param {number} index
-   * @param {boolean} multiple
-   * @returns {unknown}
-   */
-  renderOption(option, index, multiple) {
-    const language = this.contentLanguage;
-    const chosen = this.selection.includes(option.id);
-    const marker = this.scored ? markerKindFor(option.correct, chosen) : null;
-
-    const classes = ['option'];
-    if (marker === 'correct' || marker === 'missed') classes.push('option--correct');
-    if (marker === 'incorrect') classes.push('option--incorrect');
-
-    /* eslint-disable lit-a11y/click-events-have-key-events --
-       The keyboard for this row is owned by the module attached to the GROUP, and the rule
-       cannot see that from here. Putting a handler on the row instead would be the single
-       shared implementation K-6 forbids: the two modes are incompatible key surfaces — one
-       group carrying one tab stop with directional movement between options, and a set of
-       independently tabbable controls that must not intercept those keys at all — and a
-       per-row handler is precisely where a shared branch grows. The row is reachable and
-       operable either way: the module writes its tab stop, consumes the activation key, and
-       hands activation back through the callback this element passes it, and the browser
-       tier asserts the traversal against real focus in a real engine. */
-    return html`
-      <div
-        class=${classes.join(' ')}
-        part="option"
-        role=${multiple ? 'checkbox' : 'radio'}
-        aria-checked=${chosen ? 'true' : 'false'}
-        aria-disabled=${this.scored ? 'true' : 'false'}
-        @click=${() => this.activateOption(index)}
-      >
-        <span
-          class="mark ${multiple ? 'mark--multiple' : 'mark--single'}"
-          aria-hidden="true"
-        ></span>
-        <span class="option-label">${this.renderRichText(option.label, 'inline')}</span>
-        ${
-          marker === null
-            ? nothing
-            : renderMarker(marker, resolveText(language, MARKER_KEYS[marker]))
-        }
-      </div>
-    `;
-    /* eslint-enable lit-a11y/click-events-have-key-events */
   }
 
   /**
@@ -1044,16 +799,11 @@ export class WidgetClass extends WebNubsElement {
     const max = this.maxAttempts();
     if (max === null) return nothing;
 
-    const language = this.contentLanguage;
-    const counter = resolveText(language, 'mcq.attempt.counter', {
-      values: { n: this.attempt, max },
-    });
+    const counter = this.text('attempt.counter', { n: this.attempt, max });
     const isFinal = !this.scored && this.attempt >= max;
 
     return html`
-      <p class="meta">
-        ${counter}${isFinal ? html` ${resolveText(language, 'mcq.attempt.final')}` : nothing}
-      </p>
+      <p class="meta">${counter}${isFinal ? html` ${this.text('attempt.final')}` : nothing}</p>
     `;
   }
 
@@ -1073,8 +823,6 @@ export class WidgetClass extends WebNubsElement {
   renderControls() {
     if (this.confirming) return this.renderConfirmation();
 
-    const language = this.contentLanguage;
-
     if (!this.scored) {
       return html`
         <div class="controls">
@@ -1084,7 +832,7 @@ export class WidgetClass extends WebNubsElement {
             part="submit"
             @click=${() => this.submitAttempt()}
           >
-            ${resolveText(language, 'mcq.check.label')}
+            ${this.text('check.label')}
           </button>
         </div>
       `;
@@ -1101,7 +849,7 @@ export class WidgetClass extends WebNubsElement {
           part="retry"
           @click=${() => this.requestRetry()}
         >
-          ${resolveText(language, 'mcq.retry.label')}
+          ${this.text('retry.label')}
         </button>
       </div>
     `;
@@ -1113,24 +861,21 @@ export class WidgetClass extends WebNubsElement {
    * @returns {unknown}
    */
   renderConfirmation() {
-    const language = this.contentLanguage;
     const score = this.formatScore(this.retainedScore);
 
     return html`
       <div class="confirm" @keydown=${(event) => this.onConfirmKeyDown(event)}>
-        <p class="confirm-prompt">
-          ${resolveText(language, 'mcq.confirm.prompt', { values: { score } })}
-        </p>
+        <p class="confirm-prompt">${this.text('confirm.prompt', { score })}</p>
         <div class="controls">
           <button
             type="button"
             class="control control--destructive confirm-proceed"
             @click=${() => this.retry()}
           >
-            ${resolveText(language, 'mcq.confirm.proceed')}
+            ${this.text('confirm.proceed')}
           </button>
           <button type="button" class="control confirm-cancel" @click=${() => this.cancelRetry()}>
-            ${resolveText(language, 'mcq.confirm.cancel')}
+            ${this.text('confirm.cancel')}
           </button>
         </div>
       </div>
@@ -1150,19 +895,19 @@ export class WidgetClass extends WebNubsElement {
    * no pass mark, and rendering a failure against one nobody set would be the widget
    * inventing the answer.
    *
+   * THE BAND COPY IS AUTHORED MARKDOWN AT THE BLOCK TIER, memoised under the BAND'S IDENTITY:
+   * its lower bound, which `deriveBands` guarantees is unique among the bands. Neither the
+   * band's position nor its text is the key, so two bands with the same words never share a
+   * node. The chain from the configuration to the sink is written inline, as at `renderActivity`.
+   *
    * @returns {unknown}
    */
   renderFeedback() {
-    const language = this.contentLanguage;
     const options = this.optionList();
     const keys = options.filter((option) => option.correct);
     const found = keys.filter((option) => this.selection.includes(option.id)).length;
 
-    const scoreLine = resolveText(language, 'mcq.score.line', {
-      // The category is chosen on the total, which is the noun the sentence is about.
-      count: keys.length,
-      values: { correct: found, total: keys.length },
-    });
+    const scoreLine = this.text('score.line', { correct: found, total: keys.length }, keys.length);
 
     const threshold = resolveThreshold(
       readOwn(this.config, 'passThreshold'),
@@ -1171,16 +916,14 @@ export class WidgetClass extends WebNubsElement {
     const verdict =
       threshold === undefined
         ? null
-        : resolveText(
-            language,
-            this.attemptScore >= threshold ? 'mcq.verdict.pass' : 'mcq.verdict.fail',
-          );
+        : this.text(this.attemptScore >= threshold ? 'verdict.pass' : 'verdict.fail');
 
     const band = selectBand(this.derivedBands(), this.attemptScore);
+    const bandText = band !== null && typeof band.feedback === 'string' ? band.feedback : null;
     const bandCopy =
-      band !== null && typeof band.feedback === 'string'
-        ? this.renderRichText(band.feedback, 'block')
-        : nothing;
+      bandText === null
+        ? nothing
+        : this.memo(`band:${band.from}`, bandText, () => block(bandText, LINKS));
 
     return renderFeedbackRegion({ regionId: 'feedback', scoreLine, verdict, band: bandCopy });
   }
@@ -1192,15 +935,11 @@ export class WidgetClass extends WebNubsElement {
    * @returns {string}
    */
   announcementText(score) {
-    const language = this.contentLanguage;
     const options = this.optionList();
     const keys = options.filter((option) => option.correct);
     const found = keys.filter((option) => this.selection.includes(option.id)).length;
 
-    const scoreLine = resolveText(language, 'mcq.score.line', {
-      count: keys.length,
-      values: { correct: found, total: keys.length },
-    });
+    const scoreLine = this.text('score.line', { correct: found, total: keys.length }, keys.length);
     const threshold = resolveThreshold(
       readOwn(this.config, 'passThreshold'),
       this.platformThreshold,
@@ -1208,7 +947,7 @@ export class WidgetClass extends WebNubsElement {
     const verdict =
       threshold === undefined
         ? null
-        : resolveText(language, score >= threshold ? 'mcq.verdict.pass' : 'mcq.verdict.fail');
+        : this.text(score >= threshold ? 'verdict.pass' : 'verdict.fail');
 
     return feedbackAnnouncement(scoreLine, verdict);
   }
@@ -1231,61 +970,11 @@ export class WidgetClass extends WebNubsElement {
         maximumFractionDigits: 0,
       }).format(score);
     } catch {
-      return new Intl.NumberFormat(DEFAULT_LOCALE, {
+      return new Intl.NumberFormat('en', {
         style: 'percent',
         maximumFractionDigits: 0,
       }).format(score);
     }
-  }
-
-  /**
-   * One rich-text field, at one of the two tiers.
-   *
-   * BOTH GO THROUGH THE CLOSED-SET RENDERER, and the tree is what travels between them —
-   * never a markup string. An empty or whitespace-only field parses to a tree with no content
-   * nodes and renders as empty content, which is TEXT-008: an optional field left blank is
-   * the most common input a rich-text renderer ever receives, and treating it as a parse
-   * failure turns an ordinary authoring decision into a broken page.
-   *
-   * The stem is the block tier and an option label is the inline tier (TEXT-005, TEXT-006).
-   * A label is a phrase rather than a document, and the tier is what says so structurally
-   * instead of by convention.
-   *
-   * The option key is `urlPolicy`. The studio's analog names the same argument
-   * `isAllowedUrl`, and the renderer throws on the wrong key rather than accepting it and
-   * silently refusing every address in the document.
-   *
-   * @param {unknown} value
-   * @param {'block'|'inline'} tier
-   * @returns {unknown}
-   */
-  renderRichText(value, tier) {
-    const source = typeof value === 'string' ? value : '';
-    const tree = tier === 'inline' ? parseInline(source) : parseBlock(source);
-    return renderMarkdown(tree, { urlPolicy: isPermittedUrl });
-  }
-
-  /**
-   * A heading-plus-body notice, built from a tagged template.
-   *
-   * NEVER from a string handed to a directive that parses markup — the shared lint
-   * configuration bans those forms, so this is checked rather than promised. Both strings
-   * resolve through the catalog: a display literal in a component is forbidden, and a literal
-   * is the single easiest thing to add here by accident, because it is what typing the words
-   * does.
-   *
-   * @param {string} headingKey
-   * @param {string} bodyKey
-   * @returns {unknown}
-   */
-  renderNotice(headingKey, bodyKey) {
-    const language = this.contentLanguage;
-    return html`
-      <div class="notice" part="notice">
-        <p class="notice-heading" part="notice-heading">${resolveText(language, headingKey)}</p>
-        <p class="notice-body" part="notice-body">${resolveText(language, bodyKey)}</p>
-      </div>
-    `;
   }
 
   // ── After every render ─────────────────────────────────────────────────────────────────
@@ -1297,7 +986,6 @@ export class WidgetClass extends WebNubsElement {
   updated(changed) {
     super.updated(changed);
     this.syncKeyboard();
-    this.applyPendingFocus();
   }
 
   /**
@@ -1309,6 +997,9 @@ export class WidgetClass extends WebNubsElement {
    * independently tabbable controls that must not intercept those keys at all. A shared
    * handler grows a branch, and the branch leaks in a way that survives review because both
    * the content and the widget look right.
+   *
+   * THE ONE FOCUS MOVE THE BASE MAKES AFTER A RENDER (the confirmation flow's) RUNS A
+   * MICROTASK AFTER THIS, so it lands on the DOM as this leaves it.
    *
    * @returns {void}
    */
@@ -1329,18 +1020,5 @@ export class WidgetClass extends WebNubsElement {
     this.detachKeys = attach(group, () => root.querySelectorAll('.option'), {
       onActivate: (option, index) => this.activateOption(index),
     });
-  }
-
-  /**
-   * Perform the one focus move this widget makes, after the render that created its target.
-   *
-   * @returns {void}
-   */
-  applyPendingFocus() {
-    const selector = this.pendingFocus;
-    if (selector === null) return;
-    this.pendingFocus = null;
-    const target = this.renderRoot?.querySelector(selector);
-    target?.focus();
   }
 }

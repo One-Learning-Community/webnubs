@@ -33,5 +33,9 @@
   "//confirm": "Shown ONLY under the `latest` score policy, where a retry can lower a score the learner already has. Under the `highest` default a retry is not destructive and there is no confirmation at all.",
   "mcq.confirm.prompt": "Replace your score of {score}?",
   "mcq.confirm.proceed": "Try again",
-  "mcq.confirm.cancel": "Keep my score"
+  "mcq.confirm.cancel": "Keep my score",
+
+  "//diagnostic": "The two console lines an operator reads, written by the base through these keys. Not learner text, and not shown on the page.",
+  "mcq.diagnostic.discarded": "Stored learner state was discarded ({reason}). The question has started from a clean state.",
+  "mcq.diagnostic.notSaved": "Attempt {attempt}: learner state was not saved ({code}). The score is unaffected; only the saving of it failed."
 }

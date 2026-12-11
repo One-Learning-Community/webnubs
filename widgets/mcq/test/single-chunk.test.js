@@ -270,11 +270,7 @@ describe('single-chunk', () => {
     );
   });
 
-  it.each([
-    '@webnubs/widget-base/state',
-    '@webnubs/widget-base/text',
-    '@webnubs/widget-base/keys-single',
-  ])(
+  it.each(['@webnubs/widget-base/state', '@webnubs/widget-base/keys-single'])(
     'names %s as a bare specifier, so the runtime subpath was externalised rather than bundled',
     (specifier) => {
       // The same positive half for the per-nub plumbing this widget imports from the

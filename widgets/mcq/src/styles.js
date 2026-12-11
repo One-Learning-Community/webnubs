@@ -114,7 +114,7 @@ const BASE = css`
  * The fenced code block is THE SINGLE PERMITTED INNER SCROLLER IN THIS PHASE (`L-5`). It
  * scrolls within its own bounded inline size because the alternative is letting it set the
  * widget's inline size, which breaks reflow for the entire page rather than for one block.
- * The class name is the one `@webnubs/markdown-lit` emits at its default prefix.
+ * The class name is the one `@webnubs/markdown-dom` emits at its default prefix.
  */
 const QUESTION = css`
   .question {

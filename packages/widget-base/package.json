@@ -30,10 +30,20 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "lit": "catalog:"
+    "lit": "catalog:",
+    "solid-js": "catalog:"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "4.1.10",
-    "lit": "catalog:"
+    "lit": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "lit": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
   }
 }

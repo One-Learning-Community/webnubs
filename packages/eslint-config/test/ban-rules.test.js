@@ -172,9 +172,7 @@ describe('@webnubs/eslint-config single-file components', () => {
     // absence explicitly, or "the lint found something" stays true while the thing it
     // found is ESLint declining to look.
     expect(
-      messages
-        .filter((message) => message.ruleId === null)
-        .map((message) => message.message),
+      messages.filter((message) => message.ruleId === null).map((message) => message.message),
       'ESLint returned a configuration or parse complaint instead of lint results — ' +
         'the fixture was never actually linted',
     ).toEqual([]);
@@ -191,7 +189,9 @@ describe('@webnubs/eslint-config single-file components', () => {
 
     // Second mechanism, and a different one: the template rule. `v-html` is an
     // attribute, not a member expression, so no selector in BANNED_FORMS can see it.
-    const vueRuleIds = messages.map((message) => message.ruleId).filter((id) => id?.startsWith('vue/'));
+    const vueRuleIds = messages
+      .map((message) => message.ruleId)
+      .filter((id) => id?.startsWith('vue/'));
     expect(vueRuleIds).toContain('vue/no-v-html');
   });
 });

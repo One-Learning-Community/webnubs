@@ -106,11 +106,19 @@ export const WIDGET_BASE_EXTERNAL = Object.freeze([
 export const MARKDOWN_EXTERNAL = Object.freeze(['@webnubs/markdown', /^@webnubs\/markdown\/.+/]);
 
 /**
- * The full default external list: the substrate, the protocol runtime, the widget
+ * Solid, the second substrate, externalised for Lit's reason: one copy per page, or two
+ * reactive graphs. The sub-path pattern covers `solid-js/web`, `/store`, `/html` and whatever
+ * follows; the bare name is exact so `solid-js-extras` stays bundled.
+ */
+export const SOLID_EXTERNAL = Object.freeze(['solid-js', /^solid-js\/.+/]);
+
+/**
+ * The full default external list: the substrates, the protocol runtime, the widget
  * base, and the Markdown parser.
  */
 export const DEFAULT_EXTERNAL = Object.freeze([
   ...SUBSTRATE_EXTERNAL,
+  ...SOLID_EXTERNAL,
   ...RUNTIME_EXTERNAL,
   ...WIDGET_BASE_EXTERNAL,
   ...MARKDOWN_EXTERNAL,

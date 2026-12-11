@@ -268,6 +268,13 @@ const HOST_SUPPLIED_SPECIFIERS = Object.freeze([
   { specifier: '@lit/reactive-element', resolvedFrom: 'lit', subpaths: Object.freeze([]) },
   { specifier: '@webnubs/widget-base', resolvedFrom: 'self', subpaths: EVERY_EXPORTED_SUBPATH },
   { specifier: '@webnubs/markdown', resolvedFrom: 'self', subpaths: Object.freeze(['tiers']) },
+  // The second substrate. Its `node` condition is a server renderer, which is why the browser
+  // conditions below decide every entry it maps.
+  {
+    specifier: 'solid-js',
+    resolvedFrom: 'self',
+    subpaths: Object.freeze(['web', 'store', 'html']),
+  },
 ]);
 
 /**

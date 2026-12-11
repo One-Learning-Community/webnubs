@@ -18,6 +18,7 @@ import globals from 'globals';
 import litPlugin from 'eslint-plugin-lit';
 import litA11yPlugin from 'eslint-plugin-lit-a11y';
 import vuePlugin from 'eslint-plugin-vue';
+import solidPlugin from 'eslint-plugin-solid';
 import tseslint from 'typescript-eslint';
 
 // Re-exported so a consumer composing this config can add environment globals for
@@ -25,7 +26,8 @@ import tseslint from 'typescript-eslint';
 // and, more importantly, without a version of it that disagrees with ours.
 export { default as globals } from 'globals';
 
-const AST_TO_LIT = 'Render the Markdown AST to a Lit template, or pass a real DOM Node into a Lit child expression.';
+const AST_TO_LIT =
+  'Render the Markdown AST to a Lit template, or pass a real DOM Node into a Lit child expression.';
 
 /**
  * The enumerated ban — the early warning, and deliberately not described as the
@@ -98,8 +100,7 @@ export const BANNED_FORMS = Object.freeze([
     selector:
       "MemberExpression[property.name='insertAdjacentHTML'], MemberExpression[property.value='insertAdjacentHTML']",
     message:
-      'insertAdjacentHTML is banned. Use insertAdjacentElement with a real DOM Node. ' +
-      AST_TO_LIT,
+      'insertAdjacentHTML is banned. Use insertAdjacentElement with a real DOM Node. ' + AST_TO_LIT,
   },
   {
     id: 'setHTMLUnsafe',
@@ -380,6 +381,32 @@ export default [
       // door left open in a package whose entire purpose is advertising that the door is
       // shut. Build DOM, never markup.
       'vue/no-v-html': 'error',
+    },
+  },
+  {
+    // JSX, for Solid widgets. Parsing is the first half: a file ESLint cannot parse reports
+    // nothing, so without this every ban above would skip a `.jsx` file and exit 0. The second
+    // half is the sink JSX adds: `innerHTML` written as a prop (or Solid's `prop:innerHTML`) is
+    // the member assignment the ban list already names, in attribute form. `no-restricted-syntax`
+    // is restated in full because flat config replaces a rule's options rather than merging them.
+    name: '@webnubs/eslint-config/jsx',
+    files: ['**/*.jsx'],
+    plugins: { solid: solidPlugin },
+    languageOptions: {
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...restrictedSyntax,
+        {
+          selector:
+            "JSXAttribute[name.name='innerHTML'], JSXAttribute[name.namespace.name='prop'][name.name.name='innerHTML']",
+          message: `innerHTML is banned, as a prop too. Build DOM, never markup. ${AST_TO_LIT}`,
+        },
+      ],
+      'solid/no-innerhtml': ['error', { allowStatic: false }],
+      'solid/jsx-no-script-url': 'error',
     },
   },
 ];

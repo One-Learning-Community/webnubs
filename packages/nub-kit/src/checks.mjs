@@ -104,7 +104,16 @@ function widgetBaseSpecifiers() {
  * and then fails to resolve on the host that matters. The kit's generator test once allowed
  * the prefix; this list is the tighter rule, and the template imports nothing else.
  */
-export const HOST_PROVIDED = Object.freeze(['lit', ...widgetBaseSpecifiers(), '@webnubs/markdown']);
+export const HOST_PROVIDED = Object.freeze([
+  'lit',
+  ...widgetBaseSpecifiers(),
+  '@webnubs/markdown',
+  // The second substrate, host-provided for Lit's reason (one copy per page).
+  'solid-js',
+  'solid-js/web',
+  'solid-js/store',
+  'solid-js/html',
+]);
 
 /** What a module must not contain, because each is a preference read (A11Y-012). */
 const PREFERENCE_READS = Object.freeze([

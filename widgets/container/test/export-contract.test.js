@@ -210,7 +210,7 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
     expect(BUILT).not.toContain('customElements.define');
   });
 
-  it('exports exactly the four names, so `./steps.js` stays this widget’s own', () => {
+  it('exports exactly the three names, so `./steps.js` stays this widget’s own', () => {
     // `src/steps.js` exports nine helpers — the slot-list reader, the clamp, the two moves, the
     // sequence predicate and the lock predicate among them. NONE of them may be re-exported, and
     // on THIS widget that is sharper than on the Ordering, whose analog worries about a host
@@ -222,7 +222,6 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
     expect(Object.keys(widget).sort()).toEqual([
       'WidgetClass',
       'capabilities',
-      'resolveText',
       'suggestedTagName',
     ]);
     for (const internal of [
@@ -324,7 +323,18 @@ describe('the reactive surface, declared the plain way', () => {
     // `useDefineForClassFields` settings a prerequisite for copying this file, which makes our
     // toolchain a dependency of conformance. Read off the built bytes, where a decorator would
     // have been compiled into a call the mangler cannot hide.
+    //
+    // The six host inputs are declared once, by the base, and reach this class through Lit's
+    // merged table (`elementProperties`); `observedAttributes` is what finalizes the class. The
+    // four below them are this widget's own.
+    void widget.WidgetClass.observedAttributes;
     expect(Object.keys(widget.WidgetClass.properties ?? {}).sort()).toEqual([
+      'aggregate',
+      'currentStep',
+      'slotAvailability',
+      'slots',
+    ]);
+    expect([...widget.WidgetClass.elementProperties.keys()].sort()).toEqual([
       'aggregate',
       'config',
       'contentInstanceId',
@@ -339,7 +349,8 @@ describe('the reactive surface, declared the plain way', () => {
   });
 
   it('keeps every host-supplied fact off the attribute surface', () => {
-    const declared = widget.WidgetClass.properties;
+    void widget.WidgetClass.observedAttributes;
+    const declared = Object.fromEntries(widget.WidgetClass.elementProperties);
     for (const name of [
       'config',
       'contentLanguage',
@@ -463,7 +474,8 @@ describe('custom-elements.json describes THIS module and not another', () => {
       .filter((member) => member.kind === 'field' && member.static !== true)
       .map((member) => member.name)
       .sort();
-    expect(described).toEqual(Object.keys(widget.WidgetClass.properties).sort());
+    void widget.WidgetClass.observedAttributes;
+    expect(described).toEqual([...widget.WidgetClass.elementProperties.keys()].sort());
   });
 
   it('declares ZERO events, and the module dispatches zero — both directions', () => {

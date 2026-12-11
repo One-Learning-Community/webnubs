@@ -328,14 +328,14 @@
 // `offerFocusToCurrentStep`'s own comment, beside the code that hits it. It is deliberately
 // NOT folded into the earlier spec checkpoint; it is carried forward either way.
 //
-// UI-SPEC LY-6 is why `@webnubs/markdown` and `@webnubs/markdown-lit` are absent from this
+// UI-SPEC LY-6 is why `@webnubs/markdown` and `@webnubs/markdown-dom` are absent from this
 // package's manifest and will stay absent: the container renders NO authored prose of its
 // own — no title, no introduction, no per-step description — so the Markdown tier is not on
 // its dependency path at all. The slot's `label` is plain text by ENVELOPE-032 and is
 // rendered as a name.
 
 import { html, nothing } from 'lit';
-import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
+import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 
 import en from './i18n/en.json' with { type: 'json' };
@@ -391,18 +391,6 @@ export const suggestedTagName = 'webnubs-container';
 export const capabilities = Object.freeze(['announce']);
 
 /**
- * The runtime catalogs this bundle ships, by locale (FORM-028).
- *
- * Null-prototype, because the key used to index it is derived from a host-supplied language
- * tag: indexing a plain object would resolve `constructor` and `toString` to inherited
- * members, and a host is free to set the content language to anything.
- */
-const CATALOGS = Object.freeze(Object.assign(Object.create(null), { en }));
-
-/** The locale used when the host has pushed none. */
-const DEFAULT_LOCALE = 'en';
-
-/**
  * The id the step region's `aria-labelledby` points at.
  *
  * INSIDE THE CONTAINER'S OWN ROOT AND THEREFORE ORDINARY ARIA. `A11Y-001` bans an IDREF
@@ -445,140 +433,6 @@ const STEP_HEADING_ID = 'step-heading';
  * step's slot, rather than a hidden step being skipped by a check somebody could delete.
  */
 const CURRENT_STEP_SLOT_ID = 'current-step-slot';
-
-/**
- * Resolve one display string (Phase 3's I-2 and I-3).
- *
- * TWO TIERS, AND THE SECOND ONE RENDERS THE KEY ITSELF, VERBATIM (UI-SPEC CW-3). Never blank
- * and never a hardcoded English fallback. A raw `container.next.label` where a control's words
- * should be is searchable, obviously wrong, and names exactly what is missing; a blank one is
- * a button with no accessible name, which on this widget is the whole interaction — a learner
- * operates a container through two controls and nothing else. A fallback to English is worst
- * of the three because it looks finished.
- *
- * PLURALS COME FROM `Intl.PluralRules`, NEVER FROM A COMPARISON WITH ONE. `n === 1 ? a : b` is
- * right in English and wrong in most of the languages this exists to serve — Welsh has six
- * categories, Arabic six, Polish four — and it is wrong SILENTLY.
- *
- * EVERY CALL SITE IN THIS FILE THAT INTERPOLATES A TOTAL PASSES A COUNT, including the ones
- * whose English catalog entry is a bare key. That is CW-6 honoured at the resolution site
- * rather than in the catalog: English needs no plural row for `Step {n} of {total}` and
- * supplies none, and a locale whose grammar disagrees adds `.one` and `.other` and needs no
- * code change. A key that could only ever be resolved without a count would have made that a
- * code change in twelve languages' time.
- *
- * @param {unknown} language The host-pushed content language (A11Y-010).
- * @param {string} key
- * @param {{count?: number, values?: Record<string, string | number>}} [options]
- * @returns {string} Never empty, and this function does not throw.
- */
-export function resolveText(language, key, options) {
-  const name = typeof key === 'string' ? key : String(key);
-  const catalog = catalogFor(language);
-  const count = options?.count;
-  const counted = typeof count === 'number' && Number.isFinite(count);
-
-  const candidates = counted ? [`${name}.${pluralCategory(language, count)}`, `${name}.other`] : [];
-  candidates.push(name);
-
-  for (const candidate of candidates) {
-    const found = readOwn(catalog, candidate);
-    if (typeof found === 'string' && found !== '') return substitute(found, options?.values);
-  }
-
-  // Tier two: the BASE key, verbatim — not the category-suffixed candidate that happened to be
-  // tried last, and with no substitution. The base key is the name the caller wrote and the
-  // string a translator searches their catalog for.
-  return name;
-}
-
-/**
- * The catalog for one language tag, or an empty one.
- *
- * The tag is reduced to its primary subtag, so `en-GB` and `en-AU` both resolve against the
- * `en` catalog rather than falling all the way through to the key. That is a match on the
- * LANGUAGE, not a fallback to a default locale — a tag naming a language this bundle does not
- * ship still resolves to nothing here, and FORM-033 is why: substituting another locale's
- * strings produces a page that looks FINISHED and is not.
- *
- * @param {unknown} language
- * @returns {object}
- */
-function catalogFor(language) {
-  const tag = typeof language === 'string' && language !== '' ? language : DEFAULT_LOCALE;
-  const primary = tag.split('-')[0].toLowerCase();
-  const found = readOwn(CATALOGS, primary);
-  return found !== null && typeof found === 'object' ? found : {};
-}
-
-/**
- * @param {unknown} language
- * @param {number} count
- * @returns {string}
- */
-function pluralCategory(language, count) {
-  try {
-    const tag = typeof language === 'string' && language !== '' ? language : DEFAULT_LOCALE;
-    return new Intl.PluralRules(tag).select(count);
-  } catch {
-    // An unusable language tag is a packaging or configuration fault rather than a runtime
-    // condition anybody caused, and `other` is the category a catalog supplies for the general
-    // case. Grammatically flat, and present — which beats a widget that fails to render.
-    return 'other';
-  }
-}
-
-/**
- * Replace `{name}` placeholders from a supplied map.
- *
- * NOT A MESSAGE-FORMAT IMPLEMENTATION. This substitutes names the CALLER supplied and does
- * nothing else: no scope, no format specifiers, no expressions. A placeholder syntax needing
- * any of those is a parser, and a parser is a library to adopt rather than a function to grow.
- *
- * WHAT THIS WIDGET INTERPOLATES IS A NUMBER OR THE AUTHOR'S OWN SLOT LABEL, which is the
- * Ordering's relaxation of the Flashcard's "numbers are values; words are keys" rule and holds
- * for its reason: a slot label is in no catalog, this bundle cannot translate it, and it
- * arrives in whatever language the author wrote the content in. There is therefore no second
- * TRANSLATED fragment for the frame to disagree with in word order or agreement.
- *
- * An unsupplied placeholder is left standing rather than blanked, on the same reasoning as
- * tier two above: `{total}` on screen is a visible, searchable defect, and an empty gap is a
- * sentence that reads as finished and says something false.
- *
- * @param {string} template
- * @param {Record<string, string | number> | undefined} values
- * @returns {string}
- */
-function substitute(template, values) {
-  if (values === null || typeof values !== 'object') return template;
-  let out = template;
-  for (const [name, value] of Object.entries(values)) {
-    out = out.split(`{${name}}`).join(String(value));
-  }
-  return out;
-}
-
-/**
- * The writing direction for a language tag (A11Y-010, UI-SPEC LY-7).
- *
- * Asked of the platform rather than answered from a list of tags this file would then own.
- * `auto` when the tag is unusable, which is a configuration fault rather than a direction.
- *
- * @param {unknown} language
- * @returns {string}
- */
-function directionFor(language) {
-  const tag = typeof language === 'string' && language !== '' ? language : DEFAULT_LOCALE;
-  try {
-    const locale = new Intl.Locale(tag);
-    const info = typeof locale.getTextInfo === 'function' ? locale.getTextInfo() : locale.textInfo;
-    const direction = readOwn(info, 'direction');
-    if (direction === 'ltr' || direction === 'rtl') return direction;
-  } catch {
-    // Fall through.
-  }
-  return 'auto';
-}
 
 /**
  * Which of the four things a pushed aggregate is (D-16, UI-SPEC AG-2).
@@ -656,12 +510,35 @@ function wholePercent(value) {
 }
 
 /**
+ * The catalog's key namespace. The base resolves `this.text('step.position')` under it, and a
+ * string the catalog lacks comes back as the full key, which is how a missing one is told apart
+ * from a resolved one (CW-3).
+ */
+const CATALOG_PREFIX = 'container.';
+
+/**
+ * Whether the base gave back the key itself, verbatim, because the catalog had no string for it.
+ *
+ * THE UNRESOLVED-KEY TREATMENT IS RENDERED RATHER THAN ONLY DESCRIBED (CW-3). The base's text
+ * lookup returns the full key when nothing resolves, so a resolved string can only equal it if a
+ * catalog deliberately maps a key to itself, which no catalog in this project does and which
+ * would render identically anyway.
+ *
+ * @param {string} text What `this.text(key, …)` returned.
+ * @param {string} key The key that was asked for, without the namespace.
+ * @returns {boolean}
+ */
+const isMissing = (text, key) => text === `${CATALOG_PREFIX}${key}`;
+
+/**
  * The container element (MODULE-011).
  *
  * Extends the shared Lit base, which supplies host discovery, the revision check, the
- * capability grant, the connection teardown of LIFECYCLE-014 and the CHANNEL-005 refusal
- * notice — and an OPEN shadow root, which MODULE-020 requires and which axe-core cannot
- * traverse if it is closed.
+ * capability grant, the connection teardown of LIFECYCLE-014, the CHANNEL-005 refusal notice,
+ * the six host-set inputs, the root wrapper with language, direction and the pushed preference
+ * classes, catalog text with plurals, the announcement and the protocol `focus()` plumbing — and
+ * an OPEN shadow root, which MODULE-020 requires and which axe-core cannot traverse if it is
+ * closed.
  *
  * ── THE EXPOSED PART NAMES ARE PUBLISHED AND OPTIONAL ──
  *
@@ -677,12 +554,27 @@ function wholePercent(value) {
  * crosses both boundaries by inheritance.
  */
 export class WidgetClass extends WebNubsElement {
+  static widgetName = suggestedTagName;
+
   static capabilities = capabilities;
+
+  /**
+   * NO SCHEMA, NO VALIDATOR AND NO RECORD. `form-schema.json` declares no properties, and a
+   * container stores nothing, so the base's no-schema path applies: any config is valid and none
+   * is read. The container is drawn from the `slots` the host pushes, whatever the config says,
+   * so a missing config is not a reason to show nothing: `unconfigured` is `'ready'`.
+   */
+  static catalog = en;
+
+  static catalogPrefix = CATALOG_PREFIX;
+
+  static unconfigured = 'ready';
 
   static styles = [styles, preferenceStyleSheet()];
 
   /**
-   * `static properties` rather than decorators, per the header.
+   * What this container adds to the base's six host inputs, `static properties` rather than
+   * decorators, per the header.
    *
    * `attribute: false` on everything the host supplies. LIFECYCLE-023 makes these PROPERTIES
    * a host sets before the widget first renders, and A11Y-002 is explicit that anything the
@@ -691,23 +583,6 @@ export class WidgetClass extends WebNubsElement {
    * things to keep in agreement.
    */
   static properties = {
-    /** The authored configuration. `form-schema.json` declares no properties; see its `$comment`. */
-    config: { attribute: false },
-    /** Content language (A11Y-010). */
-    contentLanguage: { attribute: false },
-    /** Pushed, never queried (A11Y-011, A11Y-012). */
-    reducedMotion: { attribute: false },
-    /** Pushed, never queried. `'normal' | 'more'`. */
-    contrast: { attribute: false },
-    /**
-     * The two halves of the state key (`06-state.md`). Carried for the same reason every
-     * other widget carries them, even though this widget stores nothing: they are what a
-     * widget shows a learner and names in its own diagnostics, and a host that set neither
-     * would leave this element naming an empty scope.
-     */
-    contentInstanceId: { attribute: false },
-    widgetId: { attribute: false },
-
     /**
      * THE PLACES THIS CONTAINER HOLDS, IN THE AUTHORED ORDER, PUSHED BY THE HOST.
      *
@@ -775,14 +650,8 @@ export class WidgetClass extends WebNubsElement {
     // Own fields only (LIFECYCLE-001). The constructor runs on upgrade, on parse and on
     // clone, at a moment nobody chose and possibly for an element never inserted into a
     // document — so no network, no learner state and no telemetry can correctly happen here,
-    // and the host has not been acquired yet in any case.
-    this.config = null;
-    this.contentLanguage = DEFAULT_LOCALE;
-    this.reducedMotion = false;
-    this.contrast = 'normal';
-    this.contentInstanceId = undefined;
-    this.widgetId = undefined;
-
+    // and the host has not been acquired yet in any case. The six host inputs get their
+    // defaults from the base.
     this.slots = [];
     this.slotAvailability = null;
     this.aggregate = null;
@@ -837,6 +706,10 @@ export class WidgetClass extends WebNubsElement {
    * apply it: a container rendering half a sequence beside a warning is a sequence nobody
    * published.
    *
+   * THESE TWO NOTICES ARE DRAWN HERE AND NOT BY THE BASE, because what decides them is the
+   * pushed `slots` and not the config. The base's own empty and error notices are decided by
+   * the config, which plays no part in this widget.
+   *
    * ── EVERY SLOT IS RENDERED AND EXACTLY ONE IS VISIBLE (SL-1, SL-2, D-15) ──
    *
    * Every child is in the tree from mount, so `Next step` never waits on a module and there is
@@ -850,25 +723,17 @@ export class WidgetClass extends WebNubsElement {
    * it does it WITHOUT the container touching the child (CS-2). `./styles.js` holds the
    * mechanism and the rejection of every alternative.
    *
-   * `renderWidget` rather than `render`: the base class's `render` is where CHANNEL-005's
-   * incompatible-host refusal lives, and a subclass that overrode it would ship a widget that
-   * renders its normal interface while talking to nothing at all.
-   *
    * @returns {unknown}
    */
-  renderWidget() {
+  renderActivity() {
     const places = readSlotList(this.slots);
-    if (places === null) {
-      return this.wrap(this.renderNotice('container.error.heading', 'container.error.body'));
-    }
-    if (places.length === 0) {
-      return this.wrap(this.renderNotice('container.empty.heading', 'container.empty.body'));
-    }
+    if (places === null) return this.renderNotice('error.heading', 'error.body');
+    if (places.length === 0) return this.renderNotice('empty.heading', 'empty.body');
 
     const total = places.length;
     const at = clampStep(this.currentStep, total);
 
-    return this.wrap(html`
+    return html`
       ${this.renderBand(places, at, total)}
       <div class="slot-region" part="slot" role="group" aria-labelledby=${STEP_HEADING_ID}>
         ${places.map(
@@ -879,9 +744,8 @@ export class WidgetClass extends WebNubsElement {
           `,
         )}
       </div>
-      ${hasSequence(total) ? this.renderControls() : nothing}
-      ${this.renderScore()}
-    `);
+      ${hasSequence(total) ? this.renderControls() : nothing} ${this.renderScore()}
+    `;
   }
 
   /**
@@ -916,27 +780,23 @@ export class WidgetClass extends WebNubsElement {
    */
   renderBand(places, at, total) {
     const place = places[at];
-    const position = this.text('container.step.position', {
-      count: total,
-      values: { n: positionOf(at), total },
-    });
-    const heading = place.label === null ? position : { text: place.label, missing: false };
+    const position = this.text('step.position', { n: positionOf(at), total }, total);
+    const positionMissing = isMissing(position, 'step.position');
+    const labelled = place.label !== null;
     const locked = isLocked(this.slotAvailability, place.slotId);
 
     return html`
       <div class="band">
         <p
-          class="step-heading ${heading.missing ? 'unresolved' : ''}"
+          class="step-heading ${!labelled && positionMissing ? 'unresolved' : ''}"
           part="step-heading"
           id=${STEP_HEADING_ID}
           tabindex="-1"
         >
-          ${heading.text}
+          ${labelled ? place.label : position}
         </p>
         <p class="step-status" part="step-status">
-          <span class="step-position ${position.missing ? 'unresolved' : ''}"
-            >${position.text}</span
-          >
+          <span class="step-position ${positionMissing ? 'unresolved' : ''}">${position}</span>
           ${locked ? this.renderLockedMarker() : nothing}
         </p>
       </div>
@@ -954,9 +814,9 @@ export class WidgetClass extends WebNubsElement {
    * @returns {unknown}
    */
   renderLockedMarker() {
-    const marker = this.text('container.step.locked');
-    return html`<span class="step-locked ${marker.missing ? 'unresolved' : ''}"
-      >${marker.text}</span
+    const marker = this.text('step.locked');
+    return html`<span class="step-locked ${isMissing(marker, 'step.locked') ? 'unresolved' : ''}"
+      >${marker}</span
     >`;
   }
 
@@ -978,26 +838,26 @@ export class WidgetClass extends WebNubsElement {
    * @returns {unknown}
    */
   renderControls() {
-    const previous = this.text('container.previous.label');
-    const next = this.text('container.next.label');
+    const previous = this.text('previous.label');
+    const next = this.text('next.label');
 
     return html`
       <div class="controls" part="controls">
         <button
           type="button"
-          class="step-control ${previous.missing ? 'unresolved' : ''}"
+          class="step-control ${isMissing(previous, 'previous.label') ? 'unresolved' : ''}"
           part="previous"
           @click=${() => this.goPrevious()}
         >
-          ${previous.text}
+          ${previous}
         </button>
         <button
           type="button"
-          class="step-control ${next.missing ? 'unresolved' : ''}"
+          class="step-control ${isMissing(next, 'next.label') ? 'unresolved' : ''}"
           part="next"
           @click=${() => this.goNext()}
         >
-          ${next.text}
+          ${next}
         </button>
       </div>
     `;
@@ -1041,14 +901,14 @@ export class WidgetClass extends WebNubsElement {
   renderScore() {
     if (aggregateShape(this.aggregate) !== 'scored') return nothing;
 
-    const label = this.text('container.score.label');
-    const value = this.text('container.score.value', {
-      values: { percent: wholePercent(readOwn(this.aggregate, 'value')) },
+    const label = this.text('score.label');
+    const value = this.text('score.value', {
+      percent: wholePercent(readOwn(this.aggregate, 'value')),
     });
 
     return html`<p class="score" part="score">
-      <span class="${label.missing ? 'unresolved' : ''}">${label.text}</span>
-      <span class="${value.missing ? 'unresolved' : ''}">${value.text}</span>
+      <span class="${isMissing(label, 'score.label') ? 'unresolved' : ''}">${label}</span>
+      <span class="${isMissing(value, 'score.value') ? 'unresolved' : ''}">${value}</span>
     </p>`;
   }
 
@@ -1070,32 +930,17 @@ export class WidgetClass extends WebNubsElement {
 
     return html`
       <div class="notice" part="notice">
-        <p class="notice-heading ${heading.missing ? 'unresolved' : ''}" part="notice-heading">
-          ${heading.text}
+        <p
+          class="notice-heading ${isMissing(heading, headingKey) ? 'unresolved' : ''}"
+          part="notice-heading"
+        >
+          ${heading}
         </p>
-        <p class="notice-body ${body.missing ? 'unresolved' : ''}" part="notice-body">
-          ${body.text}
+        <p class="notice-body ${isMissing(body, bodyKey) ? 'unresolved' : ''}" part="notice-body">
+          ${body}
         </p>
       </div>
     `;
-  }
-
-  /**
-   * One display string, with whether the catalog had it.
-   *
-   * THE UNRESOLVED-KEY TREATMENT IS RENDERED RATHER THAN ONLY DESCRIBED (CW-3). Detecting it
-   * is an identity comparison against the key that was asked for and not a guess:
-   * `resolveText`'s tier-two return IS the base key, so a resolved string can only equal it if
-   * a catalog deliberately maps a key to itself — which no catalog in this project does, and
-   * which would render identically anyway.
-   *
-   * @param {string} key
-   * @param {{count?: number, values?: Record<string, string | number>}} [options]
-   * @returns {{text: string, missing: boolean}}
-   */
-  text(key, options) {
-    const resolved = resolveText(this.contentLanguage, key, options);
-    return { text: resolved, missing: resolved === key };
   }
 
   // ── Sequencing ───────────────────────────────────────────────────────────────────────────
@@ -1106,7 +951,7 @@ export class WidgetClass extends WebNubsElement {
    * @returns {void}
    */
   goPrevious() {
-    this.move(previousStep, 'container.announce.atStart');
+    this.move(previousStep, 'announce.atStart');
   }
 
   /**
@@ -1115,7 +960,7 @@ export class WidgetClass extends WebNubsElement {
    * @returns {void}
    */
   goNext() {
-    this.move(nextStep, 'container.announce.atEnd');
+    this.move(nextStep, 'announce.atEnd');
   }
 
   /**
@@ -1146,12 +991,7 @@ export class WidgetClass extends WebNubsElement {
     const outcome = step(from, total);
 
     if (!outcome.moved) {
-      this.announce(
-        resolveText(this.contentLanguage, refusalKey, {
-          count: total,
-          values: { n: positionOf(from), total },
-        }),
-      );
+      this.announce(this.text(refusalKey, { n: positionOf(from), total }, total));
       return;
     }
 
@@ -1204,44 +1044,14 @@ export class WidgetClass extends WebNubsElement {
     const labelled = place.label !== null;
     const locked = isLocked(this.slotAvailability, place.slotId);
 
-    let key = 'container.announce.step';
-    if (!labelled) key = 'container.announce.step.unlabelled';
+    let key = 'announce.step';
+    if (!labelled) key = 'announce.step.unlabelled';
     if (locked) key = `${key}.locked`;
 
     const values = { n: positionOf(at), total };
     if (labelled) values.label = place.label;
 
-    return resolveText(this.contentLanguage, key, { count: total, values });
-  }
-
-  /**
-   * Say one thing through the HOST's single live region (A11Y-005, A11Y-007).
-   *
-   * THE CONTAINER ENQUEUES AND NEVER OWNS A REGION. That is why this goes through a granted
-   * service rather than through an attribute on a node in this widget's own root, and it is
-   * why a visible message alone would be a message a screen-reader user never hears.
-   *
-   * A HOST THAT THROWS IS DEFECTIVE AND IS NOT THE LEARNER'S PROBLEM. `CHANNEL-015` makes every
-   * genuine service failure a resolved verdict, so an exception here is a host defect; it is
-   * caught rather than propagated, because the alternative is an exception thrown out of a
-   * learner's click handler by a widget that did nothing wrong. The step still changed.
-   *
-   * @param {string} text
-   * @returns {void}
-   */
-  announce(text) {
-    const services = this.services;
-    if (services === undefined) return;
-
-    try {
-      services.announce(text);
-    } catch (error) {
-      console.warn(
-        '[webnubs-container] The host announce service threw rather than resolving a verdict; ' +
-          'the step change completed and the announcement was dropped. ' +
-          `This is a host defect (CHANNEL-015): ${error}`,
-      );
-    }
+    return this.text(key, values, total);
   }
 
   // ── Focus delegation ─────────────────────────────────────────────────────────────────────
@@ -1427,26 +1237,4 @@ export class WidgetClass extends WebNubsElement {
     const assigned = slotNode.assignedElements();
     return assigned.length === 0 ? null : assigned[0];
   }
-
-  // ── The widget's own root ────────────────────────────────────────────────────────────────
-
-  /**
-   * The element's own root region: language, direction, and the pushed preferences.
-   *
-   * @param {unknown} content
-   * @returns {unknown}
-   */
-  wrap(content) {
-    const language = this.contentLanguage;
-    return html`
-      <div
-        class="root ${preferenceClasses(this)}"
-        lang=${language}
-        dir=${directionFor(language)}
-      >
-        ${content}
-      </div>
-    `;
-  }
-
 }

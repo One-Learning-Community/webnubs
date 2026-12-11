@@ -192,7 +192,9 @@ describe('no live region — the container creates none anywhere in its tree (A1
     // move; the aggregate is deliberately NOT among them (AN-4), so the absence of a fourth
     // announcement is a decision rather than an omission.
     const code = stripComments(rawSource('index.js'));
-    expect(code).toContain('services.announce(');
+    // Through the base's `announce`, which calls the granted service and guards a defective
+    // host. Exactly two call sites: the step change and the refused move.
+    expect(code.match(/this\.announce\(/g)).toHaveLength(2);
     expect(code).toContain("'announce'");
   });
 

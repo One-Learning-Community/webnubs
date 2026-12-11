@@ -69,7 +69,6 @@ Neither derives a score. `test/no-arithmetic.test.js` is the scanner that holds 
 | `WidgetClass`      | The element class (`MODULE-011`).                                                             |
 | `suggestedTagName` | `webnubs-container` — a **suggestion** (`MODULE-011`, `MODULE-012`).                          |
 | `capabilities`     | The frozen declaration of the host services this widget calls (`CHANNEL-007`, `CHANNEL-008`). |
-| `resolveText`      | The catalog resolver, exported so a host can inspect what a key resolves to.                  |
 
 `capabilities` is **`['announce']` and nothing else** — one member where every sibling declares four,
 and each of the three absences is the widget rather than an omission. `readState` and `writeState`

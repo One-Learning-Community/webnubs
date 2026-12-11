@@ -869,6 +869,6 @@ describe('the checkers report a violation when there is one — proven, not assu
     const element = readFileSync(ELEMENT, 'utf8');
     expect(element).toContain('step-status');
     expect(element).toContain('step-locked');
-    expect(element).toContain('container.step.position');
+    expect(element).toContain("'step.position'");
   });
 });

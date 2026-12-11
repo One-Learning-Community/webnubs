@@ -613,3 +613,58 @@ describe('container-source-never-reaches-a-child — the scan reports a reach wh
     expect(maskLiterals('const a = 1;').terminated).toBe(true);
   });
 });
+
+// ── THE WIDGET NEVER ASSIGNS ITS OWN HOST INPUTS ──
+//
+// `config`, `contentLanguage`, `reducedMotion`, `contrast`, `contentInstanceId` and `widgetId`
+// are the host's to set. A container that wrote one of them could put a value of its own in front
+// of the rest of its code, and the container's whole claim is that it receives facts and decides
+// nothing. The base sets their defaults, so the module has no reason to touch them, and this scan
+// holds that: no assignment, no `Object.assign(this`, no `Reflect.set(this`. Read on the same
+// comment-stripped text as the reach vectors above, and proven against the real module.
+const HOST_INPUT_WRITES = [
+  /\bthis\.(?:config|contentLanguage|reducedMotion|contrast|contentInstanceId|widgetId)\s*=(?!=)/g,
+  /\bObject\.assign\(\s*this\b/g,
+  /\bReflect\.set\(\s*this\b/g,
+];
+
+/**
+ * Every write to a host input found in a module's comment-stripped text.
+ *
+ * @param {string} code
+ * @returns {string[]}
+ */
+function hostInputWrites(code) {
+  return HOST_INPUT_WRITES.flatMap((pattern) => [...code.matchAll(pattern)].map(([hit]) => hit));
+}
+
+describe('container-source-never-assigns-a-host-input', () => {
+  for (const name of SOURCES) {
+    it(`container-source-never-assigns-a-host-input has no this.config =, Object.assign(this or Reflect.set(this in ${name}`, () => {
+      expect(hostInputWrites(sourceOf(name).stripped)).toEqual([]);
+    });
+  }
+
+  it('container-source-never-assigns-a-host-input reports each write spliced into the REAL module', () => {
+    const real = sourceOf('index.js').stripped;
+    expect(real).toContain('constructor()');
+    const damages = {
+      'an assignment to config': 'this.config = {};',
+      'an assignment to a preference': 'this.reducedMotion = true;',
+      'Object.assign(this': 'Object.assign(this, { config: {} });',
+      'Reflect.set(this': "Reflect.set(this, 'config', {});",
+    };
+    for (const [label, line] of Object.entries(damages)) {
+      const damaged = real.replace('constructor() {', `constructor() {\n    ${line}`);
+      expect(damaged, label).not.toBe(real);
+      expect(hostInputWrites(damaged), label).toHaveLength(1);
+    }
+  });
+
+  it('container-source-never-assigns-a-host-input does not report the writes the module genuinely makes', () => {
+    // Its own fields are assigned in the constructor, and a comparison is not an assignment.
+    expect(hostInputWrites('this.slots = []; this.currentStep = 0;')).toEqual([]);
+    expect(hostInputWrites('if (this.config === null) return;')).toEqual([]);
+    expect(hostInputWrites('Object.assign(target, values);')).toEqual([]);
+  });
+});

@@ -202,7 +202,7 @@ describe('every file the README names exists', () => {
 
 describe('every export the README tabulates resolves', () => {
   it('names exactly the module’s exports and no others', () => {
-    const tabulated = [...README.matchAll(/^\| `(WidgetClass|suggestedTagName|capabilities|resolveText)`/gm)]
+    const tabulated = [...README.matchAll(/^\| `(WidgetClass|suggestedTagName|capabilities)`/gm)]
       .map(([, name]) => name)
       .sort();
     expect(tabulated).toEqual(Object.keys(widget).sort());

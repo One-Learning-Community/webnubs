@@ -187,8 +187,9 @@ describe('container-no-keyboard-interception', () => {
       expect(code).not.toContain(forbidden);
     }
     // `.key ===` and `.code ===` are the two comparisons a handler makes once it has an event.
-    // The bare word `key` is deliberately NOT swept: `resolveText` takes a catalog key by that
-    // name, and a scan that flagged `typeof key === 'string'` would be a scan somebody turns off.
+    // The bare word `key` is deliberately NOT swept: `describeStep` and `isMissing` take a catalog
+    // key by that name, and a scan that flagged a comparison on it would be a scan somebody
+    // turns off.
     expect(code).not.toMatch(/\.key\s*[=!]==/);
     expect(code).not.toMatch(/\.code\s*[=!]==/);
     expect(code).not.toContain('keyCode');
@@ -196,7 +197,9 @@ describe('container-no-keyboard-interception', () => {
     // ANTI-VACUITY. A comment-stripper with an over-greedy pattern could return an empty string
     // and satisfy every assertion above.
     expect(code).toContain('renderControls');
-    expect(code.length).toBeGreaterThan(10000);
+    // The module is smaller since the catalog lookup moved into the base; the bound is still
+    // far above what an over-greedy stripper would leave.
+    expect(code.length).toBeGreaterThan(5000);
   });
 
   it('container-no-keyboard-interception has exactly two tab stops in its own root (KB-1)', async () => {

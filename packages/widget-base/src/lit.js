@@ -68,6 +68,8 @@ export class WebNubsElement extends LitElement {
 
   #core;
 
+  #memos = new Map();
+
   constructor() {
     super();
     for (const [name, value] of Object.entries(HOST_INPUTS)) this[name] = value;
@@ -170,6 +172,34 @@ export class WebNubsElement extends LitElement {
   /** Focus the element matching `selector` after the next render. */
   focusAfterRender(selector) {
     this.#core.focusAfterRender(selector);
+  }
+
+  /**
+   * Keep what `make()` built until `input` changes, separately per `key`.
+   *
+   * For authored Markdown rendered to DOM nodes: handing Lit the same node on an unrelated
+   * re-render leaves it in place, so focus on a link inside it survives. Give each place in the
+   * template its own key; one node cannot sit in two places at once.
+   *
+   *     ${this.memo('statement', source, () => inline(source, { urlPolicy: httpsOnly }))}
+   *
+   * @template T
+   * @param {string} key
+   * @param {unknown} input
+   * @param {() => T} make
+   * @returns {T}
+   */
+  memo(key, input, make) {
+    const held = this.#memos.get(key);
+    if (held !== undefined && Object.is(held.input, input)) return held.value;
+    const value = make();
+    this.#memos.set(key, { input, value });
+    return value;
+  }
+
+  /** Mark an attempt restored from saved state as under way, without recording it again. */
+  resumeAttempt() {
+    this.#core.resumeAttempt();
   }
 
   hasConfig() {

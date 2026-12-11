@@ -336,6 +336,13 @@ describe('telemetry and announcements', () => {
     expect(host.events.map((event) => event.verb)).toEqual(['attempt.started', 'attempt.started']);
   });
 
+  it('resumeAttempt marks a restored attempt under way without recording it', async () => {
+    const { core, host } = await started();
+    core.resumeAttempt();
+    expect(core.beginAttempt()).toBe(false);
+    expect(host.events).toEqual([]);
+  });
+
   it('passes events and announcements to the host', async () => {
     const { core, host } = await started();
     core.record('item.responded', { itemId: 'x' });

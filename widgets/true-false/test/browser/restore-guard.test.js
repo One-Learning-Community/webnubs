@@ -2,7 +2,7 @@
 // that throws from recordEvent or announce costs a warning, never the learner's work.
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { suggestedTagName } from '../../src/index.js';
+import { suggestedTagName } from 'widget-under-test';
 import {
   VALID,
   check,

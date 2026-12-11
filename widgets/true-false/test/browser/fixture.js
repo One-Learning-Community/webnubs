@@ -11,7 +11,7 @@
 
 import { vi } from 'vitest';
 import { PROTOCOL_REVISION } from '@webnubs/widget-base';
-import { WidgetClass, suggestedTagName } from '../../src/index.js';
+import { WidgetClass, suggestedTagName } from 'widget-under-test';
 import en from '../../src/i18n/en.json' with { type: 'json' };
 
 export const HOST_EVENT_TYPE = 'webnubs:host';
@@ -29,7 +29,8 @@ export const VALID = Object.freeze({
 });
 
 /** The nub's runtime string for a key, from the catalog it ships. */
-export const text = (key) => en[`${suggestedTagName}.${key}`];
+/** The shared runtime catalog's text. Its keys carry the Lit build's name in either build. */
+export const text = (key) => en[`webnubs-true-false.${key}`];
 
 const never = () => new Promise(() => {});
 
@@ -157,10 +158,10 @@ export async function mount(config, properties = {}, options = {}) {
   return element;
 }
 
-export const one = (element, selector) => element.renderRoot.querySelector(selector);
+export const one = (element, selector) => element.shadowRoot.querySelector(selector);
 
 /** The two options, in document order. */
-export const options = (element) => [...element.renderRoot.querySelectorAll('[role="radio"]')];
+export const options = (element) => [...element.shadowRoot.querySelectorAll('[role="radio"]')];
 
 /** The `aria-checked` of both options, True first. */
 export const checkedStates = (element) =>

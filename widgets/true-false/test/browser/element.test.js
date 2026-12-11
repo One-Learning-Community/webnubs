@@ -8,7 +8,7 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { preferenceClasses, preferenceStyleSheet } from '@webnubs/widget-base';
-import { WidgetClass, suggestedTagName } from '../../src/index.js';
+import { suggestedTagName } from 'widget-under-test';
 import {
   DEADLINE_MS,
   DISCARD_EVENT,
@@ -79,7 +79,7 @@ describe('rendering', () => {
     expect(group).not.toBeNull();
     const labelledBy = group.getAttribute('aria-labelledby');
     expect(labelledBy).toBeTruthy();
-    const label = element.renderRoot.getElementById(labelledBy);
+    const label = element.shadowRoot.getElementById(labelledBy);
     expect(label).not.toBeNull();
     expect(label.classList.contains('statement')).toBe(true);
     expect(host.events).toEqual([]);
@@ -255,7 +255,7 @@ describe('Check', () => {
 
     const feedback = one(element, '.feedback');
     expect(feedback.getAttribute('tabindex')).toBe('-1');
-    expect(element.renderRoot.activeElement).toBe(feedback);
+    expect(element.shadowRoot.activeElement).toBe(feedback);
   });
 
   test('after Check the options are inert', async () => {
@@ -291,7 +291,7 @@ describe('Try again', () => {
       payload: { attempt: 2, response: null, checked: false, best: 1 },
     });
     // Focus goes somewhere that exists: the option carrying the tab stop.
-    expect(element.renderRoot.activeElement).toBe(options(element)[TRUE]);
+    expect(element.shadowRoot.activeElement).toBe(options(element)[TRUE]);
   });
 
   test('the next choice starts a new attempt, and a worse retry does not lower the score', async () => {
@@ -541,7 +541,7 @@ describe('accessibility', () => {
     states.push(retried);
 
     for (const element of states) {
-      expect(element.renderRoot.querySelectorAll(LIVE_SELECTOR)).toHaveLength(0);
+      expect(element.shadowRoot.querySelectorAll(LIVE_SELECTOR)).toHaveLength(0);
     }
   });
 
@@ -565,8 +565,7 @@ describe('accessibility', () => {
     expect(root?.classList.contains('contrast-more')).toBe(true);
     expect(token(root, '--wn-motion-duration')).toBe('0ms');
 
-    const sheets = [WidgetClass.styles]
-      .flat()
+    const sheets = [...element.shadowRoot.adoptedStyleSheets]
       .map((sheet) =>
         'cssText' in sheet ? sheet.cssText : [...sheet.cssRules].map((r) => r.cssText).join('\n'),
       )
@@ -647,7 +646,7 @@ describe('accessibility', () => {
 
     const element = await mount(VALID);
     expect(element.focus()).toBe(true);
-    expect(element.renderRoot.activeElement).toBe(options(element)[TRUE]);
+    expect(element.shadowRoot.activeElement).toBe(options(element)[TRUE]);
   });
 
   test('focus() is false when the nub is not connected', async () => {

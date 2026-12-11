@@ -1,4 +1,4 @@
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
@@ -16,8 +16,11 @@ import { defineConfig } from 'vitest/config';
 // Chromium only. The three-engine claim is the conformance suite's, not this file's.
 const ROOT = dirname(fileURLToPath(import.meta.url));
 
+// The behaviour tests import the widget as `widget-under-test`, so the same files run against
+// another build of it: `widgets/true-false-solid` aliases the id to its own module.
 export default defineConfig({
   root: ROOT,
+  resolve: { alias: { 'widget-under-test': resolve(ROOT, 'src/index.js') } },
   test: {
     name: 'webnubs-true-false',
     dir: ROOT,

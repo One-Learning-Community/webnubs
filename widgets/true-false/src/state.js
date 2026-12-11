@@ -81,3 +81,19 @@ function decodePayload(payload) {
 export function decodeState(value) {
   return decodeStateRecord(value, STATE_VERSION, decodePayload);
 }
+
+/**
+ * The same record, as the widget core takes it: the core wraps `encode`'s payload in the
+ * envelope and hands `decode` the unwrapped payload. The Solid build of this widget uses it
+ * too, which is what makes a learner's saved answer work in either build.
+ */
+export const trueFalseState = Object.freeze({
+  version: STATE_VERSION,
+  encode: (model) => ({
+    attempt: model.attempt,
+    response: model.response,
+    checked: model.checked,
+    best: model.best,
+  }),
+  decode: decodePayload,
+});

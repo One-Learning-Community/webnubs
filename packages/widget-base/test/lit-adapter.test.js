@@ -294,6 +294,21 @@ describe('a widget on the new contract', () => {
   });
 });
 
+describe('memo', () => {
+  it('keeps a value until its input changes, separately per key', async () => {
+    recordingHost();
+    const element = await mount(Tally, { config: { prompt: 'a' } });
+    let made = 0;
+    const make = () => ({ made: (made += 1) });
+    const first = element.memo('statement', 'one', make);
+    expect(element.memo('statement', 'one', make)).toBe(first);
+    expect(element.memo('feedback', 'one', make)).not.toBe(first);
+    const changed = element.memo('statement', 'two', make);
+    expect(changed).not.toBe(first);
+    expect(made).toBe(3);
+  });
+});
+
 describe('a widget on the old contract', () => {
   it('renders through its own renderWidget', async () => {
     recordingHost();

@@ -9,16 +9,17 @@ plain element. That is why it exists: the security property of rendering authore
 to no framework, and a second framework does not mean a second copy of it.
 
 ```js
-import { guard } from 'lit/directives/guard.js';
 import { httpsOnly, inline } from '@webnubs/markdown-dom';
 
-html`<p>${guard([source], () => inline(source, { urlPolicy: httpsOnly }))}</p>`;
+// In a WebNubsElement:
+html`<p>${this.memo('statement', source, () => inline(source, { urlPolicy: httpsOnly }))}</p>`;
 ```
 
-In Lit, wrap the call in `guard` keyed on the source text. Each call returns new nodes, and
-`guard` keeps the old ones until the source changes, so focus on a link inside authored text
-survives an unrelated re-render. Each template position gets its own nodes, so the same text in
-two places renders in both.
+Each call returns new nodes. In Lit, keep them with the base class's `memo(key, input, make)`
+until the source text changes, so focus on a link inside authored text survives an unrelated
+re-render. Give each place in a template its own key: one node cannot sit in two places. (Lit's
+`guard` directive does the same job, but it lives under `lit/directives/`, which a host is not
+obliged to serve.) In Solid, compute the node inside a memo of the source signal.
 
 ## Exports
 

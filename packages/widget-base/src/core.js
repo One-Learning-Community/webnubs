@@ -299,6 +299,11 @@ export function createWidgetCore(element, definition, adapter) {
       attempt.attemptUnderway = false;
     },
 
+    /** An attempt restored from saved state is already under way; record nothing for it. */
+    resumeAttempt() {
+      attempt.attemptUnderway = true;
+    },
+
     record(verb, payload) {
       recordEventOrWarn(services(), { verb, payload }, logPrefix);
     },

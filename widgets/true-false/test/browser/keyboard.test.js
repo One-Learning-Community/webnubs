@@ -43,7 +43,7 @@ function stopBefore(element) {
 }
 
 /** The element that holds focus inside the nub's root. */
-const focused = (element) => element.renderRoot.activeElement;
+const focused = (element) => element.shadowRoot.activeElement;
 
 /** The options in the tab order. */
 const stops = (element) => options(element).filter((option) => option.tabIndex === 0);
@@ -75,7 +75,7 @@ describe('one tab stop (A11Y-013)', () => {
     recordingHost();
     const element = await mount(VALID);
     await choose(element, FALSE);
-    element.renderRoot.activeElement?.blur();
+    element.shadowRoot.activeElement?.blur();
     await settle(element);
     expect(stops(element)).toEqual([options(element)[FALSE]]);
   });

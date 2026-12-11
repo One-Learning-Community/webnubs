@@ -27,6 +27,7 @@
     "./attempts": "./src/attempts.js",
     "./drag": "./src/drag.js",
     "./core": "./src/core.js",
+    "./solid": "./src/solid.js",
     "./package.json": "./package.json"
   },
   "peerDependencies": {

@@ -274,6 +274,16 @@ describe('saved state', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  it('reset() starts over: the next render reads again and the learner has not acted', async () => {
+    const { adapter, core, host } = await started({}, definition(), { stored: STORED });
+    core.noteAction();
+    core.reset();
+    core.rendered();
+    await turns();
+    expect(host.reads).toHaveLength(2);
+    expect(adapter.restored).toEqual([{ count: 3 }, { count: 3 }]);
+  });
+
   it('a definition with no state reads and writes nothing', async () => {
     const { core, host } = await started({}, definition({ state: undefined }));
     const answer = await core.save();

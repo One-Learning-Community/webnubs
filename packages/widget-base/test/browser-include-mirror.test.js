@@ -60,7 +60,11 @@ const ENTRY = 'packages/widget-base/test/default-host-preferences.test.js';
  * Every file the project names. The adapters' tests joined the media-feature test because an
  * adapter's rendering and focus are properties of a live document; each is still a named file.
  */
-const ENTRIES = [ENTRY, 'packages/widget-base/test/lit-adapter.test.js'];
+const ENTRIES = [
+  ENTRY,
+  'packages/widget-base/test/lit-adapter.test.js',
+  'packages/widget-base/test/solid-adapter.test.js',
+];
 
 /** Two entries from projects this file has nothing to do with, so a wrong parse shows. */
 const VIEWER_CONVENTION = 'packages/viewer/test/browser/**/*.test.js';

@@ -299,6 +299,18 @@ export function createWidgetCore(element, definition, adapter) {
       attempt.attemptUnderway = false;
     },
 
+    /**
+     * Start over for a fresh mount of the activity: the next render reads the saved record
+     * again, and the learner has not yet acted in it. A read issued before the reset lands
+     * nowhere.
+     */
+    reset() {
+      restore?.reset();
+      learnerActed = false;
+      attempt.attemptUnderway = false;
+      pendingFocus = null;
+    },
+
     /** An attempt restored from saved state is already under way; record nothing for it. */
     resumeAttempt() {
       attempt.attemptUnderway = true;

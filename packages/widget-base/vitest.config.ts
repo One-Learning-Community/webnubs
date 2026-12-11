@@ -65,6 +65,7 @@ export default defineConfig({
     include: [
       'packages/widget-base/test/default-host-preferences.test.js',
       'packages/widget-base/test/lit-adapter.test.js',
+      'packages/widget-base/test/solid-adapter.test.js',
     ],
     browser: {
       enabled: true,
@@ -100,4 +101,8 @@ export default defineConfig({
       },
     },
   },
+  // Solid is optimised up front. Discovered mid-run, Vite re-optimises and reloads, and a page
+  // can briefly hold two copies of Solid: two reactive graphs, so a signal written in one is
+  // never seen by a memo in the other. Observed on the first cold run of the adapter's tests.
+  optimizeDeps: { include: ['solid-js', 'solid-js/web'] },
 });

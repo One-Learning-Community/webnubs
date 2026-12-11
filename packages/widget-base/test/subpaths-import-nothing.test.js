@@ -26,7 +26,16 @@ const manifest = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'))
 const EXPORTS = Object.entries(manifest.exports);
 
 /** The subpaths under the Lit-free rule: every export but the Lit entry and the manifest. */
-const LIT_FREE = EXPORTS.filter(([key]) => key !== './lit' && key !== './package.json');
+const LIT_FREE = EXPORTS.filter(
+  ([key]) => key !== './lit' && key !== './solid' && key !== './package.json',
+);
+
+describe('the ./solid adapter', () => {
+  it('names no bare specifier but solid-js and solid-js/web anywhere in its reachable graph', () => {
+    const { bare } = walkGraph(resolve(ROOT, 'src/solid.js'));
+    expect([...bare.keys()].sort()).toEqual(['solid-js', 'solid-js/web']);
+  });
+});
 
 /** The literal names built so far, extended as each subpath lands. */
 const BUILT_SO_FAR = ['.', './state', './keys-single', './text', './core'];

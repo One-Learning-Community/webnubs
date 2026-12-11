@@ -46,7 +46,12 @@ describe('scoreAttempt', () => {
   });
 
   it('keeps the best: trying again cannot lower a result', () => {
-    expect(scoreAttempt([false, false], 0.5)).toEqual({ correct: 0, total: 2, score: 0, best: 0.5 });
+    expect(scoreAttempt([false, false], 0.5)).toEqual({
+      correct: 0,
+      total: 2,
+      score: 0,
+      best: 0.5,
+    });
   });
 });
 
@@ -70,7 +75,12 @@ describe('recordScoredAttempt', () => {
         'event',
         {
           verb: 'item.responded',
-          payload: { itemId: 'pair-1', itemKind: 'matching', response: 'Paris', judgement: 'correct' },
+          payload: {
+            itemId: 'pair-1',
+            itemKind: 'matching',
+            response: 'Paris',
+            judgement: 'correct',
+          },
         },
       ],
       [

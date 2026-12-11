@@ -91,6 +91,17 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
     file: 'widget-base-core.js',
     resolvedFrom: 'self',
   }),
+  Object.freeze({
+    specifier: '@webnubs/widget-base/solid',
+    file: 'widget-base-solid.js',
+    resolvedFrom: 'self',
+  }),
+  // The second substrate. `browser` resolves through the package's browser export conditions:
+  // Node's own resolution picks solid-js's server renderer, which no page loads.
+  Object.freeze({ specifier: 'solid-js', file: 'solid.js', resolvedFrom: 'browser' }),
+  Object.freeze({ specifier: 'solid-js/web', file: 'solid-web.js', resolvedFrom: 'browser' }),
+  Object.freeze({ specifier: 'solid-js/store', file: 'solid-store.js', resolvedFrom: 'browser' }),
+  Object.freeze({ specifier: 'solid-js/html', file: 'solid-html.js', resolvedFrom: 'browser' }),
   // ── THE MARKDOWN PARSER, SUPPLIED THE WAY THE SUBSTRATE IS ──
   //
   // A widget that renders a rich-text field imports `@webnubs/markdown` as a bare specifier

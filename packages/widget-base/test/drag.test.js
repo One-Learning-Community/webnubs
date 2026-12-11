@@ -79,7 +79,9 @@ describe('resolveDrop', () => {
   });
 
   it('cancels a bank entry dropped back on the bank, or a disabled source dropped there', () => {
-    expect(resolveDrop(bank, { entry: 1, fromSelect: null }, selectors)).toEqual({ kind: 'cancel' });
+    expect(resolveDrop(bank, { entry: 1, fromSelect: null }, selectors)).toEqual({
+      kind: 'cancel',
+    });
     expect(resolveDrop(bank, { entry: 1, fromSelect: select(true) }, selectors)).toEqual({
       kind: 'cancel',
     });

@@ -19,7 +19,8 @@
     "@webnubs/widget-base": "workspace:*",
     "@webnubs/widget-flashcard": "workspace:*",
     "@webnubs/widget-mcq": "workspace:*",
-    "lit": "catalog:"
+    "lit": "catalog:",
+    "solid-js": "catalog:"
   },
   "devDependencies": {
     "vite": "8.2.1"

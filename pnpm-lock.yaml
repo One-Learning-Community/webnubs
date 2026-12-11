@@ -193,6 +193,9 @@ importers:
       lit:
         specifier: 'catalog:'
         version: 3.3.3
+      solid-js:
+        specifier: 'catalog:'
+        version: 1.9.20
     devDependencies:
       vite:
         specifier: 8.2.1
@@ -260,6 +263,9 @@ importers:
       lit:
         specifier: 'catalog:'
         version: 3.3.3
+      solid-js:
+        specifier: 'catalog:'
+        version: 1.9.20
       vite:
         specifier: 8.2.1
         version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)

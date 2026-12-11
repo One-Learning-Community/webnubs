@@ -35,7 +35,9 @@ export async function buildHostProvidedModules({ appRoot, outDir }) {
     const resolved =
       module.resolvedFrom === 'lit'
         ? browserEntry(module.specifier, litEntry)
-        : fileURLToPath(import.meta.resolve(module.specifier));
+        : module.resolvedFrom === 'browser'
+          ? browserEntry(module.specifier, fileURLToPath(import.meta.url))
+          : fileURLToPath(import.meta.resolve(module.specifier));
     entry[stem] = resolved;
     // EVERY INTERNAL IMPORT IS PINNED TO THE SAME FILE THE ENTRY POINTS AT, and this is a
     // measured correction rather than belt-and-braces. Without it the bundler resolved

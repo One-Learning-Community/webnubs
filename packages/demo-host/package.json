@@ -13,6 +13,7 @@
     "@webnubs/markdown": "workspace:*",
     "@webnubs/widget-base": "workspace:*",
     "lit": "catalog:",
+    "solid-js": "catalog:",
     "vite": "8.2.1"
   }
 }

@@ -2,8 +2,10 @@
 // Generate a new nub (a widget package) from the kit's template.
 //
 //   node packages/nub-kit/bin/new-nub.mjs <name> [--title <text>] [--into <dir>]
+//                                         [--framework lit|solid]
 //
-// Copies `packages/nub-kit/template/` to `<into>/<name>/`, substituting three tokens in every
+// Copies `packages/nub-kit/template/shared/` and then `template/<framework>/` (Lit by default)
+// into `<into>/<name>/`, substituting three tokens in every
 // file — `__NUB_NAME__` (the tag, `acme-true-false`), `__NUB_CLASS__` (the class,
 // `AcmeTrueFalse`) and `__NUB_TITLE__` (the human title, `True false`) — and renaming
 // `*.tmpl` files to drop the suffix. `--into` defaults to the repository's `widgets/`.
@@ -36,6 +38,7 @@ import { dirname, join, resolve } from 'node:path';
 
 const KIT = resolve(import.meta.dirname, '..');
 const TEMPLATE = join(KIT, 'template');
+const FRAMEWORKS = Object.freeze(['lit', 'solid']);
 const REPO = resolve(KIT, '..', '..');
 
 const NAME_PATTERN = /^[a-z][a-z0-9]*-[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -43,7 +46,9 @@ const NAME_MAX = 50;
 const TITLE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ,.()-]{0,59}$/;
 const TOKEN = '__NUB_';
 
-const USAGE = 'Usage: node packages/nub-kit/bin/new-nub.mjs <name> [--title <text>] [--into <dir>]';
+const USAGE =
+  'Usage: node packages/nub-kit/bin/new-nub.mjs <name> [--title <text>] [--into <dir>] ' +
+  `[--framework ${FRAMEWORKS.join('|')}]`;
 
 /** @param {string} message */
 function refuse(message) {
@@ -53,19 +58,21 @@ function refuse(message) {
 
 /**
  * @param {string[]} argv
- * @returns {{name: string, title: string | undefined, into: string | undefined}}
+ * @returns {{name: string, title: string | undefined, into: string | undefined, framework: string}}
  */
 function parseArgs(argv) {
   let name;
   let title;
   let into;
+  let framework = 'lit';
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === '--title' || arg === '--into') {
+    if (arg === '--title' || arg === '--into' || arg === '--framework') {
       const value = argv[index + 1];
       if (value === undefined) refuse(`${arg} needs a value.`);
       if (arg === '--title') title = value;
-      else into = value;
+      else if (arg === '--into') into = value;
+      else framework = value;
       index += 1;
     } else if (arg.startsWith('-')) {
       refuse(`unknown option ${arg}.`);
@@ -76,7 +83,10 @@ function parseArgs(argv) {
     }
   }
   if (name === undefined) refuse('a nub name is required.');
-  return { name, title, into };
+  if (!FRAMEWORKS.includes(framework)) {
+    refuse(`"${framework}" is not a framework. Choose ${FRAMEWORKS.join(' or ')}.`);
+  }
+  return { name, title, into, framework };
 }
 
 /** `acme-true-false` → `True false`: the vendor prefix is dropped. */
@@ -111,7 +121,7 @@ function walkSorted(dir, prefix = '') {
 }
 
 function main() {
-  const { name, title: givenTitle, into: givenInto } = parseArgs(process.argv.slice(2));
+  const { name, title: givenTitle, into: givenInto, framework } = parseArgs(process.argv.slice(2));
 
   if (name.length > NAME_MAX || !NAME_PATTERN.test(name)) {
     refuse(
@@ -144,8 +154,11 @@ function main() {
   const staging = join(into, `.${name}.tmp-${randomBytes(6).toString('hex')}`);
 
   try {
-    for (const file of walkSorted(TEMPLATE)) {
-      let text = readFileSync(join(TEMPLATE, file), 'utf8');
+    const sources = ['shared', framework].flatMap((dir) =>
+      walkSorted(join(TEMPLATE, dir)).map((file) => ({ file, from: join(TEMPLATE, dir, file) })),
+    );
+    for (const { file, from } of sources) {
+      let text = readFileSync(from, 'utf8');
       for (const [token, value] of tokens) text = text.split(token).join(value);
       if (text.includes(TOKEN)) {
         throw new Error(`${file} still carries a ${TOKEN} token after substitution.`);
@@ -165,7 +178,7 @@ function main() {
   process.stdout.write(
     `Generated ${name} (${className(name)}, "${title}") in ${target}\n\n` +
       'Next:\n' +
-      '  pnpm install --offline\n' +
+      '  pnpm install\n' +
       `  pnpm --filter ${name} test\n\n` +
       'Inside the WebNubs repository, also name the widget in the root vitest.config.ts,\n' +
       'in BROWSER_INCLUDE and in projects, as the other kit widgets are.\n',

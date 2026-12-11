@@ -1,4 +1,4 @@
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
@@ -13,11 +13,15 @@ import { defineConfig } from 'vitest/config';
 // own directory as the root first, and a mismatched pair makes the include match nothing,
 // silently.
 //
+// The behaviour tests import the widget as `widget-under-test`, so the same file runs against the
+// Lit build and the Solid build of the kit's skeleton.
+//
 // Chromium only. The three-engine claim is the conformance suite's, not this file's.
 const ROOT = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   root: ROOT,
+  resolve: { alias: { 'widget-under-test': resolve(ROOT, 'src/index.js') } },
   test: {
     name: '__NUB_NAME__',
     dir: ROOT,

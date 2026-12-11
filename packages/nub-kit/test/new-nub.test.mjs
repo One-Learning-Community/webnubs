@@ -52,6 +52,9 @@ import {
 const KIT = resolve(import.meta.dirname, '..');
 const GENERATOR = join(KIT, 'bin', 'new-nub.mjs');
 const TEMPLATE = join(KIT, 'template');
+const FRAMEWORKS = ['lit', 'solid'];
+/** The skeleton's entry file, by framework. */
+const ENTRY = { lit: 'src/index.js', solid: 'src/index.jsx' };
 const KIT_BIN = join(KIT, 'node_modules', '.bin');
 const RESULTS = join(KIT, 'test-results');
 
@@ -132,26 +135,28 @@ function walk(dir, base = dir) {
 }
 
 describe('dependency parity', () => {
-  test('the kit declares every dependency the template names, at the same specifier', () => {
-    const template = JSON.parse(readFileSync(join(TEMPLATE, 'package.json'), 'utf8'));
-    const kit = JSON.parse(readFileSync(join(KIT, 'package.json'), 'utf8'));
-    const declared = { ...kit.dependencies, ...kit.devDependencies };
+  for (const framework of FRAMEWORKS) {
+    test(`the kit declares every dependency the ${framework} template names, at the same specifier`, () => {
+      const template = JSON.parse(readFileSync(join(TEMPLATE, framework, 'package.json'), 'utf8'));
+      const kit = JSON.parse(readFileSync(join(KIT, 'package.json'), 'utf8'));
+      const declared = { ...kit.dependencies, ...kit.devDependencies };
 
-    const missing = [];
-    for (const section of ['dependencies', 'peerDependencies', 'devDependencies']) {
-      for (const [name, specifier] of Object.entries(template[section] ?? {})) {
-        if (name === '@webnubs/nub-kit') continue;
-        if (declared[name] !== specifier) {
-          missing.push(`${name}@${specifier} (template ${section}; kit has ${declared[name]})`);
+      const missing = [];
+      for (const section of ['dependencies', 'peerDependencies', 'devDependencies']) {
+        for (const [name, specifier] of Object.entries(template[section] ?? {})) {
+          if (name === '@webnubs/nub-kit') continue;
+          if (declared[name] !== specifier) {
+            missing.push(`${name}@${specifier} (template ${section}; kit has ${declared[name]})`);
+          }
         }
       }
-    }
-    assert.deepEqual(
-      missing,
-      [],
-      `packages/nub-kit/package.json is missing: ${missing.join(', ')}`,
-    );
-  });
+      assert.deepEqual(
+        missing,
+        [],
+        `packages/nub-kit/package.json is missing: ${missing.join(', ')}`,
+      );
+    });
+  }
 });
 
 describe('refusals: exit 2 and nothing written', () => {
@@ -167,6 +172,8 @@ describe('refusals: exit 2 and nothing written', () => {
     ['a title with a quote', ['acme-thing', '--title', 'Say "hi"']],
     ['a title with a backslash', ['acme-thing', '--title', 'back\\slash']],
     ['no name at all', []],
+    ['an unknown framework', ['acme-thing', '--framework', 'vue']],
+    ['a framework flag with no value', ['acme-thing', '--framework']],
   ];
 
   for (const [label, args] of cases) {
@@ -177,6 +184,15 @@ describe('refusals: exit 2 and nothing written', () => {
       assert.deepEqual(readdirSync(into), [], 'a refusal wrote something');
     });
   }
+
+  test('an unknown framework is refused, naming the two that exist', () => {
+    const into = scratchDir('refusal');
+    const result = generate(['acme-thing', '--framework', 'vue', '--into', into]);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /"vue" is not a framework/);
+    assert.match(result.stderr, /\blit\b/);
+    assert.match(result.stderr, /\bsolid\b/);
+  });
 
   test('an existing target is refused and left untouched', () => {
     const into = scratchDir('refusal');
@@ -229,6 +245,93 @@ describe('names: any vendor prefix', () => {
       assert.ok(result.stderr.includes(`${target} already exists`), result.stderr);
     } finally {
       rmSync(target, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('the two skeletons', () => {
+  const generated = {};
+  for (const [framework, args] of [
+    ['lit', []],
+    ['solid', ['--framework', 'solid']],
+  ]) {
+    const into = scratchDir(`skeleton-${framework}`);
+    const result = generate(['acme-skel', ...args, '--into', into]);
+    assert.equal(result.status, 0, result.stderr);
+    generated[framework] = join(into, 'acme-skel');
+  }
+  const entry = (framework) => readFileSync(join(generated[framework], ENTRY[framework]), 'utf8');
+
+  test('no flag writes the Lit skeleton: src/index.js on the Lit base, and no Solid file', () => {
+    const files = walk(generated.lit);
+    assert.ok(files.includes('src/index.js'));
+    assert.ok(!files.includes('src/index.jsx'));
+    assert.match(entry('lit'), /from '@webnubs\/widget-base\/lit';/);
+    assert.doesNotMatch(entry('lit'), /solid/);
+  });
+
+  test('--framework solid writes src/index.jsx on the Solid adapter, importing no lit', () => {
+    const files = walk(generated.solid);
+    assert.ok(files.includes('src/index.jsx'));
+    assert.ok(!files.includes('src/index.js'));
+    const source = entry('solid');
+    assert.match(source, /from '@webnubs\/widget-base\/solid';/);
+    assert.doesNotMatch(source, /from 'lit/);
+    assert.doesNotMatch(source, /@webnubs\/widget-base\/lit/);
+    for (const file of files.filter((name) => name.endsWith('.js') || name.endsWith('.jsx'))) {
+      assert.doesNotMatch(readFileSync(join(generated.solid, file), 'utf8'), /from 'lit/, file);
+    }
+    const manifest = JSON.parse(readFileSync(join(generated.solid, 'package.json'), 'utf8'));
+    assert.equal(manifest.devDependencies['vite-plugin-solid'], '2.11.17');
+    assert.equal(manifest.peerDependencies.lit, undefined);
+    assert.match(
+      readFileSync(join(generated.solid, 'vite.config.js'), 'utf8'),
+      /plugins: \[solid\(\)\]/,
+    );
+    assert.match(
+      readFileSync(join(generated.solid, 'vitest.config.ts'), 'utf8'),
+      /environment: 'node'/,
+    );
+  });
+
+  test('the generated README starts with the generated name and title, not a mangled token', () => {
+    for (const framework of FRAMEWORKS) {
+      const readme = readFileSync(join(generated[framework], 'README.md'), 'utf8');
+      assert.equal(readme.split('\n')[0], '# acme-skel — Skel', framework);
+    }
+  });
+
+  test('both skeletons are under 100 lines', () => {
+    for (const framework of FRAMEWORKS) {
+      const lines = entry(framework).split('\n').length - 1;
+      assert.ok(lines < 100, `${ENTRY[framework]} is ${lines} lines`);
+    }
+  });
+
+  test('both build on the same shared layer, so they share one behaviour test and one record', () => {
+    for (const file of [
+      'form-schema.json',
+      'i18n/en.json',
+      'src/i18n/en.json',
+      'src/state.js',
+      'src/styles.js',
+      'test/browser/behaviour.test.js',
+      'test/distribution.test.mjs',
+    ]) {
+      assert.ok(
+        readFileSync(join(generated.lit, file)).equals(readFileSync(join(generated.solid, file))),
+        `${file} differs between the Lit and Solid generations`,
+      );
+    }
+  });
+
+  test('both name the widget as the Solid and Lit element manifests do', () => {
+    for (const framework of FRAMEWORKS) {
+      const manifest = JSON.parse(
+        readFileSync(join(generated[framework], 'custom-elements.json'), 'utf8'),
+      );
+      assert.equal(manifest.modules[0].path, ENTRY[framework]);
+      assert.deepEqual(checkElementManifest(manifest), [], framework);
     }
   });
 });
@@ -316,7 +419,8 @@ describe("the built module's file name", () => {
 
 /** A template file with its tokens filled in as the generator would, parsed. */
 function templateJson(file, name = 'acme-fixture') {
-  const text = readFileSync(join(TEMPLATE, file), 'utf8')
+  const dir = file === 'custom-elements.json' ? 'lit' : 'shared';
+  const text = readFileSync(join(TEMPLATE, dir, file), 'utf8')
     .replaceAll('__NUB_NAME__', name)
     .replaceAll('__NUB_CLASS__', 'AcmeFixture')
     .replaceAll('__NUB_TITLE__', 'Fixture');
@@ -330,10 +434,10 @@ describe('distribution checks: each one passes the skeleton and fails its violat
 
   test('the form schema: a required string with no minLength names its pointer (F-49)', () => {
     const schema = templateJson('form-schema.json');
-    delete schema.properties.prompt.minLength;
+    delete schema.properties.statement.minLength;
     const problems = checkFormSchema(schema);
     assert.equal(problems.length, 1, problems.join('\n'));
-    assert.match(problems[0], /\/properties\/prompt\b/);
+    assert.match(problems[0], /\/properties\/statement\b/);
     assert.match(problems[0], /F-49/);
   });
 
@@ -383,10 +487,10 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     const catalog = templateJson('i18n/en.json');
     assert.deepEqual(checkCatalogKeys(schema, catalog), []);
 
-    delete catalog['acme-fixture.prompt.description'];
+    delete catalog['acme-fixture.statement.description'];
     const problems = checkCatalogKeys(schema, catalog);
     assert.equal(problems.length, 1);
-    assert.match(problems[0], /acme-fixture\.prompt\.description/);
+    assert.match(problems[0], /acme-fixture\.statement\.description/);
   });
 
   test('the element manifest: the skeleton passes', () => {
@@ -428,7 +532,7 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     assert.equal(checkBuiltModule('const m=await import(e);import"lit";').length, 1);
   });
 
-  test('the built module: HOST_PROVIDED is lit, every widget-base export and @webnubs/markdown, derived (L4)', () => {
+  test('the built module: HOST_PROVIDED is lit, every widget-base export, @webnubs/markdown and Solid, derived (L4)', () => {
     // Derived here independently, from the manifest read by relative path, so the kit's own
     // derivation is checked against a second reading rather than against itself.
     const manifest = JSON.parse(
@@ -442,7 +546,20 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     // Anti-vacuity: the subpaths built so far are in the derived set.
     assert.ok(widgetBase.includes('@webnubs/widget-base/lit'));
     assert.ok(widgetBase.includes('@webnubs/widget-base/state'));
-    assert.deepEqual([...HOST_PROVIDED], ['lit', ...widgetBase, '@webnubs/markdown']);
+    assert.deepEqual(
+      [...HOST_PROVIDED],
+      [
+        'lit',
+        ...widgetBase,
+        '@webnubs/markdown',
+        // The second substrate, host-provided for Lit's reason. `solid-imports.test.mjs` is the
+        // test of what each is for.
+        'solid-js',
+        'solid-js/web',
+        'solid-js/store',
+        'solid-js/html',
+      ],
+    );
     assert.ok(Object.isFrozen(HOST_PROVIDED));
 
     const problems = checkBuiltModule(
@@ -464,11 +581,11 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     }
   });
 
-  test('the demo config: validates against the form schema, and an empty prompt does not', () => {
+  test('the demo config: validates against the form schema, and an empty statement does not', () => {
     const schema = templateJson('form-schema.json');
-    assert.deepEqual(checkDemoConfig({ prompt: 'Read the notes.' }, schema), []);
-    assert.ok(checkDemoConfig({ prompt: '' }, schema).length > 0);
-    assert.ok(checkDemoConfig({ prompt: 'x', extra: 1 }, schema).length > 0);
+    assert.deepEqual(checkDemoConfig({ statement: 'Read the notes.' }, schema), []);
+    assert.ok(checkDemoConfig({ statement: '' }, schema).length > 0);
+    assert.ok(checkDemoConfig({ statement: 'x', extra: 1 }, schema).length > 0);
   });
 
   test('runWidgetTier: a usage exit is an error that carries the suite stderr, not a verdict', async () => {
@@ -489,160 +606,157 @@ describe('distribution checks: each one passes the skeleton and fails its violat
   });
 });
 
-describe('a nub generated from nothing', () => {
-  const probe = scratchDir('probe');
-  const nub = join(probe, 'acme-kit-probe');
+for (const framework of FRAMEWORKS)
+  describe(`a ${framework} nub generated from nothing`, () => {
+    const probe = scratchDir(`probe-${framework}`);
+    const nub = join(probe, 'acme-kit-probe');
+    const entry = ENTRY[framework];
 
-  test('generates', () => {
-    const result = generate(['acme-kit-probe', '--into', probe]);
-    assert.equal(result.status, 0, `generator failed: ${result.stderr}`);
-    assert.ok(statSync(nub).isDirectory());
-    // Only the nub itself: the temp sibling is renamed into place, never left beside it.
-    assert.deepEqual(readdirSync(probe), ['acme-kit-probe']);
-  });
+    test('generates', () => {
+      const result = generate(['acme-kit-probe', '--framework', framework, '--into', probe]);
+      assert.equal(result.status, 0, `generator failed: ${result.stderr}`);
+      assert.ok(statSync(nub).isDirectory());
+      // Only the nub itself: the temp sibling is renamed into place, never left beside it.
+      assert.deepEqual(readdirSync(probe), ['acme-kit-probe']);
+    });
 
-  test('carries no template token and no .tmpl file', () => {
-    const files = walk(nub);
-    assert.ok(files.includes('vite.config.js'), 'no vite.config.js');
-    assert.deepEqual(
-      files.filter((file) => file.endsWith('.tmpl')),
-      [],
-    );
-    const leftovers = files.filter((file) =>
-      readFileSync(join(nub, file), 'utf8').includes('__NUB_'),
-    );
-    assert.deepEqual(leftovers, [], 'a template token survived generation');
-  });
+    test('carries no template token and no .tmpl file', () => {
+      const files = walk(nub);
+      assert.ok(files.includes('vite.config.js'), 'no vite.config.js');
+      assert.ok(files.includes(entry), `no ${entry}`);
+      assert.deepEqual(
+        files.filter((file) => file.endsWith('.tmpl')),
+        [],
+      );
+      const leftovers = files.filter((file) =>
+        readFileSync(join(nub, file), 'utf8').includes('__NUB_'),
+      );
+      assert.deepEqual(leftovers, [], 'a template token survived generation');
+    });
 
-  test('is renamed throughout', () => {
-    const source = readFileSync(join(nub, 'src', 'index.js'), 'utf8');
-    assert.match(source, /export const suggestedTagName = 'acme-kit-probe';/);
-    assert.match(source, /class AcmeKitProbe extends WebNubsElement/);
-    assert.match(
-      source,
-      /export \{ AcmeKitProbe as WidgetClass \}|export const WidgetClass = AcmeKitProbe/,
-    );
-
-    const manifest = JSON.parse(readFileSync(join(nub, 'package.json'), 'utf8'));
-    assert.equal(manifest.name, 'acme-kit-probe');
-
-    for (const catalog of ['i18n/en.json', 'src/i18n/en.json']) {
-      const keys = Object.keys(JSON.parse(readFileSync(join(nub, catalog), 'utf8')));
-      assert.ok(keys.length > 0, `${catalog} is empty`);
-      for (const key of keys) {
-        assert.ok(key.startsWith('acme-kit-probe.'), `${catalog}: ${key} is not prefixed`);
-      }
-    }
-  });
-
-  test('carries no protocol plumbing of its own: it imports it from @webnubs/widget-base', async () => {
-    // DERIVED FROM THE RUNTIME, NEVER A LIST. Every function the two plumbing subpaths export
-    // is a name the probe must not define for itself, so a function added to the runtime is
-    // covered here without this test changing.
-    const source = readFileSync(join(nub, 'src', 'index.js'), 'utf8');
-    const subpaths = ['@webnubs/widget-base/state', '@webnubs/widget-base/text'];
-    const names = [];
-    for (const specifier of subpaths) {
-      const module = await import(specifier);
-      const functions = Object.keys(module).filter((key) => typeof module[key] === 'function');
-      assert.ok(functions.length > 0, `${specifier} exports no function, so this proves nothing`);
-      names.push(...functions);
+    test('is renamed throughout', () => {
+      const source = readFileSync(join(nub, entry), 'utf8');
+      assert.match(source, /export const suggestedTagName = 'acme-kit-probe';/);
       assert.match(
         source,
-        new RegExp(`from '${specifier.replaceAll('/', '\\/')}';`),
-        `the probe does not import ${specifier}`,
+        framework === 'lit'
+          ? /class AcmeKitProbe extends WebNubsElement/
+          : /const AcmeKitProbe = defineSolidWidget\(/,
       );
-    }
-    for (const name of names) {
-      const own = [
-        new RegExp(`\\bfunction\\s+${name}\\s*\\(`),
-        new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=`),
-        // A class method of the same name is a copy too.
-        new RegExp(`^[ \\t]+(?:async\\s+)?${name}\\s*\\([^)\\n]*\\)\\s*\\{`, 'm'),
-      ];
-      for (const pattern of own) {
-        assert.doesNotMatch(source, pattern, `the probe defines ${name} itself`);
+      assert.match(source, /export \{ AcmeKitProbe as WidgetClass \}/);
+
+      const manifest = JSON.parse(readFileSync(join(nub, 'package.json'), 'utf8'));
+      assert.equal(manifest.name, 'acme-kit-probe');
+
+      for (const catalog of ['i18n/en.json', 'src/i18n/en.json']) {
+        const keys = Object.keys(JSON.parse(readFileSync(join(nub, catalog), 'utf8')));
+        assert.ok(keys.length > 0, `${catalog} is empty`);
+        for (const key of keys) {
+          assert.ok(key.startsWith('acme-kit-probe.'), `${catalog}: ${key} is not prefixed`);
+        }
       }
-    }
-    // The config gate is `createConfigGate`'s: an `isValidConfig` the nub keeps only asks the
-    // gate, and nothing in the nub calls the validator or memoises its verdict directly.
-    assert.match(source, /createConfigGate\(validate\)/);
-    assert.doesNotMatch(
-      source,
-      /\bfunction\s+isValidConfig\b|\b(?:const|let|var)\s+isValidConfig\b/,
-    );
-    assert.doesNotMatch(source, /\bvalidate\(/, 'the probe calls the validator itself');
-    assert.doesNotMatch(source, /validatedConfig/, 'the probe memoises validation itself');
-  });
+    });
 
-  test('builds, importing only host-provided externals', () => {
-    // What `pnpm install` gives a real nub, and what plan 02's checks resolve through.
-    const scope = join(nub, 'node_modules', '@webnubs');
-    mkdirSync(scope, { recursive: true });
-    symlinkSync(KIT, join(scope, 'nub-kit'), 'dir');
-
-    const build = runScript(nub, 'build');
-    assert.equal(build.status, 0, `build failed:\n${tail(build.output)}`);
-
-    for (const file of ['acme-kit-probe.js', 'acme-kit-probe.js.map', 'custom-elements.json']) {
-      assert.ok(existsSync(join(nub, 'dist', file)), `dist/${file} was not emitted`);
-    }
-
-    // The kit's own check, which rejects `lit/*` too: grout-host maps top-level specifiers
-    // only, so a subpath that builds here would fail to resolve there.
-    const built = readFileSync(join(nub, 'dist', 'acme-kit-probe.js'), 'utf8');
-    assert.match(
-      built,
-      /from\s*["']lit["']/,
-      'the built module does not import lit, so the scan is broken',
-    );
-    assert.deepEqual(checkBuiltModule(built), []);
-  });
-
-  test('passes every static distribution check', () => {
-    const failing = staticChecks({ dir: nub, demoConfig: { prompt: 'Read the **notes**.' } })
-      .map(({ name, run }) => ({ name, problems: run() }))
-      .filter(({ problems }) => problems.length > 0);
-    assert.deepEqual(failing, []);
-  });
-
-  test('passes its own test script: the build, the inherited browser tests, the distribution checks and conformance', () => {
-    const run = runScript(nub, 'test');
-    // The whole output is kept for a person to read; the assertions below quote only its tail.
-    writeFileSync(join(RESULTS, 'probe-test.log'), run.output);
-    assert.equal(run.status, 0, `the probe's own tests failed:\n${tail(run.output, 80)}`);
-
-    // Vitest's summary line. Zero tests collected would also exit 0 under some
-    // configurations, and a nub whose tests never ran has proven nothing.
-    // eslint-disable-next-line no-control-regex
-    const plain = run.output.replace(/\u001b\[[0-9;]*m/g, '');
-    const passed = /Tests\s+(\d+) passed/.exec(plain);
-    assert.ok(passed !== null, `no Vitest summary in the output:\n${tail(plain)}`);
-    assert.ok(Number(passed[1]) > 0, 'the probe ran no browser tests');
-    assert.doesNotMatch(plain, /Tests\s+.*\d+ failed/);
-
-    // node:test's summary, from `test/distribution.test.mjs`, in either reporter's spelling.
-    const nodePass = /^(?:#|ℹ) pass (\d+)$/m.exec(plain);
-    const nodeFail = /^(?:#|ℹ) fail (\d+)$/m.exec(plain);
-    assert.ok(nodePass !== null && nodeFail !== null, `no node:test summary:\n${tail(plain)}`);
-    assert.ok(Number(nodePass[1]) > 0, 'the distribution suite ran nothing');
-    assert.equal(Number(nodeFail[1]), 0);
-
-    // One summary line per engine and mode, and one configured grade per engine. Matching the
-    // lines themselves, not just a zero exit, is what shows the engines actually ran.
-    const engines = (process.env.NUB_ENGINES ?? 'chromium,firefox,webkit')
-      .split(',')
-      .map((engine) => engine.trim())
-      .filter(Boolean);
-    for (const engine of engines) {
-      for (const mode of ['plain', 'hostile-isolated']) {
-        assert.match(
-          plain,
-          new RegExp(`^widget tier ${engine} ${mode}: pass \\d+, fail 0, cantTell \\d+`, 'm'),
-          `no clean ${engine} ${mode} run`,
-        );
+    test('carries no protocol plumbing of its own: it imports it from @webnubs/widget-base', async () => {
+      // DERIVED FROM THE RUNTIME, NEVER A LIST. Every function the two plumbing subpaths export
+      // is a name the probe must not define for itself, so a function added to the runtime is
+      // covered here without this test changing.
+      const source = readFileSync(join(nub, entry), 'utf8');
+      const base = framework === 'lit' ? '@webnubs/widget-base/lit' : '@webnubs/widget-base/solid';
+      assert.match(source, new RegExp(`from '${base.replaceAll('/', '\\/')}';`));
+      const names = [];
+      for (const specifier of ['@webnubs/widget-base/state', '@webnubs/widget-base/text']) {
+        const module = await import(specifier);
+        const functions = Object.keys(module).filter((key) => typeof module[key] === 'function');
+        assert.ok(functions.length > 0, `${specifier} exports no function, so this proves nothing`);
+        names.push(...functions);
       }
-      assert.match(plain, new RegExp(`^configured A11Y-020 ${engine}: pass`, 'm'));
-    }
+      for (const name of names) {
+        const own = [
+          new RegExp(`\\bfunction\\s+${name}\\s*\\(`),
+          new RegExp(`\\b(?:const|let|var)\\s+${name}\\s*=`),
+          // A class method of the same name is a copy too.
+          new RegExp(`^[ \\t]+(?:async\\s+)?${name}\\s*\\([^)\\n]*\\)\\s*\\{`, 'm'),
+        ];
+        for (const pattern of own) {
+          assert.doesNotMatch(source, pattern, `the probe defines ${name} itself`);
+        }
+      }
+      // The config gate is the core's: the skeleton hands over a schema and a validator, and
+      // neither asks the validator itself nor keeps a verdict.
+      assert.match(source, /\bvalidate\s*[,;]/);
+      assert.doesNotMatch(source, /\bvalidate\(/, 'the probe calls the validator itself');
+      assert.doesNotMatch(source, /isValidConfig|validatedConfig/, 'the probe gates config itself');
+    });
+
+    test('builds, importing only host-provided externals', () => {
+      // What `pnpm install` gives a real nub, and what plan 02's checks resolve through.
+      const scope = join(nub, 'node_modules', '@webnubs');
+      mkdirSync(scope, { recursive: true });
+      symlinkSync(KIT, join(scope, 'nub-kit'), 'dir');
+
+      const build = runScript(nub, 'build');
+      assert.equal(build.status, 0, `build failed:\n${tail(build.output)}`);
+
+      for (const file of ['acme-kit-probe.js', 'acme-kit-probe.js.map', 'custom-elements.json']) {
+        assert.ok(existsSync(join(nub, 'dist', file)), `dist/${file} was not emitted`);
+      }
+
+      // The kit's own check, which rejects `lit/*` too: grout-host maps top-level specifiers
+      // only, so a subpath that builds here would fail to resolve there.
+      const built = readFileSync(join(nub, 'dist', 'acme-kit-probe.js'), 'utf8');
+      assert.match(
+        built,
+        framework === 'lit' ? /from\s*["']lit["']/ : /from\s*["']solid-js\/web["']/,
+        `the built module does not import its ${framework} substrate, so the scan is broken`,
+      );
+      assert.deepEqual(checkBuiltModule(built), []);
+    });
+
+    test('passes every static distribution check', () => {
+      const failing = staticChecks({ dir: nub, demoConfig: { statement: 'Read the **notes**.' } })
+        .map(({ name, run }) => ({ name, problems: run() }))
+        .filter(({ problems }) => problems.length > 0);
+      assert.deepEqual(failing, []);
+    });
+
+    test('passes its own test script: the build, the inherited browser tests, the distribution checks and conformance', () => {
+      const run = runScript(nub, 'test');
+      // The whole output is kept for a person to read; the assertions below quote only its tail.
+      writeFileSync(join(RESULTS, `probe-test-${framework}.log`), run.output);
+      assert.equal(run.status, 0, `the probe's own tests failed:\n${tail(run.output, 80)}`);
+
+      // Vitest's summary line. Zero tests collected would also exit 0 under some
+      // configurations, and a nub whose tests never ran has proven nothing.
+      // eslint-disable-next-line no-control-regex
+      const plain = run.output.replace(/\u001b\[[0-9;]*m/g, '');
+      const passed = /Tests\s+(\d+) passed/.exec(plain);
+      assert.ok(passed !== null, `no Vitest summary in the output:\n${tail(plain)}`);
+      assert.ok(Number(passed[1]) > 0, 'the probe ran no browser tests');
+      assert.doesNotMatch(plain, /Tests\s+.*\d+ failed/);
+
+      // node:test's summary, from `test/distribution.test.mjs`, in either reporter's spelling.
+      const nodePass = /^(?:#|ℹ) pass (\d+)$/m.exec(plain);
+      const nodeFail = /^(?:#|ℹ) fail (\d+)$/m.exec(plain);
+      assert.ok(nodePass !== null && nodeFail !== null, `no node:test summary:\n${tail(plain)}`);
+      assert.ok(Number(nodePass[1]) > 0, 'the distribution suite ran nothing');
+      assert.equal(Number(nodeFail[1]), 0);
+
+      // One summary line per engine and mode, and one configured grade per engine. Matching the
+      // lines themselves, not just a zero exit, is what shows the engines actually ran.
+      const engines = (process.env.NUB_ENGINES ?? 'chromium,firefox,webkit')
+        .split(',')
+        .map((engine) => engine.trim())
+        .filter(Boolean);
+      for (const engine of engines) {
+        for (const mode of ['plain', 'hostile-isolated']) {
+          assert.match(
+            plain,
+            new RegExp(`^widget tier ${engine} ${mode}: pass \\d+, fail 0, cantTell \\d+`, 'm'),
+            `no clean ${engine} ${mode} run`,
+          );
+        }
+        assert.match(plain, new RegExp(`^configured A11Y-020 ${engine}: pass`, 'm'));
+      }
+    });
   });
-});

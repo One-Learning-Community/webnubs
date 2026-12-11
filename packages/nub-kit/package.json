@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The nub starter kit: a template directory and a small generator that turns it into a new widget in widgets/, which builds and passes its own tests before any widget logic is written. See README.md.",
+  "description": "The nub starter kit: a template directory (a Lit skeleton and a Solid skeleton over one shared layer) and a small generator that turns it into a new widget in widgets/, which builds and passes its own tests before any widget logic is written. See README.md.",
   "license": "Apache-2.0",
   "bin": {
     "install-nub": "./bin/install-nub.mjs",
@@ -29,7 +29,9 @@
     "@webnubs/markdown-dom": "workspace:*",
     "@webnubs/widget-base": "workspace:*",
     "lit": "catalog:",
+    "solid-js": "catalog:",
     "vite": "8.2.1",
+    "vite-plugin-solid": "2.11.17",
     "vitest": "4.1.10"
   }
 }

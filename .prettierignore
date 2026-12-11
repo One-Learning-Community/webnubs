@@ -1,0 +1,2 @@
+# The kit stores README tokens like __NUB_NAME__ that Prettier would rewrite as bold.
+packages/nub-kit/template/**/*.md

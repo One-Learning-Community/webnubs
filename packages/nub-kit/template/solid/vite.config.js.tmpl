@@ -1,0 +1,13 @@
+// Build configuration for __NUB_NAME__: an entry, a name, a location and Solid's JSX compiler, so
+// `gate:determinism` tests `@webnubs/build-config` rather than a setting written down here.
+// The kit stores this file as `vite.config.js.tmpl`, so the gate never builds the template
+// itself; the generator renames it (see `widgets/mcq/vite.config.js` for the full reasoning).
+import { createWidgetBuildConfig } from '@webnubs/build-config';
+import solid from 'vite-plugin-solid';
+
+export default createWidgetBuildConfig({
+  entry: 'src/index.jsx',
+  name: '__NUB_NAME__',
+  root: import.meta.dirname,
+  plugins: [solid()],
+});

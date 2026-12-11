@@ -1,9 +1,11 @@
 # @webnubs/nub-kit
 
 The nub kit makes a new Grout widget that builds and passes its own tests, conformance
-included, before anyone writes its behaviour. It is a template directory, a generator that
-copies it, and the distribution checks every generated widget runs. Three of this repository's
-widgets were made with it: `widgets/fill-blanks`, `widgets/matching` and `widgets/true-false`.
+included, before anyone writes its behaviour. It is a pair of starter templates (one in Lit, one
+in Solid), a generator that copies one of them, and the distribution checks every generated widget
+runs. Both templates are the same small widget: a statement and two options, Agree and Disagree.
+Three of this repository's widgets began as kit widgets: `widgets/fill-blanks`,
+`widgets/matching` and `widgets/true-false`.
 
 `apps/php-host/nubs/webnubs-estimate` is older than the kit. It has zero imports, ships no form
 schema, and is not a workspace member.
@@ -11,16 +13,19 @@ schema, and is not a workspace member.
 ## Making a widget
 
 ```sh
-node packages/nub-kit/bin/new-nub.mjs acme-<name> --title "<Title>"
-pnpm install --offline
+node packages/nub-kit/bin/new-nub.mjs acme-<name> --title "<Title>"                      # Lit
+node packages/nub-kit/bin/new-nub.mjs acme-<name> --title "<Title>" --framework solid    # Solid
+pnpm install
 pnpm --filter acme-<name> test
 ```
+
+`--framework` is `lit` (the default) or `solid`; anything else is refused, naming both.
 
 A widget's name is its vendor's prefix and at least one more word (MODULE-012): `acme-` is the
 vendor, `<name>` the widget. Use your own prefix; the generator refuses a name with no prefix.
 
-The generator copies `packages/nub-kit/template` into `widgets/acme-<name>` (or `--into <dir>`).
-It replaces the `__NUB_NAME__`, `__NUB_CLASS__` and `__NUB_TITLE__` tokens and drops the `.tmpl`
+The generator copies `packages/nub-kit/template/shared` and then `template/<framework>` into
+`widgets/acme-<name>` (or `--into <dir>`). It replaces the `__NUB_NAME__`, `__NUB_CLASS__` and `__NUB_TITLE__` tokens and drops the `.tmpl`
 suffixes, and it refuses a bad name, a bad title or an existing directory while writing nothing.
 The title defaults to the name without its prefix: `acme-true-false` becomes "True false".
 
@@ -28,31 +33,81 @@ Inside this repository, name the new widget in the root `vitest.config.ts` too, 
 `BROWSER_INCLUDE` and in `projects`, the way the three kit widgets are. `pnpm-workspace.yaml`,
 turbo, ESLint and `gate:determinism` find it by glob.
 
-`pnpm install --offline` links the new workspace member. It adds an importer to `pnpm-lock.yaml`
-and downloads nothing. If the metadata cache lacks an entry, `--prefer-offline` is the fallback.
+`pnpm install` links the new workspace member and adds an importer to `pnpm-lock.yaml`.
+
+## Two ways to write the same widget
+
+A widget declares what it is, and writes what it does. Everything else (the host connection,
+the host-set properties, the empty and error notices, the root wrapper with language, direction
+and preferences, saving and restoring, telemetry, `focus()`) is `@webnubs/widget-base`'s, and it
+is the same code under both frameworks.
+
+**Lit: declare what it is, write `renderActivity()`.** `src/index.js` is a class that extends
+`WebNubsElement` from `@webnubs/widget-base/lit`. Its static fields are the declaration: the tag
+name, the services it calls, the form schema and validator, the runtime text, the saved-state
+shape, what `focus()` lands on, the styles. Its methods are the widget: `saveState()` and
+`restoreState()` for the learner's work, and `renderActivity()`, which returns a Lit template and
+runs only once the config is present and valid. The `config` property, `this.text(key)`,
+`this.record(verb, payload)`, `this.announce(text)`, `this.save()` and `this.memo(key, source,
+make)` are the base's. Authored Markdown goes through `@webnubs/markdown-dom`, memoised by its
+source text so an unrelated re-render does not rebuild it.
+
+**Solid: declare what it is, write a component.** `src/index.jsx` writes the same declaration as
+an object passed to `defineSolidWidget` from `@webnubs/widget-base/solid`, next to an ordinary
+Solid component. The component takes one argument, `w`: `w.config()` and the other host inputs as
+accessors, `w.text(key)`, `w.record(...)`, `w.announce(...)`, `w.save()`, and `w.state({save,
+restore})` to say what is saved. Use `on:click`, not `onClick`: Solid delegates `onClick` to the
+document, and a click from inside a shadow root arrives there retargeted to the host element.
+Authored Markdown goes through `@webnubs/markdown-dom` in a `createMemo`, which keeps the same
+nodes until the source text changes.
+
+The two skeletons are each under 100 lines, and they do the same thing, so the behaviour tests
+are one file that does not know which of them it is testing.
 
 ## Layout
 
 ```
+template/
+  shared/                 copied for both frameworks
+    form-schema.json      the authoring contract: 2020-12, configVersion, x-grout annotations
+    i18n/en.json          the field catalog: form labels and descriptions (FORM-028)
+    src/i18n/en.json      the runtime catalog: what the learner reads
+    src/state.js          the saved record's payload, framework-free
+    src/styles.js         the stylesheet as text, used by both frameworks
+    test/browser/behaviour.test.js   the behaviour tests, importing `widget-under-test`
+    test/distribution.test.mjs       the kit's checks and conformance, through node:test
+    README.md             the widget's own README
+  lit/                    copied over shared/ for --framework lit
+    src/index.js, package.json, vite.config.js.tmpl, vitest.config.ts, custom-elements.json
+  solid/                  copied over shared/ for --framework solid
+    src/index.jsx, package.json, vite.config.js.tmpl (adds vite-plugin-solid),
+    vitest.config.ts (Solid pre-bundled, `environment: 'node'`), custom-elements.json
+```
+
+A generated widget is the two merged:
+
+```
 widgets/acme-<name>/
-  package.json            scripts: build, test, grout:install; Lit and widget-base are peers
-  vite.config.js          @webnubs/build-config's createWidgetBuildConfig, nothing else
-  vitest.config.ts        the nub's own browser project, rooted at the nub
-  form-schema.json        the authoring contract: 2020-12, configVersion, x-grout annotations
-  custom-elements.json    the element manifest (AUTHORING-004)
-  i18n/en.json            the field catalog: form labels and descriptions (FORM-028)
-  src/index.js            the element and its interaction; plumbing imported from widget-base
-  src/i18n/en.json        the runtime catalog: what the learner reads
-  test/browser/*.test.js  behaviour tests, in Chromium through Vitest browser mode
-  test/distribution.test.mjs  the kit's checks and conformance, through node:test
-  README.md               the nub's config, behaviour, telemetry, state and keyboard
+  package.json            scripts: build, test, grout:install; the framework is a peer
+  vite.config.js          @webnubs/build-config's createWidgetBuildConfig (plus Solid's plugin)
+  vitest.config.ts        the nub's own browser project; `widget-under-test` is its entry
+  form-schema.json, custom-elements.json, i18n/en.json
+  src/index.js | .jsx     the widget; plumbing imported from widget-base
+  src/state.js, src/styles.js, src/i18n/en.json
+  test/browser/behaviour.test.js
+  test/distribution.test.mjs
+  README.md
   dist/                   build output, gitignored
 ```
+
+The element manifest is per framework, because the class, its superclass and the file differ.
 
 ## Tests
 
 - **Behaviour** lives in `test/browser/*.test.js` and runs under Vitest browser mode in
-  Chromium. The root `pnpm test` runs it too, as the project named after the nub.
+  Chromium. It imports the widget as `widget-under-test`, which each `vitest.config.ts` aliases
+  to its own entry, so the one file serves a Lit and a Solid widget; it reaches the widget only
+  through its shadow root. The root `pnpm test` runs it too, as the project named after the nub.
 - **Distribution and conformance** live in `test/*.test.mjs` and run under `node:test`, from the
   nub's own `test` script, after `vite build`. The root `pnpm test` does not run them.
 - A stray node-side `test/*.test.js` (outside `test/browser/`) still runs, under the root
@@ -94,7 +149,7 @@ exercise what the nub renders, because the configured grade mounts exactly that.
   published `./server` and `./assertions` exports, and runs the automated accessibility check in
   each engine. It must pass.
 
-The inherited behaviour tests hold the behaviours every nub keeps: no answer before config
+The inherited behaviour tests (one file, for either framework) hold the behaviours every nub keeps: no answer before config
 (LIFECYCLE-010), telemetry only on a learner action, `announce` and no live region (A11Y-005),
 bounded state with a widget-owned deadline (CHANNEL-014), and discard reporting (F-10). The
 behaviours stay the nub's to keep and to test; the code behind the deadline, the record envelope
@@ -102,22 +157,21 @@ and the discard report is now `@webnubs/widget-base/state`.
 
 ## What a nub imports and what it keeps
 
-The protocol plumbing is not copied into each nub. A generated nub imports it from three
-host-provided `@webnubs/widget-base` subpaths, so a fix lands once:
-
-- `./state`: the bounded state calls and their default deadline, the `{stateVersion, payload}`
-  envelope, the discard report, the config gate, the `attempt.started` guard, and own-property
-  reads of untrusted data;
-- `./text`: catalog text by the pushed content language, and writing direction;
-- `./keys-single`: the single-answer keyboard, for a nub with a radio-style choice.
+The protocol plumbing is not copied into each nub. A generated nub imports its base
+(`@webnubs/widget-base/lit` or `/solid`) and, for its saved record, `./state`'s own-property
+reads, so a fix lands once. The base owns what used to be copied: the bounded state calls and
+their deadline, the `{stateVersion, payload}` envelope, the discard report, the config gate, the
+`attempt.started` guard, catalog text by the pushed language, and writing direction. Two more
+subpaths are there for a widget that needs them: `./keys-single`, the single-answer keyboard, and
+`./attempts`, scoring and attempt limits.
 
 The widget-base README ([`packages/widget-base/README.md`](../widget-base/README.md))
 documents each export. What stays in the nub, and why, is what differs between nubs or must stay
-inside its own hash-covered bytes: its interaction, notices, styles and `focus()`; its payload
-decoder; the link policy and the Markdown glue (`isPermittedUrl`, `renderInline`), which stay
-widget-bundled; which notice it shows and in what order it checks its config; its telemetry
-payloads; and `wrap` and `preferences`, which shape its own root. The kit's generator test checks
-that a freshly generated nub defines none of the functions `./state` and `./text` export.
+inside its own hash-covered bytes: its interaction, styles and `focus()` target; its payload
+decoder; the link policy handed to `@webnubs/markdown-dom` (`httpsOnly`); what it shows before a
+config, and when a config gives nothing to do; and its telemetry payloads. The kit's generator test checks
+that a freshly generated nub, of either kind, defines none of the functions `./state` and
+`./text` export.
 
 ## Installing into grout-host
 

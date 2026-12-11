@@ -9,5 +9,5 @@ import { describeNubDistribution } from '@webnubs/nub-kit/checks';
 
 describeNubDistribution({
   dir: new URL('..', import.meta.url),
-  demoConfig: { prompt: 'Read the **safety notes** before you begin.' },
+  demoConfig: { statement: 'Read the **safety notes** before you begin.' },
 });

@@ -139,7 +139,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // it was fixed — `announce` was DECLARED as a capability and never called — which is exactly
     // why the complement is asserted rather than assumed.
     const code = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
-    expect(code).toContain('services.announce(');
+    expect(code).toContain('this.announce(');
     expect(code).toContain("'announce'");
   });
 
@@ -149,9 +149,10 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // widget uses instead is a composed, bubbling DOM event plus a console diagnostic, and
     // neither is a live region.
     const code = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
-    // Since F-18 the event is dispatched through `@webnubs/widget-base/state`'s
-    // `reportStateDiscard`; either spelling is the event, not a region.
-    expect(code).toMatch(/new CustomEvent\(|reportStateDiscard\(/);
+    // The event is dispatched by the widget core (`@webnubs/widget-base`) when the declared
+    // `state.read` answers a discard, so the element's source declares the codec and the event
+    // itself is asserted in `test/browser/state-roundtrip.test.js`.
+    expect(code).toMatch(/static state = \{[^}]*?\bread\(/);
     expect(liveRegionForms(code)).toEqual([]);
   });
 
@@ -203,12 +204,13 @@ describe('the scan reports a live region when there is one — proven, not assum
   it('catches a region added to the REAL element source rather than to a fragment', () => {
     // A scan can be correct on a five-line fragment and still miss the same defect at the bottom
     // of a thirteen-hundred-line file. This manufactures the violation by damaging the actual
-    // module the widget ships, at the notice — which is where somebody would really put one,
-    // because a notice replacing the scale feels like something worth announcing.
+    // module the widget ships, at the scale — which is where somebody would really put one,
+    // because a changing selection feels like something worth announcing. (The notices are the
+    // base's now and are scanned in its own package.)
     const real = stripComments(readFileSync(join(SRC, 'index.js'), 'utf8'));
     const damaged = real.replace(
-      '<div class="notice" part="notice">',
-      '<div class="notice" part="notice" role="alert" aria-live="assertive">',
+      '<fieldset class="scale" part="scale">',
+      '<fieldset class="scale" part="scale" role="alert" aria-live="assertive">',
     );
     expect(damaged, 'the manufacture must actually change the source').not.toBe(real);
     expect(liveRegionForms(damaged)).toEqual(['aria-live', 'role=alert']);

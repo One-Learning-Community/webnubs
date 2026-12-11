@@ -799,9 +799,9 @@ importers:
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
-      '@webnubs/markdown-lit':
+      '@webnubs/markdown-dom':
         specifier: workspace:*
-        version: link:../../packages/markdown-lit
+        version: link:../../packages/markdown-dom
       '@webnubs/widget-base':
         specifier: workspace:*
         version: link:../../packages/widget-base

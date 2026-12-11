@@ -56,6 +56,8 @@ import { STATE_DISCARDED_EVENT } from '@webnubs/widget-base/state';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { NOTICE_PARTS } from '@webnubs/widget-base/core';
+import { createTextResolver } from '@webnubs/widget-base/text';
 import { checkExportContract } from '../../../packages/conformance/src/host/register.js';
 import * as widget from '../src/index.js';
 
@@ -130,13 +132,8 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
     expect(SOURCE).toContain('customElements.define');
   });
 
-  it('exports exactly the four names, so nothing internal leaked into the surface', () => {
-    expect(Object.keys(widget).sort()).toEqual([
-      'WidgetClass',
-      'capabilities',
-      'resolveText',
-      'suggestedTagName',
-    ]);
+  it('exports exactly the three names, so nothing internal leaked into the surface', () => {
+    expect(Object.keys(widget).sort()).toEqual(['WidgetClass', 'capabilities', 'suggestedTagName']);
   });
 });
 
@@ -294,10 +291,11 @@ export function dispatchedEventNames(code) {
       return assignment === null ? name : assignment[1];
     }),
   );
-  // SINCE F-18 THE DISCARD IS DISPATCHED ON THIS ELEMENT BY `@webnubs/widget-base/state`'s
-  // `reportStateDiscard`, so a call to it is this module dispatching the runtime's event. Its
-  // name is read from the runtime's one definition rather than restated here.
-  if (/\breportStateDiscard\(/.test(code)) resolved.add(STATE_DISCARDED_EVENT);
+  // THE DISCARD IS DISPATCHED ON THIS ELEMENT BY THE WIDGET CORE: a declared `state.read` that
+  // answers a discard is what makes the core report it, so declaring one is this module
+  // dispatching the runtime's event. Its name is read from the runtime's one definition rather
+  // than restated here.
+  if (/static state = \{[^}]*?\bread\(/.test(code)) resolved.add(STATE_DISCARDED_EVENT);
   return [...resolved].sort();
 }
 
@@ -318,7 +316,10 @@ describe('the compiler-independence disciplines', () => {
     // — a page that could set `selectedId` could answer a survey on the learner's behalf, and
     // the recorded event would be indistinguishable from one the learner caused.
     expect(CODE).toContain('static properties');
-    expect(Object.keys(widget.WidgetClass.properties ?? {}).sort()).toEqual([
+    // The host inputs are declared once, by the base, and arrive here through Lit's merged
+    // table (`elementProperties`); `observedAttributes` is what finalizes the class.
+    void widget.WidgetClass.observedAttributes;
+    expect([...widget.WidgetClass.elementProperties.keys()].sort()).toEqual([
       'config',
       'contentInstanceId',
       'contentLanguage',
@@ -330,7 +331,8 @@ describe('the compiler-independence disciplines', () => {
   });
 
   it('keeps its own state out of the attribute surface', () => {
-    const declared = widget.WidgetClass.properties;
+    void widget.WidgetClass.observedAttributes;
+    const declared = Object.fromEntries(widget.WidgetClass.elementProperties);
     for (const name of [
       'config',
       'contentLanguage',
@@ -455,9 +457,12 @@ describe('the disciplines a review cannot see', () => {
     // higher contrast and got the ordinary rendering while every layer above reported the
     // preference as delivered. That defect was real in this package until it was fixed; this
     // case is what stops it coming back.
-    expect(CODE).toContain('reducedMotion');
-    expect(CODE).toContain('contrast');
-    expect(CODE).toContain('preferenceClasses');
+    // The base declares both as properties and puts them on the root as classes; this module
+    // adds the preference stylesheet that those classes switch.
+    void widget.WidgetClass.observedAttributes;
+    expect(widget.WidgetClass.elementProperties.has('reducedMotion')).toBe(true);
+    expect(widget.WidgetClass.elementProperties.has('contrast')).toBe(true);
+    expect(CODE).toContain('preferenceStyleSheet');
   });
 
   it('moves focus nowhere on its own initiative', () => {
@@ -858,6 +863,17 @@ export function judgementWords(catalog) {
 }
 
 describe('the runtime catalog and the resolver in front of it', () => {
+  // The module no longer exports a resolver of its own: the base resolves through the catalog
+  // it is given. This is that resolver over this catalog, built with the prefix THIS WIDGET
+  // declares and called with unprefixed keys, so a wrong `catalogPrefix` fails these cases.
+  const PREFIX = widget.WidgetClass.catalogPrefix;
+  const resolveBase = createTextResolver({
+    catalogs: { en: CATALOG },
+    prefix: PREFIX,
+    defaultLocale: 'en',
+  });
+  const resolveText = (language, key, options) =>
+    resolveBase(language, key.startsWith(PREFIX) ? key.slice(PREFIX.length) : key, options);
   const keys = () => Object.keys(CATALOG).filter((key) => !key.startsWith('//'));
 
   it('carries exactly the keys this widget asks for, in both directions', () => {
@@ -871,7 +887,19 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // request is normalised to its stem before the comparison, and the catalog's plural keys
     // are collapsed to theirs.
     const stem = (key) => key.replace(/\.(zero|one|two|few|many|other)$/, '');
-    const asked = new Set([...CODE.matchAll(/'(rating\.[a-z.]+)'/g)].map((match) => match[1]));
+    // This module asks for its keys without the prefix (`this.text('announce.selected')`); the
+    // base asks for the notices and the two console lines itself, so those are named here.
+    const BASE_KEYS = [
+      'empty.heading',
+      'empty.body',
+      'error.heading',
+      'error.body',
+      'diagnostic.discarded',
+      'diagnostic.notSaved',
+    ];
+    const own = [...CODE.matchAll(/this\.text\(\s*'([A-Za-z.]+)'/g)].map((match) => match[1]);
+    expect(own.length).toBeGreaterThan(0);
+    const asked = new Set([...own, ...BASE_KEYS].map((key) => `rating.${key}`));
     const held = new Set(keys().map(stem));
     expect([...asked].sort()).toEqual([...held].sort());
   });
@@ -885,6 +913,8 @@ describe('the runtime catalog and the resolver in front of it', () => {
       [
         'rating.announce.selected',
         'rating.announce.selected',
+        'rating.diagnostic.discarded',
+        'rating.diagnostic.notSaved',
         'rating.empty.body',
         'rating.empty.heading',
         'rating.error.body',
@@ -914,12 +944,8 @@ describe('the runtime catalog and the resolver in front of it', () => {
   });
 
   it('resolves a key that is present, and a regional tag against its language', () => {
-    expect(widget.resolveText('en', 'rating.error.heading')).toBe(
-      'This question could not be loaded',
-    );
-    expect(widget.resolveText('en-GB', 'rating.error.heading')).toBe(
-      'This question could not be loaded',
-    );
+    expect(resolveText('en', 'rating.error.heading')).toBe('This question could not be loaded');
+    expect(resolveText('en-GB', 'rating.error.heading')).toBe('This question could not be loaded');
   });
 
   it('renders a missing key verbatim, never blank and never in another language', () => {
@@ -928,21 +954,22 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // looks FINISHED — the one nobody reports. The rendered treatment of that verbatim key is
     // asserted in `test/browser/notices.test.js` under `rating-catalog-fallback`; here it is
     // only the string.
-    expect(widget.resolveText('en', 'rating.nothing.here')).toBe('rating.nothing.here');
-    expect(widget.resolveText('cy', 'rating.error.heading')).toBe('rating.error.heading');
+    expect(resolveText('en', 'rating.nothing.here')).toBe('rating.nothing.here');
+    expect(resolveText('cy', 'rating.error.heading')).toBe('rating.error.heading');
   });
 
   it('resolves nothing through the prototype chain', () => {
     for (const key of ['toString', 'constructor', 'valueOf', '__proto__', 'hasOwnProperty']) {
-      expect(widget.resolveText('en', key)).toBe(key);
-      expect(widget.resolveText(key, 'rating.error.heading')).toBe('rating.error.heading');
+      // A missing key renders as the key in full, namespace included.
+      expect(resolveText('en', key)).toBe(`${PREFIX}${key}`);
+      expect(resolveText(key, 'rating.error.heading')).toBe('rating.error.heading');
     }
   });
 
   it('selects the announcement’s plural category on the total, through Intl', () => {
     for (const total of [1, 2, 20]) {
       expect(
-        widget.resolveText('en', 'rating.announce.selected', {
+        resolveText('en', 'rating.announce.selected', {
           count: total,
           values: { label: 'Agree', n: 1, total },
         }),
@@ -955,7 +982,7 @@ describe('the runtime catalog and the resolver in front of it', () => {
     // searchable defect, an empty gap is a sentence that reads as finished and says something
     // false.
     expect(
-      widget.resolveText('en', 'rating.announce.selected', {
+      resolveText('en', 'rating.announce.selected', {
         count: 2,
         values: { label: 'Agree', n: 1 },
       }),
@@ -963,7 +990,7 @@ describe('the runtime catalog and the resolver in front of it', () => {
   });
 
   it('does not throw on an unusable language tag', () => {
-    expect(widget.resolveText('not a tag!!', 'rating.error.heading', { count: 1 })).toBe(
+    expect(resolveText('not a tag!!', 'rating.error.heading', { count: 1 })).toBe(
       'rating.error.heading',
     );
   });
@@ -1005,7 +1032,8 @@ describe('the custom elements manifest agrees with the module', () => {
       .filter((member) => member.kind === 'field' && member.static !== true)
       .map((member) => member.name)
       .sort();
-    expect(described).toEqual(Object.keys(widget.WidgetClass.properties).sort());
+    void widget.WidgetClass.observedAttributes;
+    expect(described).toEqual([...widget.WidgetClass.elementProperties.keys()].sort());
   });
 
   it('publishes every exposed part the template actually exposes', () => {
@@ -1014,7 +1042,13 @@ describe('the custom elements manifest agrees with the module', () => {
     // What is checked is that the published list and the template agree, because a published
     // name nothing exposes is a theming contract that silently does nothing.
     const published = declaration.cssParts.map((part) => part.name).sort();
-    const exposed = [...new Set([...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]))].sort();
+    // The three notice parts are the base's, drawn for the empty and error notices.
+    const exposed = [
+      ...new Set([
+        ...[...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]),
+        ...Object.values(NOTICE_PARTS),
+      ]),
+    ].sort();
     expect(published).toEqual(exposed);
   });
 

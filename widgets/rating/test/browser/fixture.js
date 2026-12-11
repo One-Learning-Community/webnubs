@@ -70,6 +70,7 @@ export function recordingHost(options = {}) {
     stored: options.stored,
     announceThrows: options.announceThrows === true,
     recordEventThrows: options.recordEventThrows === true,
+    releaseRead: () => {},
     detach: () => {},
   };
 
@@ -80,6 +81,19 @@ export function recordingHost(options = {}) {
       host.reads.push(scope);
       host.readSignals.push(callOptions?.signal);
       if (options.read === 'never') return never();
+      // `held`: the read stays open until the test calls `host.releaseRead()`, and then answers
+      // with the record as it stood when the read was made, however stale that has become.
+      if (options.read === 'held') {
+        const asked = host.stored;
+        return new Promise((resolve) => {
+          host.releaseRead = () =>
+            resolve(
+              asked === undefined
+                ? { ok: true, found: false }
+                : { ok: true, found: true, value: asked },
+            );
+        });
+      }
       if (host.stored === undefined) return { ok: true, found: false };
       return { ok: true, found: true, value: host.stored };
     },

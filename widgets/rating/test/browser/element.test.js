@@ -15,6 +15,7 @@
 // be mistaken for the whole.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 
 import { all, mount, one, recordingHost, scaleConfig, settle, twoPointScale } from './fixture.js';
 
@@ -188,5 +189,57 @@ describe('rating-response-event', () => {
     expect(respondedEvents(host.events)).toHaveLength(1);
     expect(respondedEvents(host.events)[0].payload.response).toBe('neutral-point');
     expect(one(element, 'input[type="radio"]:checked')).not.toBeNull();
+  });
+});
+
+describe('rating-focus-and-markdown', () => {
+  it('rating-focus keeps focus on the star a learner arrowed to and chose with Space', async () => {
+    const element = track(await mount(scaleConfig()));
+    const inputs = all(element, 'input[type="radio"]');
+    inputs[0].focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard(' ');
+    await settle(element);
+
+    expect(element.shadowRoot.activeElement).toBe(inputs[2]);
+    expect(inputs[2].checked).toBe(true);
+    expect(respondedEvents(host.events).map((event) => event.payload.response)).toContain(
+      'neutral-point',
+    );
+  });
+
+  it('rating-focus: the protocol focus() lands on the checked point, or the first when none is', async () => {
+    const element = track(await mount(scaleConfig()));
+    const inputs = all(element, 'input[type="radio"]');
+
+    expect(element.focus()).toBe(true);
+    expect(element.shadowRoot.activeElement).toBe(inputs[0]);
+
+    inputs[3].click();
+    await settle(element);
+    document.body.focus();
+    inputs[3].blur();
+
+    expect(element.focus()).toBe(true);
+    expect(element.shadowRoot.activeElement).toBe(inputs[3]);
+  });
+
+  it('rating-markdown keeps focus on a link in the prompt across an unrelated re-render', async () => {
+    const element = track(
+      await mount(scaleConfig({ prompt: 'Read [the brief](https://example.org/brief) first.' })),
+    );
+    const link = one(element, '.prompt a');
+    expect(link?.getAttribute('href')).toBe('https://example.org/brief');
+    link.focus();
+    expect(element.shadowRoot.activeElement).toBe(link);
+
+    element.reducedMotion = true;
+    await settle(element);
+    element.contrast = 'more';
+    await settle(element);
+
+    expect(link.isConnected).toBe(true);
+    expect(element.shadowRoot.activeElement).toBe(link);
   });
 });

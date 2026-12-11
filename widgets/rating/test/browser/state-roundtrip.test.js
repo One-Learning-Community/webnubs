@@ -236,7 +236,16 @@ describe('rating-state-discard', () => {
     host.detach();
     host = recordingHost({ stored: { v: 1, p: 'agree-strong' } });
 
-    track(await mount(scaleConfig({ points: [{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }] })));
+    track(
+      await mount(
+        scaleConfig({
+          points: [
+            { id: 'no', label: 'No' },
+            { id: 'yes', label: 'Yes' },
+          ],
+        }),
+      ),
+    );
 
     expect(discards).toEqual(['unknown-point']);
   });
@@ -301,30 +310,18 @@ describe('rating-state-discard', () => {
     // Both siblings guard the same race and both are tested for it; this widget was the one
     // the template's guard did not travel to.
     host.detach();
-    host = recordingHost({ stored: { v: 1, p: 'disagree-strong' } });
+    host = recordingHost({ stored: { v: 1, p: 'disagree-strong' }, read: 'held' });
 
-    let release = () => {};
-    const held = new Promise((resolve) => {
-      release = resolve;
-    });
-
+    // The read is held open by the host for as long as this test says, so the in-flight window
+    // is one this test opens and closes rather than one it races.
     const element = track(await mount(scaleConfig(), {}));
-    // Re-point the read at a promise this test controls, then force a fresh restore attempt,
-    // so the in-flight window is one this test opens and closes rather than one it races.
-    element.services.readState = async () => {
-      await held;
-      return { ok: true, found: true, value: { v: 1, p: 'disagree-strong' } };
-    };
-    element.restore.reset();
-    element.selectedId = null;
-    element.restore.request();
 
     // The learner gives up waiting and answers.
     await choose(element, 3);
     expect(checkedPointId(element)).toBe('agree');
 
     // The stale read now lands.
-    release({ ok: true, found: true, value: { v: 1, p: 'disagree-strong' } });
+    host.releaseRead();
     await settle(element);
 
     // What the learner sees is still what the learner chose...

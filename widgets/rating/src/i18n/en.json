@@ -11,5 +11,9 @@
 
   "//announcement": "UI-SPEC C-6, announced through the HOST's single live region (A11Y-005); this widget creates none. ONE WHOLE SENTENCE PER PLURAL CATEGORY, with the chosen point's label interpolated as a VALUE rather than composed from a second key — the Flashcard's face-name argument does not transfer, because the thing being named here is the AUTHOR'S string and is untranslatable by this bundle in any case, so there is no second translated fragment to get the word order wrong between. What is interpolated is content; what is translated is the frame around it. A11Y-007 forbids two announcements in one task, so this is one call with one string and never a 'chosen' followed by a 'position'.",
   "rating.announce.selected.one": "Selected {label}, {n} of {total}",
-  "rating.announce.selected.other": "Selected {label}, {n} of {total}"
+  "rating.announce.selected.other": "Selected {label}, {n} of {total}",
+
+  "//diagnostic": "The two console lines an operator reads, written by the base through these keys. Not learner text, and not shown on the page.",
+  "rating.diagnostic.discarded": "Stored learner state was discarded ({reason}). The question is showing as unanswered.",
+  "rating.diagnostic.notSaved": "Learner state was not saved ({code}). The answer is unaffected; only the saving of it failed."
 }

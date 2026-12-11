@@ -101,6 +101,14 @@
               "description": "The notice shown instead of an activity"
             },
             {
+              "name": "notice-heading",
+              "description": "The heading line of the notice shown instead of an activity"
+            },
+            {
+              "name": "notice-body",
+              "description": "The body line of the notice shown instead of an activity"
+            },
+            {
               "name": "passage",
               "description": "The passage, with its blanks"
             },

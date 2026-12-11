@@ -8,14 +8,17 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { suggestedTagName } from '../../src/index.js';
 import {
   DEADLINE_MS,
+  BANK,
   DISCARD_EVENT,
   LIVE_SELECTOR,
   VALID,
   blanks,
   check,
+  entryOf,
   mount,
   nameOf,
   one,
+  pick,
   recordingHost,
   retry,
   teardown,
@@ -47,6 +50,43 @@ describe('before and without a usable config', () => {
       expect(one(element, '.notice')).not.toBeNull();
     });
   }
+});
+
+describe('the notices the base draws', () => {
+  const noticeText = (element) => ({
+    heading: one(element, '.notice-heading')?.textContent.trim(),
+    body: one(element, '.notice-body')?.textContent.trim(),
+    parts: [...element.renderRoot.querySelectorAll('.notice [part]')].map((node) =>
+      node.getAttribute('part'),
+    ),
+  });
+
+  test("no config: the empty notice, in the widget's own words, with its parts", async () => {
+    recordingHost();
+    const element = await mount(null);
+    expect(noticeText(element)).toEqual({
+      heading: text('empty.heading'),
+      body: text('empty.body'),
+      parts: ['notice-heading', 'notice-body'],
+    });
+    expect(one(element, '.notice').getAttribute('part')).toBe('notice');
+  });
+
+  test("an unusable passage: the error notice, in the widget's own words", async () => {
+    recordingHost();
+    const element = await mount({ passage: 'No blanks here.' });
+    expect(noticeText(element).heading).toBe(text('error.heading'));
+    expect(noticeText(element).body).toBe(text('error.body'));
+  });
+
+  test('a discarded record writes the console line operators already grep for', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    recordingHost({ stored: 'not a record' });
+    await mount(VALID);
+    expect(warn).toHaveBeenCalledWith(
+      '[webnubs-fill-blanks] Stored learner state was discarded (uninterpretable). The activity has started from a clean state.',
+    );
+  });
 });
 
 describe('rendering', () => {
@@ -362,5 +402,105 @@ describe('accessibility', () => {
     const element = await mount(VALID);
     expect(element.focus()).toBe(true);
     expect(element.renderRoot.activeElement).toBe(blanks(element)[0]);
+  });
+});
+
+describe('authored text: the Markdown nodes survive an unrelated render', () => {
+  const AUTHORED = {
+    instructions: 'Read the [guide](https://example.com/guide) first.',
+    passage:
+      'The *capital* of France is {{Paris}}, on the [river](https://example.com/r) {{Seine}}.',
+  };
+
+  test('the instructions link and the passage nodes are the same nodes after typing and a preference push', async () => {
+    recordingHost();
+    const element = await mount(AUTHORED);
+    const link = element.renderRoot.querySelector('.instructions a');
+    const emphasis = element.renderRoot.querySelector('.passage em');
+    const river = element.renderRoot.querySelector('.passage a');
+    expect(link.getAttribute('href')).toBe('https://example.com/guide');
+    expect(emphasis.textContent).toBe('capital');
+    expect(river.getAttribute('href')).toBe('https://example.com/r');
+
+    await type(element, 0, 'Paris');
+    element.reducedMotion = true;
+    element.contrast = 'more';
+    await element.updateComplete;
+    await check(element);
+
+    expect(element.renderRoot.querySelector('.instructions a')).toBe(link);
+    expect(element.renderRoot.querySelector('.passage em')).toBe(emphasis);
+    expect(element.renderRoot.querySelector('.passage a')).toBe(river);
+  });
+
+  test('focus on an authored link survives a re-render', async () => {
+    recordingHost();
+    const element = await mount(AUTHORED);
+    const link = element.renderRoot.querySelector('.passage a');
+    link.focus();
+    expect(element.renderRoot.activeElement).toBe(link);
+    element.reducedMotion = true;
+    await element.updateComplete;
+    element.contentLanguage = 'en-GB';
+    await element.updateComplete;
+    expect(element.renderRoot.activeElement).toBe(link);
+  });
+
+  test('an address that is not https is not made a link', async () => {
+    recordingHost();
+    const element = await mount({
+      instructions: 'See [this](http://example.com) and [that](javascript:alert(1)).',
+      passage: 'A {{blank}}.',
+    });
+    const hrefs = [...element.renderRoot.querySelectorAll('.instructions a')].map((a) =>
+      a.getAttribute('href'),
+    );
+    expect(hrefs.filter((href) => href !== null)).toEqual([]);
+  });
+});
+
+describe('where focus goes', () => {
+  test('typing keeps focus in the same input across the renders it causes', async () => {
+    recordingHost();
+    const element = await mount(VALID);
+    const input = blanks(element)[0];
+    input.focus();
+    await type(element, 0, 'P');
+    await type(element, 0, 'Pa');
+    expect(blanks(element)[0]).toBe(input);
+    expect(element.renderRoot.activeElement).toBe(input);
+  });
+
+  test('Check puts focus on the verdict, and Try again on the first blank it cleared', async () => {
+    recordingHost();
+    const element = await mount({ ...VALID, maxAttempts: 3 });
+    await type(element, 0, 'Paris');
+    await type(element, 1, 'Thames');
+    await check(element);
+    expect(element.renderRoot.activeElement).toBe(one(element, '.summary'));
+    await retry(element);
+    expect(element.renderRoot.activeElement).toBe(blanks(element)[1]);
+    expect(blanks(element).map((input) => input.value)).toEqual(['Paris', '']);
+  });
+
+  test('placing a word from the keyboard leaves focus on the select that was changed', async () => {
+    recordingHost();
+    const element = await mount(BANK);
+    const select = blanks(element)[0];
+    select.focus();
+    await pick(element, 0, entryOf(element, 'Paris'));
+    expect(blanks(element)[0]).toBe(select);
+    expect(element.renderRoot.activeElement).toBe(select);
+  });
+
+  test('focus() says false without a config, for an unusable one, and true for a usable one', async () => {
+    recordingHost();
+    expect((await mount(null)).focus()).toBe(false);
+    expect((await mount({ passage: 'No blanks here.' })).focus()).toBe(false);
+    const element = await mount(VALID);
+    expect(element.focus()).toBe(true);
+    await type(element, 0, 'Paris');
+    await check(element);
+    expect(element.focus()).toBe(true);
   });
 });

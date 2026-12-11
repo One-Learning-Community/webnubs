@@ -9,8 +9,16 @@ const manifest = JSON.parse(
   readFileSync(new URL('../custom-elements.json', import.meta.url), 'utf8'),
 );
 
-test('custom-elements.json lists exactly the parts src/index.js renders', () => {
-  const rendered = [...new Set([...source.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]))].sort();
+// The empty and error notices are drawn by the base class (`@webnubs/widget-base/lit`), so their
+// three parts are not in this source; they are published all the same.
+const BASE_NOTICE_PARTS = ['notice', 'notice-heading', 'notice-body'];
+
+test('custom-elements.json lists exactly the parts src/index.js renders, and the base notice', () => {
+  const rendered = [
+    ...new Set(
+      [...source.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]).concat(BASE_NOTICE_PARTS),
+    ),
+  ].sort();
   const declaration = manifest.modules.flatMap((m) => m.declarations ?? []).find((d) => d.cssParts);
   const listed = declaration.cssParts.map((part) => part.name).sort();
   assert.ok(rendered.length > 0);

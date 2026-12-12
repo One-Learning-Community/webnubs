@@ -564,6 +564,26 @@ describe('the author page', () => {
     }
   });
 
+  it('K: a theme value marked not valid refuses Publish, says why, and sends nothing', async () => {
+    const t = await open();
+    try {
+      await openAuthorPage(t);
+      const gap = t.page.locator('[data-wn-theme] [data-wn-token="--wn-space-md"] input');
+      await gap.fill('8');
+      await gap.dispatchEvent('change');
+      const before = t.requests.filter((r) => r.method === 'PUT').length;
+      await t.page.getByRole('button', { name: 'Publish content' }).click();
+      const heading = t.page.getByRole('heading', { name: 'Not published' });
+      await heading.waitFor({ timeout: 5000 });
+      await t.page.getByText('A theme value is marked as not valid').waitFor({ timeout: 5000 });
+      await settle(400);
+      assert.equal(t.requests.filter((r) => r.method === 'PUT').length, before, 'nothing was sent');
+      assert.equal(await t.page.getByText('Content published.', { exact: true }).count(), 0);
+    } finally {
+      await t.close();
+    }
+  });
+
   it('E: the author page is exactly as CSP-strict as the content page, and nothing violated it', async () => {
     const t = await open();
     try {

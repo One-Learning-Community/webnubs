@@ -7,7 +7,8 @@
 // names, and two inputs with one id would leave a label pointing at the wrong one.
 //
 // ONE SAVE PER WIDGET. A widget's values and its author-theming switch are saved together, by
-// its own button, and its own status line says what happened.
+// its own button, and its own status line says what happened. The section's heading is an h3,
+// under the widget's own h2.
 import { defineComponent, reactive } from 'vue';
 import { ThemeSection } from '@webnubs/studio-editor/components';
 
@@ -31,12 +32,20 @@ export default defineComponent({
         ...widget,
         index,
         values: { ...widget.values },
+        /** Tokens whose input holds text the section marked as not valid and did not emit. */
+        invalid: [],
         status: '',
         saving: false,
       })),
     );
 
     async function save(widget) {
+      // A value the host can see marked as not valid would not be in what is sent; saying
+      // "Saved." over it would be false. Nothing is sent until it is fixed or reset.
+      if (widget.invalid.length !== 0) {
+        widget.status = 'Not saved: fix or reset the values marked as not valid.';
+        return;
+      }
       widget.saving = true;
       widget.status = '';
       const outcome = await saveTheme(globalThis.fetch.bind(globalThis), props.data.save, {
@@ -78,7 +87,9 @@ export default defineComponent({
           :tokens="widget.values"
           :id-prefix="`wn-host-${widget.index}`"
           heading="Token values"
+          :heading-level="3"
           @tokens="(next) => (widget.values = next)"
+          @invalid="(names) => (widget.invalid = names)"
         />
         <button type="button" :disabled="widget.saving" @click="save(widget)">Save {{ widget.title }}</button>
         <p role="status" class="grout-widgets__status">{{ widget.status }}</p>

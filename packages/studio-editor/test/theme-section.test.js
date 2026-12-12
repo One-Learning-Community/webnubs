@@ -174,4 +174,28 @@ describe('the Theme section', () => {
       section(container).querySelector('[data-wn-token="--t-fg"] .wn-theme__warning')?.textContent,
     ).toBe('Low contrast against Background.');
   });
+  it('renders its heading at the level the embedder asks for', () => {
+    const { container } = render(ThemeSection, {
+      props: { declarations: DECLARATIONS, heading: 'Token values', headingLevel: 3 },
+    });
+    expect(section(container).querySelector('h2')).toBeNull();
+    expect(section(container).querySelector('h3').textContent.trim()).toBe('Token values');
+  });
+
+  it('tells the embedder which tokens hold a value that is not valid, and when none do', async () => {
+    const invalid = [];
+    const { container } = render(ThemeSection, {
+      props: { declarations: DECLARATIONS, onInvalid: (names) => invalid.push(names) },
+    });
+    await change(inputFor(container, '--t-gap'), '8');
+    expect(invalid.at(-1)).toEqual(['--t-gap']);
+    await change(inputFor(container, '--t-gap'), '8px');
+    expect(invalid.at(-1)).toEqual([]);
+  });
+  it('passes the names of tokens marked not valid on to its embedder, through FormRoot', async () => {
+    const invalid = [];
+    const { container } = mount({ onThemeInvalid: (names) => invalid.push(names) });
+    await change(inputFor(container, '--t-gap'), '8');
+    expect(invalid.at(-1)).toEqual(['--t-gap']);
+  });
 });

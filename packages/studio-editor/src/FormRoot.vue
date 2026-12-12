@@ -317,7 +317,7 @@ export default defineComponent({
      */
     checkConfig: { type: Function, default: null },
   },
-  emits: ['change', 'content', 'submit', 'refused', 'tokens'],
+  emits: ['change', 'content', 'submit', 'refused', 'tokens', 'themeInvalid'],
   setup(props, { emit }) {
     const editor = createEditorContext({
       // A getter, so the context reads the live prop rather than the object that
@@ -538,9 +538,15 @@ export default defineComponent({
 
     /** The Theme section's values, passed on to the embedder unchanged. */
     const onTokens = (next) => emit('tokens', next);
+    /**
+     * The tokens whose Theme input holds a value it did not accept, passed on so an embedder
+     * that publishes can refuse while one is shown as not valid.
+     */
+    const onThemeInvalid = (names) => emit('themeInvalid', names);
 
     return {
       onTokens,
+      onThemeInvalid,
       chrome,
       tree,
       announcement: editor.announcer.message,
@@ -669,6 +675,7 @@ export default defineComponent({
         :group="themeGroup"
         :baseline="tokenBaseline"
         @tokens="onTokens"
+        @invalid="onThemeInvalid"
       />
 
       <!--

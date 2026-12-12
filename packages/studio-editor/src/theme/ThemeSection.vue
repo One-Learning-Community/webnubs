@@ -30,13 +30,15 @@ export default defineComponent({
     idPrefix: { type: String, default: 'wn-theme' },
     /** The embedder's heading, in place of "Theme". */
     heading: { type: String, default: undefined },
+    /** The heading's level, for an embedder that nests the section under its own heading. */
+    headingLevel: { type: Number, default: 2, validator: (level) => level >= 2 && level <= 6 },
     /**
      * Values to start from in place of each declared default: the host's, under the author's
      * (ENVELOPE-038). Shown as the host's, measured for contrast, and what reset returns to.
      */
     baseline: { type: Object, default: () => ({}) },
   },
-  emits: ['tokens'],
+  emits: ['tokens', 'invalid'],
   setup(props, { emit }) {
     const chrome = useChrome();
     /** What is typed but not valid, by token name, so the input keeps it. */
@@ -88,6 +90,9 @@ export default defineComponent({
       } else {
         drafts.value = { ...drafts.value, [row.name]: text };
       }
+      // The names whose input holds text that was not emitted, so an embedder that saves can
+      // refuse to report a save of values the author can still see marked as not valid.
+      emit('invalid', Object.keys(drafts.value));
     };
 
     const reset = (row) => set(row, '');
@@ -105,9 +110,9 @@ export default defineComponent({
 
 <template>
   <section class="wn-theme" data-wn-theme>
-    <h2 class="wn-theme__heading">
+    <component :is="`h${headingLevel}`" class="wn-theme__heading">
       {{ heading ?? chrome(group ? 'studio.theme.heading-group' : 'studio.theme.heading') }}
-    </h2>
+    </component>
     <div v-for="row in rows" :key="row.name" class="wn-theme__row" :data-wn-token="row.name">
       <label class="wn-theme__label" :for="idOf(row)">{{ row.description ?? row.name }}</label>
       <code class="wn-theme__name">{{ row.name }}</code>

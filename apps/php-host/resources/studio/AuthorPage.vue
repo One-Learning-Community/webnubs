@@ -51,6 +51,8 @@ function refusalSentence(outcome) {
       return 'Some fields need a value before this can be published. Nothing was saved.';
     case 'invalid':
       return "This host's validator, the same one this page uses, refused the content. Nothing was saved.";
+    case 'theme-invalid':
+      return 'A theme value is marked as not valid, so this was not sent. Nothing was saved. Fix or reset it in the Theme section, then publish.';
     case 'invalid-here':
       return 'Some fields are not valid, so this was not sent. Nothing was saved. Fix the fields listed here, then publish.';
     case 'config-version':
@@ -98,6 +100,8 @@ export default defineComponent({
     const theme = data.tokens;
     const themed = theme.authorTheming && theme.declarations.length !== 0;
     const tokens = ref({ ...theme.values });
+    /** Tokens whose Theme input holds a value it did not accept (FormRoot's themeInvalid). */
+    let themeInvalid = [];
     let preview = null;
     let settleTimer = null;
     const previewRoot = ref(null);
@@ -204,6 +208,13 @@ export default defineComponent({
 
     async function publish({ config: edited }) {
       published.value = false;
+      // The last valid theme values would be sent, not the one the author sees marked; saying
+      // "published" over it would be false. Refused here, before anything is sent.
+      if (themed && themeInvalid.length !== 0) {
+        const outcome = { ok: false, reason: 'theme-invalid', problems: [] };
+        await showRefusal(outcome);
+        throw new PublishRefused(outcome);
+      }
       const outcome = await saveEntry(globalThis.fetch.bind(globalThis), data.save, {
         config: edited,
         configVersion: formSchema.value.configVersion,
@@ -263,6 +274,9 @@ export default defineComponent({
       theme,
       tokens,
       onTokens,
+      onThemeInvalid: (names) => {
+        themeInvalid = names;
+      },
       previewRoot,
       previewStatus: computed(() => {
         if (previewState.value === 'nothing') return CHROME_EN['studio.preview.nothing'];
@@ -303,6 +317,7 @@ export default defineComponent({
       :token-baseline="theme.host"
       @change="onChange"
       @tokens="onTokens"
+      @theme-invalid="onThemeInvalid"
       @refused="onRefused"
     />
 

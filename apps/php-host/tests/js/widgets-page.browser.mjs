@@ -242,4 +242,23 @@ describe('the Widgets page', () => {
       await t.close();
     }
   });
+  it('E: a value marked not valid is not saved, and the page says so instead of "Saved."', async () => {
+    const t = await open();
+    try {
+      const mcq = await openWidgetsPage(t.page);
+      const puts = [];
+      t.page.on('request', (request) => {
+        if (request.method() === 'PUT') puts.push(request.url());
+      });
+      const gap = mcq.locator('[data-wn-token="--wn-space-md"] input');
+      await gap.fill('8');
+      await gap.dispatchEvent('change');
+      await mcq.getByRole('button', { name: /^Save / }).click();
+      await mcq.getByRole('status').filter({ hasText: /^Not saved: / }).waitFor({ timeout: 5000 });
+      assert.deepEqual(puts, []);
+      assert.equal(await mcq.locator('h3', { hasText: 'Token values' }).count(), 1, 'the section heading sits under the widget heading');
+    } finally {
+      await t.close();
+    }
+  });
 });

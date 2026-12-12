@@ -160,6 +160,11 @@ export default defineComponent({
     authorTheming: { type: Boolean, default: true },
     /** A container's Theme section themes the whole group. */
     themeGroup: { type: Boolean, default: false },
+    /**
+     * The host's values for this widget, `{'--name': value}`: the Theme section starts from
+     * them, shows them as the host's and resets to them. Applying them is the embedder's.
+     */
+    tokenBaseline: { type: Object, default: () => ({}) },
     /** The widget's `form-schema.json`, parsed. */
     formSchema: { type: Object, default: null },
     /** The content being edited. Read through pointers; never mutated here. */
@@ -662,6 +667,7 @@ export default defineComponent({
         :declarations="tokenDeclarations"
         :tokens="tokens"
         :group="themeGroup"
+        :baseline="tokenBaseline"
         @tokens="onTokens"
       />
 

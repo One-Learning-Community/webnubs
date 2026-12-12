@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, ref } from 'vue';
 
-import { FormRoot } from '../src/components.js';
+import { FormRoot, ThemeSection } from '../src/components.js';
 import { definePreviewWidget, nextPreviewTag, PreviewWidget } from './fixtures/preview-widget.js';
 
 const SCHEMA = Object.freeze({
@@ -119,5 +119,59 @@ describe('the Theme section', () => {
     await expect
       .poll(() => getComputedStyle(widget).getPropertyValue('--t-gap').trim())
       .toBe('12px');
+  });
+  it('gives every label its own input when two sections share token names', () => {
+    const { container } = render(
+      defineComponent({
+        setup: () => () =>
+          h('div', [
+            h(ThemeSection, { declarations: DECLARATIONS, idPrefix: 'a' }),
+            h(ThemeSection, { declarations: DECLARATIONS, idPrefix: 'b' }),
+          ]),
+      }),
+    );
+    const sections = [...container.querySelectorAll('[data-wn-theme]')];
+    expect(sections).toHaveLength(2);
+    const ids = [...container.querySelectorAll('input')].map((input) => input.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const own of sections) {
+      for (const label of own.querySelectorAll('label[for]')) {
+        const input = document.getElementById(label.htmlFor);
+        expect(input).not.toBeNull();
+        expect(own.contains(input)).toBe(true);
+      }
+    }
+  });
+
+  it('takes its heading from the embedder when given one', () => {
+    const { container } = render(ThemeSection, {
+      props: { declarations: DECLARATIONS, heading: 'Multiple choice' },
+    });
+    expect(section(container).querySelector('h2').textContent.trim()).toBe('Multiple choice');
+  });
+
+  it("starts from the host's baseline and says so, and resets to it", async () => {
+    const { container, emitted } = mount({
+      tokenBaseline: { '--t-gap': '20px', '--t-fg': '#777777' },
+      tokens: { '--t-gap': '4px' },
+    });
+    const gapRow = () => section(container).querySelector('[data-wn-token="--t-gap"]');
+    expect(gapRow().textContent).toContain('Host value: 20px');
+    expect(gapRow().textContent).not.toContain('Default: 8px');
+    expect(
+      section(container).querySelector('[data-wn-token="--t-surface"]').textContent,
+    ).toContain('Default: #ffffff');
+    expect(inputFor(container, '--t-fg').value).toBe('#777777');
+    gapRow().querySelector('button').click();
+    await nextTick();
+    expect(emitted.at(-1)).toEqual({});
+    expect(inputFor(container, '--t-gap').value).toBe('');
+  });
+
+  it('measures contrast against the colours the baseline sets', () => {
+    const { container } = mount({ tokenBaseline: { '--t-surface': '#000000' } });
+    expect(
+      section(container).querySelector('[data-wn-token="--t-fg"] .wn-theme__warning')?.textContent,
+    ).toBe('Low contrast against Background.');
   });
 });

@@ -309,6 +309,7 @@ export const CHROME_EN = Object.freeze({
   'studio.theme.heading-group': 'Theme this group',
   'studio.theme.reset': 'Reset',
   'studio.theme.default': 'Default: {value}',
+  'studio.theme.baseline': 'Host value: {value}',
   'studio.theme.low-contrast': 'Low contrast against {other}.',
   'studio.theme.invalid.color': 'Enter a colour, such as #154a9e.',
   'studio.theme.invalid.length': 'Enter a length, such as 8px or 0.5rem.',

@@ -26,6 +26,15 @@ export default defineComponent({
     tokens: { type: Object, default: () => ({}) },
     /** A container's section themes the whole group. */
     group: { type: Boolean, default: false },
+    /** What each input's id starts with, so several sections on one page keep their ids apart. */
+    idPrefix: { type: String, default: 'wn-theme' },
+    /** The embedder's heading, in place of "Theme". */
+    heading: { type: String, default: undefined },
+    /**
+     * Values to start from in place of each declared default: the host's, under the author's
+     * (ENVELOPE-038). Shown as the host's, measured for contrast, and what reset returns to.
+     */
+    baseline: { type: Object, default: () => ({}) },
   },
   emits: ['tokens'],
   setup(props, { emit }) {
@@ -39,7 +48,8 @@ export default defineComponent({
         .filter((row) => row.type !== undefined),
     );
     const byName = computed(() => new Map(rows.value.map((row) => [row.name, row])));
-    const current = (row) => props.tokens?.[row.name] ?? row.default ?? '';
+    const baseOf = (row) => props.baseline?.[row.name];
+    const current = (row) => props.tokens?.[row.name] ?? baseOf(row) ?? row.default ?? '';
 
     const valueOf = (row) => drafts.value[row.name] ?? props.tokens?.[row.name] ?? '';
     const colourValue = (row) => {
@@ -81,9 +91,14 @@ export default defineComponent({
     };
 
     const reset = (row) => set(row, '');
-    const idOf = (row) => `wn-theme-${row.name.slice(2)}`;
+    const idOf = (row) => `${props.idPrefix}-${row.name.slice(2)}`;
 
-    return { chrome, rows, valueOf, colourValue, problemOf, warningOf, set, reset, idOf, fill };
+    const startingPoint = (row) =>
+      baseOf(row) === undefined
+        ? fill(chrome('studio.theme.default'), { value: row.default })
+        : fill(chrome('studio.theme.baseline'), { value: baseOf(row) });
+
+    return { chrome, rows, startingPoint, valueOf, colourValue, problemOf, warningOf, set, reset, idOf, fill };
   },
 });
 </script>
@@ -91,7 +106,7 @@ export default defineComponent({
 <template>
   <section class="wn-theme" data-wn-theme>
     <h2 class="wn-theme__heading">
-      {{ chrome(group ? 'studio.theme.heading-group' : 'studio.theme.heading') }}
+      {{ heading ?? chrome(group ? 'studio.theme.heading-group' : 'studio.theme.heading') }}
     </h2>
     <div v-for="row in rows" :key="row.name" class="wn-theme__row" :data-wn-token="row.name">
       <label class="wn-theme__label" :for="idOf(row)">{{ row.description ?? row.name }}</label>
@@ -115,7 +130,7 @@ export default defineComponent({
         {{ chrome('studio.theme.reset') }}
       </button>
       <p class="wn-theme__default">
-        {{ fill(chrome('studio.theme.default'), { value: row.default }) }}
+        {{ startingPoint(row) }}
       </p>
       <p v-if="problemOf(row) !== ''" class="wn-theme__problem">{{ problemOf(row) }}</p>
       <p v-if="warningOf(row) !== ''" class="wn-theme__warning">{{ warningOf(row) }}</p>

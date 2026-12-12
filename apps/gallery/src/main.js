@@ -9,7 +9,7 @@ import { createViewer } from '@webnubs/viewer';
 import { CATALOG, widgetOf, findExample } from './catalog.js';
 import { buildExampleConfig } from './config.js';
 import { INSTALL_RECORD_PATH } from './modules.js';
-import { createSeededAdapter } from './seeded-adapter.js';
+import { createSeededAdapter } from '@webnubs/demo-host/seeded-adapter';
 import { parseSelection, selectionHref } from './selection.js';
 
 const REPO = 'https://github.com/One-Learning-Community/webnubs/blob/main/';

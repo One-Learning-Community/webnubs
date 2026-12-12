@@ -11,7 +11,7 @@ It is a real host, not a mock-up:
   install record of their digests (the steps are `@webnubs/demo-host`'s). The reference viewer
   fetches each module, checks its bytes against that record, and only then loads it.
 - **Real saved state.** An answered example is a widget that read its saved work back through
-  the viewer's state service (`src/seeded-adapter.js`), exactly as it would on a learning
+  the viewer's state service (`@webnubs/demo-host/seeded-adapter`), exactly as it would on a learning
   platform. Nothing is faked with screenshots or poked properties.
 - **One viewer at a time**, so the page has one screen-reader live region, as a host must.
   Choosing an example tears the viewer down and boots a fresh one; choosing it again starts it
@@ -96,7 +96,7 @@ Before the first run, enable Pages in the repository settings with the source "G
 
 ## Theming: what doesn't reach yet
 
-A theme is a set of `--wn-*` values on the document root (`src/themes.css`). The widgets read
+A theme is a set of `--wn-*` values on the document root (`@webnubs/demo-host/themes.css`, which `src/themes.css` imports). The widgets read
 them through their shadow roots with their own defaults as fallback, so most of a theme works
 with no widget changes. The **Dark** option is a rough probe, made to find where that stops
 being true. It does not try to be a finished theme. What it found:

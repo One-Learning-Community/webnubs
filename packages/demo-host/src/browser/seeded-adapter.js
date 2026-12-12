@@ -1,5 +1,5 @@
-// The gallery's store for learner state: in memory, and filled before the example boots with
-// the saved work the example is meant to show.
+// A demo page's store for learner state (the gallery's, the workbench's): in memory, and filled
+// before the example boots with the saved work the example is meant to show.
 //
 // It is the viewer's documented adapter surface and nothing more, so an answered example is
 // a widget that read its own saved state back through the protocol, the same way it would
@@ -13,16 +13,17 @@ const copy = (value) => (value === undefined ? undefined : structuredClone(value
 
 /**
  * @param {ReadonlyMap<string, unknown>} seeds Saved state by widget id.
- * @param {{onWrite?: (widgetId: string, value: unknown) => void}} [options] `onWrite` sees
+ * @param {{onWrite?: (widgetId: string, value: unknown) => void, provenance?: string}} [options]
+ *   `provenance` names the page the capacity came from (default `gallery-in-memory`). `onWrite` sees
  *   every value a widget saves; the page logs them in development, which is how a seed is
  *   captured.
  */
-export function createSeededAdapter(seeds, { onWrite } = {}) {
+export function createSeededAdapter(seeds, { onWrite, provenance = 'gallery-in-memory' } = {}) {
   const store = new Map([...seeds].map(([id, value]) => [id, copy(value)]));
 
   return {
     capacityBytes: CAPACITY_BYTES,
-    capacityProvenance: 'gallery-in-memory',
+    capacityProvenance: provenance,
 
     /** @param {{widgetId: string}} scope */
     async readState(scope) {

@@ -27,11 +27,11 @@ const used = new Set([
   ...tokensIn(read(join(REPO, 'apps/gallery/src/gallery.css'))),
 ]);
 
-const themes = read(join(REPO, 'apps/gallery/src/themes.css'));
+const themes = read(join(REPO, 'packages/demo-host/src/browser/themes.css'));
 
-/** The declarations of the `:root[data-theme=…]` block for a theme, either quote style. */
+/** The declarations of the `[data-theme=…]` block for a theme, either quote style. */
 function block(theme) {
-  const match = new RegExp(`:root\\[data-theme=['"]${theme}['"]\\]\\s*\\{([^}]*)\\}`).exec(themes);
+  const match = new RegExp(`\\[data-theme=['"]${theme}['"]\\]\\s*\\{([^}]*)\\}`).exec(themes);
   return match === null ? '' : match[1];
 }
 

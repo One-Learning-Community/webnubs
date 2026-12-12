@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createSeededAdapter } from '../src/seeded-adapter.js';
+import { createSeededAdapter } from '@webnubs/demo-host/seeded-adapter';
 
 const scope = (widgetId) => ({ contentInstanceId: 'gallery-x', widgetId });
 
@@ -42,5 +42,12 @@ describe('createSeededAdapter', () => {
     value.o.push('c');
     expect(seed).toEqual({ v: 1, o: ['a', 'b'] });
     expect(createSeededAdapter(new Map([['a', seed]]))).not.toBe(adapter);
+  });
+});
+
+describe('createSeededAdapter for another page', () => {
+  it('names the page its capacity came from when asked', () => {
+    const adapter = createSeededAdapter(new Map(), { provenance: 'workbench-in-memory' });
+    expect(adapter.capacityProvenance).toBe('workbench-in-memory');
   });
 });

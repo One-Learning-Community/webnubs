@@ -1,0 +1,70 @@
+/* Themes are sets of --wn-* values on an element: the gallery puts `data-theme` on <html>, the
+   workbench on its stage. Widgets read them through their shadow roots by inheritance, with
+   their own defaults as the fallback, so the Default theme sets nothing at all.
+
+   DARK IS A PROBE, NOT A FINISHED THEME. It exists to show what a theme can and cannot reach
+   today; what it cannot is listed in the gallery README under "Theming: what doesn't reach
+   yet". `apps/gallery/test/themes.test.js` fails if a widget reads a token this block does not declare, so
+   non-colour tokens are declared too, at their default values. */
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Colour */
+  --wn-surface: #14171c;
+  --wn-surface-panel: #1d2128;
+  --wn-surface-sunken: #262b33;
+  --wn-fg: #e8ebef;
+  --wn-fg-muted-strong: #b8c0cc;
+  --wn-border: #8a93a1;
+  --wn-border-subtle: #3a414c;
+  --wn-accent: #8db8ff;
+  --wn-accent-tint: #1b2a44;
+  --wn-on-accent: #0b1220;
+  --wn-danger: #ff9b92;
+  --wn-danger-tint: #3d1d1b;
+  --wn-on-danger: #1a0705;
+
+  /* Raised contrast: what this theme becomes when the learner asks for more contrast. Muted
+     text and borders already become full-strength text without these; they only push the
+     theme further. Every text pair clears the 7:1 floor; the lowest is danger on the sunken
+     surface at 8.33:1 (fg 14.23–21:1, accent 8.4–12.39:1, danger 8.33–12.29:1 across
+     surface, panel, sunken and both tints; on-accent 11.05:1, on-danger 11.41:1). */
+  --wn-contrast-more-fg: #ffffff;
+  --wn-contrast-more-surface: #000000;
+  --wn-contrast-more-accent: #a9c8ff;
+  --wn-contrast-more-danger: #ffb3ab;
+
+  /* Shape and spacing: the widgets' defaults, declared so the probe covers every token. */
+  --wn-border-width: 1px;
+  --wn-border-width-strong: 2px;
+  --wn-focus-ring-width: 2px;
+  --wn-focus-ring-offset: 2px;
+  --wn-invalid-rail-width: 3px;
+  --wn-radius: 4px;
+  --wn-space-xs: 4px;
+  --wn-space-sm: 8px;
+  --wn-space-md: 16px;
+  --wn-space-lg: 24px;
+  --wn-space-xl: 32px;
+  --wn-space-2xl: 48px;
+  --wn-mount-skeleton-block-size: 160px;
+  --wn-target-min: 44px;
+
+  /* Type */
+  --wn-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --wn-font-size-body: 16px;
+  --wn-font-size-label: 14px;
+  --wn-font-size-heading: 20px;
+  --wn-font-weight-regular: 400;
+  --wn-font-weight-body: 400;
+  --wn-font-weight-label: 600;
+  --wn-font-weight-heading: 600;
+  --wn-line-height-body: 1.5;
+  --wn-line-height-label: 1.5;
+  --wn-line-height-heading: 1.2;
+
+  /* Motion */
+  --wn-motion-duration: 150ms;
+  --wn-motion-duration-flip: 240ms;
+}

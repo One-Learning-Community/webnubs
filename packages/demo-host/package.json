@@ -7,6 +7,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.js",
+    "./seeded-adapter": "./src/browser/seeded-adapter.js",
+    "./themes.css": "./src/browser/themes.css",
     "./package.json": "./package.json"
   },
   "dependencies": {

@@ -369,7 +369,8 @@ describe('the coverage join', () => {
     // the MAY that permits the method, so `extract.js` records it `normative: false`.
     // 414 since the theming tokens (`ENVELOPE-036`..`-039`, `MODULE-031`..`-032`, `A11Y-030`):
     // four move this number; `ENVELOPE-036`, `-038` and `MODULE-031` open with a MAY.
-    expect(run.stdout).toContain('414 normative');
+    // 415 since widget names (2026-12-12): `FORM-043`, a host's SHOULD; `FORM-042` is a MAY.
+    expect(run.stdout).toContain('415 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

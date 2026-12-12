@@ -1,4 +1,6 @@
 {
+  "webnubs-matching.name": "Matching",
+
   "webnubs-matching.instructions.label": "Instructions",
   "webnubs-matching.instructions.description": "Optional. Shown above the answers, for example \"Match each country to its capital.\" Inline Markdown.",
   "webnubs-matching.pairs.label": "Pairs",

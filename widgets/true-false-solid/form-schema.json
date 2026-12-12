@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:webnubs:widgets:true-false",
   "title": "True or false",
+  "x-grout": { "name": "webnubs-true-false.name" },
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,

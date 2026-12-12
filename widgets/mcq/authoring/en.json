@@ -1,4 +1,6 @@
 {
+  "mcq.name": "Multiple choice",
+
   "mcq.stem.label": "Question",
   "mcq.stem.description": "The question as the learner reads it. Markdown; raw HTML is not accepted.",
 

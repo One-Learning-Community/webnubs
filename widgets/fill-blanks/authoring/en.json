@@ -1,4 +1,6 @@
 {
+  "webnubs-fill-blanks.name": "Fill in the blanks",
+
   "webnubs-fill-blanks.instructions.label": "Instructions",
   "webnubs-fill-blanks.instructions.description": "Optional. Shown above the passage, for example \"Fill in the missing words.\" Inline Markdown.",
   "webnubs-fill-blanks.passage.label": "Passage",

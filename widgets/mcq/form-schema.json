@@ -3,6 +3,7 @@
   "$id": "urn:webnubs:widgets:mcq",
   "title": "Single-item scored multiple choice — config schema, revision 1",
   "description": "The reference widget's authoring contract, and the worked example a third-party implementer reads. Two shape decisions carry most of the weight and both are stated where they are made: feedback bands are thresholds rather than intervals, so a gap between them cannot be written down at all; and single- versus multiple-answer is an explicit flag validated AGAINST the answer key rather than derived from it. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022).",
+  "x-grout": { "name": "mcq.name" },
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,

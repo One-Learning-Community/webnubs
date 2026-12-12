@@ -3,6 +3,7 @@
   "$id": "urn:webnubs:widgets:rating",
   "title": "Rating scale — config schema, revision 1",
   "description": "The third reference widget's authoring contract, and the first one for content that has no right answer. THE SHAPE DECISION THAT CARRIES THE WEIGHT IS THAT THERE IS NO ANSWER KEY ANYWHERE IN THIS DOCUMENT, and its absence is the design: a rating has no correct point, so a field naming one would be a field the widget would have to either ignore or project into a judgement — and a judgement is exactly what TELEMETRY-011's ungraded path exists to not carry. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022); on this widget that clause is doing real work rather than standing by, because a survey is the content type an author is most likely to reach for a respondent's name in.",
+  "x-grout": { "name": "rating.name" },
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,

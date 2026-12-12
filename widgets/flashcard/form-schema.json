@@ -3,6 +3,7 @@
   "$id": "urn:webnubs:widgets:flashcard",
   "title": "Flashcard deck — config schema, revision 1",
   "description": "The second reference widget's authoring contract, and the one that pushes on the form library on purpose: a repeatable group, BOTH Markdown tiers in a single item, and an asset reference nested inside the repeat rather than at deck level. Two shape decisions carry the weight and both are stated where they are made: the image description is conditionally required through `dependentSchemas`, so an image with nothing said about it fails validation rather than rendering; and the deck declares no maximum item count, because the runtime cost of deck size is constant and the honest limit is the authoring page's length. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022).",
+  "x-grout": { "name": "flashcard.name" },
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,

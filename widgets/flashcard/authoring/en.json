@@ -1,4 +1,6 @@
 {
+  "flashcard.name": "Flashcard",
+
   "flashcard.cards.label": "Cards",
   "flashcard.cards.description": "At least one. Each card has a front and a back.",
 

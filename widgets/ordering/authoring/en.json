@@ -1,4 +1,6 @@
 {
+  "ordering.name": "Ordering",
+
   "ordering.itemId.label": "Question ID",
   "ordering.itemId.description": "A short name for this whole question in reports. Not the same as an item ID below. Give each ordering question its own.",
 

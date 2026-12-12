@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:webnubs:widgets:matching",
   "title": "Match the items",
+  "x-grout": { "name": "webnubs-matching.name" },
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,

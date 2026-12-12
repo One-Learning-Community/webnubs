@@ -1,4 +1,6 @@
 {
+  "shortAnswer.name": "Short answer",
+
   "shortAnswer.itemId.label": "Question ID",
   "shortAnswer.itemId.description": "A short name for this question in reports. Give each short-answer question its own.",
 

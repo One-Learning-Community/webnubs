@@ -77,7 +77,10 @@ function annotations(node, pointer = '', found = []) {
     return found;
   }
   for (const [key, child] of Object.entries(node)) {
-    if (key === 'x-grout') found.push({ pointer: `${pointer}/x-grout`, annotation: child });
+    // The root's `x-grout` names the widget (FORM-042); it is not a field annotation.
+    if (key === 'x-grout') {
+      if (pointer !== '') found.push({ pointer: `${pointer}/x-grout`, annotation: child });
+    }
     else annotations(child, `${pointer}/${key}`, found);
   }
   return found;
@@ -177,7 +180,10 @@ describe('the presentation vocabulary is the closed one', () => {
     // The other direction. A stale key is a string a translator is asked to translate for
     // a field that no longer exists, and it is the half nobody checks.
     const asked = new Set(
-      declared.flatMap(({ annotation }) => [annotation.label, annotation.description]),
+      [
+        schema['x-grout'].name,
+        ...declared.flatMap(({ annotation }) => [annotation.label, annotation.description]),
+      ],
     );
     const orphans = Object.keys(catalog).filter((key) => key !== '//' && !asked.has(key));
     expect(orphans).toEqual([]);
@@ -397,5 +403,12 @@ describe('the one residual case, recorded rather than claimed', () => {
       ],
     });
     expect(validate(value, schema).valid).toBe(true);
+  });
+});
+
+describe('the widget names itself', () => {
+  it('through a catalog key at the root of its form schema (FORM-042)', () => {
+    expect(schema['x-grout']).toEqual({ name: expect.any(String) });
+    expect(catalog[schema['x-grout'].name]).toBe('Multiple choice');
   });
 });

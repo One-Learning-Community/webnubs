@@ -224,5 +224,5 @@ author store is the single most likely mistake in a two-catalog widget and it is
 every individual string is correct and only the _file_ is wrong. No catalog in this repository carries comment
 keys (a host installs every key as an entry, and the kit's checks refuse them), so the check holds
 by construction; the notes that explain a catalog's strings live in a `NOTES.md` beside it. This
-package's author catalog is `{}`: the container has no fields, and an empty catalog that is present
-is checkable where an absent one is a question.
+package's author catalog holds one key, `container.name`: the container has no fields, so the only
+string an author's tool shows for it is its name, which the form schema's root points at (FORM-042).

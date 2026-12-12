@@ -365,10 +365,10 @@ describe('the accessibility claim distinguishes the tiers A11Y-021 requires', ()
 });
 
 describe('the two-catalog claim, which is this package’s own departure', () => {
-  it('says the author catalog is `{}`, and it is', () => {
+  it("says the author catalog holds only the widget's name, and it does", () => {
     const authorCatalog = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'authoring/en.json'), 'utf8'));
-    expect(README).toContain("package's author catalog is `{}`");
-    expect(authorCatalog).toEqual({});
+    expect(README).toContain("package's author catalog holds one key, `container.name`");
+    expect(authorCatalog).toEqual({ 'container.name': 'Container' });
   });
 
   it('says no catalog in the repository carries comment keys, and none does', () => {

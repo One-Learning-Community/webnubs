@@ -1,4 +1,6 @@
 {
+  "webnubs-true-false.name": "True or false",
+
   "webnubs-true-false.statement.label": "Statement",
   "webnubs-true-false.statement.description": "The statement the learner judges as true or false. Write it as a claim, not a question. Inline Markdown: emphasis, code and https links.",
   "webnubs-true-false.answer.label": "The statement is true",

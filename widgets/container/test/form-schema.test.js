@@ -108,7 +108,7 @@ describe('the inputs are real', () => {
   // read satisfies all of them at once.
   it('read a schema, two catalogs and the meta-schema', () => {
     expect(SCHEMA_TEXT.length).toBeGreaterThan(1000);
-    expect(authorCatalog).toEqual({});
+    expect(authorCatalog).toEqual({ 'container.name': 'Container' });
     expect(Object.keys(learnerCatalog).length).toBeGreaterThan(0);
     expect(typeof metaSchema).toBe('object');
     expect(metaSchema.$id).toBeTruthy();
@@ -160,10 +160,12 @@ describe('the document is EMPTY, and the emptiness is the widget', () => {
 
   it('names no field type, because it declares no field', () => {
     // The complement of the siblings' central assertion. Their copies check every declared field
-    // carries an `x-grout.field` from the closed set; here the claim is that there is no annotation
-    // anywhere in the document, which is what makes "no properties" mean "no authored surface"
-    // rather than "properties declared without labels".
-    expect(SCHEMA_TEXT).not.toContain('"x-grout"');
+    // carries an `x-grout.field` from the closed set; here the claim is that the only annotation in
+    // the document is the root's, which names the widget (FORM-042) and describes no field. That is
+    // what makes "no properties" mean "no authored surface" rather than "properties declared
+    // without labels".
+    expect(schema['x-grout']).toEqual({ name: 'container.name' });
+    expect(SCHEMA_TEXT.split('"x-grout"').length - 1).toBe(1);
     for (const type of FIELD_TYPES) {
       expect(SCHEMA_TEXT, `${type} should not be declared`).not.toContain(`"field": "${type}"`);
     }
@@ -237,12 +239,13 @@ describe('the argument is present, because on an empty document it is the whole 
 });
 
 describe('the two catalogs, and the disjointness that keeps them apart', () => {
-  it('ships an author catalog beside the schema: empty, but not absent', () => {
+  it('ships an author catalog beside the schema holding only the widget\'s name', () => {
     // `FORM-028` pairs a field catalog with a form schema and `FORM-029` puts both under the install
     // manifest's hashes. A MISSING FILE IS INDISTINGUISHABLE AT THE GATE FROM A FILE THAT FAILED TO
     // PUBLISH; an empty catalog with a stated reason is an artifact a reader can check, and an
-    // absent one is a question.
-    expect(authorCatalog).toEqual({});
+    // absent one is a question. The container has no fields, so the one string an author's tool
+    // shows for it is its name (FORM-042).
+    expect(authorCatalog).toEqual({ 'container.name': 'Container' });
   });
 
   it('shares NO key with the learner catalog', () => {

@@ -121,14 +121,16 @@ being true. It does not try to be a finished theme. What it found:
    and widget-base's host-absent notice does the same, so both pages carry `style-src 'self'`
    and the browser tests fail on any policy violation. Only the Vite dev server, which injects
    CSS as `<style>` elements, serves a relaxed copy.
-3. **The defaults disagree between widgets.** The fallback for `--wn-motion-duration` is 120ms
-   in some widgets and 150ms in others; `--wn-surface` falls back to `#ffffff`, `Canvas` or
-   `transparent`, and `--wn-fg` to `#16191d`, `CanvasText` or `inherit`, depending on the widget
-   and the element. With no theme set, the widgets don't quite agree with each other.
-4. **The design contract's token list is incomplete.** `docs/design/04-UI-SPEC.md` leaves out
-   the type tokens, `--wn-radius`, `--wn-motion-duration-flip` and the viewer's
-   `--wn-mount-skeleton-block-size`. The real list is what the code reads; `test/themes.test.js`
-   scans for it, so a theme can't silently miss a token.
+3. **Fixed: each widget declares its defaults.** Every widget's `tokens.json` lists the tokens
+   its stylesheet reads, with the value it falls back to, and the kit's checks fail a fallback
+   that disagrees with it. Widgets may still differ from each other (`--wn-motion-duration` is
+   120ms in some, 150ms in others; `--wn-surface` is `transparent` in the kit-made widgets and
+   white in the older ones): each declares its own, and a host or an author can set either.
+   Where a widget's default defers to the page (`transparent`, `inherit`), an element that needs
+   an opaque stand-in, like a drag ghost, falls back to a system colour such as `Canvas`.
+4. **Fixed: the token list is the declarations.** The real list is what each widget's
+   `tokens.json` declares, and `test/themes.test.js` reads those, so a theme can't silently
+   miss a token. `docs/design/04-UI-SPEC.md` is still incomplete and is not the source.
 5. **Colour scheme is the page's job.** Native controls inside widgets (inputs, selects) follow
    the page's `color-scheme`, which the theme sets. Without that the controls stay light on a
    dark theme.

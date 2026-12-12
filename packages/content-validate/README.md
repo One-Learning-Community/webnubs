@@ -48,12 +48,12 @@ const { valid, errors } = validate(value, subschema, { metadata: envelope.metada
 `validate` does not throw. Every error in the value is reported, not just the
 first. Each error carries four keys:
 
-| Key            | Meaning                                                                 |
-| -------------- | ----------------------------------------------------------------------- |
-| `instancePath` | RFC 6901 pointer to the offending location; `''` is the value itself     |
-| `keyword`      | The JSON Schema keyword, or the constraint name for a protocol check     |
-| `value`        | The raw authored value at that path, **unrepaired**                      |
-| `message`      | A human-readable description                                            |
+| Key            | Meaning                                                              |
+| -------------- | -------------------------------------------------------------------- |
+| `instancePath` | RFC 6901 pointer to the offending location; `''` is the value itself |
+| `keyword`      | The JSON Schema keyword, or the constraint name for a protocol check |
+| `value`        | The raw authored value at that path, **unrepaired**                  |
+| `message`      | A human-readable description                                         |
 
 The absences are deliberate. There is no stack, no exception object, and no
 schema path: everything in a verdict is rendered to a person, and a diagnostic

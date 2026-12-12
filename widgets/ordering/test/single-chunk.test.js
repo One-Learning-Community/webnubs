@@ -151,6 +151,8 @@ import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { withTokens } from '@webnubs/build-config';
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = resolve(HERE, '..');
 const DIST = join(PACKAGE_ROOT, 'dist');
@@ -163,6 +165,12 @@ const BUILD_COMMAND = 'pnpm --filter @webnubs/widget-ordering build';
 
 /** The hand-written manifest the factory picks up, read before the build so it cannot be stale. */
 const SOURCE_MANIFEST_TEXT = readFileSync(join(PACKAGE_ROOT, 'custom-elements.json'), 'utf8');
+// What the build emits: the source manifest, plus tokens.json as the declaration's
+// `cssProperties` (`@webnubs/build-config`'s `withTokens`, the one definition of that addition).
+const EXPECTED_MANIFEST = withTokens(
+  JSON.parse(SOURCE_MANIFEST_TEXT),
+  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'tokens.json'), 'utf8')),
+);
 
 /**
  * Every module specifier the built file names, whichever of the three forms it took.
@@ -523,7 +531,7 @@ describe('single chunk — the artifact a host would actually serve', () => {
     // re-serialising, that shows up as a failure rather than as this check quietly becoming a
     // weaker one.
     const emittedText = readFileSync(join(DIST, 'custom-elements.json'), 'utf8');
-    expect(JSON.parse(emittedText)).toEqual(JSON.parse(SOURCE_MANIFEST_TEXT));
+    expect(JSON.parse(emittedText)).toEqual(EXPECTED_MANIFEST);
     expect(
       emittedText,
       'the factory re-serialises with sorted keys; if this is now equal, say so rather than deleting the case',
@@ -894,7 +902,7 @@ describe('the detector fires against a manufactured violation', () => {
     // appear in — a property described that the class does not declare — and the comparison is
     // asserted to notice.
     const emittedDocument = JSON.parse(readFileSync(join(DIST, 'custom-elements.json'), 'utf8'));
-    const sourceDocument = JSON.parse(SOURCE_MANIFEST_TEXT);
+    const sourceDocument = EXPECTED_MANIFEST;
     expect(emittedDocument.modules[0].declarations[0].members.length).toBeGreaterThan(0);
 
     const damaged = JSON.parse(readFileSync(join(DIST, 'custom-elements.json'), 'utf8'));

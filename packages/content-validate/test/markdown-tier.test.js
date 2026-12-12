@@ -28,7 +28,11 @@ describe('FORM-023 — block syntax in an inline-tier field', () => {
   });
 
   it('produces no error for a fenced code block or a table either', () => {
-    const result = checkMarkdown('```js\nx\n```\n\n| a | b |\n| - | - |', '/title', 'markdown-inline');
+    const result = checkMarkdown(
+      '```js\nx\n```\n\n| a | b |\n| - | - |',
+      '/title',
+      'markdown-inline',
+    );
     expect(result.valid).toBe(true);
   });
 });

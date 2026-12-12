@@ -40,10 +40,7 @@
 import { describe, expect, it } from 'vitest';
 
 import PACKAGE from '../package.json' with { type: 'json' };
-import {
-  ENVELOPE_STRUCTURE_CODES,
-  validateEnvelopeStructure,
-} from '../src/envelope-structure.js';
+import { ENVELOPE_STRUCTURE_CODES, validateEnvelopeStructure } from '../src/envelope-structure.js';
 
 /**
  * One ordinary widget entry — no `slots`, so no container structure at all.
@@ -122,7 +119,12 @@ describe('envelope-structure', () => {
 
     it('envelope-structure accepts one container holding two children', () => {
       const verdict = validateEnvelopeStructure(
-        envelope([leaf('lead'), container('assembly', ['alpha', 'beta']), leaf('alpha'), leaf('beta')]),
+        envelope([
+          leaf('lead'),
+          container('assembly', ['alpha', 'beta']),
+          leaf('alpha'),
+          leaf('beta'),
+        ]),
       );
 
       expect(verdict.valid).toBe(true);
@@ -168,7 +170,8 @@ describe('envelope-structure', () => {
       // ANTI-VACUITY: the same envelope with the child present refuses nothing, so the
       // refusal above is about the missing entry rather than about the fixture's shape.
       expect(
-        validateEnvelopeStructure(envelope([container('assembly', ['ghost']), leaf('ghost')])).valid,
+        validateEnvelopeStructure(envelope([container('assembly', ['ghost']), leaf('ghost')]))
+          .valid,
       ).toBe(true);
     });
 
@@ -187,11 +190,7 @@ describe('envelope-structure', () => {
 
     it('envelope-structure-double-claim refuses one widgetId claimed by two containers', () => {
       const verdict = validateEnvelopeStructure(
-        envelope([
-          container('first', ['shared']),
-          container('second', ['shared']),
-          leaf('shared'),
-        ]),
+        envelope([container('first', ['shared']), container('second', ['shared']), leaf('shared')]),
       );
 
       expect(verdict.valid).toBe(false);
@@ -447,9 +446,7 @@ describe('envelope-structure', () => {
     }
 
     it('envelope-structure returns a verdict whose faults carry no inherited members', () => {
-      const verdict = validateEnvelopeStructure(
-        envelope([container('assembly', ['__proto__'])]),
-      );
+      const verdict = validateEnvelopeStructure(envelope([container('assembly', ['__proto__'])]));
 
       expect(Object.getPrototypeOf(verdict.faults[0])).toBe(Object.prototype);
       expect(Object.keys(verdict.faults[0]).sort()).toEqual(['code', 'message', 'pointer']);
@@ -465,7 +462,11 @@ describe('envelope-structure', () => {
       // collapse to one key and one gate is discarded; and the declared-gate set is built
       // from the same ids, so a condition naming the shadowed slot validates cleanly.
       const verdict = validateEnvelopeStructure(
-        envelope([containerWithRepeatedSlotId('assembly', ['alpha', 'beta']), leaf('alpha'), leaf('beta')]),
+        envelope([
+          containerWithRepeatedSlotId('assembly', ['alpha', 'beta']),
+          leaf('alpha'),
+          leaf('beta'),
+        ]),
       );
 
       expect(codesOf(verdict)).toEqual(['duplicate-slot-id']);
@@ -498,9 +499,7 @@ describe('envelope-structure', () => {
         return withoutSlotId;
       });
 
-      const verdict = validateEnvelopeStructure(
-        envelope([shapeless, leaf('alpha'), leaf('beta')]),
-      );
+      const verdict = validateEnvelopeStructure(envelope([shapeless, leaf('alpha'), leaf('beta')]));
 
       expect(codesOf(verdict)).toEqual([]);
     });
@@ -531,11 +530,7 @@ describe('envelope-structure', () => {
           validateEnvelopeStructure(envelope([container('a', ['b']), container('b', [])])),
           validateEnvelopeStructure(envelope([leaf('t'), leaf('t')])),
           validateEnvelopeStructure(
-            envelope([
-              containerWithRepeatedSlotId('a', ['x', 'y']),
-              leaf('x'),
-              leaf('y'),
-            ]),
+            envelope([containerWithRepeatedSlotId('a', ['x', 'y']), leaf('x'), leaf('y')]),
           ),
         ].flatMap((verdict) => codesOf(verdict)),
       );

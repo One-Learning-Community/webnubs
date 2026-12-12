@@ -2,14 +2,15 @@
 // combined.
 //
 // A VALUE IS CHECKED AGAINST A GRAMMAR, NOT A DENYLIST. Content is inert data, so a token value
-// may be exactly one value of its declared type: a colour, a length, a time or a number. A value
+// may be exactly one value of its declared type: a colour, a length, a time, a number or a font
+// stack. A value
 // that is not on the grammar is refused, which keeps out `url(…)`, `var(…)`, `attr(…)`, a `;`
 // that starts a second declaration and anything else nobody thought to list. The same rules
 // run in Node (install and publish checks) and in the browser (the viewer, the studio), so
 // both reach the same verdict.
 
 /** The token types a widget may declare. */
-export const TOKEN_TYPES = Object.freeze(['color', 'length', 'time', 'number']);
+export const TOKEN_TYPES = Object.freeze(['color', 'length', 'time', 'number', 'font-family']);
 
 /** The CSS syntax each type is published as, in `custom-elements.json` `cssProperties`. */
 export const SYNTAX_OF = Object.freeze({
@@ -17,6 +18,7 @@ export const SYNTAX_OF = Object.freeze({
   length: '<length>',
   time: '<time>',
   number: '<number>',
+  'font-family': '<family-name>#',
 });
 
 /**
@@ -27,7 +29,7 @@ export function typeOfSyntax(syntax) {
   return TOKEN_TYPES.find((type) => SYNTAX_OF[type] === syntax);
 }
 
-const MAX_LENGTH = 64;
+const MAX_LENGTH = 128;
 const NUMBER = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?`;
 const CSS_WIDE = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 
@@ -51,11 +53,26 @@ const NAMED = new Set(
     'powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown ' +
     'seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen ' +
     'steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow ' +
-    'yellowgreen transparent currentcolor canvas canvastext linktext visitedtext activetext ' +
-    'buttonface buttontext buttonborder field fieldtext highlight highlighttext selecteditem ' +
-    'selecteditemtext mark marktext graytext accentcolor accentcolortext'
+    'yellowgreen transparent currentcolor'
   ).split(' '),
 );
+
+// The CSS system colours: values the page's colour scheme supplies.
+const SYSTEM = new Set(
+  (
+    'canvas canvastext linktext visitedtext activetext buttonface buttontext buttonborder ' +
+    'field fieldtext highlight highlighttext selecteditem selecteditemtext mark marktext ' +
+    'graytext accentcolor accentcolortext'
+  ).split(' '),
+);
+
+/**
+ * @param {unknown} value
+ * @returns {boolean} Whether `value` is a CSS system colour (`Canvas`, `CanvasText`, …).
+ */
+export function isSystemColor(value) {
+  return typeof value === 'string' && SYSTEM.has(value.toLowerCase());
+}
 
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 // A colour function whose arguments are only numbers, percentages, angles, `none`, `/`, commas
@@ -70,6 +87,12 @@ const LENGTH = new RegExp(
 );
 const TIME = new RegExp(String.raw`^${NUMBER}(?:ms|s)$`, 'i');
 const PLAIN_NUMBER = new RegExp(String.raw`^${NUMBER}$`, 'i');
+// A font stack: family names, each an unquoted sequence of identifiers or a quoted string with
+// no quote, backslash or bracket inside, separated by commas. No function can appear, so
+// nothing loads.
+const IDENT = String.raw`-?[a-z_][a-z0-9_-]*`;
+const FAMILY = String.raw`(?:${IDENT}(?:\s+${IDENT})*|'[^'"\\(){};\n]*'|"[^'"\\(){};\n]*")`;
+const FONT_STACK = new RegExp(String.raw`^${FAMILY}(?:\s*,\s*${FAMILY})*$`, 'i');
 
 /**
  * Whether `value` is one value of the token type `type`.
@@ -88,13 +111,20 @@ export function isTokenValue(type, value, { allowKeywords = false } = {}) {
   if (allowKeywords && CSS_WIDE.has(text.toLowerCase())) return true;
   switch (type) {
     case 'color':
-      return HEX.test(text) || COLOR_FUNCTION.test(text) || NAMED.has(text.toLowerCase());
+      return (
+        HEX.test(text) ||
+        COLOR_FUNCTION.test(text) ||
+        NAMED.has(text.toLowerCase()) ||
+        isSystemColor(text)
+      );
     case 'length':
       return LENGTH.test(text);
     case 'time':
       return TIME.test(text);
     case 'number':
       return PLAIN_NUMBER.test(text);
+    case 'font-family':
+      return FONT_STACK.test(text);
     default:
       return false;
   }

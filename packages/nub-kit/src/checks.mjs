@@ -43,11 +43,12 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import { validate } from '@webnubs/content-validate';
+import { withTokens } from '@webnubs/build-config';
 import { verifyFormSchema } from '@webnubs/form-schema';
 import { parse } from 'es-module-lexer/js';
 
 import { checkExample, readExample, readExamples } from './examples.mjs';
-import { checkTokenUse, checkTokensFile } from './tokens.mjs';
+import { checkTokenUse, checkTokensFile, stylesheetsOf } from './tokens.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -369,15 +370,6 @@ const toPath = (dir) => (dir instanceof URL ? fileURLToPath(dir) : dir);
 /** @param {string} file */
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
-/** Every stylesheet under `dir`, sorted, at any depth. */
-const cssFilesIn = (dir) =>
-  existsSync(dir)
-    ? readdirSync(dir, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
-        .map((entry) => join(entry.parentPath, entry.name))
-        .sort()
-    : [];
-
 /** @param {string} dir */
 const jsonFilesIn = (dir) =>
   existsSync(dir)
@@ -474,8 +466,9 @@ export const DEMO_CONFIG_MOVED_MESSAGE =
 export function staticChecks({ dir, demoConfig }) {
   const { root, module } = nubLayout(dir);
   const schema = () => readJson(join(root, 'form-schema.json'));
-  const tokens = () =>
-    existsSync(join(root, 'tokens.json')) ? readJson(join(root, 'tokens.json')) : {};
+  const tokensOrUndefined = () =>
+    existsSync(join(root, 'tokens.json')) ? readJson(join(root, 'tokens.json')) : undefined;
+  const tokens = () => tokensOrUndefined() ?? {};
   const catalogDirs = ['authoring', join('src', 'messages')];
 
   return [
@@ -520,12 +513,17 @@ export function staticChecks({ dir, demoConfig }) {
           const shipped = join(root, 'dist', 'custom-elements.json');
           if (!existsSync(shipped)) {
             problems.push('dist/custom-elements.json was not emitted: build the nub first.');
-          } else if (!isDeepStrictEqual(readJson(shipped), JSON.parse(source.toString('utf8')))) {
+          } else if (
+            !isDeepStrictEqual(
+              readJson(shipped),
+              withTokens(JSON.parse(source.toString('utf8')), tokensOrUndefined()),
+            )
+          ) {
             // Parsed, not byte for byte: `@webnubs/build-config` re-emits the manifest with
             // sorted keys so the build is deterministic, so the bytes differ by design and the
-            // content must not.
+            // content must not. The one addition is tokens.json, as `cssProperties`.
             problems.push(
-              'dist/custom-elements.json says something custom-elements.json does not.',
+              'dist/custom-elements.json says something custom-elements.json and tokens.json do not.',
             );
           }
           return problems;
@@ -566,10 +564,7 @@ export function staticChecks({ dir, demoConfig }) {
       run: () =>
         guarded(() => {
           const declared = tokens();
-          const stylesheets = cssFilesIn(join(root, 'src')).map((file) => ({
-            label: relative(root, file),
-            text: readFileSync(file, 'utf8'),
-          }));
+          const stylesheets = stylesheetsOf(root);
           return [
             ...(existsSync(join(root, 'tokens.json')) ? checkTokensFile(declared) : []),
             ...checkTokenUse(stylesheets, declared),

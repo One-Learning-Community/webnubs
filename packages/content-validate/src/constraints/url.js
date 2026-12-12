@@ -50,7 +50,7 @@ export const ALLOWED_SCHEMES = Object.freeze(
   new Set([
     'https:', // TEXT-009: the only scheme in v1. Transport security is not optional
     //           for content a learner loads, and every other scheme either
-            //           carries no such guarantee or carries code.
+    //           carries no such guarantee or carries code.
   ]),
 );
 

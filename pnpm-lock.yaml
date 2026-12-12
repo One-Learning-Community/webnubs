@@ -427,6 +427,9 @@ importers:
 
   packages/nub-kit:
     dependencies:
+      '@webnubs/build-config':
+        specifier: workspace:*
+        version: link:../build-config
       '@webnubs/conformance':
         specifier: workspace:*
         version: link:../conformance
@@ -446,9 +449,6 @@ importers:
       '@vitest/browser-playwright':
         specifier: 4.1.10
         version: 4.1.10(playwright@1.62.1)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vitest@4.1.10)
-      '@webnubs/build-config':
-        specifier: workspace:*
-        version: link:../build-config
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../markdown

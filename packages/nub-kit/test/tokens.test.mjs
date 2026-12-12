@@ -5,7 +5,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { checkExample } from '../src/examples.mjs';
-import { checkTokenUse, checkTokensFile } from '../src/tokens.mjs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { checkTokenUse, checkTokensFile, stylesheetsOf } from '../src/tokens.mjs';
 
 test('a well-formed tokens.json passes', () => {
   assert.deepEqual(
@@ -74,6 +78,33 @@ test('a fallback that is another token is compared by the value it ends in', () 
   );
 });
 
+test('where the default defers to the page, the CSS may fall back to a system colour instead', () => {
+  const tokens = {
+    '--s': { type: 'color', description: 'S.', default: 'transparent' },
+    '--f': { type: 'color', description: 'F.', default: 'inherit' },
+    '--a': { type: 'color', description: 'A.', default: '#000' },
+  };
+  assert.deepEqual(
+    checkTokenUse(
+      'x { background: var(--s, Canvas); color: var(--f, CanvasText); border-color: var(--a, #000) }',
+      tokens,
+      'src/styles.css',
+    ),
+    [],
+  );
+  assert.deepEqual(
+    checkTokenUse(
+      'x { background: var(--s, #ffffff); color: var(--a, Canvas) } y { color: var(--f, inherit) }',
+      tokens,
+      'src/styles.css',
+    ),
+    [
+      'src/styles.css falls back to #ffffff for --s; tokens.json says its default is transparent.',
+      'src/styles.css falls back to Canvas for --a; tokens.json says its default is #000.',
+    ],
+  );
+});
+
 test('a private custom property (leading underscore) is the widget’s own and need not be declared', () => {
   assert.deepEqual(checkTokenUse('x { --_x: 1px; gap: var(--_x); }', {}, 'src/styles.css'), []);
 });
@@ -98,5 +129,18 @@ test('an example whose tokens are undeclared or invalid fails', () => {
   assert.equal(
     checkExample({ label: 'R', config: {}, tokens: [] }, { type: 'object' }, 'e', tokens).length,
     1,
+  );
+});
+
+test('the stylesheets are the ones under src/ and any the source imports with ?inline from elsewhere', () => {
+  const root = mkdtempSync(join(tmpdir(), 'nub-'));
+  mkdirSync(join(root, 'src', 'parts'), { recursive: true });
+  mkdirSync(join(root, 'shared'));
+  writeFileSync(join(root, 'src', 'parts', 'a.css'), 'x{}');
+  writeFileSync(join(root, 'shared', 'b.css'), 'y{}');
+  writeFileSync(join(root, 'src', 'index.jsx'), "import B from '../shared/b.css?inline';\n");
+  assert.deepEqual(
+    stylesheetsOf(root).map(({ label }) => label),
+    ['shared/b.css', 'src/parts/a.css'],
   );
 });

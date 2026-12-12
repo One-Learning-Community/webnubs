@@ -62,6 +62,8 @@ import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { withTokens } from '@webnubs/build-config';
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = resolve(HERE, '..');
 const DIST = join(PACKAGE_ROOT, 'dist');
@@ -74,6 +76,12 @@ const BUILD_COMMAND = 'pnpm --filter @webnubs/widget-container build';
 
 /** The hand-written manifest the factory picks up, read before the build so it cannot be stale. */
 const SOURCE_MANIFEST_TEXT = readFileSync(join(PACKAGE_ROOT, 'custom-elements.json'), 'utf8');
+// What the build emits: the source manifest, plus tokens.json as the declaration's
+// `cssProperties` (`@webnubs/build-config`'s `withTokens`, the one definition of that addition).
+const EXPECTED_MANIFEST = withTokens(
+  JSON.parse(SOURCE_MANIFEST_TEXT),
+  JSON.parse(readFileSync(join(PACKAGE_ROOT, 'tokens.json'), 'utf8')),
+);
 
 /**
  * Every module specifier the built file names, whichever of the three forms it took.
@@ -371,7 +379,7 @@ describe('single chunk — the artifact a host would actually serve', () => {
     // machines. So the two files are NOT byte-identical by design, and comparing text would fail on
     // a correct build. What must hold is that they describe the same element.
     const emittedManifest = JSON.parse(readFileSync(join(DIST, 'custom-elements.json'), 'utf8'));
-    expect(emittedManifest).toEqual(JSON.parse(SOURCE_MANIFEST_TEXT));
+    expect(emittedManifest).toEqual(EXPECTED_MANIFEST);
   });
 
   it('carries the ZERO-event declaration into the EMITTED manifest', () => {
@@ -645,7 +653,7 @@ describe('the detectors fire against a manufactured violation', () => {
     const emittedManifest = JSON.parse(readFileSync(join(DIST, 'custom-elements.json'), 'utf8'));
     const drifted = JSON.parse(JSON.stringify(emittedManifest));
     drifted.modules[0].declarations[0].events.push({ name: 'webnubs-step-changed' });
-    expect(drifted).not.toEqual(JSON.parse(SOURCE_MANIFEST_TEXT));
-    expect(emittedManifest).toEqual(JSON.parse(SOURCE_MANIFEST_TEXT));
+    expect(drifted).not.toEqual(EXPECTED_MANIFEST);
+    expect(emittedManifest).toEqual(EXPECTED_MANIFEST);
   });
 });

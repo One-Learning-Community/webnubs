@@ -76,8 +76,18 @@ export const CASES = Object.freeze([
   { name: 'an https url', pointer: '/site', value: 'https://example.org/a', valid: true },
   { name: 'an attributed asset', pointer: '/hero', value: ATTRIBUTED_A, valid: true },
   { name: 'the second attributed asset', pointer: '/hero', value: ATTRIBUTED_B, valid: true },
-  { name: 'markdown with an https link', pointer: '/body', value: '[a](https://x.example)', valid: true },
-  { name: 'markdown with no links at all', pointer: '/body', value: 'Just **prose**.', valid: true },
+  {
+    name: 'markdown with an https link',
+    pointer: '/body',
+    value: '[a](https://x.example)',
+    valid: true,
+  },
+  {
+    name: 'markdown with no links at all',
+    pointer: '/body',
+    value: 'Just **prose**.',
+    valid: true,
+  },
   {
     name: 'block syntax in an inline-tier field (FORM-023)',
     pointer: '/title',
@@ -156,7 +166,12 @@ export const CASES = Object.freeze([
   // Where two implementations most often quietly disagree.
   { name: 'an absent value', pointer: '/site', value: undefined, valid: false },
   { name: 'a null', pointer: '/site', value: null, valid: false },
-  { name: 'the wrong JSON type for the subschema', pointer: '/count', value: 'three', valid: false },
+  {
+    name: 'the wrong JSON type for the subschema',
+    pointer: '/count',
+    value: 'three',
+    valid: false,
+  },
   { name: 'a number where a url string belongs', pointer: '/site', value: 42, valid: false },
   {
     name: 'an object carrying a non-representable member',

@@ -12,7 +12,7 @@ import {
 
 describe('the four token types', () => {
   it('map to CSS syntaxes and back', () => {
-    expect(TOKEN_TYPES).toEqual(['color', 'length', 'time', 'number']);
+    expect(TOKEN_TYPES).toEqual(['color', 'length', 'time', 'number', 'font-family']);
     for (const type of TOKEN_TYPES) expect(typeOfSyntax(SYNTAX_OF[type])).toBe(type);
     expect(typeOfSyntax('<url>')).toBeUndefined();
   });
@@ -38,6 +38,12 @@ describe('isTokenValue', () => {
     ['time', '0.2s'],
     ['number', '1.5'],
     ['number', '600'],
+    ['font-family', 'system-ui'],
+    [
+      'font-family',
+      "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+    ],
+    ['font-family', '"Atkinson Hyperlegible", serif'],
   ])('accepts %s %s', (type, value) => expect(isTokenValue(type, value)).toBe(true));
 
   it.each([
@@ -56,8 +62,13 @@ describe('isTokenValue', () => {
     ['length', 'inherit'],
     ['time', '120'],
     ['number', '1.5px'],
-    ['number', `${'1'.repeat(65)}`],
+    ['number', `${'1'.repeat(129)}`],
     ['shadow', '1px'],
+    ['font-family', 'url(x.woff)'],
+    ['font-family', "'a', var(--x)"],
+    ['font-family', "'unclosed"],
+    ['font-family', 'serif;color:red'],
+    ['font-family', "'a\\'b'"],
   ])('refuses %s %j', (type, value) => expect(isTokenValue(type, value)).toBe(false));
 
   it('accepts CSS-wide keywords only when asked (defaults)', () => {

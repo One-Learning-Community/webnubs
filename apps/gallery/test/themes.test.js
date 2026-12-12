@@ -1,6 +1,6 @@
-// The dark probe must reach every token the widgets and the gallery read. A token added to a
-// widget later fails this test by name, so the probe never quietly falls behind.
-import { readFileSync, readdirSync } from 'node:fs';
+// The dark probe must reach every token the widgets declare and the gallery reads. A token added
+// to a widget later fails this test by name, so the probe never quietly falls behind.
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -16,11 +16,17 @@ function sourcesUnder(dir) {
 
 const tokensIn = (text) => [...text.matchAll(/var\((--wn-[a-z0-9-]+)/g)].map((m) => m[1]);
 
+// A widget's tokens are what its tokens.json declares (the kit's checks hold the file to its
+// stylesheets), so the probe reads the declarations rather than scanning widget sources.
+const declaredBy = (widget) => {
+  const file = join(REPO, 'widgets', widget, 'tokens.json');
+  return existsSync(file) ? Object.keys(JSON.parse(read(file))) : [];
+};
+
 const used = new Set([
   ...readdirSync(join(REPO, 'widgets'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
-    .flatMap((entry) => sourcesUnder(join(REPO, 'widgets', entry.name, 'src')))
-    .flatMap((file) => tokensIn(read(file))),
+    .flatMap((entry) => declaredBy(entry.name)),
   // The viewer's own chrome and the shared widget runtime render on the stage too.
   ...sourcesUnder(join(REPO, 'packages/viewer/src')).flatMap((file) => tokensIn(read(file))),
   ...sourcesUnder(join(REPO, 'packages/widget-base/src')).flatMap((file) => tokensIn(read(file))),

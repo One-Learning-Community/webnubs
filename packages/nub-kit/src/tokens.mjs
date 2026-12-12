@@ -7,7 +7,11 @@
 // value of the type, or a CSS-wide keyword such as `inherit`); `on`, for a colour, names the
 // token it is drawn on, so a contrast warning knows the pair. The build copies the file into
 // custom-elements.json's `cssProperties`.
-import { TOKEN_TYPES, isTokenValue } from '@webnubs/content-validate/tokens';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, relative, resolve } from 'node:path';
+
+import { TOKEN_TYPES, isSystemColor, isTokenValue } from '@webnubs/content-validate/tokens';
 
 const isPlainObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -88,6 +92,25 @@ function readsOf(css) {
 const same = (a, b) =>
   a.replace(/\s+/g, ' ').toLowerCase() === b.replace(/\s+/g, ' ').toLowerCase();
 
+/** Defaults that mean "take it from the page". */
+const DEFERS = new Set([
+  'transparent',
+  'currentcolor',
+  'inherit',
+  'initial',
+  'unset',
+  'revert',
+  'revert-layer',
+]);
+
+/**
+ * Whether a fallback agrees with a declared default. Where the default defers to the page, an
+ * element that needs an opaque stand-in (a floating drag ghost, an inset ring) may fall back to
+ * a system colour instead, which also comes from the page.
+ */
+const agrees = (fallback, declared) =>
+  same(fallback, declared) || (DEFERS.has(declared.toLowerCase()) && isSystemColor(fallback));
+
 /**
  * The CSS reads only declared tokens, every declared token is read, and each fallback is the
  * declared default. A property whose name starts with `--_` is the widget's own working value,
@@ -115,7 +138,7 @@ export function checkTokenUse(css, tokens, label = 'the CSS') {
       } else if (
         fallback !== undefined &&
         typeof entry.default === 'string' &&
-        !same(fallback, entry.default)
+        !agrees(fallback, entry.default)
       ) {
         fallbacks.push(
           `${file.label} falls back to ${fallback} for ${name}; tokens.json says its default is ${entry.default}.`,
@@ -130,4 +153,41 @@ export function checkTokenUse(css, tokens, label = 'the CSS') {
     .filter((name) => !read.has(name))
     .map((name) => `tokens.json declares ${name}, but ${where}.`);
   return [...unread, ...undeclared, ...fallbacks];
+}
+
+/**
+ * Every stylesheet a widget ships: each `.css` file under `src/`, and any stylesheet its source
+ * imports with `?inline` from outside `src/` (true-false-solid takes true-false's).
+ *
+ * @param {string} root The widget's folder.
+ * @returns {Array<{label: string, text: string}>} Sorted by label.
+ */
+export function stylesheetsOf(root) {
+  const src = join(root, 'src');
+  if (!existsSync(src)) return [];
+  const files = new Set();
+  const require = createRequire(join(root, 'package.json'));
+  for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const file = join(entry.parentPath, entry.name);
+    if (entry.name.endsWith('.css')) files.add(file);
+    if (!/\.(?:m?js|jsx|ts|tsx)$/.test(entry.name)) continue;
+    for (const [, specifier] of readFileSync(file, 'utf8').matchAll(
+      /from\s+['"]([^'"]+)\?inline['"]/g,
+    )) {
+      try {
+        files.add(
+          specifier.startsWith('.')
+            ? resolve(dirname(file), specifier)
+            : require.resolve(specifier),
+        );
+      } catch {
+        // An import nothing resolves is the build's error to report, not this check's.
+      }
+    }
+  }
+  return [...files]
+    .filter((file) => existsSync(file))
+    .map((file) => ({ label: relative(root, file), text: readFileSync(file, 'utf8') }))
+    .sort((a, b) => (a.label < b.label ? -1 : 1));
 }

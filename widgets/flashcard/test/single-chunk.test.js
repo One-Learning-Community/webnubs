@@ -636,9 +636,7 @@ describe('the detector fires against a manufactured violation', () => {
       );
     }
 
-    const missing = PARSER_SOURCE_FRAGMENTS.filter(
-      (fragment) => !parserSource.includes(fragment),
-    );
+    const missing = PARSER_SOURCE_FRAGMENTS.filter((fragment) => !parserSource.includes(fragment));
     expect(missing).toEqual([]);
   });
 

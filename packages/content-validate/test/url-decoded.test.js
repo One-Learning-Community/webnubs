@@ -17,7 +17,11 @@ import { ALLOWED_SCHEMES, checkUrl, schemeOf } from '../src/constraints/url.js';
 const CORPUS = Object.freeze([
   { name: 'a well-formed https URL', value: 'https://example.org/a', accepted: true },
   { name: 'https with a port and query', value: 'https://example.org:8443/a?b=c', accepted: true },
-  { name: 'uppercase scheme, normalised by the parser', value: 'HTTPS://example.org/a', accepted: true },
+  {
+    name: 'uppercase scheme, normalised by the parser',
+    value: 'HTTPS://example.org/a',
+    accepted: true,
+  },
   { name: 'plain http', value: 'http://example.org/a', accepted: false },
   // The fixture IS the hostile scheme. `no-script-url` exists to stop such a URL
   // being written into code that might navigate to it; here it is input to a

@@ -50,7 +50,7 @@
 }
 .option[aria-checked='true'] .mark {
   background: currentColor;
-  box-shadow: inset 0 0 0 2px var(--wn-surface, #ffffff);
+  box-shadow: inset 0 0 0 2px var(--wn-surface, Canvas);
 }
 .action {
   min-block-size: 44px;

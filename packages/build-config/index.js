@@ -315,6 +315,7 @@ export const TOKEN_SYNTAX = Object.freeze({
   length: '<length>',
   time: '<time>',
   number: '<number>',
+  'font-family': '<family-name>#',
 });
 
 /**

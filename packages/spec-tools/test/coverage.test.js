@@ -367,7 +367,9 @@ describe('the coverage join', () => {
     // 410 since 2026-12-11: `LIFECYCLE-027`..`-031`, a widget's optional `checkConfig`, were
     // minted in `spec/protocol/01-element-contract.md` §2.3. Four move this number; `-027` is
     // the MAY that permits the method, so `extract.js` records it `normative: false`.
-    expect(run.stdout).toContain('410 normative');
+    // 414 since the theming tokens (`ENVELOPE-036`..`-039`, `MODULE-031`..`-032`, `A11Y-030`):
+    // four move this number; `ENVELOPE-036`, `-038` and `MODULE-031` open with a MAY.
+    expect(run.stdout).toContain('414 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

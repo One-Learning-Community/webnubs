@@ -102,9 +102,16 @@ export function buildExampleConfig({ installRecord, href, example }) {
 
   const assets = widgets.flatMap((entry) => assetRecords(entry.config, href));
 
-  /** @type {Record<string, {title: string}>} */
+  /** @type {Record<string, {title: string, tokens?: Array<object>}>} */
   const manifest = {};
-  for (const entry of installRecord.modules) manifest[entry.integrity] = { title: entry.title };
+  for (const entry of installRecord.modules) {
+    // The declared tokens come from the install record (MODULE-032): taken at install from the
+    // element manifest's hashed bytes, never read from a file at view time.
+    manifest[entry.integrity] = {
+      title: entry.title,
+      ...(entry.tokens === undefined ? {} : { tokens: entry.tokens }),
+    };
+  }
 
   return {
     origins: originsFrom(href),

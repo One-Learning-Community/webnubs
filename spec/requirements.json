@@ -165,7 +165,7 @@
     "text": "A control offering a single-answer selection among options MUST expose exactly one stop in the tab order, with the arrow keys moving between options.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 384
+      "line": 398
     }
   },
   {
@@ -178,7 +178,7 @@
     "text": "A control offering a multiple-answer selection MUST expose every option as an independently tabbable control.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 397
+      "line": 411
     }
   },
   {
@@ -191,7 +191,7 @@
     "text": "Arrow-key navigation within a single-answer selection MUST wrap in both directions: moving past the last option moves to the first, and moving before the first option moves to the last.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 412
+      "line": 426
     }
   },
   {
@@ -204,7 +204,7 @@
     "text": "Within a single-answer selection, the Home key MUST move to the first option.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 420
+      "line": 434
     }
   },
   {
@@ -217,7 +217,7 @@
     "text": "Within a single-answer selection, the End key MUST move to the last option.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 427
+      "line": 441
     }
   },
   {
@@ -230,7 +230,7 @@
     "text": "A multiple-answer selection MUST NOT intercept the arrow keys, the Home key, or the End key.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 448
+      "line": 462
     }
   },
   {
@@ -243,7 +243,7 @@
     "text": "A deployment that declares the math capability MUST, for every mathematical expression it renders, expose an accessible representation of that expression to assistive technology alongside the visual rendering.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 687
+      "line": 701
     }
   },
   {
@@ -256,7 +256,7 @@
     "text": "A conformant widget MUST pass every check in the automated accessibility tier of the conformance suite.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 704
+      "line": 718
     }
   },
   {
@@ -269,7 +269,7 @@
     "text": "An accessibility conformance claim MUST distinguish the automated tier, which the conformance suite verified, from the manual tier, which the implementer asserts.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 711
+      "line": 725
     }
   },
   {
@@ -282,7 +282,7 @@
     "text": "A requirement in this document that carries a numeric bound MUST state, in the requirement text, the unit of that bound and its rounding or tie-breaking rule.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 728
+      "line": 742
     }
   },
   {
@@ -295,7 +295,7 @@
     "text": "An operation that changes the order of a learner-arranged list MUST be reachable and operable without a pointer gesture.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 469
+      "line": 483
     }
   },
   {
@@ -308,7 +308,7 @@
     "text": "A widget MUST expose each move operation of a learner-arranged list as an activatable control.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 496
+      "line": 510
     }
   },
   {
@@ -321,7 +321,7 @@
     "text": "After a move operation has changed the order of a learner-arranged list, focus MUST remain within the item that moved.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 517
+      "line": 531
     }
   },
   {
@@ -334,7 +334,7 @@
     "text": "A move operation that would carry an item beyond either extremity of a learner-arranged list MUST leave the order unchanged.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 541
+      "line": 555
     }
   },
   {
@@ -347,7 +347,7 @@
     "text": "A widget MUST enqueue an announcement for every move operation it performs on a learner-arranged list and for every one it refuses.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 548
+      "line": 562
     }
   },
   {
@@ -360,7 +360,7 @@
     "text": "An announcement enqueued for a move operation MUST convey which item the operation addressed and that item's position in the list.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 587
+      "line": 601
     }
   },
   {
@@ -373,7 +373,20 @@
     "text": "The set of keyboard events a widget acts on within a learner-arranged list MUST be exactly the set of keyboard events whose default action it prevents there.",
     "source": {
       "file": "spec/protocol/07-accessibility.md",
-      "line": 606
+      "line": 620
+    }
+  },
+  {
+    "id": "A11Y-030",
+    "section": "A11Y",
+    "ordinal": 30,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "While the learner's contrast preference is more, a host MUST NOT apply a theme value, from its own values or from content, to a token whose declared syntax is <color>.",
+    "source": {
+      "file": "spec/protocol/07-accessibility.md",
+      "line": 371
     }
   },
   {
@@ -1608,7 +1621,7 @@
     "text": "A host MUST NOT evaluate, compile, or otherwise execute any value taken from a content envelope.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 48
+      "line": 49
     }
   },
   {
@@ -1621,7 +1634,7 @@
     "text": "A content envelope MUST carry a schemaVersion property whose value is an integer greater than zero.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 64
+      "line": 65
     }
   },
   {
@@ -1634,7 +1647,7 @@
     "text": "schemaVersion MUST be a monotonically increasing integer, assigned independently of the version of any software package that reads or writes the envelope.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 71
+      "line": 72
     }
   },
   {
@@ -1647,7 +1660,7 @@
     "text": "A host MUST validate a content envelope against the content-envelope schema published with the specification version it implements, before instantiating any widget the envelope names.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 88
+      "line": 89
     }
   },
   {
@@ -1660,7 +1673,7 @@
     "text": "A host MUST reject an envelope that fails that validation, rather than repairing it, ignoring the offending property, or rendering the parts of it that validate.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 96
+      "line": 97
     }
   },
   {
@@ -1673,7 +1686,7 @@
     "text": "A content envelope MUST carry a contentInstanceId property whose value is a non-empty string identifying this content instance.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 118
+      "line": 119
     }
   },
   {
@@ -1686,7 +1699,7 @@
     "text": "Each entry of widgets MUST carry a widgetId property whose value is a non-empty string, unique among the widgetId values in the same envelope.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 125
+      "line": 126
     }
   },
   {
@@ -1699,7 +1712,7 @@
     "text": "A widgetId MUST NOT encode, or be derived from, the position of its entry in the widgets array.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 137
+      "line": 138
     }
   },
   {
@@ -1712,7 +1725,7 @@
     "text": "A tool that duplicates a widget entry within an envelope MUST assign the copy a fresh widgetId.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 150
+      "line": 151
     }
   },
   {
@@ -1725,7 +1738,7 @@
     "text": "A tool that duplicates a content envelope MUST assign the copy a fresh contentInstanceId.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 157
+      "line": 158
     }
   },
   {
@@ -1738,7 +1751,7 @@
     "text": "Learner state MUST be keyed by the tuple of the content instance identifier and the widget identifier.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 173
+      "line": 174
     }
   },
   {
@@ -1751,7 +1764,7 @@
     "text": "A host MUST NOT key learner state by the widget identifier alone.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 180
+      "line": 181
     }
   },
   {
@@ -1764,7 +1777,7 @@
     "text": "Where a host has an enclosing attempt, session, or placement context of its own, it MUST take the content-instance component of the state key from that context rather than from the envelope's contentInstanceId.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 194
+      "line": 195
     }
   },
   {
@@ -1777,7 +1790,7 @@
     "text": "widgets[].module.url MUST be an absolute URL with the https scheme.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 218
+      "line": 219
     }
   },
   {
@@ -1790,7 +1803,7 @@
     "text": "The bytes served at a widgets[].module.url MUST NOT change for the lifetime of that URL.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 230
+      "line": 231
     }
   },
   {
@@ -1803,7 +1816,7 @@
     "text": "widgets[].module.integrity is REQUIRED on every entry of widgets, and carries a hash-algorithm-prefixed digest of the bytes at that entry's module.url.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 242
+      "line": 243
     }
   },
   {
@@ -1816,7 +1829,7 @@
     "text": "A host MUST NOT treat the origin of a module.url as evidence of the identity of the code served from it.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 256
+      "line": 257
     }
   },
   {
@@ -1829,7 +1842,7 @@
     "text": "widgets[].config MUST be a JSON value composed only of objects, arrays, strings, numbers, booleans, and null.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 278
+      "line": 279
     }
   },
   {
@@ -1842,7 +1855,7 @@
     "text": "A widget MUST NOT interpret a value taken from its config as executable code, as a template to be compiled, or as markup to be inserted without parsing.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 285
+      "line": 286
     }
   },
   {
@@ -1855,7 +1868,7 @@
     "text": "Where present, requiredCapabilities MUST be an array of strings, each naming a capability the content was published against.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 354
+      "line": 355
     }
   },
   {
@@ -1868,7 +1881,7 @@
     "text": "A host that cannot satisfy every name in requiredCapabilities MUST surface a notice, legible to the reader, identifying the content as requiring a capability this deployment does not provide.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 361
+      "line": 362
     }
   },
   {
@@ -1881,7 +1894,7 @@
     "text": "A host that cannot satisfy a name in requiredCapabilities MUST NOT render the affected content as though the capability were present.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 369
+      "line": 370
     }
   },
   {
@@ -1894,7 +1907,7 @@
     "text": "A validator MUST NOT reject a content envelope solely because requiredCapabilities contains a name the validator does not recognise.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 384
+      "line": 385
     }
   },
   {
@@ -1907,7 +1920,7 @@
     "text": "A host MUST treat a name in requiredCapabilities that it does not recognise as a capability it cannot satisfy.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 391
+      "line": 392
     }
   },
   {
@@ -1920,7 +1933,7 @@
     "text": "Where present, a metadata object MUST use only the reserved property names title, license, author, source, and assets.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 419
+      "line": 420
     }
   },
   {
@@ -1933,7 +1946,7 @@
     "text": "Any reserved metadata property MAY be absent.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 426
+      "line": 427
     }
   },
   {
@@ -1946,7 +1959,7 @@
     "text": "A content envelope MUST NOT carry a property, at any level, whose value encodes the DOM position, display index, or ordering of the widget whose entry carries it.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 475
+      "line": 476
     }
   },
   {
@@ -1959,7 +1972,7 @@
     "text": "A validator MUST reject a content envelope that carries a property this specification does not define, rather than ignoring it.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 483
+      "line": 484
     }
   },
   {
@@ -1972,7 +1985,7 @@
     "text": "Each entry of widgets MUST carry a configVersion property whose value is an integer greater than zero, identifying the revision of that widget's own config schema that the entry's config was authored against.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 301
+      "line": 302
     }
   },
   {
@@ -1985,7 +1998,7 @@
     "text": "Each entry of metadata.assets MUST carry a source property whose value is an absolute URL with the https scheme, identifying the asset that entry attributes.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 444
+      "line": 445
     }
   },
   {
@@ -1998,7 +2011,7 @@
     "text": "Where an entry of widgets carries a slots property, that property MUST be an array whose members are given in the order the container presents them, each member carrying a slotId whose value is a non-empty string unique among the slotId values of that entry and a childWidgetId whose value is equal to the widgetId of exactly one other entry of the same envelope's widgets array, compared code unit by code unit with no Unicode normalisation, no case folding and no trimming; an entry that carries no slots property carries no container structure, and an entry whose slots array is present and empty is a container that has no children, which is a different fact.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 572
+      "line": 573
     }
   },
   {
@@ -2011,7 +2024,7 @@
     "text": "Each member of a slots array MUST carry a label property whose value is a non-empty string of plain text naming, for a reader, the child that slot holds.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 632
+      "line": 633
     }
   },
   {
@@ -2024,7 +2037,7 @@
     "text": "An entry of widgets that carries a slots property MUST also carry an aggregationPolicy property whose value is exactly one of mean, weighted, all-or-nothing, or best-of.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 669
+      "line": 670
     }
   },
   {
@@ -2037,7 +2050,7 @@
     "text": "An entry of widgets that carries a slots property MUST also carry an unattemptedChildPolicy property, distinct from aggregationPolicy, whose value is exactly one of exclude-from-denominator or count-as-zero.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 677
+      "line": 678
     }
   },
   {
@@ -2050,7 +2063,59 @@
     "text": "Where an entry of widgets carries a gates property, that property MUST be an array each of whose members carries a slotId naming a slot of that entry whose child's availability the member governs, an observedSlotId naming a slot of that same entry, an aspect whose value is the name of an aspect the host publishes as observable under CONTAINER-019, and an equals property whose value is a string, a number, a boolean, or null.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 714
+      "line": 715
+    }
+  },
+  {
+    "id": "ENVELOPE-036",
+    "section": "ENVELOPE",
+    "ordinal": 36,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "A widget entry MAY carry a tokens property. Where it does, its value MUST be an object each of whose property names begins with -- and each of whose values is a string.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 814
+    }
+  },
+  {
+    "id": "ENVELOPE-037",
+    "section": "ENVELOPE",
+    "ordinal": 37,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST apply a value from an entry's tokens only when the widget's element manifest declares that token and the value is one value of the token's declared syntax, written as below. A host MUST ignore any other member, and MUST NOT let an ignored member stop the widget rendering.<color>: a hexadecimal colour of 3, 4, 6 or 8 digits; one of rgb, rgba, hsl, hsla, hwb, lab, lch, oklab or oklch whose arguments are only numbers, percentages, angles, none, / and commas; a CSS named colour, transparent or currentcolor; or a CSS system colour.<length>: 0, or a number with a CSS length unit or %.<time>: a number with ms or s.<number>: a number.<family-name>#: family names, each a sequence of identifiers or a quoted string containing no quote, backslash, parenthesis, brace or semicolon, separated by commas.A value longer than 128 characters, or with leading or trailing white space, is not one value of any syntax.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 822
+    }
+  },
+  {
+    "id": "ENVELOPE-038",
+    "section": "ENVELOPE",
+    "ordinal": 38,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "A host MAY keep its own token values for an installed widget. Where it does, it MUST apply them under the entry's tokens, so that an entry's value wins over the host's for the same token. A host MAY decline an installed widget's entry values altogether, and then applies only its own.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 855
+    }
+  },
+  {
+    "id": "ENVELOPE-039",
+    "section": "ENVELOPE",
+    "ordinal": 39,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A container entry's token values MUST reach the widgets in its slots, and a child entry's own value for a token MUST win over its container's.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 869
     }
   },
   {
@@ -4339,6 +4404,32 @@
     "source": {
       "file": "spec/protocol/03-module-topology.md",
       "line": 772
+    }
+  },
+  {
+    "id": "MODULE-031",
+    "section": "MODULE",
+    "ordinal": 31,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "widget",
+    "text": "A widget distribution MAY declare, in its element manifest (custom-elements.json), the CSS custom properties its styles read, as cssProperties on the custom element's declaration, each with a name beginning with --, a syntax that is one of <color>, <length>, <time>, <number> or <family-name>#, and a default. A host MUST NOT apply a theme value to a token the widget does not declare.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1007
+    }
+  },
+  {
+    "id": "MODULE-032",
+    "section": "MODULE",
+    "ordinal": 32,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT honour token declarations from an element manifest whose bytes its install record does not cover by digest.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1024
     }
   },
   {

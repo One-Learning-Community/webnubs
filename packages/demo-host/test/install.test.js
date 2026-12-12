@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { copyAsset, installWidget, writeInstallRecord } from '../src/index.js';
+import { copyAsset, installWidget, tokensFromManifest, writeInstallRecord } from '../src/index.js';
 
 function scratch() {
   return mkdtempSync(join(tmpdir(), 'demo-host-'));
@@ -35,6 +35,89 @@ describe('installWidget', () => {
         join(dir, 'public'),
       ),
     ).toThrow(/pnpm --filter @x\/w build/);
+  });
+});
+
+const MANIFEST = {
+  schemaVersion: '2.1.0',
+  modules: [
+    {
+      kind: 'javascript-module',
+      path: 'src/index.js',
+      declarations: [
+        {
+          kind: 'class',
+          name: 'WidgetClass',
+          customElement: true,
+          cssProperties: [
+            { name: '--a', syntax: '<color>', default: '#000', description: 'A.' },
+            { name: '--b', syntax: '<length>', default: '8px' },
+            { name: '--c', syntax: '<url>', default: 'x' },
+            { name: 'd', syntax: '<color>', default: '#000' },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+describe('tokensFromManifest', () => {
+  it("keeps each declared token's name, syntax and default, and drops what the spec does not know", () => {
+    expect(tokensFromManifest(MANIFEST)).toEqual([
+      { name: '--a', syntax: '<color>', default: '#000' },
+      { name: '--b', syntax: '<length>', default: '8px' },
+    ]);
+  });
+
+  it('finds nothing in a manifest with no cssProperties, or in something that is not one', () => {
+    expect(tokensFromManifest({ modules: [] })).toEqual([]);
+    expect(tokensFromManifest(null)).toEqual([]);
+  });
+});
+
+describe('installWidget, with the element manifest beside the module', () => {
+  it("records the manifest's digest and its tokens", () => {
+    const dir = scratch();
+    const dist = join(dir, 'built.js');
+    writeFileSync(dist, 'export default 1;\n');
+    const manifestText = JSON.stringify(MANIFEST);
+    writeFileSync(join(dir, 'custom-elements.json'), manifestText);
+
+    const entry = installWidget(
+      { dist, path: 'widgets/w.js', title: 'W', packageName: '@x/w' },
+      join(dir, 'public'),
+    );
+
+    const hex = createHash('sha256').update(manifestText).digest('hex');
+    expect(entry.manifestIntegrity).toBe(`sha256-${hex}`);
+    expect(entry.tokens).toEqual(tokensFromManifest(MANIFEST));
+  });
+
+  it('manifest not matching the record: the record keeps what was installed', () => {
+    const dir = scratch();
+    const dist = join(dir, 'built.js');
+    writeFileSync(dist, 'export default 1;\n');
+    writeFileSync(join(dir, 'custom-elements.json'), JSON.stringify(MANIFEST));
+    const entry = installWidget(
+      { dist, path: 'widgets/w.js', title: 'W', packageName: '@x/w' },
+      join(dir, 'public'),
+    );
+    // Swapped after install: the record a viewer reads is unchanged, because the declarations
+    // were taken from the bytes that were hashed, once.
+    writeFileSync(join(dir, 'custom-elements.json'), JSON.stringify({ modules: [] }));
+    expect(entry.tokens).toEqual(tokensFromManifest(MANIFEST));
+  });
+
+  it('records no tokens when there is no manifest', () => {
+    const dir = scratch();
+    const dist = join(dir, 'built.js');
+    writeFileSync(dist, 'export default 1;\n');
+    const entry = installWidget(
+      { dist, path: 'widgets/w.js', title: 'W', packageName: '@x/w' },
+      join(dir, 'public'),
+    );
+    expect(entry).not.toHaveProperty('tokens');
+    expect(entry).not.toHaveProperty('manifestIntegrity');
   });
 });
 

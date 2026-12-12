@@ -5,5 +5,6 @@ export {
   copyAsset,
   importMapFor,
   installWidget,
+  tokensFromManifest,
   writeInstallRecord,
 } from './install.js';

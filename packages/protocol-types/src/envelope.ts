@@ -302,6 +302,16 @@ export interface WidgetReferenceBase {
    * Implements: ENVELOPE-035.
    */
   gates?: readonly GatingCondition[];
+
+  /**
+   * The author's theme values for the widget's declared tokens: custom-property
+   * name to one value of that token's declared syntax. A host applies only
+   * declared names whose values match (ENVELOPE-037), over its own values
+   * (ENVELOPE-038).
+   *
+   * Implements: ENVELOPE-036.
+   */
+  tokens?: Readonly<Record<`--${string}`, string>>;
 }
 
 /**

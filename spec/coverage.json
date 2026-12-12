@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 261,
+  "notYetAssertedCeiling": 265,
   "entries": [
     {
       "id": "A11Y-001",
@@ -59,37 +59,37 @@
     {
       "id": "A11Y-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/spec-tools/test/coverage.test.js, widgets/mcq/test/browser/keyboard.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:384."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/spec-tools/test/coverage.test.js, widgets/mcq/test/browser/keyboard.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:398."
     },
     {
       "id": "A11Y-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/element.test.js, widgets/mcq/test/browser/keyboard.test.js, widgets/mcq/test/keys-shape.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:397."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/element.test.js, widgets/mcq/test/browser/keyboard.test.js, widgets/mcq/test/keys-shape.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:411."
     },
     {
       "id": "A11Y-015",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/keyboard.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:412."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/keyboard.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:426."
     },
     {
       "id": "A11Y-016",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/keyboard.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:420."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/keyboard.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:434."
     },
     {
       "id": "A11Y-017",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/keyboard.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:427."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/keyboard.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:441."
     },
     {
       "id": "A11Y-018",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/keyboard.test.js, widgets/mcq/test/keys-shape.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:448."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/mcq/test/browser/keyboard.test.js, widgets/mcq/test/keys-shape.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/07-accessibility.md:462."
     },
     {
       "id": "A11Y-019",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/07-accessibility.md:687 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/07-accessibility.md:701 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "A11Y-021",
@@ -100,6 +100,11 @@
       "id": "A11Y-022",
       "reason": "review-verified",
       "citation": "Reviewed by reading every numeric bound in 07-accessibility.md and confirming each states its unit inside the requirement text. An obligation on this document’s own authoring; there is no widget or host behaviour for an assertion to observe."
+    },
+    {
+      "id": "A11Y-030",
+      "reason": "target-not-yet-asserted",
+      "citation": "While the learner's contrast preference is more, a host MUST NOT apply a colour token value. NOT ASSERTED by the conformance suite, which grades widgets and has no host tier for theming yet. The evidence that exists is this repository's own: packages/content-validate/test/tokens.test.js (the resolver drops colours under contrast more) and packages/viewer/test/browser/tokens.test.js (the viewer removes and restores them as the preference changes) — implementation tests of the reference host, not coverage of the contract."
     },
     {
       "id": "AUTHORING-001",
@@ -439,42 +444,42 @@
     {
       "id": "ENVELOPE-003",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js: monotonicity is a property of a SEQUENCE of assignments, one envelope carries one number, and every number is consistent with some monotonic sequence — so no envelope this tier can send is evidence against the requirement. The evidence that exists today is packages/protocol-types/test/envelope.test.ts — an implementation test of this repository’s own code, and NOT coverage of the contract. Requirement prose at spec/protocol/02-content-envelope.md:71."
+      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js: monotonicity is a property of a SEQUENCE of assignments, one envelope carries one number, and every number is consistent with some monotonic sequence — so no envelope this tier can send is evidence against the requirement. The evidence that exists today is packages/protocol-types/test/envelope.test.ts — an implementation test of this repository’s own code, and NOT coverage of the contract. Requirement prose at spec/protocol/02-content-envelope.md:72."
     },
     {
       "id": "ENVELOPE-008",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js: DERIVATION is a fact about how an identifier was produced and a document does not record it — `w-0, w-1, w-2` is suggestive and conformant, and a validator that rejected it would be refusing an author's naming scheme on a hunch. The evidence that exists today is packages/protocol-types/test/envelope.test.ts, packages/viewer/test/browser/origin-derivation.test.js — implementation tests of this repository’s own code, and NOT coverage of the contract. Requirement prose at spec/protocol/02-content-envelope.md:137."
+      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js: DERIVATION is a fact about how an identifier was produced and a document does not record it — `w-0, w-1, w-2` is suggestive and conformant, and a validator that rejected it would be refusing an author's naming scheme on a hunch. The evidence that exists today is packages/protocol-types/test/envelope.test.ts, packages/viewer/test/browser/origin-derivation.test.js — implementation tests of this repository’s own code, and NOT coverage of the contract. Requirement prose at spec/protocol/02-content-envelope.md:138."
     },
     {
       "id": "ENVELOPE-009",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js: the requirement is a claim about TWO MOMENTS joined by a duplication this tier can invoke neither half of, and reaching it would mean asking a host for a `duplicate` command, which measures a host’s willingness to expose a `duplicate` command and nothing else. Requirement prose at spec/protocol/02-content-envelope.md:150."
+      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js: the requirement is a claim about TWO MOMENTS joined by a duplication this tier can invoke neither half of, and reaching it would mean asking a host for a `duplicate` command, which measures a host’s willingness to expose a `duplicate` command and nothing else. Requirement prose at spec/protocol/02-content-envelope.md:151."
     },
     {
       "id": "ENVELOPE-010",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js, shared with ENVELOPE-009: the same claim about duplicating a whole envelope and issuing a fresh `contentInstanceId`, the same two moments, the same unreachability — and the same reason it is stated in the specification anyway, that the obligation is inherited by the feature when someone builds it. Requirement prose at spec/protocol/02-content-envelope.md:157."
+      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js, shared with ENVELOPE-009: the same claim about duplicating a whole envelope and issuing a fresh `contentInstanceId`, the same two moments, the same unreachability — and the same reason it is stated in the specification anyway, that the obligation is inherited by the feature when someone builds it. Requirement prose at spec/protocol/02-content-envelope.md:158."
     },
     {
       "id": "ENVELOPE-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and that is a recorded finding rather than a gap nobody looked at. The host tier CAN drive two content instances — packages/conformance/src/host-tier/keying.js already does, for ENVELOPE-011 and -012 — but the keying probe reports nothing about WHERE the content-instance component of the state key came from, and apps/viewer-harness/src/host-conformance.js derives contentInstanceId from the case name, so both existing page cases vary the envelope identifier and the enclosing attempt context together. A host taking either source produces identical observations. The argument, what the tier can and cannot observe, why a third pageUrl case was rejected on phase 05.6 criterion 4, and what would have to change to get the fail back are all at the site in packages/conformance/src/host-tier/keying.js. Requirement prose at spec/protocol/02-content-envelope.md:194."
+      "citation": "No assertion in the conformance suite emits this identifier, and that is a recorded finding rather than a gap nobody looked at. The host tier CAN drive two content instances — packages/conformance/src/host-tier/keying.js already does, for ENVELOPE-011 and -012 — but the keying probe reports nothing about WHERE the content-instance component of the state key came from, and apps/viewer-harness/src/host-conformance.js derives contentInstanceId from the case name, so both existing page cases vary the envelope identifier and the enclosing attempt context together. A host taking either source produces identical observations. The argument, what the tier can and cannot observe, why a third pageUrl case was rejected on phase 05.6 criterion 4, and what would have to change to get the fail back are all at the site in packages/conformance/src/host-tier/keying.js. Requirement prose at spec/protocol/02-content-envelope.md:195."
     },
     {
       "id": "ENVELOPE-015",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/02-content-envelope.md:230 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/02-content-envelope.md:231 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "ENVELOPE-018",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap — and a stronger one than the other four unasserted ENVELOPE requirements. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js: the permitted set — objects, arrays, strings, numbers, booleans, null — is EXACTLY the set of JSON values, and the request reaches the host as JSON parsed by the host’s own parser, so the TRANSPORT satisfies the requirement before the host ever sees it and no case can plant a violation. It is vacuous over this channel rather than merely hard to observe. What would have to change is a channel handing the host content in a non-JSON form, which is a transport change and outside what an adapter protocol built on stdin JSON can offer. Requirement prose at spec/protocol/02-content-envelope.md:278."
+      "citation": "No assertion in the conformance suite emits this identifier, and the absence is a CONCLUSION rather than a gap — and a stronger one than the other four unasserted ENVELOPE requirements. The argument is at the site, in the header of packages/conformance/src/host-tier/envelope.js: the permitted set — objects, arrays, strings, numbers, booleans, null — is EXACTLY the set of JSON values, and the request reaches the host as JSON parsed by the host’s own parser, so the TRANSPORT satisfies the requirement before the host ever sees it and no case can plant a violation. It is vacuous over this channel rather than merely hard to observe. What would have to change is a channel handing the host content in a non-JSON form, which is a transport change and outside what an adapter protocol built on stdin JSON can offer. Requirement prose at spec/protocol/02-content-envelope.md:279."
     },
     {
       "id": "ENVELOPE-019",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/02-content-envelope.md:285 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/02-content-envelope.md:286 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "ENVELOPE-021",
@@ -490,6 +495,16 @@
       "id": "ENVELOPE-024",
       "reason": "target-not-yet-asserted",
       "citation": "A host MUST treat an unrecognised name in requiredCapabilities as a capability it cannot satisfy. NOT ASSERTED. Held with ENVELOPE-021 and ENVELOPE-022 for the second tranche: see that entry."
+    },
+    {
+      "id": "ENVELOPE-037",
+      "reason": "target-not-yet-asserted",
+      "citation": "A host MUST apply a token value only when the widget declares the token and the value matches its syntax's grammar, and MUST ignore anything else without failing to render. NOT ASSERTED by the conformance suite (no host tier for theming yet). Evidence in this repository: packages/content-validate/test/tokens.test.js (the grammar, accepted and refused forms) and packages/viewer/test/browser/tokens.test.js (undeclared and invalid values ignored, the widget renders)."
+    },
+    {
+      "id": "ENVELOPE-039",
+      "reason": "target-not-yet-asserted",
+      "citation": "A container's token values MUST reach its children, and a child's own value MUST win. NOT ASSERTED by the conformance suite (no host tier for theming yet). Evidence in this repository: packages/viewer/test/browser/tokens.test.js, the container-group case."
     },
     {
       "id": "FOCUS-003",
@@ -1100,6 +1115,11 @@
       "id": "MODULE-029",
       "reason": "target-not-yet-asserted",
       "citation": "Partly covered, and the other part is owed. assertSingleSubstrateCopy in packages/conformance/src/assertions/module-topology.js counts the copies of the Lit substrate (its three version registries) and of the Markdown parser (groutMarkdownVersions), read from one page observation after every widget has been instantiated. It counts no copy of solid-js or its subpaths: that member publishes no version registry, so on a page that loads solid-js the assertion reports MODULE-006 and MODULE-028 as cantTell naming it, and the count for it is owed. It counts no copy of @webnubs/widget-base either, which is a layer and not part of the spec's set (only the substrate, MODULE-005, and the parser, MODULE-024), so nothing is owed for it. The assertion satisfies the counted part rather than reporting on it: no branch of it can return MODULE-029, which is why the emittable map in packages/conformance/src/index.js omits the identifier. Requirement prose at spec/protocol/03-module-topology.md:511."
+    },
+    {
+      "id": "MODULE-032",
+      "reason": "target-not-yet-asserted",
+      "citation": "A host MUST NOT honour token declarations from an element manifest its install record does not cover. NOT ASSERTED by the conformance suite (no host tier for installs). Evidence in this repository: packages/demo-host/test/install.test.js (declarations recorded only from the manifest's verified bytes) and grout-host's installer tests."
     },
     {
       "id": "STANDALONE-001",

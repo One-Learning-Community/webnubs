@@ -33,10 +33,11 @@ scheme.
 | `widgets[].aggregationPolicy` | one of four named values | How a container's aggregate score is derived from its children's |
 | `widgets[].unattemptedChildPolicy` | one of two named values | What a child the learner never touched does to that derivation |
 | `widgets[].gates` | array | The conditions under which a container's child becomes available |
+| `widgets[].tokens` | object of strings | The author's theme values for the widget's declared tokens |
 
 The first ten rows are the whole of a widget entry for a widget that holds no
-other widget. The last four are §11's, and only a container carries them. There
-is no fifteenth row. §10 explains what is deliberately absent and why the absence
+other widget. The next four are §11's, and only a container carries them. The
+last is §12's, and any entry may carry it. There is no sixteenth row. §10 explains what is deliberately absent and why the absence
 is the guarantee.
 
 ## 2. The envelope is data
@@ -801,3 +802,77 @@ which `CONTAINER-008`'s `weighted` policy will eventually need, is left open. It
 is a real question with no forced answer yet, and reserving a key for it now
 would answer it by accident. Adding an optional property to a widget entry later
 is a specification minor of exactly the kind this section is; it is not a break.
+
+## 12. Theming tokens on a widget entry
+
+A widget declares the CSS custom properties it reads, with their syntax, in its
+element manifest ([`03-module-topology.md`](./03-module-topology.md) §9). An
+author may set values for them on one widget entry, so that one use of a widget
+can look different from another. A value is data like the rest of the entry: one
+value of a declared syntax, never style text.
+
+#### ENVELOPE-036
+
+> A widget entry **MAY** carry a `tokens` property. Where it does, its value
+> **MUST** be an object each of whose property names begins with `--` and each of
+> whose values is a string.
+
+**Target:** host
+
+#### ENVELOPE-037
+
+> A host **MUST** apply a value from an entry's `tokens` only when the widget's
+> element manifest declares that token and the value is one value of the token's
+> declared syntax, written as below. A host **MUST** ignore any other member, and
+> **MUST NOT** let an ignored member stop the widget rendering.
+>
+> - `<color>`: a hexadecimal colour of 3, 4, 6 or 8 digits; one of `rgb`, `rgba`,
+>   `hsl`, `hsla`, `hwb`, `lab`, `lch`, `oklab` or `oklch` whose arguments are only
+>   numbers, percentages, angles, `none`, `/` and commas; a CSS named colour,
+>   `transparent` or `currentcolor`; or a CSS system colour.
+> - `<length>`: `0`, or a number with a CSS length unit or `%`.
+> - `<time>`: a number with `ms` or `s`.
+> - `<number>`: a number.
+> - `<family-name>#`: family names, each a sequence of identifiers or a quoted
+>   string containing no quote, backslash, parenthesis, brace or semicolon,
+>   separated by commas.
+>
+> A value longer than 128 characters, or with leading or trailing white space, is
+> not one value of any syntax.
+
+**Target:** host
+
+Rationale (non-normative): the rule is a grammar rather than a list of forbidden
+forms. A forbidden list has to anticipate every function that can load something
+or reach another value (`url()`, `image-set()`, `var()`, `attr()`) and every
+character that ends a declaration; a grammar admits only what it names, so a
+form nobody thought of is refused by default. It is also what lets a host check a
+value the same way at publish time on a server and at render time in a browser.
+Ignoring rather than refusing follows from what a theme value is: a widget with
+its own defaults is a working widget, and an envelope with one bad colour should
+not cost a learner the activity.
+
+#### ENVELOPE-038
+
+> A host **MAY** keep its own token values for an installed widget. Where it
+> does, it **MUST** apply them under the entry's `tokens`, so that an entry's value
+> wins over the host's for the same token. A host **MAY** decline an installed
+> widget's entry values altogether, and then applies only its own.
+
+**Target:** host
+
+Rationale (non-normative): two parties theme a widget. A platform themes every
+use of a widget it installed; an author themes one use of it, for its context.
+The author's choice is the more specific, so it wins, unless the platform has
+decided its branding is not the author's to change.
+
+#### ENVELOPE-039
+
+> A container entry's token values **MUST** reach the widgets in its slots, and a
+> child entry's own value for a token **MUST** win over its container's.
+
+**Target:** host
+
+Rationale (non-normative): a custom property set on a container's element is
+inherited by the children it slots, so this is what CSS does on its own; the
+requirement makes it something an author can rely on when theming a group.

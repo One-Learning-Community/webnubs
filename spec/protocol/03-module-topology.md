@@ -1001,3 +1001,37 @@ exhaustive. A new mechanism will be added, and the question that must be asked
 of it is not whether it improves security but where it is checked and what
 happens when it is not there. Any answer of the form "the browser handles it"
 fails this requirement, because it names neither.
+
+## 9. Declaring theming tokens
+
+#### MODULE-031
+
+> A widget distribution **MAY** declare, in its element manifest
+> (`custom-elements.json`), the CSS custom properties its styles read, as
+> `cssProperties` on the custom element's declaration, each with a `name` beginning
+> with `--`, a `syntax` that is one of `<color>`, `<length>`, `<time>`, `<number>`
+> or `<family-name>#`, and a `default`. A host **MUST NOT** apply a theme value to a
+> token the widget does not declare.
+
+**Target:** widget
+
+Rationale (non-normative): `cssProperties` is the element-manifest format's own
+place for the custom properties an element reads, so a widget needs no new file
+and a registry or editor that already reads manifests already reads this. The
+declaration is what makes theming portable: a host learns what it, and an author,
+may set from the widget alone, with no names agreed in advance.
+
+#### MODULE-032
+
+> A host **MUST NOT** honour token declarations from an element manifest whose
+> bytes its install record does not cover by digest.
+
+**Target:** host
+
+Rationale (non-normative): the manifest decides which values a host will set on
+the widget's element, so it is part of what an administrator installed, verified
+on the same terms as the module (§8). A manifest swapped after install could only
+change which declared names are settable, since every value is still checked
+against its syntax, but an install record that covers some of what a host acts on
+and not the rest is not an audit record.
+

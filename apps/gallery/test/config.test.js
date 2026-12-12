@@ -88,3 +88,19 @@ describe('buildExampleConfig', () => {
     ).toThrow(/webnubs-widget-mcq\.js/);
   });
 });
+
+describe("the viewer's manifest", () => {
+  it('carries each installed module’s declared tokens, so the viewer can theme it', () => {
+    const tokens = [{ name: '--wn-accent', syntax: '<color>', default: '#154a9e' }];
+    const record = {
+      modules: installRecord.modules.map((module) => ({ ...module, tokens })),
+    };
+    const { manifest } = build('mcq/fresh', record);
+    for (const entry of Object.values(manifest)) expect(entry.tokens).toEqual(tokens);
+  });
+
+  it('leaves tokens out for a module that declares none', () => {
+    const { manifest } = build('mcq/fresh');
+    for (const entry of Object.values(manifest)) expect(entry).not.toHaveProperty('tokens');
+  });
+});

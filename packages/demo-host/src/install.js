@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { typeOfSyntax } from '@webnubs/content-validate/tokens';
 import { build } from 'vite';
 
 import { browserEntry } from './browser-entry.js';
@@ -112,7 +113,8 @@ export async function buildHostProvidedModules({ appRoot, outDir }) {
  *   artifact, the path it is served at under `publicRoot`, its installed title, and the
  *   package whose build produces it.
  * @param {string} publicRoot The app's public directory.
- * @returns {{path: string, integrity: string, title: string}} The install record entry.
+ * @returns {{path: string, integrity: string, title: string, manifestIntegrity?: string, tokens?: Array<{name: string, syntax: string, default: string | undefined}>}}
+ *   The install record entry.
  */
 export function installWidget(source, publicRoot) {
   if (!existsSync(source.dist)) {
@@ -131,8 +133,51 @@ export function installWidget(source, publicRoot) {
   // copied from, so the record describes what this page will actually serve.
   const bytes = readFileSync(target);
   const integrity = `sha256-${createHash('sha256').update(bytes).digest('hex')}`;
+  const entry = { path: source.path, integrity, title: source.title };
 
-  return { path: source.path, integrity, title: source.title };
+  // The element manifest the build emitted beside the module (MODULE-031, MODULE-032). Read
+  // once: the digest and the token declarations come from the same bytes, so the record never
+  // describes a manifest other than the one that was installed, and a viewer reads the
+  // declarations from the record rather than from a file that could change after.
+  const manifestFile = join(dirname(source.dist), 'custom-elements.json');
+  if (existsSync(manifestFile)) {
+    const manifestBytes = readFileSync(manifestFile);
+    entry.manifestIntegrity = `sha256-${createHash('sha256').update(manifestBytes).digest('hex')}`;
+    const tokens = tokensFromManifest(JSON.parse(manifestBytes.toString('utf8')));
+    if (tokens.length > 0) entry.tokens = tokens;
+  }
+  return entry;
+}
+
+/**
+ * The theming tokens an element manifest declares: each custom element's `cssProperties`,
+ * kept to `name`, `syntax` and `default`, for names beginning `--` with a syntax the
+ * specification knows (MODULE-031). Anything else is left out.
+ *
+ * @param {any} manifest A parsed `custom-elements.json`.
+ * @returns {Array<{name: string, syntax: string, default: string | undefined}>}
+ */
+export function tokensFromManifest(manifest) {
+  const tokens = [];
+  for (const module of Array.isArray(manifest?.modules) ? manifest.modules : []) {
+    for (const declaration of Array.isArray(module?.declarations) ? module.declarations : []) {
+      if (declaration?.customElement !== true || !Array.isArray(declaration.cssProperties)) {
+        continue;
+      }
+      for (const property of declaration.cssProperties) {
+        if (typeof property?.name !== 'string' || !property.name.startsWith('--')) continue;
+        if (typeof property.syntax !== 'string' || typeOfSyntax(property.syntax) === undefined) {
+          continue;
+        }
+        tokens.push({
+          name: property.name,
+          syntax: property.syntax,
+          default: typeof property.default === 'string' ? property.default : undefined,
+        });
+      }
+    }
+  }
+  return tokens;
 }
 
 /**

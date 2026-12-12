@@ -831,7 +831,15 @@ describe('the published type says the same thing the published schema says', () 
     const container = Object.keys(properties).filter(
       (k) => !['widgetId', 'module', 'config', 'configVersion'].includes(k),
     );
-    expect(container).toEqual(['slots', 'aggregationPolicy', 'unattemptedChildPolicy', 'gates']);
+    // `tokens` (ENVELOPE-036, §12) is not a container key: any entry may carry it. It is
+    // listed here because this check is every optional key beyond the four every entry has.
+    expect(container).toEqual([
+      'slots',
+      'aggregationPolicy',
+      'unattemptedChildPolicy',
+      'gates',
+      'tokens',
+    ]);
 
     for (const key of container) {
       // `?:` SOMEWHERE IN THE SOURCE, which is what keeps a four-key leaf entry
@@ -862,10 +870,7 @@ describe('the published type says the same thing the published schema says', () 
       'aggregationPolicy: AggregationPolicy;',
       'unattemptedChildPolicy: UnattemptedChildPolicy;',
     ]) {
-      expect(
-        envelopeSource,
-        `the container half must require ${required}`,
-      ).toContain(required);
+      expect(envelopeSource, `the container half must require ${required}`).toContain(required);
     }
 
     for (const absent of [
@@ -880,9 +885,7 @@ describe('the published type says the same thing the published schema says', () 
       expect(envelopeSource, `the leaf half must state ${absent}`).toContain(absent);
     }
 
-    expect(envelopeSource).toContain(
-      'export type WidgetReference = WidgetReferenceBase &',
-    );
+    expect(envelopeSource).toContain('export type WidgetReference = WidgetReferenceBase &');
 
     // And the two records the schema defines, with their required properties.
     const slot: ContainerSlot = { slotId: 'recall', childWidgetId: 'wg_7f3a9c', label: 'Recall' };
@@ -898,5 +901,27 @@ describe('the published type says the same thing the published schema says', () 
     expect(Object.keys(gate)).toEqual(
       schemaAt('$defs', 'gatingCondition', 'required') as readonly string[],
     );
+  });
+});
+
+describe('ENVELOPE-036: an entry may carry theme tokens', () => {
+  it('accepts an object of custom-property names to strings', () => {
+    const envelope = validEnvelope();
+    (envelope.widgets[0] as Record<string, unknown>).tokens = {
+      '--wn-accent': '#aa0000',
+      '--wn-space-sm': '12px',
+    };
+    expect(validate(envelope), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it.each([
+    ['a value that is not a string', { '--wn-accent': 8 }],
+    ['a name without the leading dashes', { accent: '#aa0000' }],
+    ['an array', ['#aa0000']],
+    ['a value longer than 128 characters', { '--wn-accent': 'a'.repeat(129) }],
+  ])('refuses %s', (_label, tokens) => {
+    const envelope = validEnvelope();
+    (envelope.widgets[0] as Record<string, unknown>).tokens = tokens;
+    expect(validate(envelope)).toBe(false);
   });
 });

@@ -301,6 +301,9 @@ importers:
 
   packages/demo-host:
     dependencies:
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../markdown

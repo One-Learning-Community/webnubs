@@ -12,6 +12,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
+    "@webnubs/content-validate": "workspace:*",
     "@webnubs/markdown": "workspace:*",
     "@webnubs/widget-base": "workspace:*",
     "lit": "catalog:",

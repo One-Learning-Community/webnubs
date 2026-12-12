@@ -76,6 +76,14 @@
           "$comment": "ENVELOPE-035, and CONTAINER-020 behind it: conditions making a child's availability depend on observed sibling state, declared in content rather than evaluated from it. Optional — a container with no gating carries no `gates` — and unconditioned on `slots`, because a gate names slots of this same entry and a gate without slots is caught by packages/content-validate as a dangling reference rather than by a shape rule that would say the wrong thing about why.",
           "type": "array",
           "items": { "$ref": "#/$defs/gatingCondition" }
+        },
+        "tokens": {
+          "$comment": "ENVELOPE-036: the author's theme values for the widget's declared tokens, one string per custom property. Which names are declared and which values match their syntax (ENVELOPE-037) depends on the widget's element manifest, so a host checks that at render time; this schema checks only the shape.",
+          "type": "object",
+          "patternProperties": {
+            "^--[A-Za-z0-9_-]+$": { "type": "string", "maxLength": 128 }
+          },
+          "additionalProperties": false
         }
       }
     },

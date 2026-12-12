@@ -368,6 +368,20 @@ real host sets. The rest of the widget still reads only those properties. A widg
 that keeps the two apart passes this requirement however the two are packaged
 ([`questions/cold-run-1.md`](../questions/cold-run-1.md), C5).
 
+#### A11Y-030
+
+> While the learner's `contrast` preference is `more`, a host **MUST NOT** apply a
+> theme value, from its own values or from content, to a token whose declared
+> syntax is `<color>`.
+
+**Target:** host
+
+Rationale (non-normative): an author may choose a colour that fails contrast, and
+the tools only warn. The learner who asked for more contrast is the one who must
+not get that colour, so the widget's own raised-contrast colours, which its
+accessibility checks cover, stand instead. Lengths, times, numbers and fonts
+still apply: they do not make text harder to tell from its background.
+
 ## 5. The keyboard model
 
 The keyboard model is specified as **behaviour**: what a learner presses and what

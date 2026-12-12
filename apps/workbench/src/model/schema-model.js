@@ -83,11 +83,18 @@ function resolve(doc, path) {
  * @typedef {FieldRow & {containerPath: Array<string | number>, labelPath: string[]}} Row
  */
 
-/** Every field, depth first, each object's fields in `order` then declaration order. */
+/**
+ * Every field, depth first, each object's fields in `order` then declaration order.
+ *
+ * A field's POINTER is where it sits in the form, built from the properties that lead to it, so
+ * two fields that share a `$defs` definition are still two rows. Its PATH is where its subschema
+ * is written, after following the `$ref`, which is where edits to the subschema go. A definition
+ * that refers back to one of its own ancestors is listed once and not followed again.
+ */
 function walk(doc) {
   /** @type {Row[]} */
   const rows = [];
-  const visit = (containerPath, depth, parentPointer, labelPath) => {
+  const visit = (containerPath, depth, parentPointer, labelPath, ancestors, prefix) => {
     const container = get(doc, containerPath);
     const properties = isObject(container?.properties) ? container.properties : {};
     const required = Array.isArray(container?.required) ? container.required : [];
@@ -103,7 +110,7 @@ function walk(doc) {
     );
     for (const { key, node, path, order } of entries) {
       const field = node?.['x-grout']?.field;
-      const pointer = pathToPointer(path);
+      const pointer = `${prefix}/properties/${escapeToken(key)}`;
       const row = {
         pointer,
         path,
@@ -117,13 +124,17 @@ function walk(doc) {
         labelPath: [...labelPath, key],
       };
       rows.push(row);
-      if (field === 'group') visit(path, depth + 1, pointer, row.labelPath);
+      const target = pathToPointer(path);
+      if (ancestors.has(target)) continue;
+      const inside = new Set([...ancestors, target]);
+      if (field === 'group') visit(path, depth + 1, pointer, row.labelPath, inside, pointer);
       if (field === 'repeat') {
-        visit(resolve(doc, [...path, 'items']).path, depth + 1, pointer, row.labelPath);
+        const items = resolve(doc, [...path, 'items']).path;
+        visit(items, depth + 1, pointer, row.labelPath, inside, `${pointer}/items`);
       }
     }
   };
-  visit([], 0, '', []);
+  visit([], 0, '', [], new Set(), '');
   return rows;
 }
 

@@ -229,3 +229,47 @@ describe('labelPrefix', () => {
     expect(labelPrefix({ properties: {} }, 'acme-new')).toBe('acme-new');
   });
 });
+
+describe('$ref', () => {
+  const SHARED = `{
+  "type": "object",
+  "$defs": { "t": { "type": "string", "x-grout": { "label": "w.t.label", "field": "string" } } },
+  "properties": {
+    "a": { "$ref": "#/$defs/t" },
+    "b": { "$ref": "#/$defs/t" }
+  }
+}
+`;
+
+  it('gives two fields that share a definition their own pointers', () => {
+    const rows = listFields(JSON.parse(SHARED));
+    expect(rows.map((row) => row.pointer)).toEqual(['/properties/a', '/properties/b']);
+    expect(rows.every((row) => row.path.join('/') === '$defs/t')).toBe(true);
+  });
+
+  it('removes and renames the field asked for, not the first one sharing its definition', () => {
+    expect(Object.keys(JSON.parse(removeField(SHARED, '/properties/b')).properties)).toEqual(['a']);
+    expect(Object.keys(JSON.parse(renameField(SHARED, '/properties/b', 'c')).properties)).toEqual([
+      'a',
+      'c',
+    ]);
+  });
+
+  it('stops at a definition that refers back to itself', () => {
+    const recursive = {
+      type: 'object',
+      $defs: {
+        node: {
+          type: 'object',
+          'x-grout': { label: 'w.node.label', field: 'group' },
+          properties: { child: { $ref: '#/$defs/node' } },
+        },
+      },
+      properties: { root: { $ref: '#/$defs/node' } },
+    };
+    expect(listFields(recursive).map((row) => row.pointer)).toEqual([
+      '/properties/root',
+      '/properties/root/properties/child',
+    ]);
+  });
+});

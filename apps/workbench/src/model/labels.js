@@ -2,7 +2,7 @@
 // text lives in `authoring/<locale>.json`, one flat object per locale. Edits go through
 // json-edit, so each file keeps its own grouping and formatting.
 
-import { removeAt, renameKey, setAt } from './json-edit.js';
+import { removeAt, setAt } from './json-edit.js';
 import { annotationKeys } from './schema-model.js';
 
 /**
@@ -51,21 +51,4 @@ export function localeReport(schema, catalogs) {
  */
 export function setLabel(text, key, value) {
   return value === '' ? removeAt(text, [key]) : setAt(text, [key], value);
-}
-
-/**
- * Rename a key in every locale file that has it.
- *
- * @param {Record<string, string>} texts Locale file texts, by locale.
- * @param {string} from
- * @param {string} to
- * @returns {Record<string, string>}
- */
-export function renameLabelKeys(texts, from, to) {
-  return Object.fromEntries(
-    Object.entries(texts).map(([locale, text]) => {
-      const catalog = JSON.parse(text);
-      return [locale, Object.hasOwn(catalog, from) ? renameKey(text, [], from, to) : text];
-    }),
-  );
 }

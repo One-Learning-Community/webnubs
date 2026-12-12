@@ -5,7 +5,7 @@ import FormTab from './form/FormTab.vue';
 import { parseRoute } from './route.js';
 import TopBar from './TopBar.vue';
 import { useFolder } from './use-folder.js';
-import { breakingWarning, newlyBroken } from './variations/breaking.js';
+import { breakingWarning, createBreakingTracker } from './variations/breaking.js';
 import VariationsTab from './variations/VariationsTab.vue';
 
 export default defineComponent({
@@ -28,24 +28,18 @@ export default defineComponent({
 
     // An edit to the settings that breaks variations which fitted before it: let it through,
     // and say what it means for content already written. The warning stays until those
-    // variations fit again.
-    let broken = [];
+    // variations fit again. The tracker is told about every save reply and every push.
+    const tracker = createBreakingTracker();
     watch(
-      () => [
-        folder.state.files['form-schema.json']?.hash,
-        Object.keys(folder.state.checks.examples).sort().join('\n'),
-      ],
-      ([hash, invalid], previous) => {
-        const now = invalid === '' ? [] : invalid.split('\n');
-        const before = previous?.[1] ? previous[1].split('\n') : [];
-        if (previous !== undefined && previous[0] !== undefined && hash !== previous[0]) {
-          broken = [...new Set([...broken, ...newlyBroken(before, now)])];
-        }
-        broken = broken.filter((id) => now.includes(id));
-        const pill = breakingWarning(broken);
+      () => [folder.state.files['form-schema.json']?.hash, folder.state.checks],
+      ([hash, checks]) => {
+        const pill = breakingWarning(
+          tracker.observe({ hash, checks, invalid: Object.keys(checks.examples) }),
+        );
         warnings.value = pill === null ? [] : [pill];
       },
     );
+
     return { folder, route, warnings, setWarnings };
   },
 });

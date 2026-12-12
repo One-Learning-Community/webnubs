@@ -8,6 +8,8 @@
 // A FILE THAT IS NOT VALID JSON ON DISK IS NOT WRITTEN OVER: someone is half way through
 // editing it somewhere else.
 //
+// A SAVE THE SERVER CAN'T RECEIVE (the workbench stopped) IS KEPT and tried again until it is.
+//
 // The transport is the server's three routes; a fake one makes this testable under Node.
 
 import { reactive } from 'vue';
@@ -29,13 +31,17 @@ import { reactive } from 'vue';
  * }} Transport
  */
 
+/** The message for a save the server couldn't receive. */
+const unreachable =
+  "Couldn't reach the workbench; your edit is kept and will be saved when it's back.";
+
 /** The message for an edit the disk overtook. */
 const overtaken = (path) => `${path} changed on disk; your last edit was not saved.`;
 
 /**
- * @param {{transport: Transport, delay?: number}} options
+ * @param {{transport: Transport, delay?: number, retryDelay?: number}} options
  */
-export function createFolder({ transport, delay = 300 }) {
+export function createFolder({ transport, delay = 300, retryDelay = 3000 }) {
   const state = reactive({
     ready: false,
     name: '',
@@ -55,8 +61,15 @@ export function createFolder({ transport, delay = 300 }) {
   const pending = new Map();
   /** Files with a save in flight. */
   const inFlight = new Set();
-  /** The text of each file's latest save, so the watcher's echo of it is known as the page's own. */
+  /**
+   * The texts of each file's saves not yet seen on disk, oldest first, so the watcher's echo of
+   * any of them, however late, is known as the page's own.
+   *
+   * @type {Map<string, string[]>}
+   */
   const sent = new Map();
+  /** The latest snapshot that came while a save was in flight, to look at again after it. */
+  let deferred = null;
 
   /**
    * Take a snapshot from the server: on load, and on every change on disk.
@@ -70,21 +83,42 @@ export function createFolder({ transport, delay = 300 }) {
     state.module = snapshot.module;
     state.buildError = snapshot.buildError;
     const files = { ...snapshot.files };
-    for (const [path, edit] of pending) {
-      const disk = snapshot.files[path];
-      if (disk !== undefined && disk.text === sent.get(path)) {
-        // The page's own save, seen by the watcher before the server's reply arrived: the
-        // waiting edit now builds on it.
-        edit.baseHash = disk.hash;
-        files[path] = { text: state.files[path]?.text ?? disk.text, hash: disk.hash };
-      } else if (disk?.hash === edit.baseHash) {
+    for (const path of inFlight) {
+      // The reply to the save in flight says what the disk holds; until it comes, the page's
+      // copy stands. This snapshot is looked at again once the reply is in.
+      if (state.files[path] !== undefined) files[path] = state.files[path];
+      deferred = snapshot;
+    }
+    for (const [path, disk] of Object.entries(snapshot.files)) {
+      if (inFlight.has(path)) continue;
+      const own = sent.get(path) ?? [];
+      const index = own.indexOf(disk.text);
+      if (index !== -1) {
+        // The page's own save, seen late: the page already knows it, and any edit after it.
+        // Older saves can no longer echo; this one may again (a watcher can fire twice).
+        own.splice(0, index);
+        if (state.files[path] !== undefined) files[path] = state.files[path];
+        continue;
+      }
+      const edit = pending.get(path);
+      if (edit === undefined) {
+        sent.delete(path);
+      } else if (disk.hash === edit.baseHash) {
         // The disk is still what the edit started from: keep the page's text.
         files[path] = { text: state.files[path]?.text ?? disk.text, hash: disk.hash };
       } else {
         clearTimeout(edit.timer);
         pending.delete(path);
+        sent.delete(path);
         state.notice = overtaken(path);
       }
+    }
+    for (const [path, edit] of pending) {
+      if (snapshot.files[path] !== undefined || inFlight.has(path)) continue;
+      // The file is gone from disk: the edit has nothing to save onto.
+      clearTimeout(edit.timer);
+      pending.delete(path);
+      state.notice = overtaken(path);
     }
     state.files = files;
     state.ready = true;
@@ -104,20 +138,44 @@ export function createFolder({ transport, delay = 300 }) {
     }
     pending.delete(path);
     const text = state.files[path].text;
-    sent.set(path, text);
+    sent.set(path, [...(sent.get(path) ?? []), text]);
     inFlight.add(path);
     try {
-      const result = await transport.put(path, text, edit.baseHash);
+      let result;
+      try {
+        result = await transport.put(path, text, edit.baseHash);
+      } catch {
+        // The server didn't answer. The edit is kept, against the base it had, unless a later
+        // one (which has the same base) is already waiting, and tried again in a while.
+        sent.get(path)?.pop();
+        const later = pending.get(path);
+        if (later === undefined) {
+          pending.set(path, {
+            baseHash: edit.baseHash,
+            timer: setTimeout(() => flush(path), retryDelay),
+          });
+        } else {
+          clearTimeout(later.timer);
+          later.timer = setTimeout(() => flush(path), retryDelay);
+        }
+        state.notice = unreachable;
+        return;
+      }
+      if (state.notice === unreachable) state.notice = '';
       if (result.ok) {
         const now = state.files[path];
         // A later edit may have been typed while this one was in flight; it keeps its text
         // and saves against the hash this save returned.
-        state.files[path] = { text: now?.text ?? text, hash: result.hash };
         const next = pending.get(path);
+        state.files[path] = {
+          text: next !== undefined && now !== undefined ? now.text : text,
+          hash: result.hash,
+        };
         if (next !== undefined) next.baseHash = result.hash;
       } else if (result.reason === 'conflict') {
         clearTimeout(pending.get(path)?.timer);
         pending.delete(path);
+        sent.delete(path);
         if (result.current) state.files[path] = result.current;
         else delete state.files[path];
         state.notice = overtaken(path);
@@ -126,6 +184,11 @@ export function createFolder({ transport, delay = 300 }) {
       }
     } finally {
       inFlight.delete(path);
+      if (deferred !== null && inFlight.size === 0) {
+        const again = deferred;
+        deferred = null;
+        apply(again);
+      }
     }
   }
 

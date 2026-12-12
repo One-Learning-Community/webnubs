@@ -148,6 +148,76 @@ describe('the folder store', () => {
     expect(folder.state.files['a.json'].text).toBe('{"two":2}');
   });
 
+  it('neither shows old text nor drops an edit when the echo of save 1 lands after save 2 starts', async () => {
+    const { folder, transport } = await loaded({ 'a.json': '{}' });
+    const replies = [];
+    transport.put = async (path, text, baseHash) => {
+      transport.puts.push({ path, text, baseHash });
+      return new Promise((resolve) => replies.push(() => resolve({ ok: true, hash: `h:${text}` })));
+    };
+    folder.write('a.json', '{"one":1}');
+    await vi.advanceTimersByTimeAsync(300);
+    replies[0]();
+    await vi.advanceTimersByTimeAsync(0);
+    folder.write('a.json', '{"two":2}');
+    await vi.advanceTimersByTimeAsync(300);
+    // Save 2 is in flight; the watcher's push of save 1 arrives late.
+    folder.apply(snapshot({ 'a.json': '{"one":1}' }));
+    expect(folder.state.files['a.json'].text).toBe('{"two":2}');
+    replies[1]();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(folder.state.files['a.json']).toEqual({ text: '{"two":2}', hash: 'h:{"two":2}' });
+    // And once more after the reply, as a watcher that fires twice would.
+    folder.apply(snapshot({ 'a.json': '{"one":1}' }));
+    expect(folder.state.files['a.json'].text).toBe('{"two":2}');
+    folder.write('a.json', '{"three":3}');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(transport.puts.at(-1)).toEqual({
+      path: 'a.json',
+      text: '{"three":3}',
+      baseHash: 'h:{"two":2}',
+    });
+    expect(folder.state.notice).toBe('');
+  });
+
+  it('still takes a change made elsewhere while a save was in flight', async () => {
+    const { folder, transport } = await loaded({ 'a.json': '{}' });
+    let reply;
+    transport.put = async (path, text, baseHash) => {
+      transport.puts.push({ path, text, baseHash });
+      return new Promise((resolve) => {
+        reply = () => resolve({ ok: true, hash: `h:${text}` });
+      });
+    };
+    folder.write('a.json', '{"one":1}');
+    await vi.advanceTimersByTimeAsync(300);
+    folder.apply(snapshot({ 'a.json': '{"elsewhere":1}' }));
+    reply();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(folder.state.files['a.json'].text).toBe('{"elsewhere":1}');
+  });
+
+  it("keeps an edit the server couldn't receive, says so, and saves it when it's back", async () => {
+    const { folder, transport } = await loaded({ 'a.json': '{}' });
+    const answer = transport.put;
+    let down = true;
+    transport.put = async (...args) => {
+      if (down) throw new TypeError('Failed to fetch');
+      return answer(...args);
+    };
+    folder.write('a.json', '{"x":1}');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(folder.state.notice).toBe(
+      "Couldn't reach the workbench; your edit is kept and will be saved when it's back.",
+    );
+    expect(folder.state.files['a.json'].text).toBe('{"x":1}');
+    down = false;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(transport.puts).toEqual([{ path: 'a.json', text: '{"x":1}', baseHash: 'h:{}' }]);
+    expect(folder.state.files['a.json']).toEqual({ text: '{"x":1}', hash: 'h:{"x":1}' });
+    expect(folder.state.notice).toBe('');
+  });
+
   it('creates a file against no base, and deletes against its hash', async () => {
     const { folder, transport } = await loaded({ 'examples/a.json': '{}' });
     const removed = vi.spyOn(transport, 'remove');

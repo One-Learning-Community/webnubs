@@ -5,16 +5,15 @@ import { createResolver } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
 
 import { createSeam } from '../../../studio-harness/src/editor-seam.js';
-import { renameLabelKeys, setLabel } from '../model/labels.js';
+import { setLabel } from '../model/labels.js';
+import { planRename } from '../model/rename.js';
 import {
   addField,
   changeFieldType,
   labelPrefix,
   listFields,
   moveField,
-  relabelField,
   removeField,
-  renameField,
   setRequired,
   setRule,
 } from '../model/schema-model.js';
@@ -101,31 +100,26 @@ export default defineComponent({
     };
 
     const rename = (newKey) => {
-      const row = selected.value;
-      let renames = [];
-      const ok = edit((text) => {
-        const renamed = renameField(text, row.pointer, newKey);
-        const newPointer = listFields(parse(renamed)).find(
-          (candidate) => candidate.parentPointer === row.parentPointer && candidate.key === newKey,
-        ).pointer;
-        const relabelled = relabelField(renamed, newPointer, row.key, newKey);
-        renames = relabelled.renames;
-        return relabelled.text;
-      });
-      if (!ok) return;
-      // The catalogs follow, in every locale that has the keys.
+      refusal.value = '';
       const texts = Object.fromEntries(
         Object.keys(catalogs.value).map((locale) => [
           locale,
           state.files[`authoring/${locale}.json`].text,
         ]),
       );
-      let next = texts;
-      for (const [from, to] of renames) next = renameLabelKeys(next, from, to);
-      for (const [locale, text] of Object.entries(next)) {
-        if (text !== texts[locale]) props.folder.write(`authoring/${locale}.json`, text);
+      let plan;
+      try {
+        // Worked out in full first: the schema and its labels change together or not at all.
+        plan = planRename(schemaText.value, texts, selected.value.pointer, newKey);
+      } catch (error) {
+        refusal.value = error instanceof Error ? error.message : String(error);
+        return;
       }
-      select(pointerOf(row.parentPointer, newKey));
+      if (plan.schema !== schemaText.value) props.folder.write(SCHEMA, plan.schema);
+      for (const [locale, text] of Object.entries(plan.catalogs)) {
+        props.folder.write(`authoring/${locale}.json`, text);
+      }
+      select(plan.pointer);
     };
 
     const onLabel = ({ locale, key, value }) => {

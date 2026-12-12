@@ -2,7 +2,7 @@
 // carries for nothing, and edits that keep each file's formatting.
 import { describe, expect, it } from 'vitest';
 
-import { labelKeys, localeReport, renameLabelKeys, setLabel } from '../src/model/labels.js';
+import { labelKeys, localeReport, setLabel } from '../src/model/labels.js';
 
 const SCHEMA = {
   properties: {
@@ -56,18 +56,5 @@ describe('setLabel', () => {
 
   it('with an empty value, removes the entry', () => {
     expect(JSON.parse(setLabel('{\n  "w.a.label": "A"\n}\n', 'w.a.label', ''))).toEqual({});
-  });
-});
-
-describe('renameLabelKeys', () => {
-  it('renames a key in every locale that has it', () => {
-    const texts = {
-      en: '{\n  "w.statement.label": "Statement"\n}\n',
-      fr: '{}\n',
-    };
-    expect(renameLabelKeys(texts, 'w.statement.label', 'w.claim.label')).toEqual({
-      en: '{\n  "w.claim.label": "Statement"\n}\n',
-      fr: '{}\n',
-    });
   });
 });

@@ -6,7 +6,7 @@
 // its address. The page reads and writes the folder's form-schema.json, authoring/<locale>.json
 // and examples/<id>.json, and rebuilds the widget when its source changes.
 
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -16,9 +16,9 @@ import { VENDOR_DIR, buildHostProvidedModules } from '@webnubs/demo-host';
 import { createServer } from 'vite';
 
 import { workbenchPlugin } from '../src/server/plugin.mjs';
+import { publicRootFor } from '../src/server/public-root.mjs';
 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url));
-const PUBLIC_ROOT = join(APP_ROOT, 'node_modules', '.workbench', 'public');
 
 const args = process.argv.slice(2);
 const portFlag = args.indexOf('--port');
@@ -34,6 +34,9 @@ if (!existsSync(join(root, 'form-schema.json')) || !existsSync(join(root, 'packa
   );
   process.exit(1);
 }
+
+const { name = '' } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const PUBLIC_ROOT = publicRootFor(APP_ROOT, name, root);
 
 // Builds from an earlier run are not this run's; each build is installed at its own address.
 rmSync(join(PUBLIC_ROOT, 'widgets'), { recursive: true, force: true });

@@ -113,6 +113,7 @@ import { plantHostExpectedMarker } from './marker.js';
 import { resolveModuleReference } from './module-ref.js';
 import { createOriginResolver } from './origins.js';
 import { resolveElement } from './register.js';
+import { applyTokens, hostTokens } from './tokens.js';
 import VIEWER_EN from './i18n/en.json' with { type: 'json' };
 
 export { VIEWER_EN };
@@ -295,7 +296,7 @@ export function buildViewerGrant(bound, declared, widgetName, afterWriteState) {
  * enforces, which is this project's own idiom about optional integrity applied one layer
  * out. Omitting the manifest omits the gate, which is the standalone-preview case.
  *
- * @param {Record<string, {title?: string, configVersion?: number}> | Map<string, object> | undefined} manifest
+ * @param {Record<string, {title?: string, configVersion?: number, tokens?: Array<{name: string, syntax: string, default?: string}>}> | Map<string, object> | undefined} manifest
  * @returns {Map<string, {title?: string, configVersion?: number}> | undefined}
  */
 function toManifestMap(manifest) {
@@ -345,7 +346,13 @@ function toManifestMap(manifest) {
  *   something outside the adapter, and for the tests that predate the seam. An embedder that
  *   supplies it alongside an adapter that declares is asking two participants the same
  *   question; the one that can actually see the answer is used.
- * @param {{error: Function}} [options.logger] Where operator diagnostics go.
+ * @param {{error: Function, warn?: Function}} [options.logger] Where operator diagnostics go.
+ *   An ignored theming-token value is reported through `warn` when it exists, else `error`.
+ * @param {Record<string, {values?: Record<string, string>, authorTheming?: boolean}> | Map<string, object>} [options.tokens]
+ *   The host's theme values, keyed by each installed module's integrity digest like the
+ *   manifest: the values it sets under an author's (ENVELOPE-038), and `authorTheming: false`
+ *   to decline the author's for that module. Applied only to tokens the manifest entry
+ *   declares, as its `tokens` (MODULE-031, MODULE-032).
  * @param {() => Promise<boolean>} [options.probe] The blob-import probe. A seam so the
  *   restricted-policy path is reachable without a policy; the default is the real one.
  * @param {typeof resolveElement} [options.resolveModule] The registration cache. A seam
@@ -375,6 +382,7 @@ export function createViewer({
   sink,
   hostBookkeepingBytes = 0,
   logger = console,
+  tokens,
   probe = blobImportAvailable,
   resolveModule = resolveElement,
   fetchImpl,
@@ -402,6 +410,18 @@ export function createViewer({
 
   const resolver = createOriginResolver(origins);
   const installed = toManifestMap(manifest);
+  const hostTokenValues = hostTokens(tokens);
+
+  /**
+   * Every element this viewer themed, with what it was themed from, so a preference change
+   * (raised contrast, A11Y-030) can recompute its values. Cleared on destroy.
+   *
+   * @type {Map<HTMLElement, {declared: any, host: any, author: unknown, authorTheming: boolean | undefined}>}
+   */
+  const themed = new Map();
+
+  /** One ignored token value, reported to the operator, never to the learner. */
+  const warnToken = (message) => (logger.warn ?? logger.error).call(logger, message);
 
   /** The viewer's own attributed telemetry record, when the embedder supplied no sink. */
   const records = [];
@@ -522,7 +542,12 @@ export function createViewer({
     );
   }
 
-  const notice = createOverBudgetNotice({ root: stackHost.wrapper, announcer, focusQueue, strings });
+  const notice = createOverBudgetNotice({
+    root: stackHost.wrapper,
+    announcer,
+    focusQueue,
+    strings,
+  });
 
   const services = createHostServices({
     contextTable,
@@ -1160,6 +1185,11 @@ export function createViewer({
       fromEmbedder,
     );
     for (const { element } of contextTable.all()) applyPreferences(element, currentPreferences);
+    // A11Y-030: colours a host or an author set are withdrawn while the learner asks for more
+    // contrast, and restored when they stop. Diagnostics were reported at mount; not again.
+    for (const [element, layers] of themed) {
+      applyTokens(element, layers.declared, { ...layers, contrast: currentPreferences.contrast });
+    }
   });
 
   /**
@@ -1241,6 +1271,30 @@ export function createViewer({
    */
   function pushHostValues(element, ref) {
     const widgetId = /** @type {any} */ (ref).widgetId;
+
+    // THEMING TOKENS, BEFORE THE ELEMENT IS CONNECTED, so its first render is already themed.
+    // The declarations come from the install record (MODULE-032), the host's values from the
+    // `tokens` option and the author's from the entry (ENVELOPE-036..038). A container's
+    // children inherit what is set on it (ENVELOPE-039), because they sit in its light DOM.
+    const entry = /** @type {any} */ (byRef.get(ref))?.entry;
+    const digest = entry?.module?.integrity;
+    const declared = digest === undefined ? undefined : installed?.get(digest)?.tokens;
+    if (Array.isArray(declared) && declared.length > 0) {
+      const host = digest === undefined ? undefined : hostTokenValues.get(digest);
+      const layers = {
+        declared,
+        host: host?.values,
+        author: entry?.tokens,
+        authorTheming: host?.authorTheming,
+      };
+      themed.set(/** @type {HTMLElement} */ (element), layers);
+      applyTokens(
+        /** @type {HTMLElement} */ (element),
+        declared,
+        { ...layers, contrast: currentPreferences.contrast },
+        warnToken,
+      );
+    }
 
     // CONTAINER-021, ON THE MOUNT PATH BESIDE `applyPreferences`, AND FOR ITS REASON. The
     // push must land before the element is connected: LIFECYCLE-023 obliges a host to
@@ -1648,6 +1702,7 @@ export function createViewer({
      * branch, which is the one claim that would be false.
      */
     destroy() {
+      themed.clear();
       destroyed = true;
       stackHost.shadowRoot.removeEventListener(HOST_EVENT_TYPE, answerDiscovery);
 

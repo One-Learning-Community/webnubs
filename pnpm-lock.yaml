@@ -565,6 +565,9 @@ importers:
 
   packages/viewer:
     dependencies:
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../content-validate
       '@webnubs/protocol-types':
         specifier: workspace:*
         version: link:../protocol-types

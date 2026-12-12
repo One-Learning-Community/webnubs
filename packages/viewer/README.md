@@ -198,6 +198,27 @@ Each member you pass (`contentLanguage`, a string; `reducedMotion`, a boolean;
 would have read. Each member you leave out is still read from the page, at boot and after
 a media change. To change a member you passed, boot a new viewer.
 
+## Theming
+
+A widget declares the CSS custom properties it reads in its `custom-elements.json`
+(`cssProperties`). The viewer learns them from the install record you pass as `manifest`: each
+entry may carry `tokens: [{name, syntax, default}]`, taken at install from the manifest's
+hashed bytes, never read from a file at view time.
+
+Two parties set values:
+
+- **The author**, in content: a widget entry's `tokens` object.
+- **The host**, through `createViewer({tokens})`, keyed by each module's integrity digest like
+  the manifest: `{values, authorTheming}`. Host values apply under the author's;
+  `authorTheming: false` drops the author's for that module.
+
+Only declared tokens are set, and only values of the declared syntax (`<color>`, `<length>`,
+`<time>`, `<number>`, `<family-name>#`). Anything else is ignored with a warning through
+`logger.warn`, and the widget still renders. Values are set with `style.setProperty` on the
+widget's element before it connects, which a `style-src 'self'` policy allows. A container's
+values reach the widgets in its slots, and a child's own win. While the learner asks for more
+contrast, no colour token is applied, and the colours come back when they stop asking.
+
 ## The three tiers, for orientation
 
 | Tier | Where | Guarantee | Failure mode |

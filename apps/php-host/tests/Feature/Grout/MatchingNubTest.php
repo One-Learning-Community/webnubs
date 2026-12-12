@@ -8,7 +8,6 @@ use App\Models\InstalledModule;
 use Database\Seeders\MatchingDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\ComposesContent;
 use Tests\TestCase;
@@ -165,19 +164,15 @@ class MatchingNubTest extends TestCase
     }
 
     /**
-     * The demo's config, read out of `widgets/matching/test/distribution.test.mjs` and
-     * evaluated by node, so the seeder and the nub's configured grade cannot drift apart.
+     * The nub's demo config: `widgets/matching/examples/default.json`, the config its configured
+     * grade mounts, so the seeder and the grade cannot drift apart.
      */
     private static function demoConfig(string $publicId): object
     {
-        $source = (string) file_get_contents(rtrim((string) config('grout.workspace'), '/').'/widgets/matching/test/distribution.test.mjs');
-        $pattern = '/demoConfig:\s*(\{.*?\n  \}),/s';
-        self::assertSame(1, preg_match($pattern, $source, $m), "distribution.test.mjs declares {$publicId}'s literal");
+        $path = rtrim((string) config('grout.workspace'), '/').'/widgets/matching/examples/'.'default'.'.json';
+        self::assertFileExists($path);
 
-        $result = Process::run(['node', '-e', 'process.stdout.write(JSON.stringify(('.$m[1].')))']);
-        self::assertSame(0, $result->exitCode(), $result->errorOutput());
-
-        return json_decode($result->output(), false, 512, JSON_THROW_ON_ERROR);
+        return json_decode((string) file_get_contents($path), false, 512, JSON_THROW_ON_ERROR)->config;
     }
 
     private static function contentData(string $html): object

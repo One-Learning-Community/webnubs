@@ -12,8 +12,8 @@ use Illuminate\Database\Seeder;
  *
  *     php artisan db:seed --class=TrueFalseSolidDemoSeeder
  *
- * The config is the nub's own `demoConfig` in `widgets/true-false-solid/test/distribution.test.mjs`,
- * which is itself the Lit widget's, byte for byte.
+ * The config is the nub's own `widgets/true-false-solid/examples/default.json`, which is itself
+ * the Lit widget's, value for value.
  */
 class TrueFalseSolidDemoSeeder extends Seeder
 {

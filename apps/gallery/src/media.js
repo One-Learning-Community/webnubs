@@ -1,3 +1,5 @@
+import { EXAMPLE_FILES } from './example-files.js';
+
 // Images in example content are written as paths under `media/` and resolved against the
 // page's own address when an example boots, because a widget's form schema wants an absolute
 // address and no address is written down in this application.
@@ -41,19 +43,15 @@ export function imagesIn(config) {
 }
 
 /**
- * Who made each image under `media/`, and its licence. Every image content names needs an
- * entry: the content's `metadata.assets` carries one record per image address, and a widget
+ * Who made each image under `media/`, and its licence, gathered from the `credits` of the
+ * widgets' example files that use it. Every image content names needs an entry: the content's `metadata.assets` carries one record per image address, and a widget
  * refuses an image with none.
  *
  * @type {Readonly<Record<string, {title: string, author: string, license: string}>>}
  */
-export const MEDIA_CREDITS = Object.freeze({
-  'media/request-journey.svg': {
-    title: 'A request’s journey: browser, DNS resolver, server',
-    author: 'WebNubs contributors',
-    license: 'Apache-2.0',
-  },
-});
+export const MEDIA_CREDITS = Object.freeze(
+  Object.assign({}, ...Object.values(EXAMPLE_FILES).map((file) => file.credits ?? {})),
+);
 
 /**
  * The attribution records for every image in a resolved config.
@@ -68,7 +66,7 @@ export function assetRecords(resolved, href) {
     const credit = source.startsWith(base) ? MEDIA_CREDITS[source.slice(base.length)] : undefined;
     if (credit === undefined) {
       throw new Error(
-        `no credit in MEDIA_CREDITS for the image ${source}; add one in src/media.js.`,
+        `no credit for the image ${source}; add one to the "credits" of the example file that uses it.`,
       );
     }
     return { source, ...credit };

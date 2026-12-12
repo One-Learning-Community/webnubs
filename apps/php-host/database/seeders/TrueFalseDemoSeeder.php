@@ -12,8 +12,7 @@ use Illuminate\Database\Seeder;
  *
  *     php artisan db:seed --class=TrueFalseDemoSeeder
  *
- * The config is the nub's own `demoConfig` in `widgets/true-false/test/distribution.test.mjs`,
- * byte for byte: the configured A11Y-020 grade mounts exactly that, and TrueFalseNubTest holds
+ * The config is the nub's own `widgets/true-false/examples/default.json`, value for value: the configured A11Y-020 grade mounts exactly that, and TrueFalseNubTest holds
  * the two together.
  */
 class TrueFalseDemoSeeder extends Seeder

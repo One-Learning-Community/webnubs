@@ -1,0 +1,31 @@
+{
+  "label": "Default",
+  "config": {
+    "instructions": "Match each country to its capital.",
+    "pairs": [
+      {
+        "prompt": "**France**",
+        "answer": "Paris"
+      },
+      {
+        "prompt": "Italy",
+        "answer": "Rome"
+      },
+      {
+        "prompt": "Spain",
+        "answer": "Madrid"
+      },
+      {
+        "prompt": "Norway",
+        "answer": "Oslo"
+      }
+    ],
+    "distractors": [
+      {
+        "text": "Lisbon"
+      }
+    ],
+    "maxAttempts": 3,
+    "showAnswers": true
+  }
+}

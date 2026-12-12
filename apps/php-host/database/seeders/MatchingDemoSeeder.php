@@ -12,8 +12,7 @@ use Illuminate\Database\Seeder;
  *
  *     php artisan db:seed --class=MatchingDemoSeeder
  *
- * The config is the nub's own `demoConfig` in `widgets/matching/test/distribution.test.mjs`,
- * byte for byte: the configured A11Y-020 grade mounts exactly that, and MatchingNubTest holds the
+ * The config is the nub's own `widgets/matching/examples/default.json`, value for value: the configured A11Y-020 grade mounts exactly that, and MatchingNubTest holds the
  * two together.
  */
 class MatchingDemoSeeder extends Seeder

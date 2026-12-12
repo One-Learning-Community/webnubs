@@ -1,0 +1,26 @@
+{
+  "label": "Checked: one wrong",
+  "config": {
+    "instructions": "Fill in each blank.",
+    "passage": "When a page can’t be found, the server answers with status code {{404}}. When everything goes well it answers {{200}}, which means {{OK|ok}}.",
+    "presentation": "typed",
+    "maxAttempts": 3,
+    "showAnswers": true
+  },
+  "savedState": {
+    "stateVersion": 1,
+    "payload": {
+      "responses": ["404", "200", "fine"],
+      "attempts": 1,
+      "checked": true,
+      "best": 0.6666666666666666,
+      "key": "typed:[[\"404\"],[\"200\"],[\"OK\",\"ok\"]]"
+    }
+  },
+  "expect": {
+    "text": {
+      "[part~=\"summary\"]": "2 of 3 correct"
+    },
+    "present": ["[part~=\"mark\"]", "[part~=\"summary\"]"]
+  }
+}

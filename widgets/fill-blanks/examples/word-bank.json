@@ -1,0 +1,18 @@
+{
+  "label": "Word bank",
+  "config": {
+    "instructions": "Choose the missing words from the bank.",
+    "passage": "The capital of France is {{Paris|paris}}. It stands on the {{Seine}}, and its best-known tower is the {{Eiffel Tower|Eiffel}}.",
+    "presentation": "word-bank",
+    "distractors": [
+      {
+        "word": "Loire"
+      },
+      {
+        "word": "Lyon"
+      }
+    ],
+    "maxAttempts": 3,
+    "showAnswers": true
+  }
+}

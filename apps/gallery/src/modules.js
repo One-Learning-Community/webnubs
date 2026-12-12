@@ -50,7 +50,7 @@ export const WIDGET_MODULES = Object.freeze(
 
 export const INSTALL_RECORD_PATH = 'install-record.json';
 
-/** Images the example content names, copied from `media/` at the app root. */
+/** Where the page serves the images example content names, copied from each widget's `examples/media/`. */
 export const MEDIA_DIR = 'media';
 
 /**

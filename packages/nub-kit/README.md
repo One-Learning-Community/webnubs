@@ -80,6 +80,7 @@ template/
     src/messages/en.json  the runtime catalog: what a learner sees
     src/state.js          the saved record's payload, framework-free
     src/styles.css        the stylesheet, imported with `?inline` by both frameworks
+    examples/default.json the demo config the configured grade mounts; add more examples beside it
     test/browser/behaviour.test.js   the behaviour tests, importing `widget-under-test`
     test/distribution.test.mjs       the kit's checks and conformance, through node:test
     README.md             the widget's own README
@@ -146,9 +147,16 @@ Chromium, Firefox and WebKit, and takes about 45 seconds. `NUB_SEED` sets the ho
 
 ## What the checks enforce
 
-`test/distribution.test.mjs` is one call, `describeNubDistribution({dir, demoConfig})`, from
-`@webnubs/nub-kit/checks`. `demoConfig` must be valid against the form schema, and it should
-exercise what the nub renders, because the configured grade mounts exactly that.
+`test/distribution.test.mjs` is one call, `describeNubDistribution({dir})`, from
+`@webnubs/nub-kit/checks`. The configured grade mounts the config in `examples/default.json`, so
+make it exercise what the nub renders.
+
+- **The examples.** Each file in `examples/` is one variation of the widget, written by hand or
+  by the workbench: `{"label", "config", "savedState"?, "expect"?, "credits"?}`. Every one must be
+  well formed and its config must validate against the form schema; `examples/default.json`
+  must exist. A nub that still passes `demoConfig` is told to move it to `examples/default.json`.
+  `@webnubs/nub-kit/examples` reads and checks them (`readExamples`, `readExample`,
+  `checkExample`).
 
 - **The form schema** passes `@webnubs/form-schema`'s `verifyFormSchema` (FORM-001 to FORM-041:
   no `pattern`, no `$dynamicRef`, no out-of-set `format`) and carries `configVersion` ≥ 1.
@@ -171,7 +179,7 @@ exercise what the nub renders, because the configured grade mounts exactly that.
   `--hostile --isolated --seed <n>`, in Chromium, Firefox and WebKit: 0 fail in each.
 - **The configured A11Y-020 grade.** The conformance CLI mounts a leaf with no config (F-14). A
   nub that obeys LIFECYCLE-010 then shows only a notice, so the CLI grades the notice and never
-  the interaction. `gradeConfigured` mounts the nub with `demoConfig`, through the suite's
+  the interaction. `gradeConfigured` mounts the nub with `examples/default.json`'s config, through the suite's
   published `./server` and `./assertions` exports, and runs the automated accessibility check in
   each engine. It must pass.
 

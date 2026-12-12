@@ -3,7 +3,7 @@
 //
 //   // test/distribution.test.mjs, in a nub
 //   import { describeNubDistribution } from '@webnubs/nub-kit/checks';
-//   describeNubDistribution({ dir: new URL('..', import.meta.url), demoConfig: { ... } });
+//   describeNubDistribution({ dir: new URL('..', import.meta.url) });
 //
 // ONE COPY, IN THE KIT, NOT ONE PER NUB. A check a nub carries in its own file is a check the
 // next nub forgets, or copies from a nub that had already drifted. Each nub makes one call, and
@@ -19,8 +19,9 @@
 //   and names the three exports a host reads (AUTHORING-004);
 // - the built module imports only what a host provides, and queries no preference
 //   (MODULE-001, A11Y-012);
-// - the nub's demo config validates against its own schema, through the same validator the
-//   studio and the viewer use (FORM-026).
+// - every example in `examples/` is well formed and its config validates against the nub's own
+//   schema, through the same validator the studio and the viewer use (FORM-026), and
+//   `examples/default.json`, the config the configured grade mounts, exists.
 //
 // THE CONFIGURED GRADE IS THE KIT'S REUSABLE F-14 ROUTE. The conformance CLI mounts a leaf
 // widget with no config, because the suite refuses to invent a config shape, so on its own it
@@ -43,6 +44,8 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { validate } from '@webnubs/content-validate';
 import { verifyFormSchema } from '@webnubs/form-schema';
+
+import { checkExample, readExample, readExamples } from './examples.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -441,10 +444,16 @@ export function oldLayoutProblems(root) {
   return problems;
 }
 
+/** What a nub still passing `demoConfig` is told. */
+export const DEMO_CONFIG_MOVED_MESSAGE =
+  'demoConfig now lives in examples/default.json. Move the object there as ' +
+  '{"label": "Default", "config": …} and drop it from this call.';
+
 /**
  * Every static check, over a nub's files, as `{name, run}` pairs. `run` returns problems.
  *
- * @param {{dir: string | URL, demoConfig: unknown}} options
+ * @param {{dir: string | URL, demoConfig?: unknown}} options `demoConfig` is the old way to
+ *   name the demo config; passing it is now a problem that says where it moved.
  * @returns {Array<{name: string, run: () => string[]}>}
  */
 export function staticChecks({ dir, demoConfig }) {
@@ -515,8 +524,23 @@ export function staticChecks({ dir, demoConfig }) {
         }),
     },
     {
-      name: 'the demo config validates against the form schema (FORM-026)',
-      run: () => guarded(() => checkDemoConfig(demoConfig, schema())),
+      name: 'examples/default.json exists: the demo config the configured grade mounts',
+      run: () =>
+        guarded(() => {
+          const problems = [];
+          if (demoConfig !== undefined) problems.push(DEMO_CONFIG_MOVED_MESSAGE);
+          if (!existsSync(join(root, 'examples', 'default.json'))) {
+            problems.push('examples/default.json is missing.');
+          }
+          return problems;
+        }),
+    },
+    {
+      name: 'every example is well formed and its config validates against the form schema (FORM-026)',
+      run: () =>
+        guarded(() =>
+          readExamples(root).flatMap(({ file, example }) => checkExample(example, schema(), file)),
+        ),
     },
   ];
 }
@@ -679,7 +703,8 @@ export async function gradeConfigured({
  * Register the distribution suite for a nub: every static check, the widget tier in each
  * engine plain and hostile/isolated, and the configured A11Y-020 grade.
  *
- * @param {{dir: string | URL, demoConfig: unknown}} options
+ * @param {{dir: string | URL, demoConfig?: unknown}} options The demo config is
+ *   `examples/default.json`; a `demoConfig` here fails a static check that says so.
  */
 export function describeNubDistribution({ dir, demoConfig }) {
   const { root, name, module } = nubLayout(dir);
@@ -719,7 +744,10 @@ export function describeNubDistribution({ dir, demoConfig }) {
     }
 
     test('configured A11Y-020 grade passes in every engine (F-14)', async () => {
-      const outcomes = await gradeConfigured({ module, config: demoConfig });
+      const outcomes = await gradeConfigured({
+        module,
+        config: readExample(root, 'default').config,
+      });
       for (const { engine, outcome, passedNodes, detail } of outcomes) {
         console.log(`configured A11Y-020 ${engine}: ${outcome}, passedNodes ${passedNodes}`);
         if (outcome !== 'pass') console.log(JSON.stringify(detail));

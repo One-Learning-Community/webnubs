@@ -2,11 +2,12 @@
 //
 // The shared runtime goes into `public/vendor/`, each of the ten built widget modules is
 // copied into `public/widgets/` and digested, the digests are written to the install record
-// the page hands its viewer, and the example images are copied into `public/media/`. The
+// the page hands its viewer, and the example images (from each widget's `examples/media/`) are copied into
+// `public/media/`. The
 // steps are `@webnubs/demo-host`'s; why each one exists is in the viewer harness's script,
 // `apps/viewer-harness/scripts/prepare-artifacts.mjs`.
 
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -37,9 +38,19 @@ const modules = WIDGET_MODULES.map((module) =>
 );
 writeInstallRecord(PUBLIC_ROOT, INSTALL_RECORD_PATH, modules, 'scripts/prepare-artifacts.mjs');
 
-const media = readdirSync(join(APP_ROOT, MEDIA_DIR)).filter((name) => !name.startsWith('.'));
-for (const name of media) {
-  copyAsset(join(APP_ROOT, MEDIA_DIR, name), PUBLIC_ROOT, `${MEDIA_DIR}/${name}`);
+// Example images live beside the examples that use them, in `widgets/<name>/examples/media/`,
+// and their configs name them as `media/<file>`, so they are served from one `media/`.
+const media = readdirSync(join(WORKSPACE_ROOT, 'widgets'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => join(WORKSPACE_ROOT, 'widgets', entry.name, 'examples', MEDIA_DIR))
+  .filter((dir) => existsSync(dir))
+  .flatMap((dir) =>
+    readdirSync(dir)
+      .filter((name) => !name.startsWith('.'))
+      .map((name) => ({ dir, name })),
+  );
+for (const { dir, name } of media) {
+  copyAsset(join(dir, name), PUBLIC_ROOT, `${MEDIA_DIR}/${name}`);
 }
 
 process.stdout.write(

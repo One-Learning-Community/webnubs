@@ -36,6 +36,7 @@
     "@playwright/test": "1.62.1",
     "@vitejs/plugin-vue": "catalog:",
     "@webnubs/content-validate": "workspace:*",
+    "@webnubs/nub-kit": "workspace:*",
     "vite": "8.2.1"
   }
 }

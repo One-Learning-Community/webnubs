@@ -1,0 +1,9 @@
+{
+  "label": "Default",
+  "config": {
+    "instructions": "Fill in the missing words.",
+    "passage": "The capital of France is {{Paris|paris}}. It stands on the {{Seine}}, and its best-known tower is the {{Eiffel Tower|Eiffel}}.",
+    "maxAttempts": 3,
+    "showAnswers": true
+  }
+}

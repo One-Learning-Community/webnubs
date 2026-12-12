@@ -1,0 +1,46 @@
+{
+  "label": "Fresh",
+  "config": {
+    "stem": "Before your browser can contact a website, what does a **DNS lookup** give it?",
+    "multipleAnswer": false,
+    "options": [
+      {
+        "id": "ip",
+        "label": "The IP address of the server that hosts the site",
+        "correct": true
+      },
+      {
+        "id": "html",
+        "label": "The HTML of the page",
+        "correct": false
+      },
+      {
+        "id": "password",
+        "label": "A password for the site",
+        "correct": false
+      },
+      {
+        "id": "speed",
+        "label": "The speed of your connection",
+        "correct": false
+      }
+    ],
+    "passThreshold": 1,
+    "feedbackBands": [
+      {
+        "from": 0,
+        "feedback": "Not quite. DNS works like a phone book: it turns a name into a number."
+      },
+      {
+        "from": 0.5,
+        "feedback": "Right. A name like `example.org` becomes an address the network can route to."
+      }
+    ],
+    "maxAttempts": 2,
+    "scorePolicy": "highest"
+  },
+  "expect": {
+    "present": ["[part~=\"submit\"]"],
+    "absent": ["[part~=\"verdict\"]"]
+  }
+}

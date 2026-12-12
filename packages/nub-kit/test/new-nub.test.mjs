@@ -401,7 +401,7 @@ describe('a widget still on the old layout is told what moved', () => {
 
   test('the catalog checks carry only the two "is now" messages, no ENOENT or key-resolution cascade', () => {
     const nub = oldLayoutNub();
-    const catalogChecks = staticChecks({ dir: nub, demoConfig: {} }).filter(
+    const catalogChecks = staticChecks({ dir: nub }).filter(
       ({ name }) => /catalog|FORM-029/.test(name),
     );
     assert.equal(catalogChecks.length, 2);
@@ -412,7 +412,7 @@ describe('a widget still on the old layout is told what moved', () => {
 
   test('the checks say i18n/ is now authoring/ and src/i18n/ is now src/messages/', () => {
     const nub = oldLayoutNub();
-    const all = staticChecks({ dir: nub, demoConfig: {} }).flatMap(({ run }) => run());
+    const all = staticChecks({ dir: nub }).flatMap(({ run }) => run());
     assert.ok(
       all.some((problem) => problem.includes('i18n/ is now authoring/')),
       all.join('\n'),
@@ -802,7 +802,7 @@ for (const framework of FRAMEWORKS)
     });
 
     test('passes every static distribution check', () => {
-      const failing = staticChecks({ dir: nub, demoConfig: { statement: 'Read the **notes**.' } })
+      const failing = staticChecks({ dir: nub })
         .map(({ name, run }) => ({ name, problems: run() }))
         .filter(({ problems }) => problems.length > 0);
       assert.deepEqual(failing, []);

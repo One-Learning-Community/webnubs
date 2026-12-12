@@ -1,0 +1,57 @@
+{
+  "label": "Several answers: part right",
+  "config": {
+    "stem": "Which of these happen **every time** your browser loads a page over HTTP? Choose all that apply.",
+    "multipleAnswer": true,
+    "options": [
+      {
+        "id": "request",
+        "label": "The browser sends a request for the page",
+        "correct": true
+      },
+      {
+        "id": "response",
+        "label": "The server sends back a response with a status code",
+        "correct": true
+      },
+      {
+        "id": "render",
+        "label": "The browser downloads a new copy of itself",
+        "correct": false
+      },
+      {
+        "id": "restart",
+        "label": "The server restarts",
+        "correct": false
+      }
+    ],
+    "passThreshold": 0.5,
+    "feedbackBands": [
+      {
+        "from": 0,
+        "feedback": "Not yet. Think about the two messages that pass between browser and server."
+      },
+      {
+        "from": 0.5,
+        "feedback": "Part way there. One message is right; check the others again."
+      },
+      {
+        "from": 0.75,
+        "feedback": "Exactly: one request out, one response back."
+      }
+    ],
+    "maxAttempts": 3,
+    "scorePolicy": "highest"
+  },
+  "savedState": {
+    "v": 1,
+    "s": ["request", "render"],
+    "a": 1,
+    "d": 1,
+    "h": 0.5
+  },
+  "expect": {
+    "present": ["[part~=\"verdict\"]", "[part~=\"feedback\"]"],
+    "absent": ["[part~=\"submit\"]"]
+  }
+}

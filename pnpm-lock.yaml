@@ -147,6 +147,9 @@ importers:
       '@webnubs/content-validate':
         specifier: workspace:*
         version: link:../../packages/content-validate
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
       vite:
         specifier: 8.2.1
         version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)

@@ -40,8 +40,8 @@ that widget's examples. Each example in the gallery has an "Edit this" link that
   the draft. If the browser won't store anything, editing still works and nothing is kept.
 - **No publishing yet**, and no copy or download. Leaving the editor is the publish question,
   deliberately left for later.
-- **Images** come only from the gallery's own `media/`, through the image field's picker, with
-  their credits from `MEDIA_CREDITS`.
+- **Images** come only from the widgets' example media, through the image field's picker, with
+  their credits from the example files (`MEDIA_CREDITS`).
 
 The editor's logic is in plain modules under `src/editor/` (selection, drafts, status,
 document), tested under Node; `Editor.vue` wires them to the form root. Its content policy is
@@ -69,9 +69,14 @@ over http a picked image could never be valid. The validator is not loosened for
 
 ## Examples and saved state
 
-Each widget's examples are in `src/examples/<widget>.js`; `src/catalog.js` puts them in sidebar
-order. An example is a config, optionally a `seed` (the saved state the widget restores), and
-an `expect` block: what the end-to-end suite checks the example shows once mounted.
+Each example is a file in its widget, `widgets/<name>/examples/<id>.json`, the same files the
+kit's checks, grout-host's demos and the workbench use: a `label`, a `config`, optionally a
+`savedState` (the saved state the widget restores; the gallery calls it a seed), an `expect`
+block (what the end-to-end suite checks the example shows once mounted) and `credits` for its
+images. `src/example-files.js` gathers the files; `src/examples/<widget>.js` says what the
+gallery shows about a widget and which of its examples, in what order; `src/catalog.js` puts
+the widgets in sidebar order. The container is the exception: its examples assemble other
+widgets' configs and stay in `src/examples/container.js`.
 
 A seed is the value the widget itself writes. Two tests keep it honest:
 `test/catalog.test.js` decodes every seed with the widget's own `decodeState`, and the
@@ -79,9 +84,11 @@ end-to-end suite checks the example renders the state its label claims. To see w
 writes, run the dev server and watch the console: in development the page logs every
 `[gallery] writeState`.
 
-Images are written as `media/…` paths and resolved against the page's address when an example
-boots. Every image needs a credit in `MEDIA_CREDITS` (`src/media.js`), because the content
-must carry an attribution record for it.
+Images live beside the examples that use them, in `widgets/<name>/examples/media/`, and are
+written as `media/…` paths. `scripts/prepare-artifacts.mjs` copies them into the page's
+`media/`, and they are resolved against the page's address when an example boots. Every image
+needs a credit in the `credits` of the example file that uses it, because the content must
+carry an attribution record for it.
 
 ## The import map and the policy
 

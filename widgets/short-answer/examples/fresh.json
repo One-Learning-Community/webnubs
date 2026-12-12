@@ -1,0 +1,12 @@
+{
+  "label": "Fresh",
+  "config": {
+    "itemId": "explain-lookup",
+    "prompt": "In a sentence or two, explain what your browser does **before** it can ask a server for a page."
+  },
+  "expect": {
+    "value": {
+      "[part~=\"field\"]": ""
+    }
+  }
+}

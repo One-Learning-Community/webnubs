@@ -1,0 +1,29 @@
+{
+  "label": "Fresh",
+  "config": {
+    "instructions": "Match each term to what it does.",
+    "pairs": [
+      {
+        "prompt": "DNS",
+        "answer": "Turns a site’s name into an IP address"
+      },
+      {
+        "prompt": "HTTP",
+        "answer": "The language browser and server use to ask for and send pages"
+      },
+      {
+        "prompt": "TLS",
+        "answer": "Encrypts the connection so others can’t read it"
+      },
+      {
+        "prompt": "HTML",
+        "answer": "Describes the structure of the page itself"
+      }
+    ],
+    "maxAttempts": 3,
+    "showAnswers": true
+  },
+  "expect": {
+    "absent": ["[part~=\"mark\"]", "[part~=\"summary\"]"]
+  }
+}

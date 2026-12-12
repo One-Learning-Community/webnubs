@@ -12,8 +12,8 @@ use Illuminate\Database\Seeder;
  *
  *     php artisan db:seed --class=FillBlanksDemoSeeder
  *
- * The configs are the nub's own `demoConfig` and `wordBankConfig` in
- * `widgets/fill-blanks/test/distribution.test.mjs`, byte for byte: the configured A11Y-020
+ * The configs are the nub's own `widgets/fill-blanks/examples/default.json` and
+ * `word-bank.json`, value for value: the configured A11Y-020
  * grades mount exactly those, and FillBlanksNubTest holds the three together.
  */
 class FillBlanksDemoSeeder extends Seeder

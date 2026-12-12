@@ -1,0 +1,16 @@
+{
+  "label": "Fresh",
+  "config": {
+    "instructions": "Fill in each blank.",
+    "passage": "When a page can’t be found, the server answers with status code {{404}}. When everything goes well it answers {{200}}, which means {{OK|ok}}.",
+    "presentation": "typed",
+    "maxAttempts": 3,
+    "showAnswers": true
+  },
+  "expect": {
+    "value": {
+      "[part~=\"input\"]": ""
+    },
+    "absent": ["[part~=\"mark\"]"]
+  }
+}

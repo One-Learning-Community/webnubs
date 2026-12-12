@@ -140,6 +140,8 @@ async function openWidgetsPage(page) {
   const response = await page.goto(`${base}${PAGE_PATH}`);
   assert.equal(response.status(), 200);
   const mcq = page.locator(`section[data-widget-path="${MCQ_PATH}"]`);
+  // Each widget's fields are folded until opened.
+  await mcq.locator('summary').click({ timeout: 15000 });
   await mcq.getByRole('checkbox', { name: 'Let authors theme this widget' }).waitFor({ timeout: 15000 });
   return mcq;
 }
@@ -257,6 +259,49 @@ describe('the Widgets page', () => {
       await mcq.getByRole('status').filter({ hasText: /^Not saved: / }).waitFor({ timeout: 5000 });
       assert.deepEqual(puts, []);
       assert.equal(await mcq.locator('h3', { hasText: 'Token values' }).count(), 1, 'the section heading sits under the widget heading');
+    } finally {
+      await t.close();
+    }
+  });
+
+  it('F: each widget is folded under a summary of its values, and widgets with nothing to theme come last', async () => {
+    const t = await open();
+    try {
+      const response = await t.page.goto(`${base}${PAGE_PATH}`);
+      assert.equal(response.status(), 200);
+      const mcq = t.page.locator(`section[data-widget-path="${MCQ_PATH}"]`);
+      const summary = mcq.locator('summary');
+      await summary.waitFor({ timeout: 15000 });
+      assert.equal(await mcq.locator('details').getAttribute('open'), null, 'folded on load');
+      assert.equal(await mcq.getByRole('checkbox', { name: 'Let authors theme this widget' }).isVisible(), false);
+
+      const kinds = await t.page.locator('section[data-widget-path]').evaluateAll((sections) =>
+        sections.map((section) => section.querySelector('details') !== null),
+      );
+      assert.ok(kinds.includes(true) && kinds.includes(false), 'the copy has widgets of both kinds');
+      assert.equal(kinds.indexOf(false), kinds.lastIndexOf(true) + 1, 'every themable widget comes first');
+
+      // The copy may already hold values for the MCQ, so count from what the summary says first.
+      const counted = async () => {
+        const match = (await summary.innerText()).match(/^Theme: (no|\d+) values? set/);
+        assert.ok(match, 'the summary counts the values set');
+        return match[1] === 'no' ? 0 : Number(match[1]);
+      };
+      const before = await counted();
+      await summary.click();
+      const switchBox = mcq.getByRole('checkbox', { name: 'Let authors theme this widget' });
+      await switchBox.check();
+      assert.doesNotMatch(await summary.innerText(), /authors may not theme it/);
+      const row = mcq.locator('[data-wn-token="--wn-space-xs"]');
+      await row.getByRole('button', { name: 'Reset' }).click();
+      const cleared = await counted();
+      const gap = row.locator('input');
+      await gap.fill('3px');
+      await gap.dispatchEvent('change');
+      assert.equal(await counted(), cleared + 1);
+      assert.ok(cleared === before || cleared === before - 1);
+      await switchBox.uncheck();
+      assert.match(await summary.innerText(), /authors may not theme it/);
     } finally {
       await t.close();
     }

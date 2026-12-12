@@ -9,6 +9,10 @@
 // ONE SAVE PER WIDGET. A widget's values and its author-theming switch are saved together, by
 // its own button, and its own status line says what happened. The section's heading is an h3,
 // under the widget's own h2.
+//
+// FOLDED, AND THEMABLE WIDGETS FIRST. A widget can declare dozens of tokens, so each widget's
+// fields sit in a native <details> whose summary says how many values are set and whether authors
+// may theme it. Widgets that declare nothing come after every widget that does.
 import { defineComponent, reactive } from 'vue';
 import { ThemeSection } from '@webnubs/studio-editor/components';
 
@@ -27,8 +31,13 @@ export default defineComponent({
     data: { type: Object, required: true },
   },
   setup(props) {
+    // A stable sort: the server's order (by title) within each group.
+    const ordered = [
+      ...props.data.widgets.filter((widget) => widget.declarations.length !== 0),
+      ...props.data.widgets.filter((widget) => widget.declarations.length === 0),
+    ];
     const widgets = reactive(
-      props.data.widgets.map((widget, index) => ({
+      ordered.map((widget, index) => ({
         ...widget,
         index,
         values: { ...widget.values },
@@ -60,7 +69,13 @@ export default defineComponent({
       else widget.status = `Not saved: the server answered with status ${outcome.status}.`;
     }
 
-    return { widgets, save };
+    function summaryOf(widget) {
+      const count = Object.keys(widget.values).length;
+      const values = count === 0 ? 'no values set' : count === 1 ? '1 value set' : `${count} values set`;
+      return widget.authorTheming ? `Theme: ${values}` : `Theme: ${values}; authors may not theme it`;
+    }
+
+    return { widgets, save, summaryOf };
   },
 });
 </script>
@@ -77,7 +92,8 @@ export default defineComponent({
       <h2 :id="`grout-widget-${widget.index}`">{{ widget.title }}</h2>
       <p class="grout-widgets__path"><code>{{ widget.path }}</code></p>
       <p v-if="widget.declarations.length === 0">Nothing to theme: this widget declares no tokens.</p>
-      <template v-else>
+      <details v-else class="grout-widgets__fold">
+        <summary>{{ summaryOf(widget) }}</summary>
         <label class="grout-widgets__switch">
           <input v-model="widget.authorTheming" type="checkbox" />
           Let authors theme this widget
@@ -92,8 +108,8 @@ export default defineComponent({
           @invalid="(names) => (widget.invalid = names)"
         />
         <button type="button" :disabled="widget.saving" @click="save(widget)">Save {{ widget.title }}</button>
-        <p role="status" class="grout-widgets__status">{{ widget.status }}</p>
-      </template>
+      </details>
+      <p v-if="widget.declarations.length !== 0" role="status" class="grout-widgets__status">{{ widget.status }}</p>
     </section>
   </div>
 </template>

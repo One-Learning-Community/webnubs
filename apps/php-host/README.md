@@ -418,9 +418,10 @@ value only to a declared token and only when it suits the token's syntax.
 ## The Widgets page
 
 `/author/widgets`, behind the same local-only switch as the author pages (no authentication),
-linked from the composition page. It lists every installed widget by title. For one that
-declares tokens it shows the same Theme section the author page uses, with the host's values,
-and a "Let authors theme this widget" switch; each widget has its own Save. The values are stored
+linked from the composition page. It lists every installed widget by title, the ones that
+declare tokens first. Each of those is folded under a summary of how many values are set and
+whether authors may theme it; opened, it shows the same Theme section the author page uses, with
+the host's values, and a "Let authors theme this widget" switch; each widget has its own Save. The values are stored
 in `widget_themes`, keyed by the module's logical path, so a reinstall at a new version keeps
 them; a value for a token the new version no longer declares is ignored by the viewer with a
 diagnostic. Every viewer this host boots (the content page, the framed page, the author page's

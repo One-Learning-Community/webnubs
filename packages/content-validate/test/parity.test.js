@@ -311,7 +311,7 @@ describe('5. the deck’s conditional applicator, measured rather than assumed',
     // what makes the subschema inside it subject to every rule the document is.
     // The gate itself is run over the published deck in
     // `widgets/flashcard/test/form-schema.test.js`, which asserts it is accepted.
-    const applicators = metaSchema.$defs.subschema.then.properties;
+    const applicators = metaSchema.$defs.body.then.properties;
     expect(applicators).toHaveProperty('dependentSchemas');
     expect(applicators.dependentSchemas.additionalProperties).toEqual({
       $ref: '#/$defs/subschema',

@@ -13,9 +13,29 @@
       "minimum": 1
     }
   },
-  "$ref": "#/$defs/subschema",
+  "$ref": "#/$defs/root",
   "$defs": {
+    "root": {
+      "$comment": "FORM-042: the root is a subschema like any other except for its `x-grout`, which names the widget rather than describing a field. The root is not a field, so FORM-008 and FORM-010 do not reach it, and its `x-grout` holds `name` and nothing else. Everything else the body requires applies to the root unchanged.",
+      "$ref": "#/$defs/body",
+      "properties": {
+        "x-grout": {
+          "$comment": "FORM-042: the root's own shape, closed, so a field member beside `name` is refused rather than ignored.",
+          "$ref": "urn:grout:schemas:x-grout-root"
+        }
+      }
+    },
     "subschema": {
+      "$comment": "Every nested position: the body, plus the field shape of `x-grout`. `properties` applies only to an object instance, so a boolean subschema passes through untouched, as the body's own type guard intends.",
+      "$ref": "#/$defs/body",
+      "properties": {
+        "x-grout": {
+          "$comment": "FORM-006, FORM-007: the single reserved presentation object. The reference is what makes the vocabulary's shape part of the install gate rather than something checked later, if at all — without it a malformed annotation is first noticed by an author, as a label that failed to render, at the point where nobody is positioned to fix it. The field shape refuses `name` (FORM-042 keeps it to the root).",
+          "$ref": "urn:grout:schemas:x-grout"
+        }
+      }
+    },
+    "body": {
       "$comment": "The constraint every subschema in the document must satisfy: applied to the root by the `$ref` above, and to every nested subschema by the recursion below. THE APPLICATOR LIST IS THE SECURITY PROPERTY OF THIS DOCUMENT AND IS ENUMERATED DELIBERATELY, because a missed position is a hole that fails OPEN — the forbidden keyword sits somewhere the recursion never reaches, the document validates clean, and the gate reports success. The twenty positions recursed through, listed here so a reviewer can diff them against the 2020-12 applicator vocabulary rather than against the JSON below. Object-valued maps of subschemas: `properties`, `patternProperties`, `dependentSchemas`, `$defs`. Single subschema values: `additionalProperties`, `propertyNames`, `unevaluatedProperties`, `items`, `unevaluatedItems`, `contains`, `not`, `if`, `then`, `else`, `contentSchema`. Arrays of subschemas: `prefixItems`, `allOf`, `anyOf`, `oneOf`. `contentSchema` is on the list although it belongs to the content vocabulary rather than the applicator vocabulary — it holds a subschema, which is the only property that matters here. Because an enumeration can be wrong and cannot be proven complete, ../src/verify.js runs a total key walk for the two forbidden keywords as well; that walk cannot miss a position because it enumerates none. If the two ever disagree, the walk is right and this list has a hole.",
       "if": {
         "$comment": "The type guard, and it is load-bearing rather than defensive. `true` and `false` are legal subschemas in 2020-12, and `\"additionalProperties\": false` is the commonest subschema anybody writes — so the constraints below must not reach a boolean instance. Guarding with `if`/`then` rather than relying on those constraints being vacuous is the correction of a real defect measured here: `{\"required\": [\"$dynamicRef\"]}` is vacuously SATISFIED by a non-object rather than vacuously failed, so the `not` below inverted into a refusal and rejected every boolean subschema in the document. Written out in full because it is a mistake that is easy to make twice.",
@@ -50,10 +70,6 @@
               "json-pointer-uri-fragment",
               "relative-json-pointer"
             ]
-          },
-          "x-grout": {
-            "$comment": "FORM-006, FORM-007: the single reserved presentation object. The reference is what makes the vocabulary's shape part of the install gate rather than something checked later, if at all — without it a malformed annotation is first noticed by an author, as a label that failed to render, at the point where nobody is positioned to fix it.",
-            "$ref": "urn:grout:schemas:x-grout"
           },
 
           "properties": {

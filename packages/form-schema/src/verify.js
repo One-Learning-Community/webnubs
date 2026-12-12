@@ -26,6 +26,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import metaSchema from '../schemas/form-schema.meta.schema.json' with { type: 'json' };
 import xWebnubsSchema from '../schemas/x-grout.schema.json' with { type: 'json' };
+import xWebnubsRootSchema from '../schemas/x-grout-root.schema.json' with { type: 'json' };
 import { FORBIDDEN_KEYWORDS, FORBIDDEN_KEYWORD_NAMES } from './vocabulary.js';
 
 /**
@@ -58,7 +59,13 @@ function createAjv() {
   const ajv = new Ajv2020({ allErrors: true, strictSchema: true });
   addFormats(ajv);
   ajv.addSchema(xWebnubsSchema);
-  ajv.addKeyword({ keyword: 'x-grout', metaSchema: { $ref: xWebnubsSchema.$id } });
+  ajv.addSchema(xWebnubsRootSchema);
+  // Either shape as a keyword: where each may appear is the meta-schema's business (FORM-042
+  // keeps `name` to the root), and compiling the document only asks whether a value is one.
+  ajv.addKeyword({
+    keyword: 'x-grout',
+    metaSchema: { anyOf: [{ $ref: xWebnubsSchema.$id }, { $ref: xWebnubsRootSchema.$id }] },
+  });
   return ajv;
 }
 

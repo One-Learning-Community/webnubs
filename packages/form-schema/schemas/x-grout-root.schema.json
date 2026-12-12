@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grout:schemas:x-grout-root",
+  "title": "WebNubs presentation annotation, at a form schema's root",
+  "description": "The executable form of FORM-042 (spec/protocol/11-form-schema.md §4): the root of a form schema may name the widget, and that is all its `x-grout` may say.",
+  "$comment": "Closed, like the field shape in x-grout.schema.json, so `label` or `field` beside `name` is a refused install naming the member rather than an annotation no host reads.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name"
+  ],
+  "properties": {
+    "name": {
+      "$comment": "FORM-042: a catalog key, resolved as §13 resolves any key. `minLength: 1` for the reason `label` has it: an empty key resolves to nothing.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

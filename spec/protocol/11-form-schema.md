@@ -269,6 +269,40 @@ and not stable enough to be relied on. Declaration order is the tie-break becaus
 it is the only one already present in the document, visible to the author, and
 identical for every implementation that reads the file in order.
 
+#### FORM-042
+
+> A form schema's root **MAY** carry an `x-grout` whose only member is `name`,
+> a catalog key naming the widget, and no subschema other than the root **MAY**
+> carry `x-grout.name`.
+
+**Target:** widget
+
+#### FORM-043
+
+> A host that lists or heads a widget **SHOULD** show the widget's
+> `x-grout.name`, resolved as §13 resolves any catalog key, and otherwise the
+> title it already holds for the module.
+
+**Target:** host
+
+Rationale (non-normative): a host lists the widgets it has installed and heads
+the page that edits one, and until a widget can say what it is called the host
+has nothing better than whatever an install manifest carried — often a file
+name. The name is a catalog key rather than a string for the reason every label
+is: a translator gets it in the same flat file as the rest, and a platform
+override catalog (§14) can rename a widget without touching it.
+
+The root is not a field. FORM-008 and FORM-010 describe subschemas that render
+as fields, and the root renders as the whole form, so its `x-grout` has a shape
+of its own and `name` is the whole of it. Keeping `name` to the root is what
+keeps one annotation from meaning two things: a nested `x-grout.name` would read
+as a field's name to one host and a widget's to another.
+
+A key that does not resolve renders verbatim, as FORM-031 requires of any key,
+because a visible key is the failure an author can report and a widget author
+can search for. "Otherwise" in FORM-043 covers the widget with no form schema,
+or none that names it, where the module's existing title is all there is.
+
 ## 5. Field types
 
 #### FORM-013

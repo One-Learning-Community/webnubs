@@ -9,6 +9,7 @@ Two JSON Schema 2020-12 documents and a Node-only verifier that compiles them.
 | `./vocabulary` | `FIELD_TYPES` and `IMPLEMENTED_FORMATS`, the two closed name sets, plus `FORBIDDEN_KEYWORDS` and the derived `FORBIDDEN_KEYWORD_NAMES` — all frozen |
 | `./schemas/form-schema.meta.schema.json` | The meta-schema a widget's `form-schema.json` is validated against |
 | `./schemas/x-grout.schema.json` | The shape of one presentation-annotation object |
+| `./schemas/x-grout-root.schema.json` | The root's own annotation: the widget's name (FORM-042) |
 
 The two schemas are exported by path because they are the artifact. An
 implementer writing a host in another language fetches those two files and hands

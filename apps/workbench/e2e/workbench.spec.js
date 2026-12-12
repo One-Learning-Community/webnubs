@@ -112,6 +112,58 @@ test('save as variation writes the config and the state the widget saved', async
   expect(saved.savedState).toMatchObject({ payload: { response: false, checked: true } });
 });
 
+/** A custom property's computed value on the widget on the stage, through the viewer's root. */
+const stageToken = (page, name) =>
+  page.evaluate((property) => {
+    const walk = (node) => {
+      for (const element of node.querySelectorAll('*')) {
+        if (element.widgetId === 'stage') return element;
+        if (element.shadowRoot) {
+          const found = walk(element.shadowRoot);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+    const element = walk(document.querySelector('.wb-stage'));
+    return element === null ? null : getComputedStyle(element).getPropertyValue(property).trim();
+  }, name);
+
+test('the Tokens panel themes the stage, and a saved variation keeps the tokens', async ({
+  page,
+}) => {
+  await page.goto(`${BASE}#/variations/fresh`);
+  await page.getByRole('button', { name: 'Tokens' }).click();
+  const radius = page.getByLabel('Corner rounding of controls.');
+  await radius.fill('9px');
+  await radius.press('Tab');
+  await expect.poll(() => stageToken(page, '--wn-radius')).toBe('9px');
+  await page.getByLabel('Save as a variation').fill('Rounded');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page).toHaveURL(/#\/variations\/rounded$/);
+  expect(JSON.parse(read('examples/rounded.json')).tokens).toEqual({ '--wn-radius': '9px' });
+});
+
+test('an example whose token is not of its type is marked', async ({ page }) => {
+  const bad = { label: 'Bad', config: JSON.parse(read('examples/fresh.json')).config };
+  writeFileSync(
+    join(widget.dir, 'examples/bad-token.json'),
+    `${JSON.stringify({ ...bad, tokens: { '--wn-radius': 'url(x)' } }, null, 2)}\n`,
+  );
+  await page.goto(`${BASE}#/variations/bad-token`);
+  await expect(page.locator('body')).toContainText('--wn-radius');
+});
+
+test('the variations tab passes axe with the Tokens panel open', async ({ page }) => {
+  await page.goto(`${BASE}#/variations/fresh`);
+  await page.getByRole('button', { name: 'Tokens' }).click();
+  await page.waitForTimeout(1000);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(
+    results.violations.map((violation) => `${violation.id}: ${violation.nodes.length}`),
+  ).toEqual([]);
+});
+
 for (const tab of ['form', 'variations']) {
   test(`the ${tab} tab passes axe`, async ({ page }) => {
     await page.goto(`${BASE}#/${tab}`);

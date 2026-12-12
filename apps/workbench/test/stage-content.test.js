@@ -76,4 +76,29 @@ describe('stageContent', () => {
     });
     expect(seeds).toEqual(new Map([['stage', { v: 1, i: 2 }]]));
   });
+
+  it("carries the widget's declared tokens in the manifest and the variation's on the entry", () => {
+    const declared = [{ name: '--wn-accent', syntax: '<color>', default: '#154a9e' }];
+    const { manifest, content } = stageContent({
+      installed: { ...installed, tokens: declared },
+      schema: {},
+      id: 'red',
+      example: { label: 'Red', config: {}, tokens: { '--wn-accent': '#aa0000' } },
+      href: HREF,
+    });
+    expect(manifest[installed.integrity].tokens).toEqual(declared);
+    expect(content.widgets[0].tokens).toEqual({ '--wn-accent': '#aa0000' });
+  });
+
+  it('takes the live values the Tokens panel holds over the file’s', () => {
+    const { content } = stageContent({
+      installed,
+      schema: {},
+      id: 'red',
+      example: { label: 'Red', config: {}, tokens: { '--wn-accent': '#aa0000' } },
+      tokens: { '--wn-accent': '#00aa00' },
+      href: HREF,
+    });
+    expect(content.widgets[0].tokens).toEqual({ '--wn-accent': '#00aa00' });
+  });
 });

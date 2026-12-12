@@ -2,7 +2,8 @@
 import { computed, defineComponent, ref, watch } from 'vue';
 
 import { createResolver } from '@webnubs/studio-editor';
-import { FormRoot } from '@webnubs/studio-editor/components';
+import { SYNTAX_OF } from '@webnubs/content-validate/tokens';
+import { FormRoot, ThemeSection } from '@webnubs/studio-editor/components';
 
 import { createSeam } from '../../../studio-harness/src/editor-seam.js';
 import { setAt } from '../model/json-edit.js';
@@ -34,7 +35,7 @@ const LOG_LIMIT = 200;
  */
 export default defineComponent({
   name: 'WorkbenchVariationsTab',
-  components: { EventLog, FormRoot, Stage, Toolbar, VariationList },
+  components: { EventLog, FormRoot, Stage, ThemeSection, Toolbar, VariationList },
   props: {
     folder: { type: Object, required: true },
     target: { type: String, default: '' },
@@ -119,6 +120,36 @@ export default defineComponent({
       generation.value += 1;
     };
 
+    /**
+     * The widget's declared tokens, from its tokens.json (with descriptions, which the install
+     * record does not carry), shaped as the studio's Theme section takes them.
+     */
+    const tokenDeclarations = computed(() => {
+      let tokens;
+      try {
+        tokens = JSON.parse(state.files['tokens.json']?.text ?? '{}');
+      } catch {
+        return [];
+      }
+      return Object.entries(tokens ?? {}).map(([name, entry]) => ({
+        name,
+        syntax: SYNTAX_OF[entry?.type],
+        default: entry?.default,
+        description: entry?.description,
+        on: entry?.on,
+      }));
+    });
+    /** The Tokens panel's values: the selected variation's, until they are changed. */
+    const liveTokens = ref({});
+    const showTokens = ref(false);
+    watch(
+      () => selected.value?.id,
+      () => {
+        liveTokens.value = { ...(selected.value?.example?.tokens ?? {}) };
+      },
+      { immediate: true },
+    );
+
     const boot = computed(() => {
       const variation = selected.value;
       if (state.module === null || variation === null || variation.example === null) return null;
@@ -130,6 +161,7 @@ export default defineComponent({
         schema: schema.value ?? {},
         id: variation.id,
         example,
+        tokens: Object.keys(liveTokens.value).length === 0 ? undefined : liveTokens.value,
         href: location.href,
       });
     });
@@ -187,7 +219,13 @@ export default defineComponent({
     const createFrom = async (name, savedState) => {
       const config = selected.value?.example?.config ?? {};
       const id = exampleId(name, taken.value);
-      const example = { label: name, config, ...(savedState === undefined ? {} : { savedState }) };
+      const tokens = liveTokens.value;
+      const example = {
+        label: name,
+        config,
+        ...(savedState === undefined ? {} : { savedState }),
+        ...(Object.keys(tokens).length === 0 ? {} : { tokens }),
+      };
       if (await props.folder.create(`examples/${id}.json`, fileText(example))) select(id);
     };
     const createBlank = (name) => createFrom(name, undefined);
@@ -239,6 +277,9 @@ export default defineComponent({
       createBlank,
       saveAs,
       saveAsVariation,
+      tokenDeclarations,
+      liveTokens,
+      showTokens,
       confirming,
       removeSelected,
       bundle,
@@ -260,7 +301,26 @@ export default defineComponent({
     </div>
 
     <div class="wb-column wb-stage-column">
-      <Toolbar :locales="locales" :settings="settings" @change="onSettings" />
+      <Toolbar :locales="locales" :settings="settings" @change="onSettings">
+        <template #tokens>
+          <button
+            v-if="tokenDeclarations.length !== 0"
+            type="button"
+            :aria-expanded="showTokens ? 'true' : 'false'"
+            aria-controls="wb-tokens"
+            @click="showTokens = !showTokens"
+          >
+            Tokens
+          </button>
+        </template>
+      </Toolbar>
+      <div v-if="showTokens && tokenDeclarations.length !== 0" id="wb-tokens" class="wb-tokens">
+        <ThemeSection
+          :declarations="tokenDeclarations"
+          :tokens="liveTokens"
+          @tokens="(next) => (liveTokens = next)"
+        />
+      </div>
       <div v-if="state.buildError" class="wb-problems" role="alert">
         <p>The widget's source does not build, so this is the last version that did:</p>
         <pre class="wb-build-error">{{ state.buildError }}</pre>

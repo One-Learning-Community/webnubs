@@ -27,6 +27,7 @@ describe('readFolder', () => {
       'examples/default.json',
       'examples/fresh.json',
       'form-schema.json',
+      'tokens.json',
     ]);
     const schema = folder.files['form-schema.json'];
     expect(schema.hash).toBe(hash(schema.text));
@@ -120,6 +121,21 @@ describe('checkFolder', () => {
     expect(Object.keys(examples)).toEqual(['fresh']);
     expect(examples.fresh[0]).toMatchObject({ file: 'examples/fresh.json' });
     expect(examples.fresh.map((problem) => problem.text).join('\n')).toMatch(/config/);
+  });
+
+  it('reports an example whose tokens are undeclared or not of their type', () => {
+    writeFileSync(
+      join(widget.dir, 'examples/fresh.json'),
+      '{ "label": "Fresh", "config": { "statement": "A claim.", "answer": true }, "tokens": { "--wn-radius": "url(x)" } }\n',
+    );
+    const { examples } = checkFolder(widget.dir);
+    expect(examples.fresh.map((problem) => problem.text).join('\n')).toMatch(/--wn-radius/);
+
+    writeFileSync(
+      join(widget.dir, 'examples/fresh.json'),
+      '{ "label": "Fresh", "config": { "statement": "A claim.", "answer": true }, "tokens": { "--wn-radius": "6px" } }\n',
+    );
+    expect(checkFolder(widget.dir).examples).toEqual({});
   });
 
   it('reports a schema problem at its pointer, without the requirement code', () => {

@@ -19,14 +19,16 @@ function resolveCredited(config, credits, base) {
 
 /**
  * @param {{
- *   installed: {path: string, integrity: string, title: string},
+ *   installed: {path: string, integrity: string, title: string, tokens?: Array<{name: string, syntax: string, default?: string}>},
  *   schema: {configVersion?: number},
  *   id: string,
- *   example: {config: object, savedState?: unknown, credits?: Record<string, {title: string, author: string, license: string}>},
+ *   example: {config: object, savedState?: unknown, tokens?: Record<string, string>, credits?: Record<string, {title: string, author: string, license: string}>},
+ *   tokens?: Record<string, string>,
  *   href: string,
- * }} options `href` is the page's address.
+ * }} options `href` is the page's address; `tokens`, the Tokens panel's live values, defaults
+ *   to the example's own.
  */
-export function stageContent({ installed, schema, id, example, href }) {
+export function stageContent({ installed, schema, id, example, tokens = example.tokens, href }) {
   const root = new URL('/', href).href;
   const credits = example.credits ?? {};
   const base = new URL(MEDIA_BASE, href).href;
@@ -37,7 +39,12 @@ export function stageContent({ installed, schema, id, example, href }) {
   const configVersion = Number.isInteger(schema?.configVersion) ? schema.configVersion : 1;
   return {
     origins: { primary: root, mirror: root },
-    manifest: { [installed.integrity]: { title: installed.title } },
+    manifest: {
+      [installed.integrity]: {
+        title: installed.title,
+        ...(installed.tokens === undefined ? {} : { tokens: installed.tokens }),
+      },
+    },
     content: {
       schemaVersion: 1,
       contentInstanceId: `workbench-${id}`,
@@ -52,6 +59,7 @@ export function stageContent({ installed, schema, id, example, href }) {
           },
           config: resolveCredited(example.config, credits, base),
           configVersion,
+          ...(tokens === undefined ? {} : { tokens }),
         },
       ],
     },

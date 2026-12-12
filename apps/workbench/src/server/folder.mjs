@@ -27,7 +27,7 @@ import { plainMessage } from '../model/messages.js';
 
 /** The files the workbench may write, matched against the whole relative path. */
 export const ALLOWED =
-  /^(form-schema\.json|authoring\/[a-z]{2,3}(-[A-Za-z0-9]+)*\.json|examples\/[a-z0-9][a-z0-9-]*\.json)$/;
+  /^(form-schema\.json|tokens\.json|authoring\/[a-z]{2,3}(-[A-Za-z0-9]+)*\.json|examples\/[a-z0-9][a-z0-9-]*\.json)$/;
 
 /** The files the workbench may delete: examples only. */
 const DELETABLE = /^examples\/[a-z0-9][a-z0-9-]*\.json$/;
@@ -41,7 +41,7 @@ function presentFiles(root) {
     existsSync(join(root, folder))
       ? readdirSync(join(root, folder)).map((name) => `${folder}/${name}`)
       : [];
-  return ['form-schema.json', ...list('authoring'), ...list('examples')]
+  return ['form-schema.json', 'tokens.json', ...list('authoring'), ...list('examples')]
     .filter((path) => ALLOWED.test(path) && existsSync(join(root, path)))
     .sort();
 }
@@ -169,7 +169,7 @@ export function checkFolder(root) {
     const problems =
       example === undefined
         ? [`${path}: ${folder.problems[path] ?? 'cannot be read.'}`]
-        : checkExample(example, schema, path);
+        : checkExample(example, schema, path, parsed(root, 'tokens.json') ?? {});
     if (problems.length > 0) examples[id] = problems.map(plainMessage);
   }
 

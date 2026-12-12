@@ -315,7 +315,7 @@ class DistributionInstallTest extends TestCase
 
         $this->assertSame(0, $exit, $output);
         $this->assertSame([
-            ['name' => '--a', 'syntax' => '<color>', 'default' => '#000'],
+            ['name' => '--a', 'syntax' => '<color>', 'default' => '#000', 'description' => 'A.'],
             ['name' => '--b', 'syntax' => '<length>', 'default' => '8px'],
         ], InstalledModule::first()->tokens);
     }

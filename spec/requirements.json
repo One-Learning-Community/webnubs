@@ -2073,7 +2073,7 @@
     "keyword": "MAY",
     "normative": false,
     "target": "host",
-    "text": "A widget entry MAY carry a tokens property. Where it does, its value MUST be an object each of whose property names begins with -- and each of whose values is a string.",
+    "text": "A widget entry MAY carry a tokens property. Where it does, its value MUST be an object each of whose property names begins with -- and each of whose values is a string of at most 128 characters.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
       "line": 814
@@ -2112,7 +2112,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A container entry's token values MUST reach the widgets in its slots, and a child entry's own value for a token MUST win over its container's.",
+    "text": "A container entry's values, for the tokens the container's element manifest declares, MUST reach the widgets in its slots, and a child entry's own value for a token MUST win over its container's. Where a host has declined entry values for a child's widget (ENVELOPE-038), its container's entry values MUST NOT reach that child either.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
       "line": 869

@@ -336,6 +336,9 @@ export function withTokens(manifest, tokens) {
       description: entry.description,
       default: entry.default,
       syntax: TOKEN_SYNTAX[/** @type {keyof typeof TOKEN_SYNTAX} */ (entry.type)],
+      // The colour this one is drawn on, so an authoring tool fed from the manifest can warn
+      // about contrast. Not a standard cssProperties member; tools that don't know it skip it.
+      ...(typeof entry.on === 'string' ? { on: entry.on } : {}),
     }));
   const copy = structuredClone(manifest);
   for (const module of copy.modules ?? []) {
@@ -365,6 +368,8 @@ function emitCustomElementsManifest({ root, source }) {
       // The widget's theming tokens, when it declares any, become the manifest's
       // `cssProperties`: how a host learns what it and an author may theme.
       const tokensFile = path.resolve(root, 'tokens.json');
+      // Watched, so a watch build (the workbench's) rebuilds the manifest when it changes.
+      if (typeof this.addWatchFile === 'function') this.addWatchFile(tokensFile);
       if (existsSync(tokensFile)) {
         manifest = withTokens(manifest, JSON.parse(readFileSync(tokensFile, 'utf8')));
       }

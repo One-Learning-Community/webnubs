@@ -97,9 +97,9 @@ describe('the Theme section', () => {
     const { container, emitted } = mount();
     await change(inputFor(container, '--t-fg'), '#eeeeee');
     expect(emitted.at(-1)).toEqual({ '--t-fg': '#eeeeee' });
-    expect(section(container).querySelector('[data-wn-token="--t-fg"]').textContent).toContain(
-      'Low contrast against Background.',
-    );
+    expect(
+      section(container).querySelector('[data-wn-token="--t-fg"] .wn-theme__warning').textContent,
+    ).toBe('Low contrast against Background.');
   });
 
   it('resets a token to its default by removing it', async () => {

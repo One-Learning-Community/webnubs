@@ -68,12 +68,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  */
 const VIEWER_SRC = resolve(HERE, '../../viewer/src');
 const PROTOCOL_TYPES_STATE = resolve(HERE, '../../protocol-types/dist/state.js');
+const PROTOCOL_TYPES_TOKENS = resolve(HERE, '../../protocol-types/dist/tokens.js');
 
 /** Where the fixture and everything it loads are fulfilled. */
 const ROOT_PATH = '/viewer-csp/page.html';
 const SRC_PREFIX = '/viewer-csp/src/';
 const WIDGET_PATH = '/viewer-csp/widget/index.js';
 const STATE_PATH = '/viewer-csp/vendor/protocol-types-state.js';
+const TOKENS_PATH = '/viewer-csp/vendor/protocol-types-tokens.js';
 
 /**
  * The same bytes at a second address, for the driver's own direct observation.
@@ -181,7 +183,7 @@ const fixture = (integrity) => `<!doctype html>
 <meta charset="utf-8">
 <title>viewer csp fixture</title>
 <script type="importmap">
-{"imports":{"@webnubs/protocol-types/state":"${STATE_PATH}"}}
+{"imports":{"@webnubs/protocol-types/state":"${STATE_PATH}","@webnubs/protocol-types/tokens":"${TOKENS_PATH}"}}
 </script>
 </head>
 <body>
@@ -327,11 +329,14 @@ async function loadUnderPolicy(page, policy) {
       return;
     }
 
-    if (path === STATE_PATH) {
+    if (path === STATE_PATH || path === TOKENS_PATH) {
       await route.fulfill({
         status: 200,
         headers: { 'content-type': 'text/javascript; charset=utf-8' },
-        body: readFileSync(PROTOCOL_TYPES_STATE, 'utf8'),
+        body: readFileSync(
+          path === STATE_PATH ? PROTOCOL_TYPES_STATE : PROTOCOL_TYPES_TOKENS,
+          'utf8',
+        ),
       });
       return;
     }

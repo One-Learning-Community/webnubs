@@ -107,6 +107,7 @@ export function workbenchPlugin({ root, publicRoot }) {
       let pending = null;
       server.watcher.add([
         join(root, 'form-schema.json'),
+        join(root, 'tokens.json'),
         join(root, 'authoring'),
         join(root, 'examples'),
       ]);

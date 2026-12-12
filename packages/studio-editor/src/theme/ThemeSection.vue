@@ -58,7 +58,10 @@ export default defineComponent({
       if (other === undefined) return '';
       const ratio = contrastRatio(current(row), current(other));
       return ratio !== null && ratio < 4.5
-        ? fill(chrome('studio.theme.low-contrast'), { other: other.description ?? other.name })
+        ? fill(chrome('studio.theme.low-contrast'), {
+            // The sentence ends with its own full stop; a description usually does too.
+            other: (other.description ?? other.name).replace(/\.+$/, ''),
+          })
         : '';
     };
 

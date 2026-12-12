@@ -144,6 +144,15 @@ test('the Tokens panel themes the stage, and a saved variation keeps the tokens'
   expect(JSON.parse(read('examples/rounded.json')).tokens).toEqual({ '--wn-radius': '9px' });
 });
 
+test('an edit to tokens.json on disk shows in the Tokens panel', async ({ page }) => {
+  await page.goto(`${BASE}#/variations/fresh`);
+  await page.getByRole('button', { name: 'Tokens' }).click();
+  const tokens = JSON.parse(read('tokens.json'));
+  tokens['--wn-radius'].description = 'How round the corners are.';
+  writeFileSync(join(widget.dir, 'tokens.json'), `${JSON.stringify(tokens, null, 2)}\n`);
+  await expect(page.getByLabel('How round the corners are.')).toBeVisible();
+});
+
 test('an example whose token is not of its type is marked', async ({ page }) => {
   const bad = { label: 'Bad', config: JSON.parse(read('examples/fresh.json')).config };
   writeFileSync(

@@ -26,7 +26,8 @@
   "dependencies": {
     "@cfworker/json-schema": "4.1.1",
     "@webnubs/form-schema": "workspace:*",
-    "@webnubs/markdown": "workspace:*"
+    "@webnubs/markdown": "workspace:*",
+    "@webnubs/protocol-types": "workspace:*"
   },
   "devDependencies": {
     "vitest": "4.1.10"

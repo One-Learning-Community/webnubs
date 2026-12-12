@@ -297,6 +297,9 @@ importers:
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../markdown
+      '@webnubs/protocol-types':
+        specifier: workspace:*
+        version: link:../protocol-types
     devDependencies:
       vitest:
         specifier: 4.1.10
@@ -568,9 +571,6 @@ importers:
 
   packages/viewer:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../content-validate
       '@webnubs/protocol-types':
         specifier: workspace:*
         version: link:../protocol-types

@@ -27,7 +27,6 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@webnubs/content-validate": "workspace:*",
     "@webnubs/protocol-types": "workspace:*"
   },
   "devDependencies": {

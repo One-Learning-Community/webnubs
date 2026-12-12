@@ -6,7 +6,7 @@
 // has already been checked against its declared syntax by `resolveTokens`, so what is set is
 // one typed value per custom property and nothing else.
 
-import { resolveTokens } from '@webnubs/content-validate/tokens';
+import { resolveTokens } from '@webnubs/protocol-types/tokens';
 
 /**
  * The host's token values: per installed module, keyed by its integrity digest like the
@@ -48,6 +48,10 @@ export function applyTokens(element, declared, layers, warn) {
   for (const { name } of Array.isArray(declared) ? declared : []) {
     if (typeof name !== 'string') continue;
     if (Object.hasOwn(values, name)) element.style.setProperty(name, values[name]);
+    // A host that declined authors' values for this widget (ENVELOPE-038) must not get them
+    // through a container either (ENVELOPE-039): `initial` makes the property guaranteed-invalid
+    // here, so the widget's own fallback shows instead of the group's inherited value.
+    else if (layers.authorTheming === false) element.style.setProperty(name, 'initial');
     else element.style.removeProperty(name);
   }
   if (warn !== undefined) {

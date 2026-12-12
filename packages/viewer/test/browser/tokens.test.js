@@ -210,6 +210,24 @@ describe('theming tokens', () => {
     expect(value(elementOf(root, 'child-b'), '--t-accent')).toBe('');
   });
 
+  it("a host's author-theming switch holds inside a container: the group's values don't reach that child", async () => {
+    const widgets = [
+      entry('box', 'container.js', {
+        slots: [{ slotId: 'one', childWidgetId: 'child-a', label: 'A' }],
+        aggregationPolicy: 'mean',
+        unattemptedChildPolicy: 'exclude-from-denominator',
+        tokens: { '--t-accent': '#ff00ff' },
+      }),
+      entry('child-a', 'a.js'),
+    ];
+    const root = await boot({
+      widgets,
+      tokens: { [digestOf('child-a')]: { authorTheming: false } },
+    });
+    expect(value(elementOf(root, 'box'), '--t-accent')).toBe('#ff00ff');
+    expect(value(elementOf(root, 'child-a'), '--t-accent')).toBe('');
+  });
+
   it('refuses a host tokens option of the wrong shape', () => {
     expect(() =>
       createViewer({

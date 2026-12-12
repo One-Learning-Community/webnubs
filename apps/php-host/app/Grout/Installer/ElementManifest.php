@@ -122,11 +122,19 @@ final class ElementManifest
                         continue;
                     }
                     $default = $property['default'] ?? null;
-                    $tokens[] = ['name' => $name, 'syntax' => $syntax, 'default' => is_string($default) ? $default : null];
+                    $token = ['name' => $name, 'syntax' => $syntax, 'default' => is_string($default) ? $default : null];
+                    // What an authoring page shows, and the colour it is drawn on for the
+                    // contrast warning (non-standard `on`, published by @webnubs/build-config).
+                    foreach (['description', 'on'] as $member) {
+                        if (is_string($property[$member] ?? null)) {
+                            $token[$member] = $property[$member];
+                        }
+                    }
+                    $tokens[$name] ??= $token;
                 }
             }
         }
 
-        return $tokens === [] ? null : $tokens;
+        return $tokens === [] ? null : array_values($tokens);
     }
 }

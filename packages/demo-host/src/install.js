@@ -173,6 +173,11 @@ export function tokensFromManifest(manifest) {
           name: property.name,
           syntax: property.syntax,
           default: typeof property.default === 'string' ? property.default : undefined,
+          // What an authoring tool shows and pairs for its contrast warning.
+          ...(typeof property.description === 'string'
+            ? { description: property.description }
+            : {}),
+          ...(typeof property.on === 'string' ? { on: property.on } : {}),
         });
       }
     }

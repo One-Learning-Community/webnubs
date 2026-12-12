@@ -183,9 +183,9 @@ describe('4. same bytes, both sides', () => {
     //
     // `./tokens` is the third, argued here as asked: it checks a theming token's value
     // against its declared type and layers a host's values under an author's. Like
-    // `./envelope-structure` it has no dialect, no error mode and no subschema, and it is a
-    // separate entry so the viewer can take the token grammar without the JSON Schema
-    // validator behind ".".
+    // `./envelope-structure` it has no dialect, no error mode and no subschema. It re-exports
+    // `@webnubs/protocol-types/tokens` for the studio and the kit; the viewer imports that
+    // directly, since it depends on no part of this package.
     //
     // The claim the count used to carry is not left to this list: the case below
     // asserts it directly, over the modules rather than over the map.

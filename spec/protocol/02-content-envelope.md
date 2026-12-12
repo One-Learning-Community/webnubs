@@ -815,7 +815,7 @@ value of a declared syntax, never style text.
 
 > A widget entry **MAY** carry a `tokens` property. Where it does, its value
 > **MUST** be an object each of whose property names begins with `--` and each of
-> whose values is a string.
+> whose values is a string of at most 128 characters.
 
 **Target:** host
 
@@ -868,11 +868,19 @@ decided its branding is not the author's to change.
 
 #### ENVELOPE-039
 
-> A container entry's token values **MUST** reach the widgets in its slots, and a
-> child entry's own value for a token **MUST** win over its container's.
+> A container entry's values, for the tokens the container's element manifest
+> declares, **MUST** reach the widgets in its slots, and a child entry's own value for
+> a token **MUST** win over its container's. Where a host has declined entry values
+> for a child's widget (`ENVELOPE-038`), its container's entry values **MUST NOT**
+> reach that child either.
 
 **Target:** host
 
 Rationale (non-normative): a custom property set on a container's element is
 inherited by the children it slots, so this is what CSS does on its own; the
-requirement makes it something an author can rely on when theming a group.
+requirement makes it something an author can rely on when theming a group. A group
+is themed through the tokens the container declares, which are the ones its own
+styles read: a child token the container does not declare, such as the colour a
+child draws on its accent, cannot be set for the group and keeps the child's own
+value. The last sentence keeps a host's decision about a widget's branding from
+being undone by placing the widget in a container.

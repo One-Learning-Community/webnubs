@@ -50,7 +50,7 @@ const MANIFEST = {
           name: 'WidgetClass',
           customElement: true,
           cssProperties: [
-            { name: '--a', syntax: '<color>', default: '#000', description: 'A.' },
+            { name: '--a', syntax: '<color>', default: '#000', description: 'A.', on: '--b' },
             { name: '--b', syntax: '<length>', default: '8px' },
             { name: '--c', syntax: '<url>', default: 'x' },
             { name: 'd', syntax: '<color>', default: '#000' },
@@ -64,7 +64,7 @@ const MANIFEST = {
 describe('tokensFromManifest', () => {
   it("keeps each declared token's name, syntax and default, and drops what the spec does not know", () => {
     expect(tokensFromManifest(MANIFEST)).toEqual([
-      { name: '--a', syntax: '<color>', default: '#000' },
+      { name: '--a', syntax: '<color>', default: '#000', description: 'A.', on: '--b' },
       { name: '--b', syntax: '<length>', default: '8px' },
     ]);
   });

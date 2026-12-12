@@ -175,7 +175,8 @@ make it exercise what the nub renders.
 - **F-49.** Every required string carries `minLength: 1`, so an empty required field cannot
   publish. The check walks `properties` and `items` and names the pointer.
 - **The catalogs.** No `//` comment keys shipped as entries (F-39), string values only, and
-  every `x-grout` label and description key resolves in `authoring/en.json`.
+  every `x-grout` label and description key, and the root's `x-grout.name` (the widget's name,
+  FORM-042), resolves in `authoring/en.json`.
 - **The element manifest** declares a custom element class and the exports `WidgetClass`,
   `suggestedTagName` and `capabilities`. `dist/custom-elements.json` says the same as the
   source, compared parsed, because the build re-emits it with sorted keys.

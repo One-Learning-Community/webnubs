@@ -13,14 +13,16 @@ skeleton's, and rewrite or delete each one.
 ## Config
 
 `form-schema.json` is the authoring contract (JSON Schema 2020-12, `configVersion` 1). Every
-field's label and description are keys in `authoring/en.json`.
+field's label and description are keys in `authoring/en.json`, and so is the widget's own name:
+the root's `x-grout.name` points at `__NUB_NAME__.name`, which a host shows wherever it lists the
+widget (FORM-042).
 
 | Field       | Type                   | Required | Notes                                                                      |
 | ----------- | ---------------------- | -------- | -------------------------------------------------------------------------- |
 | `statement` | string, `minLength: 1` | yes      | TEMPLATE: inline Markdown (emphasis, code, https links). The kit's placeholder |
 
 TEMPLATE: the nub's own fields. Every required string carries `minLength: 1` (F-49), and every
-`x-grout` label and description key resolves in `authoring/en.json`. The distribution checks fail,
+`x-grout` label and description key, and the root's name, resolves in `authoring/en.json`. The distribution checks fail,
 naming the pointer, if either is missing.
 
 ## Behaviour

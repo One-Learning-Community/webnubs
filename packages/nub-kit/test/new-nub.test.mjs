@@ -239,6 +239,17 @@ describe('names: any vendor prefix', () => {
     assert.match(source, /class AcmeTrueFalse extends WebNubsElement/);
   });
 
+  test('the widget is named by its title, through its catalog (FORM-042)', () => {
+    const into = scratchDir('widget-name');
+    const result = generate(['acme-true-false', '--title', 'Agree or not', '--into', into]);
+    assert.equal(result.status, 0, result.stderr);
+    const nub = join(into, 'acme-true-false');
+    const schema = JSON.parse(readFileSync(join(nub, 'form-schema.json'), 'utf8'));
+    const catalog = JSON.parse(readFileSync(join(nub, 'authoring', 'en.json'), 'utf8'));
+    assert.deepEqual(schema['x-grout'], { name: 'acme-true-false.name' });
+    assert.equal(catalog['acme-true-false.name'], 'Agree or not');
+  });
+
   test("--into defaults to the repository's widgets/", () => {
     // An existing target is refused before anything is written, and the refusal names the
     // resolved path, so the default is observable without generating into the real tree.
@@ -582,6 +593,15 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     const problems = checkCatalogKeys(schema, catalog);
     assert.equal(problems.length, 1);
     assert.match(problems[0], /acme-fixture\.statement\.description/);
+  });
+
+  test("catalog keys: the root's x-grout.name resolves in authoring/en.json too", () => {
+    const schema = templateJson('form-schema.json');
+    const catalog = templateJson('authoring/en.json');
+    delete catalog['acme-fixture.name'];
+    assert.deepEqual(checkCatalogKeys(schema, catalog), [
+      'form-schema.json/x-grout/name: "acme-fixture.name" is not a key in authoring/en.json.',
+    ]);
   });
 
   test('the element manifest: the skeleton passes', () => {

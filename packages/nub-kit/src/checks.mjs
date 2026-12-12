@@ -14,7 +14,8 @@
 //   cannot publish (F-49);
 // - every catalog is a flat map of strings with no `//` comment keys, because a host installs
 //   a catalog as data and a comment key ships as an entry (F-39, FORM-028), and every
-//   `x-grout` label and description key resolves in `authoring/en.json` (FORM-029);
+//   `x-grout` label and description key, and the root's name, resolves in `authoring/en.json`
+//   (FORM-029, FORM-042);
 // - the element manifest parses, ships into `dist/` saying the same thing, declares a custom element
 //   and names the three exports a host reads (AUTHORING-004);
 // - the built module imports only what a host provides, and queries no preference
@@ -232,7 +233,8 @@ export function checkCatalog(catalog, label) {
 }
 
 /**
- * Every `x-grout` `label` and `description` key in the schema resolves in the catalog.
+ * Every `x-grout` `label` and `description` key in the schema, and the root's `name` (FORM-042),
+ * resolves in the catalog.
  *
  * @param {unknown} schema
  * @param {Record<string, unknown>} catalog The field catalog, `authoring/en.json`.
@@ -248,7 +250,7 @@ export function checkCatalogKeys(schema, catalog) {
     if (!isPlainObject(node)) return;
     for (const [key, child] of Object.entries(node)) {
       if (key === 'x-grout' && isPlainObject(child)) {
-        for (const member of ['label', 'description']) {
+        for (const member of pointer === '' ? ['name'] : ['label', 'description']) {
           const catalogKey = child[member];
           if (catalogKey === undefined) continue;
           if (typeof catalogKey !== 'string' || !Object.hasOwn(catalog ?? {}, catalogKey)) {

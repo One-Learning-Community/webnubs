@@ -5,7 +5,9 @@ namespace Tests\Feature\Grout;
 use App\Grout\Installer\FileRole;
 use App\Grout\Viewer\ViewerConfiguration;
 use App\Models\ContentInstance;
+use App\Models\InstalledModule;
 use App\Models\InstalledModuleFile;
+use App\Models\WidgetTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
@@ -162,7 +164,7 @@ class AuthorPageTest extends TestCase
         $data = $this->authorData($this->get(self::MCQ_PAGE)->assertOk()->getContent());
         $mcq = $this->modules['widgets/webnubs-widget-mcq.js'];
 
-        $this->assertSame(['content', 'widget', 'module', 'files', 'locale', 'save', 'contentUrl', 'preview'], array_keys(get_object_vars($data)));
+        $this->assertSame(['content', 'widget', 'module', 'files', 'locale', 'save', 'contentUrl', 'preview', 'tokens'], array_keys(get_object_vars($data)));
 
         $this->assertEquals((object) ['contentInstanceId' => 'photosynthesis-demo', 'title' => 'Photosynthesis check'], $data->content);
 
@@ -444,5 +446,41 @@ class AuthorPageTest extends TestCase
         $this->assertSame('en', $lang[1]);
         preg_match('/<html lang="([^"]+)">/', $this->get('/content/photosynthesis-demo')->getContent(), $contentLang);
         $this->assertSame('en', $contentLang[1]);
+    }
+
+    #[Test]
+    public function the_data_block_carries_the_widgets_tokens_the_entrys_values_and_the_hosts_theme(): void
+    {
+        $declared = [['name' => '--wn-accent', 'syntax' => '<color>', 'default' => '#154a9e', 'description' => 'Accent.']];
+        InstalledModule::where('path', 'widgets/webnubs-widget-mcq.js')->update(['tokens' => json_encode($declared)]);
+
+        $data = $this->authorData($this->get(self::MCQ_PAGE)->assertOk()->getContent());
+        $this->assertSame(['declarations', 'values', 'host', 'authorTheming', 'group'], array_keys(get_object_vars($data->tokens)));
+        $this->assertSame('--wn-accent', $data->tokens->declarations[0]->name);
+        $this->assertEquals(new \stdClass, $data->tokens->values);
+        $this->assertEquals(new \stdClass, $data->tokens->host);
+        $this->assertTrue($data->tokens->authorTheming);
+        $this->assertFalse($data->tokens->group);
+
+        WidgetTheme::create(['path' => 'widgets/webnubs-widget-mcq.js', 'values' => ['--wn-accent' => '#aa0000'], 'author_theming' => false]);
+        $content = ContentInstance::where('public_id', 'photosynthesis-demo')->sole();
+        $widgets = $content->widgets;
+        $widgets[0]['tokens'] = (object) ['--wn-accent' => '#00aa00'];
+        $content->widgets = $widgets;
+        $content->save();
+
+        $data = $this->authorData($this->get(self::MCQ_PAGE)->assertOk()->getContent());
+        $this->assertEquals((object) ['--wn-accent' => '#00aa00'], $data->tokens->values);
+        $this->assertEquals((object) ['--wn-accent' => '#aa0000'], $data->tokens->host);
+        $this->assertFalse($data->tokens->authorTheming);
+    }
+
+    #[Test]
+    public function a_container_entrys_theme_is_the_groups(): void
+    {
+        $data = $this->authorData($this->get(self::authorUrl('unit-review', 'unit-review-steps'))->assertOk()->getContent());
+
+        $this->assertTrue($data->tokens->group);
+        $this->assertSame([], $data->tokens->declarations);
     }
 }

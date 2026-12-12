@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Grout;
 use App\Grout\Authoring\AuthoringFiles;
 use App\Grout\Authoring\EntryPublisher;
 use App\Grout\Authoring\PublishUnavailable;
+use App\Grout\Authoring\TokenShape;
 use App\Grout\Csp\CspNonce;
 use App\Grout\Installer\FileRole;
 use App\Grout\Runtime\RuntimeBuilds;
@@ -80,6 +81,7 @@ class AuthorController extends Controller
         }
         $studioBase = config('grout.public_path').'/'.$studio->runtimeDir()."/{$build}";
 
+        $host = $viewer->hostTheme($module->path);
         $locale = app()->getLocale();
         $catalog = $files->file($module, FileRole::Catalog, $locale);
         $migrations = $files->file($module, FileRole::Migrations);
@@ -124,6 +126,16 @@ class AuthorController extends Controller
                 // D-09: what the preview hands the runtime viewer. A container's children are
                 // compared under MIGRATE-035 here exactly as the render path compares them.
                 'preview' => $viewer->previewFor($content, $entry['widgetId']),
+                // The Theme section (ENVELOPE-036..039): the widget's declared tokens, the entry's
+                // own values, the host's values it starts from, whether the host lets authors'
+                // values through, and whether this entry themes a group (a container).
+                'tokens' => [
+                    'declarations' => $module->tokens ?? [],
+                    'values' => (object) (array) ($entry['tokens'] ?? []),
+                    'host' => (object) $host['values'],
+                    'authorTheming' => $host['authorTheming'],
+                    'group' => is_array($entry['slots'] ?? null) && array_is_list($entry['slots']),
+                ],
             ],
         ]);
     }
@@ -148,7 +160,10 @@ class AuthorController extends Controller
         } catch (JsonException) {
             $body = null;
         }
-        if (! $body instanceof stdClass || ! self::hasExactly($body, ['config', 'configVersion']) || ! is_int($body->configVersion)) {
+        if (! $body instanceof stdClass
+            || ! (self::hasExactly($body, ['config', 'configVersion']) || self::hasExactly($body, ['config', 'configVersion', 'tokens']))
+            || ! is_int($body->configVersion)
+            || (property_exists($body, 'tokens') && (! $body->tokens instanceof stdClass || ! TokenShape::valid($body->tokens)))) {
             return response()->json(['ok' => false, 'reason' => 'malformed'], 422);
         }
 
@@ -163,6 +178,7 @@ class AuthorController extends Controller
                 $module->config_version,
                 $module->path,
                 fn () => $files->verifiedBytes($formSchema),
+                $body->tokens ?? null,
             );
         } catch (PublishUnavailable $e) { // a ContentCheckFailed, or bytes that no longer match their install record
             report($e->getPrevious() ?? $e);

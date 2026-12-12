@@ -90,6 +90,14 @@ export default defineComponent({
 
     /** The document as the author has it now: the opened config with every change folded in. */
     let current = {};
+    /**
+     * The Theme section (data.tokens). The author's values for this entry as the section has
+     * them now, unsaved ones included; sent with a publish only when the host lets authors'
+     * values through and the widget declares tokens, so a declined theme stays as stored.
+     */
+    const theme = data.tokens;
+    const themed = theme.authorTheming && theme.declarations.length !== 0;
+    const tokens = ref({ ...theme.values });
     let preview = null;
     let settleTimer = null;
     const previewRoot = ref(null);
@@ -100,7 +108,7 @@ export default defineComponent({
 
     async function showPreview() {
       if (preview === null) return;
-      const outcome = await preview.show(current, formSchema.value.configVersion);
+      const outcome = await preview.show(current, formSchema.value.configVersion, themed ? tokens.value : undefined);
       if (outcome.superseded) return;
       if (outcome.renderable) {
         everShown = true;
@@ -113,10 +121,19 @@ export default defineComponent({
       }
     }
 
-    function onChange(change) {
-      current = applyChange(current, change);
+    function schedulePreview() {
       clearTimeout(settleTimer);
       settleTimer = setTimeout(showPreview, PREVIEW_SETTLE_MS);
+    }
+
+    function onChange(change) {
+      current = applyChange(current, change);
+      schedulePreview();
+    }
+
+    function onTokens(next) {
+      tokens.value = next;
+      schedulePreview();
     }
 
     onBeforeUnmount(() => {
@@ -190,6 +207,7 @@ export default defineComponent({
       const outcome = await saveEntry(globalThis.fetch.bind(globalThis), data.save, {
         config: edited,
         configVersion: formSchema.value.configVersion,
+        ...(themed ? { tokens: tokens.value } : {}),
       });
       if (!outcome.ok) {
         await showRefusal(outcome);
@@ -242,6 +260,9 @@ export default defineComponent({
       focusProblem: (pointer) => focusField(pointer, { root: root.value ?? undefined }),
       onChange,
       onRefused,
+      theme,
+      tokens,
+      onTokens,
       previewRoot,
       previewStatus: computed(() => {
         if (previewState.value === 'nothing') return CHROME_EN['studio.preview.nothing'];
@@ -275,7 +296,13 @@ export default defineComponent({
       :installed-widget="installedWidget"
       :publish="publish"
       :check-config="askWidget"
+      :token-declarations="theme.declarations"
+      :tokens="tokens"
+      :author-theming="theme.authorTheming"
+      :theme-group="theme.group"
+      :token-baseline="theme.host"
       @change="onChange"
+      @tokens="onTokens"
       @refused="onRefused"
     />
 

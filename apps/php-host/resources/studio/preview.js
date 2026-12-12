@@ -22,11 +22,11 @@ import { withEntryConfig } from './document.js';
 /**
  * @param {{
  *   root: Element,
- *   preview: {origins: object, manifest: object, content: {widgets: Array<object>}},
+ *   preview: {origins: object, manifest: object, tokens?: object, content: {widgets: Array<object>}},
  *   widgetId: string,
  *   formSchema: object,
  * }} options
- * @returns {{show: (config: unknown, configVersion: number) => Promise<{renderable: boolean, error?: unknown, superseded?: boolean}>, destroy: () => void}}
+ * @returns {{show: (config: unknown, configVersion: number, tokens?: Record<string, string>) => Promise<{renderable: boolean, error?: unknown, superseded?: boolean}>, destroy: () => void}}
  */
 export function createPreview({ root, preview, widgetId, formSchema }) {
   let viewer = null;
@@ -38,7 +38,11 @@ export function createPreview({ root, preview, widgetId, formSchema }) {
     root.replaceChildren();
   }
 
-  async function show(config, configVersion) {
+  /**
+   * `tokens`, when given, are the author's current theme values for the edited entry, unsaved
+   * ones included; the host's come from `preview.tokens`, under them (ENVELOPE-038).
+   */
+  async function show(config, configVersion, tokens) {
     if (!validateField(formSchema, config, undefined).valid) return { renderable: false };
 
     generation += 1;
@@ -48,8 +52,9 @@ export function createPreview({ root, preview, widgetId, formSchema }) {
     const current = createViewer({
       origins: preview.origins,
       manifest: preview.manifest,
+      tokens: preview.tokens,
       root,
-      content: withEntryConfig(preview.content, widgetId, config, configVersion),
+      content: withEntryConfig(preview.content, widgetId, config, configVersion, tokens),
     });
     viewer = current;
 

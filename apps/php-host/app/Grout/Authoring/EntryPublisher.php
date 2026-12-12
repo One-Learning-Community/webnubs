@@ -37,6 +37,8 @@ class EntryPublisher
      * @param  mixed  $config  the edited config, decoded in object mode (so `{}` stays `{}`)
      * @param  ?int  $installedConfigVersion  the module's installed form schema revision
      * @param  string|Closure(): string  $schemaText  the form schema's verified bytes, or how to verify them
+     * @param  ?object  $tokens  the entry's theme values (ENVELOPE-036), shape-checked by the caller: null
+     *                           leaves the stored ones as they are, an empty object removes them
      * @return array{ok: true}|array{ok: false, reason: string, problems: list<array{pointer: string, message: string}>}
      *
      * @throws PublishUnavailable
@@ -49,6 +51,7 @@ class EntryPublisher
         ?int $installedConfigVersion,
         string $modulePath,
         string|Closure $schemaText,
+        ?object $tokens = null,
     ): array {
         if ($configVersion !== $installedConfigVersion) {
             return self::refused('config-version', [[
@@ -81,7 +84,7 @@ class EntryPublisher
             ], $verdict['errors']));
         }
 
-        DB::transaction(function () use ($content, $widgetId, $config, $configVersion) {
+        DB::transaction(function () use ($content, $widgetId, $config, $configVersion, $tokens) {
             // Re-read inside the transaction. SQLite runs it IMMEDIATE (the write lock is taken at
             // BEGIN), so nothing can change the row between this read and the write.
             $fresh = ContentInstance::whereKey($content->getKey())->firstOrFail();
@@ -94,6 +97,17 @@ class EntryPublisher
             // and the configVersion old, or the reverse (ENVELOPE-029, MIGRATE-036/037).
             // Every other key keeps its value and its position.
             $widgets[$index] = [...$widgets[$index], 'config' => $config, 'configVersion' => $configVersion];
+
+            // The author's theme for this entry, saved with its config. Absent: kept as stored
+            // (the page sends none when the host declines authors' values, so switching that back
+            // on brings them back). Empty: removed, so the entry carries no empty `tokens`.
+            if ($tokens !== null) {
+                if (get_object_vars($tokens) === []) {
+                    unset($widgets[$index]['tokens']);
+                } else {
+                    $widgets[$index]['tokens'] = $tokens;
+                }
+            }
 
             $fresh->replaceAuthoringWidgets($widgets);
             $fresh->save();

@@ -6,10 +6,10 @@ use App\Grout\Authoring\ContentCheck;
 use App\Grout\Authoring\EntryPublisher;
 use App\Models\ContentInstance;
 use App\Models\InstalledModuleFile;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use ArrayObject;
 use Closure;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
@@ -210,11 +210,11 @@ class AuthorSaveTest extends TestCase
                 parent::__construct($check);
             }
 
-            public function publish(ContentInstance $content, string $widgetId, mixed $config, int $configVersion, ?int $installedConfigVersion, string $modulePath, string|Closure $schemaText): array
+            public function publish(ContentInstance $content, string $widgetId, mixed $config, int $configVersion, ?int $installedConfigVersion, string $modulePath, string|Closure $schemaText, ?object $tokens = null): array
             {
                 $this->calls[] = [$content->public_id, $widgetId, $configVersion, $installedConfigVersion, $modulePath];
 
-                return parent::publish($content, $widgetId, $config, $configVersion, $installedConfigVersion, $modulePath, $schemaText);
+                return parent::publish($content, $widgetId, $config, $configVersion, $installedConfigVersion, $modulePath, $schemaText, $tokens);
             }
         });
 
@@ -311,5 +311,48 @@ class AuthorSaveTest extends TestCase
                 return false;
             }
         });
+    }
+
+    /** The stored MCQ entry, decoded in object mode. */
+    private static function storedMcq(): object
+    {
+        return json_decode(self::rawWidgets('photosynthesis-demo'), false, 512, JSON_THROW_ON_ERROR)[0];
+    }
+
+    private function bodyWithTokens(mixed $tokens): string
+    {
+        return json_encode(['config' => self::mcqConfig(), 'configVersion' => 1, 'tokens' => $tokens], self::FLAGS);
+    }
+
+    #[Test]
+    public function a_save_with_tokens_stores_them_on_the_entry_and_an_empty_set_removes_them(): void
+    {
+        $this->putRaw(self::MCQ, $this->bodyWithTokens(['--wn-accent' => '#123456']))->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertEquals((object) ['--wn-accent' => '#123456'], self::storedMcq()->tokens);
+
+        $this->putRaw(self::MCQ, $this->bodyWithTokens(new \stdClass))->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertObjectNotHasProperty('tokens', self::storedMcq());
+    }
+
+    #[Test]
+    public function a_save_without_tokens_keeps_the_stored_ones(): void
+    {
+        $this->putRaw(self::MCQ, $this->bodyWithTokens(['--wn-accent' => '#123456']))->assertOk();
+
+        $this->putRaw(self::MCQ, $this->body(self::mcqConfig()))->assertOk()->assertExactJson(['ok' => true]);
+
+        $this->assertEquals((object) ['--wn-accent' => '#123456'], self::storedMcq()->tokens);
+    }
+
+    #[Test]
+    public function tokens_of_the_wrong_shape_are_malformed_and_write_nothing(): void
+    {
+        $before = self::rawWidgets('photosynthesis-demo');
+
+        foreach ([['#123456'], ['accent' => '#123456'], ['--wn-accent' => 1], ['--wn-accent' => str_repeat('a', 129)], 'red', null] as $tokens) {
+            $this->putRaw(self::MCQ, $this->bodyWithTokens($tokens))->assertStatus(422)->assertExactJson(['ok' => false, 'reason' => 'malformed']);
+        }
+
+        $this->assertSame($before, self::rawWidgets('photosynthesis-demo'));
     }
 }

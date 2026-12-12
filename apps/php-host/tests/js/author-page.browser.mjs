@@ -231,6 +231,28 @@ const settle = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
 const focusedId = (page) => page.evaluate(() => document.activeElement?.id ?? null);
 const focusedText = (page) => page.evaluate(() => document.activeElement?.textContent?.trim() ?? null);
 
+/** A custom property's computed value on the widget inside `rootSelector`, through shadow roots. */
+const widgetProperty = (page, rootSelector, name) =>
+  page.evaluate(
+    ({ rootSelector, name }) => {
+      const walk = (root) => {
+        for (const el of root.querySelectorAll('*')) {
+          if (el.localName.includes('mcq')) return el;
+          const inner = el.shadowRoot && walk(el.shadowRoot);
+          if (inner) return inner;
+        }
+        return null;
+      };
+      const root = document.querySelector(rootSelector);
+      const el = root && walk(root);
+      return el ? getComputedStyle(el).getPropertyValue(name).trim() : null;
+    },
+    { rootSelector, name },
+  );
+
+/** Run one statement against the scratch copy (never the live DB). */
+const scratchSql = (sql) => execFileSync('sqlite3', [join(scratchDir, 'database.sqlite'), sql]);
+
 describe('the author page', () => {
   it('A: an edited stem, published, renders on the content page', async () => {
     const t = await open();
@@ -483,6 +505,61 @@ describe('the author page', () => {
       assert.deepEqual(await storedEntry(), before, 'the stored entry is unchanged');
       assert.deepEqual(t.errors, [], 'console errors');
     } finally {
+      await t.close();
+    }
+  });
+
+  it("I: a theme value previews live, survives a field edit, and is published with the config", async () => {
+    const t = await open();
+    try {
+      const stem = await openAuthorPage(t);
+      const section = t.page.locator('[data-wn-theme]');
+      await section.waitFor({ timeout: 5000 });
+      const gap = section.locator('[data-wn-token="--wn-space-sm"] input');
+      await gap.fill('15px');
+      await gap.dispatchEvent('change');
+      await settle(800);
+      assert.equal(await widgetProperty(t.page, '#grout-preview', '--wn-space-sm'), '15px');
+
+      const marker = `Themed stem ${Date.now()}`;
+      await stem.fill(marker);
+      await t.page.locator('#grout-preview').getByText(marker).waitFor({ timeout: 5000 });
+      assert.equal(await widgetProperty(t.page, '#grout-preview', '--wn-space-sm'), '15px', 'a field edit kept the theme');
+
+      const { status, body } = await publish(t.page);
+      assert.equal(status, 200);
+      assert.deepEqual(body, { ok: true });
+      assert.deepEqual((await storedEntry()).tokens, { '--wn-space-sm': '15px' });
+      assert.deepEqual(t.errors, [], 'console errors');
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("J: with the host's values shown as the starting point, and author theming off, there is no section and a publish keeps the stored theme", async () => {
+    const t = await open();
+    try {
+      scratchSql(
+        `insert into widget_themes (path, "values", author_theming, created_at, updated_at) ` +
+          `values ('widgets/webnubs-widget-mcq.js', '{"--wn-space-xs":"3px"}', 1, datetime('now'), datetime('now'))`,
+      );
+      await openAuthorPage(t);
+      const row = t.page.locator('[data-wn-theme] [data-wn-token="--wn-space-xs"]');
+      await row.getByText('Host value: 3px').waitFor({ timeout: 5000 });
+      await settle(800);
+      assert.equal(await widgetProperty(t.page, '#grout-preview', '--wn-space-xs'), '3px', "the preview has the host's value");
+
+      scratchSql(`update widget_themes set author_theming = 0 where path = 'widgets/webnubs-widget-mcq.js'`);
+      const before = (await storedEntry()).tokens;
+      const stem = await openAuthorPage(t);
+      assert.equal(await t.page.locator('[data-wn-theme]').count(), 0);
+      await stem.fill(`Unthemed stem ${Date.now()}`);
+      const { body } = await publish(t.page);
+      assert.deepEqual(body, { ok: true });
+      assert.deepEqual((await storedEntry()).tokens, before, 'the stored theme is untouched');
+      assert.deepEqual(t.errors, [], 'console errors');
+    } finally {
+      scratchSql(`delete from widget_themes`);
       await t.close();
     }
   });

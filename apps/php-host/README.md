@@ -405,6 +405,37 @@ container's children follow it, compared.
 - No override catalog (FORM-035).
 - The last write wins per entry.
 
+**Theme.** When the widget declares theming tokens (its element manifest's `cssProperties`,
+recorded at install), the form ends with a Theme section: an input per token, starting from the
+host's values (labelled "Host value") where the Widgets page set any, else the widget's
+defaults. Edits show in the preview at once, unsaved, over the host's values. Publish sends them
+with the config as the entry's `tokens`; an empty set removes them. On a container's entry the
+section themes the whole group. When the host has turned author theming off for the widget the
+section is absent, and a publish sends no `tokens`, so the entry's stored ones are kept for when
+it is turned back on. The server checks their shape only (`TokenShape`); the viewer applies a
+value only to a declared token and only when it suits the token's syntax.
+
+## The Widgets page
+
+`/author/widgets`, behind the same local-only switch as the author pages (no authentication),
+linked from the composition page. It lists every installed widget by title. For one that
+declares tokens it shows the same Theme section the author page uses, with the host's values,
+and a "Let authors theme this widget" switch; each widget has its own Save. The values are stored
+in `widget_themes`, keyed by the module's logical path, so a reinstall at a new version keeps
+them; a value for a token the new version no longer declares is ignored by the viewer with a
+diagnostic. Every viewer this host boots (the content page, the framed page, the author page's
+preview) gets them as `createViewer`'s `tokens` option, keyed by digest: the host's values under
+any author's, and author theming off where the host said so (ENVELOPE-038). A learner who asks
+for more contrast gets the widget's own colours either way (A11Y-030).
+
+`PUT /author/widgets/theme` takes exactly `{path, values, authorTheming}` and answers
+`{ok: true}`; 422 `{ok: false, reason: "malformed"}` for any other shape or a `values` that is not
+an object of `--name` to text of at most 128 characters; 422 `not-installed` for a path with no
+install record; 413 over 1 MiB; 419 without the CSRF token.
+
+A widget installed before its declarations were recorded (2026-12-11) shows "Nothing to theme"
+until it is reinstalled.
+
 ## Composing content
 
 The composition page builds content in the host: a content instance, its widgets and their
@@ -1302,6 +1333,20 @@ collector fires) and axe:
 
 ```sh
 node --test tests/js/author-page.browser.mjs
+```
+
+It also covers the Theme section: a value previewed live and kept across a field edit, then
+published; the host's value shown as the starting point and in the preview; and, with author
+theming off, no section and a publish that keeps the stored theme. Its case H needs fill-blanks
+installed as a distribution too, as the samples are.
+
+The Widgets page runs the same way (`tests/js/widgets-page.browser.mjs`, same prerequisites): a
+saved host value and switch reach the content page's viewer and the learner's widget; every label
+points at its own input across widgets that share token names; no CSP violation; axe finds
+nothing.
+
+```sh
+node --test tests/js/widgets-page.browser.mjs
 ```
 
 The composition pages run the same way, against a scratch copy that the test migrates itself

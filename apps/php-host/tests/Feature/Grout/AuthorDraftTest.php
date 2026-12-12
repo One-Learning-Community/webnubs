@@ -102,4 +102,18 @@ class AuthorDraftTest extends TestCase
         $this->assertSame('Which gas?', json_decode($m[1])->content->widgets[0]->config->stem);
         $this->assertNull(ContentInstance::where('public_id', $publicId)->sole()->draft_widgets);
     }
+
+    #[Test]
+    public function tokens_saved_under_a_draft_join_the_draft_like_the_config(): void
+    {
+        $published = self::columns('photosynthesis-demo')['widgets'];
+        $this->addWidget('photosynthesis-demo', 'widgets/webnubs-estimate.js', 'Pending');
+
+        $body = substr(self::VALID, 0, -1).',"tokens":{"--wn-accent":"#123456"}}';
+        $this->putRaw(self::authorUrl('photosynthesis-demo', 'photosynthesis-inputs'), $body)
+            ->assertOk()->assertExactJson(['ok' => true]);
+
+        $this->assertSame($published, self::columns('photosynthesis-demo')['widgets']);
+        $this->assertSame('#123456', json_decode(self::columns('photosynthesis-demo')['draft_widgets'])[0]->tokens->{'--wn-accent'});
+    }
 }

@@ -25,10 +25,11 @@ export class PublishRefused extends Error {
 /**
  * @param {typeof fetch} fetchImpl
  * @param {{url: string, csrfToken: string}} target
- * @param {{config: unknown, configVersion: number}} body
+ * @param {{config: unknown, configVersion: number, tokens?: Record<string, string>}} body
+ *   `tokens` is sent only when given: absent, the server keeps the entry's stored ones.
  * @returns {Promise<{ok: true} | {ok: false, reason: string, problems?: Array<{pointer: string, message: string}>, status?: number | null}>}
  */
-export async function saveEntry(fetchImpl, target, { config, configVersion }) {
+export async function saveEntry(fetchImpl, target, { config, configVersion, tokens }) {
   let response;
   try {
     response = await fetchImpl(target.url, {
@@ -39,7 +40,7 @@ export async function saveEntry(fetchImpl, target, { config, configVersion }) {
         Accept: 'application/json',
         'X-CSRF-TOKEN': target.csrfToken,
       },
-      body: JSON.stringify({ config, configVersion }),
+      body: JSON.stringify(tokens === undefined ? { config, configVersion } : { config, configVersion, tokens }),
     });
   } catch {
     return transport(null);

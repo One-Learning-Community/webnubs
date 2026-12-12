@@ -421,3 +421,28 @@ test("saveTheme passes the server's reason through for a 422, and turns anything
     status: null,
   });
 });
+
+// the entry's tokens ------------------------------------------------------------------------
+
+test('saveEntry sends tokens when given, and no tokens key when not', async () => {
+  const withTokens = fakeFetch(() => response(200, { ok: true }));
+  await saveEntry(withTokens, TARGET, { config: {}, configVersion: 1, tokens: { '--x': '1px' } });
+  assert.equal(withTokens.calls[0].init.body, '{"config":{},"configVersion":1,"tokens":{"--x":"1px"}}');
+
+  const empty = fakeFetch(() => response(200, { ok: true }));
+  await saveEntry(empty, TARGET, { config: {}, configVersion: 1, tokens: {} });
+  assert.equal(empty.calls[0].init.body, '{"config":{},"configVersion":1,"tokens":{}}');
+
+  const without = fakeFetch(() => response(200, { ok: true }));
+  await saveEntry(without, TARGET, { config: {}, configVersion: 1 });
+  assert.equal(without.calls[0].init.body, '{"config":{},"configVersion":1}');
+});
+
+test("withEntryConfig sets the entry's tokens when given, removes them for {}, and leaves them otherwise", () => {
+  const content = { widgets: [{ widgetId: 'a', config: {}, configVersion: 1, tokens: { '--old': '1px' } }, { widgetId: 'b' }] };
+
+  assert.deepEqual(withEntryConfig(content, 'a', {}, 1, { '--x': '2px' }).widgets[0].tokens, { '--x': '2px' });
+  assert.equal('tokens' in withEntryConfig(content, 'a', {}, 1, {}).widgets[0], false);
+  assert.deepEqual(withEntryConfig(content, 'a', {}, 1).widgets[0].tokens, { '--old': '1px' });
+  assert.deepEqual(withEntryConfig(content, 'a', {}, 1, { '--x': '2px' }).widgets[1], { widgetId: 'b' });
+});

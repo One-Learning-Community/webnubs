@@ -112,18 +112,29 @@ export function applyChange(config, { pointer, value }) {
 /**
  * A fresh content envelope with one entry's config and configVersion replaced together, in one
  * literal (ENVELOPE-029). Every other entry, and every other member of that entry, is passed
- * through as it is.
+ * through as it is, except `tokens` when given: the entry's theme values are set to it, and an
+ * empty object removes them (ENVELOPE-036).
  *
  * @param {{widgets: Array<object>}} content
  * @param {string} widgetId
  * @param {unknown} config
  * @param {number} configVersion
+ * @param {Record<string, string>} [tokens]
  * @returns {object}
  */
-export function withEntryConfig(content, widgetId, config, configVersion) {
+export function withEntryConfig(content, widgetId, config, configVersion, tokens) {
   return {
     ...content,
-    widgets: content.widgets.map((entry) => (entry.widgetId === widgetId ? { ...entry, config, configVersion } : entry)),
+    widgets: content.widgets.map((entry) => {
+      if (entry.widgetId !== widgetId) return entry;
+      const next = { ...entry, config, configVersion };
+      if (tokens === undefined) return next;
+      if (Object.keys(tokens).length === 0) {
+        delete next.tokens;
+        return next;
+      }
+      return { ...next, tokens };
+    }),
   };
 }
 

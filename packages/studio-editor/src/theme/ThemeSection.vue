@@ -120,19 +120,25 @@ export default defineComponent({
     <div v-for="row in rows" :key="row.name" class="wn-theme__row" :data-wn-token="row.name">
       <label class="wn-theme__label" :for="idOf(row)">{{ row.description ?? row.name }}</label>
       <code class="wn-theme__name">{{ row.name }}</code>
-      <input
-        :id="idOf(row)"
-        type="text"
-        :value="valueOf(row)"
-        :aria-invalid="problemOf(row) === '' ? undefined : 'true'"
-        @change="set(row, $event.target.value)"
-      />
+      <!--
+        THE PICKER COMES BEFORE THE TEXT FIELD IN THE DOCUMENT, and the grid draws it after. Typing
+        a colour no picker can show and pressing Tab removes the picker as focus moves to it, which
+        would leave focus on the page body; from the text field, Tab now always reaches Reset.
+      -->
       <input
         v-if="pickable(row) !== undefined"
         type="color"
         class="wn-theme__picker"
-        :aria-label="fill(chrome('studio.theme.pick'), { name: row.description ?? row.name })"
+        :aria-label="fill(chrome('studio.theme.pick'), { name: (row.description ?? row.name).replace(/\.+$/, '') })"
         :value="pickable(row)"
+        @change="set(row, $event.target.value)"
+      />
+      <input
+        :id="idOf(row)"
+        type="text"
+        class="wn-theme__text"
+        :value="valueOf(row)"
+        :aria-invalid="problemOf(row) === '' ? undefined : 'true'"
         @change="set(row, $event.target.value)"
       />
       <button type="button" class="wn-theme__reset" @click="reset(row)">
@@ -159,6 +165,8 @@ export default defineComponent({
 .wn-theme__row {
   display: grid;
   grid-template-columns: 1fr auto auto;
+  /* Dense, so the text field, later in the document than the picker, still fills column one. */
+  grid-auto-flow: row dense;
   gap: var(--wn-space-xs) var(--wn-space-sm);
   align-items: center;
   margin-block-end: var(--wn-space-md);
@@ -168,7 +176,15 @@ export default defineComponent({
   grid-column: 1 / -1;
 }
 
-/* Reset keeps its column when a colour has no picker. */
+/* The text field, the picker and Reset keep their columns whatever is present. */
+.wn-theme__text {
+  grid-column: 1;
+}
+
+.wn-theme__picker {
+  grid-column: 2;
+}
+
 .wn-theme__reset {
   grid-column: 3;
 }

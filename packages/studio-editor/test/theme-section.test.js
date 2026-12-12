@@ -1,6 +1,7 @@
 // The Theme section: an author's values for the widget's declared tokens, built from the
 // declarations alone, applied to the preview, and emitted for the host to keep in the entry.
 import { describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, ref } from 'vue';
 
@@ -27,7 +28,7 @@ const DECLARATIONS = Object.freeze([
 ]);
 
 /** A controlled harness, as an embedder is: what the section emits is handed back to it. */
-function mount(props = {}) {
+function mount(props = {}, options = {}) {
   const emitted = [];
   const Harness = defineComponent({
     setup: () => {
@@ -48,13 +49,13 @@ function mount(props = {}) {
         });
     },
   });
-  const result = render(Harness);
+  const result = render(Harness, options);
   return { ...result, emitted };
 }
 
 const section = (container) => container.querySelector('[data-wn-theme]');
 const inputFor = (container, name) =>
-  section(container).querySelector(`[data-wn-token="${name}"] input`);
+  section(container).querySelector(`[data-wn-token="${name}"] input[type="text"]`);
 
 const pickerFor = (container, name) =>
   section(container).querySelector(`[data-wn-token="${name}"] input[type="color"]`);
@@ -89,8 +90,12 @@ describe('the Theme section', () => {
     const { container } = mount({ tokenBaseline: { '--t-surface': '#fafafa' } });
     expect(pickerFor(container, '--t-surface').value).toBe('#fafafa');
     expect(pickerFor(container, '--t-fg').value).toBe('#000000');
+    const text = inputFor(container, '--t-fg').getBoundingClientRect();
+    const picker = pickerFor(container, '--t-fg').getBoundingClientRect();
+    expect(picker.left).toBeGreaterThanOrEqual(text.right);
+    expect(Math.abs(picker.top - text.top)).toBeLessThan(8);
     expect(pickerFor(container, '--t-fg').getAttribute('aria-label')).toBe(
-      'Pick a colour: Text colour.',
+      'Pick a colour: Text colour',
     );
   });
 
@@ -139,6 +144,45 @@ describe('the Theme section', () => {
     const button = container.querySelector('.wn-button--publish').getBoundingClientRect();
     expect([theme.left, theme.right]).toEqual([form.left, form.right]);
     expect(Math.abs(button.right - field.right)).toBeLessThan(1);
+  });
+
+  it('moves focus from a colour field to its Reset when a typed colour takes the picker away', async () => {
+    const { container } = mount();
+    const field = inputFor(container, '--t-surface');
+    await userEvent.click(field);
+    await userEvent.keyboard('transparent');
+    await userEvent.tab();
+    await expect.poll(() => pickerFor(container, '--t-surface')).toBeNull();
+    expect(document.activeElement).toBe(
+      section(container).querySelector('[data-wn-token="--t-surface"] .wn-theme__reset'),
+    );
+  });
+
+  it("names the picker after the token's description without its full stop", () => {
+    const { container } = mount();
+    expect(pickerFor(container, '--t-fg').getAttribute('aria-label')).toBe(
+      'Pick a colour: Text colour',
+    );
+  });
+
+  it('keeps Publish under the Theme section beside a preview taller than both, on a wide page', async () => {
+    const wide = document.body.appendChild(document.createElement('div'));
+    wide.style.inlineSize = '1400px';
+    const tag = nextPreviewTag();
+    const { container } = mount(
+      { previewTag: tag, publish: async () => {} },
+      { container: wide },
+    );
+    definePreviewWidget(tag, PreviewWidget);
+    await nextTick();
+    const preview = container.querySelector('.wn-preview');
+    preview.style.minBlockSize = '3000px';
+    const theme = section(container).getBoundingClientRect();
+    const lastRow = [...section(container).querySelectorAll('.wn-theme__row')].at(-1);
+    const bar = container.querySelector('.wn-publish-bar').getBoundingClientRect();
+    expect(preview.getBoundingClientRect().left).toBeGreaterThan(theme.right);
+    expect(bar.top - lastRow.getBoundingClientRect().bottom).toBeLessThan(200);
+    wide.remove();
   });
 
   it('is absent with no declarations, and when the host switched author theming off', () => {

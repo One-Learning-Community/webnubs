@@ -438,15 +438,21 @@
   /* narrow container it would eat vertical space from the surface the       */
   /* author is typing into.                                                  */
   /*                                                                          */
-  /* THE ROW SPAN IS WHAT KEEPS THE MIGRATION NOTICE FROM PUSHING THE FORM    */
-  /* DOWN PAST A TALL PREVIEW. Auto-placement puts the notice in row one and  */
-  /* the form in row two when a notice exists, and the form in row one when   */
-  /* it does not; a panel confined to row one would make that row as tall as  */
-  /* itself either way. Spanning two rows costs nothing when the second is    */
-  /* empty, because there is no row gap.                                      */
+  /* THE PREVIEW SPANS EVERY ROW, AND THE LAST ROW TAKES ITS EXTRA HEIGHT.   */
+  /* The first column holds up to four items (the migration notice, the form, */
+  /* the Theme section, the Publish bar), each auto-placed in its own row. A  */
+  /* panel spanning only some of them would spread its height across those    */
+  /* rows and push the rest, Publish included, down past it. Four auto rows   */
+  /* then a flexible one: the auto rows stay as tall as their content, empty  */
+  /* ones collapse to nothing (there is no row gap), and only the last row,   */
+  /* which holds nothing in the first column, grows to fit the preview.       */
+  .wn-editor {
+    grid-template-rows: repeat(4, auto) 1fr;
+  }
+
   .wn-preview {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1 / -1;
     margin-block-start: 0;
     align-self: start;
     position: sticky;
@@ -464,9 +470,13 @@
 }
 
 @container (min-inline-size: 60rem) {
+  .wn-editor--side-by-side {
+    grid-template-rows: repeat(4, auto) 1fr;
+  }
+
   .wn-editor--side-by-side .wn-preview {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1 / -1;
     margin-block-start: 0;
     align-self: start;
     position: sticky;

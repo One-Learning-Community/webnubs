@@ -27,7 +27,8 @@
   ],
   "scripts": {
     "build": "vite build",
-    "size": "size-limit"
+    "size": "size-limit",
+    "workbench": "webnubs-workbench ."
   },
   "peerDependencies": {
     "lit": "catalog:",
@@ -43,6 +44,7 @@
     "@vitest/browser-playwright": "4.1.10",
     "@webnubs/build-config": "workspace:*",
     "@webnubs/form-schema": "workspace:*",
+    "@webnubs/workbench": "workspace:*",
     "lit": "catalog:",
     "playwright": "1.62.1",
     "size-limit": "13.0.3",

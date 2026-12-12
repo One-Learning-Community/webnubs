@@ -207,6 +207,43 @@ importers:
         specifier: 8.2.1
         version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
 
+  apps/workbench:
+    dependencies:
+      '@vitejs/plugin-vue':
+        specifier: 'catalog:'
+        version: 6.0.8(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vue@3.5.41(typescript@6.0.3))
+      '@webnubs/demo-host':
+        specifier: workspace:*
+        version: link:../../packages/demo-host
+      '@webnubs/form-schema':
+        specifier: workspace:*
+        version: link:../../packages/form-schema
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
+      '@webnubs/studio-editor':
+        specifier: workspace:*
+        version: link:../../packages/studio-editor
+      '@webnubs/viewer':
+        specifier: workspace:*
+        version: link:../../packages/viewer
+      jsonc-parser:
+        specifier: 3.3.1
+        version: 3.3.1
+      vite:
+        specifier: 8.2.1
+        version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.41(typescript@6.0.3)
+    devDependencies:
+      '@axe-core/playwright':
+        specifier: 4.13.0
+        version: 4.13.0(playwright-core@1.62.1)
+      '@playwright/test':
+        specifier: 1.62.1
+        version: 1.62.1
+
   packages/build-config: {}
 
   packages/conformance:
@@ -605,6 +642,9 @@ importers:
       '@webnubs/nub-kit':
         specifier: workspace:*
         version: link:../../packages/nub-kit
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -645,6 +685,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -685,6 +728,9 @@ importers:
       '@webnubs/nub-kit':
         specifier: workspace:*
         version: link:../../packages/nub-kit
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -725,6 +771,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -768,6 +817,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -811,6 +863,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -854,6 +909,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -894,6 +952,9 @@ importers:
       '@webnubs/nub-kit':
         specifier: workspace:*
         version: link:../../packages/nub-kit
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -934,6 +995,9 @@ importers:
       '@webnubs/nub-kit':
         specifier: workspace:*
         version: link:../../packages/nub-kit
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
       lit:
         specifier: 'catalog:'
         version: 3.3.3

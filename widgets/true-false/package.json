@@ -31,7 +31,8 @@
   "scripts": {
     "build": "vite build",
     "test": "vite build && vitest run --config vitest.config.ts && node --test test/distribution.test.mjs",
-    "grout:install": "install-nub ."
+    "grout:install": "install-nub .",
+    "workbench": "webnubs-workbench ."
   },
   "peerDependencies": {
     "lit": "catalog:",
@@ -46,6 +47,7 @@
     "@vitest/browser-playwright": "4.1.10",
     "@webnubs/build-config": "workspace:*",
     "@webnubs/nub-kit": "workspace:*",
+    "@webnubs/workbench": "workspace:*",
     "lit": "catalog:",
     "playwright": "1.62.1",
     "vite": "8.2.1",

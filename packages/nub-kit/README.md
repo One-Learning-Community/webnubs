@@ -80,7 +80,8 @@ template/
     src/messages/en.json  the runtime catalog: what a learner sees
     src/state.js          the saved record's payload, framework-free
     src/styles.css        the stylesheet, imported with `?inline` by both frameworks
-    examples/default.json the demo config the configured grade mounts; add more examples beside it
+    examples/default.json the demo config the configured grade mounts; add more examples beside it,
+                          by hand or with `pnpm workbench` (apps/workbench)
     test/browser/behaviour.test.js   the behaviour tests, importing `widget-under-test`
     test/distribution.test.mjs       the kit's checks and conformance, through node:test
     README.md             the widget's own README

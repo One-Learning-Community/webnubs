@@ -148,6 +148,9 @@ describe('dependency parity', () => {
       for (const section of ['dependencies', 'peerDependencies', 'devDependencies']) {
         for (const [name, specifier] of Object.entries(template[section] ?? {})) {
           if (name === '@webnubs/nub-kit') continue;
+          // The workbench depends on the kit, so the kit cannot declare it back without a
+          // cycle; and no script these tests run on a probe (build, test) uses it.
+          if (name === '@webnubs/workbench') continue;
           if (declared[name] !== specifier) {
             missing.push(`${name}@${specifier} (template ${section}; kit has ${declared[name]})`);
           }
@@ -799,6 +802,14 @@ for (const framework of FRAMEWORKS)
         `the built module does not import its ${framework} substrate, so the scan is broken`,
       );
       assert.deepEqual(checkBuiltModule(built), []);
+    });
+
+    test('opens in the workbench, and starts with a default example', () => {
+      const manifest = JSON.parse(readFileSync(join(nub, 'package.json'), 'utf8'));
+      assert.equal(manifest.scripts.workbench, 'webnubs-workbench .');
+      assert.equal(manifest.devDependencies['@webnubs/workbench'], 'workspace:*');
+      const example = JSON.parse(readFileSync(join(nub, 'examples', 'default.json'), 'utf8'));
+      assert.equal(example.label, 'Default');
     });
 
     test('passes every static distribution check', () => {

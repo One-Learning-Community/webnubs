@@ -1,0 +1,29 @@
+{
+  "name": "@webnubs/workbench",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A local page for widget developers: build a widget's settings form against its form-schema.json and authoring labels, and keep Storybook-style variations of the widget as examples/<id>.json. Started with `pnpm workbench` in a widget folder. Everything it writes is a plain file a developer could write by hand.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "webnubs-workbench": "./bin/workbench.mjs"
+  },
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@vitejs/plugin-vue": "catalog:",
+    "@webnubs/demo-host": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
+    "@webnubs/nub-kit": "workspace:*",
+    "@webnubs/studio-editor": "workspace:*",
+    "@webnubs/viewer": "workspace:*",
+    "jsonc-parser": "3.3.1",
+    "vite": "8.2.1",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.62.1"
+  }
+}

@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { PublishRefused, saveEntry } from '../../resources/studio/save.js';
 import { applyChange, labelKeyAt, localProblems, readAt, withEntryConfig } from '../../resources/studio/document.js';
 import { recordsFrom } from '../../resources/studio/records.js';
+import { saveTheme } from '../../resources/studio/theme-save.js';
 
 const MCQ_SCHEMA = JSON.parse(readFileSync(new URL('../../../../widgets/mcq/form-schema.json', import.meta.url), 'utf8'));
 const TARGET = Object.freeze({ url: '/author/content/c/widgets/w', csrfToken: 'token-123' });
@@ -372,4 +373,51 @@ test('the server-side runner opens through resolveBundle, as the page does, befo
   assert.match(runner, /new URL\('bundle\.js', harnessUrl\)/);
   assert.match(runner, /await resolveBundle\(/);
   assert.ok(runner.indexOf('await resolveBundle(') < runner.indexOf('openEntry(\n'), 'openEntry runs only on a ready bundle');
+});
+
+// saveTheme ---------------------------------------------------------------------------------
+
+const THEME_TARGET = Object.freeze({ url: '/author/widgets/theme', csrfToken: 'token-456' });
+
+test('saveTheme sends one PUT of exactly {path, values, authorTheming}, with the token', async () => {
+  const fetchImpl = fakeFetch(() => response(200, { ok: true }));
+  await saveTheme(fetchImpl, THEME_TARGET, { path: 'widgets/x.js', values: {}, authorTheming: false, extra: 1 });
+  assert.equal(fetchImpl.calls.length, 1);
+  const { url, init } = fetchImpl.calls[0];
+  assert.equal(url, '/author/widgets/theme');
+  assert.equal(init.method, 'PUT');
+  assert.equal(init.credentials, 'same-origin');
+  assert.equal(init.headers['X-CSRF-TOKEN'], 'token-456');
+  assert.equal(init.headers['Content-Type'], 'application/json');
+  assert.equal(init.body, '{"path":"widgets/x.js","values":{},"authorTheming":false}');
+});
+
+test('saveTheme answers ok only for a 200 whose body is exactly {ok: true}', async () => {
+  assert.deepEqual(
+    await saveTheme(fakeFetch(() => response(200, { ok: true })), THEME_TARGET, { path: 'p', values: {}, authorTheming: true }),
+    { ok: true },
+  );
+  assert.deepEqual(
+    await saveTheme(fakeFetch(() => response(200, { ok: true, more: 1 })), THEME_TARGET, { path: 'p', values: {}, authorTheming: true }),
+    { ok: false, reason: 'transport', status: 200 },
+  );
+});
+
+test("saveTheme passes the server's reason through for a 422, and turns anything else into transport", async () => {
+  assert.deepEqual(
+    await saveTheme(fakeFetch(() => response(422, { ok: false, reason: 'not-installed' })), THEME_TARGET, { path: 'p', values: {}, authorTheming: true }),
+    { ok: false, reason: 'not-installed', status: 422 },
+  );
+  assert.deepEqual(
+    await saveTheme(fakeFetch(() => response(419, 'not json')), THEME_TARGET, { path: 'p', values: {}, authorTheming: true }),
+    { ok: false, reason: 'transport', status: 419 },
+  );
+  const rejecting = async () => {
+    throw new TypeError('offline');
+  };
+  assert.deepEqual(await saveTheme(rejecting, THEME_TARGET, { path: 'p', values: {}, authorTheming: true }), {
+    ok: false,
+    reason: 'transport',
+    status: null,
+  });
 });

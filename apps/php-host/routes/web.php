@@ -10,6 +10,7 @@ use App\Http\Controllers\Grout\EventController;
 use App\Http\Controllers\Grout\IncidentController;
 use App\Http\Controllers\Grout\OperatorController;
 use App\Http\Controllers\Grout\StateController;
+use App\Http\Controllers\Grout\WidgetThemeController;
 use App\Http\Middleware\AuthoringEnabled;
 use App\Http\Middleware\GroutBearer;
 use App\Http\Middleware\GroutContentSecurityPolicy;
@@ -28,6 +29,8 @@ Route::middleware(GroutContentSecurityPolicy::class)->group(function () {
     // instance's widget list. Under the same CSP; off unless authoring is enabled (D-10).
     Route::middleware(AuthoringEnabled::class)->group(function () {
         Route::get('/author', [CompositionController::class, 'index'])->name('author.index');
+        // The Widgets page: the host's theme per installed widget (WidgetThemeController).
+        Route::get('/author/widgets', [WidgetThemeController::class, 'index'])->name('author.widgets');
         Route::get('/author/content/{content}', [CompositionController::class, 'show'])->name('author.compose');
         Route::get('/author/content/{content}/containers/{widget}', [CompositionController::class, 'container'])
             ->where('widget', '.+')
@@ -61,6 +64,7 @@ Route::middleware(AuthoringEnabled::class)->group(function () {
         Route::post('/author/content/{content}/rename', [CompositionController::class, 'rename'])->name('author.compose.rename');
         Route::post('/author/content/{content}/remove', [CompositionController::class, 'remove'])->name('author.compose.remove');
         Route::put('/author/content/{content}/container', [CompositionController::class, 'updateContainer'])->name('author.compose.container');
+        Route::put('/author/widgets/theme', [WidgetThemeController::class, 'update'])->name('author.widgets.theme');
     });
 
     // Identity, never a path: a module id, a closed role set (never the element manifest), a

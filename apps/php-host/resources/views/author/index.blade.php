@@ -29,6 +29,8 @@
   not listed for learners until it is published.
 </p>
 
+<p><a href="{{ route('author.widgets') }}">Widgets: the host's theme values</a></p>
+
 <div id="compose-refusal" tabindex="-1" hidden class="refusal">
   <h2 id="compose-refusal-heading">Not saved</h2>
   <p id="compose-refusal-message"></p>

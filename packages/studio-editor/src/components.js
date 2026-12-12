@@ -34,6 +34,7 @@ export { default as MigrationNotice } from './MigrationNotice.vue';
 export { default as PreviewPanel } from './PreviewPanel.vue';
 export { default as PublishBar } from './PublishBar.vue';
 export { default as PublishRefusal } from './PublishRefusal.vue';
+export { default as ThemeSection } from './theme/ThemeSection.vue';
 
 export { default as StringField } from './fields/StringField.vue';
 export { default as TextField } from './fields/TextField.vue';

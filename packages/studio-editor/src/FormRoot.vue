@@ -57,6 +57,7 @@ import LiveRegion from './LiveRegion.vue';
 import MigrationNotice from './MigrationNotice.vue';
 import { deriveNeedsAttention } from './needs-attention.js';
 import PreviewPanel from './PreviewPanel.vue';
+import ThemeSection from './theme/ThemeSection.vue';
 import PublishBar from './PublishBar.vue';
 import PublishRefusal from './PublishRefusal.vue';
 import { describeWidgetProblems } from './widget-check.js';
@@ -144,9 +145,21 @@ export default defineComponent({
     MigrationNotice,
     PreviewPanel,
     PublishBar,
+    ThemeSection,
     PublishRefusal,
   },
   props: {
+    /**
+     * The widget's declared theming tokens, `[{name, syntax, default, description, on?}]`
+     * (its `custom-elements.json` `cssProperties`, or `tokens.json`). Empty: no Theme section.
+     */
+    tokenDeclarations: { type: Array, default: () => [] },
+    /** The entry's theme values, `{'--name': value}`, emitted back as `tokens`. */
+    tokens: { type: Object, default: () => ({}) },
+    /** `false` when the host declined authors' values for this widget: no Theme section. */
+    authorTheming: { type: Boolean, default: true },
+    /** A container's Theme section themes the whole group. */
+    themeGroup: { type: Boolean, default: false },
     /** The widget's `form-schema.json`, parsed. */
     formSchema: { type: Object, default: null },
     /** The content being edited. Read through pointers; never mutated here. */
@@ -299,7 +312,7 @@ export default defineComponent({
      */
     checkConfig: { type: Function, default: null },
   },
-  emits: ['change', 'content', 'submit', 'refused'],
+  emits: ['change', 'content', 'submit', 'refused', 'tokens'],
   setup(props, { emit }) {
     const editor = createEditorContext({
       // A getter, so the context reads the live prop rather than the object that
@@ -518,7 +531,11 @@ export default defineComponent({
       }
     }
 
+    /** The Theme section's values, passed on to the embedder unchanged. */
+    const onTokens = (next) => emit('tokens', next);
+
     return {
+      onTokens,
       chrome,
       tree,
       announcement: editor.announcer.message,
@@ -636,6 +653,19 @@ export default defineComponent({
       </form>
 
       <!--
+        THE THEME SECTION, AFTER THE FORM AND OUTSIDE IT: a token input is not a field of the
+        widget's settings, and Enter in it must not submit them. Values go to the embedder as
+        `tokens`; the preview below applies them.
+      -->
+      <ThemeSection
+        v-if="ready && authorTheming && tokenDeclarations.length !== 0"
+        :declarations="tokenDeclarations"
+        :tokens="tokens"
+        :group="themeGroup"
+        @tokens="onTokens"
+      />
+
+      <!--
         THE PREVIEW, A SIBLING OF THE FORM AND AFTER IT IN DOCUMENT ORDER (V-2, L-1).
         Never INSIDE the form, for three independently sufficient reasons: it is not a
         form region and none of the field-rhythm rules apply to a read-only view; a
@@ -661,6 +691,8 @@ export default defineComponent({
         :wait-ms="previewWaitMs"
         :form-schema="formSchema"
         :metadata="metadata"
+        :token-declarations="tokenDeclarations"
+        :tokens="authorTheming ? tokens : {}"
       />
     </template>
   </div>

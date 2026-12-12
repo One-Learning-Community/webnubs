@@ -303,6 +303,19 @@ export const CHROME_EN = Object.freeze({
   'studio.preview.pref.motion': 'Motion',
   'studio.preview.pref.contrast': 'Contrast',
 
+  // The Theme section (theming tokens). `{other}` is the paired token's description, `{value}`
+  // the widget's declared default, both rendered verbatim.
+  'studio.theme.heading': 'Theme',
+  'studio.theme.heading-group': 'Theme this group',
+  'studio.theme.reset': 'Reset',
+  'studio.theme.default': 'Default: {value}',
+  'studio.theme.low-contrast': 'Low contrast against {other}.',
+  'studio.theme.invalid.color': 'Enter a colour, such as #154a9e.',
+  'studio.theme.invalid.length': 'Enter a length, such as 8px or 0.5rem.',
+  'studio.theme.invalid.time': 'Enter a time, such as 150ms or 0.2s.',
+  'studio.theme.invalid.number': 'Enter a number, such as 1.5.',
+  'studio.theme.invalid.font-family': 'Enter font names separated by commas.',
+
   // The values, resolved through the frozen maps in `../preview/preferences.js` and never
   // through a key built out of a value (C-9). "Not reduced" rather than "Normal": the
   // reduced-motion preference has two states and neither of them is the normal one.

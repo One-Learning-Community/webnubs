@@ -164,3 +164,4 @@ export {
 // construction, which is what lets the whole surface be asserted under Node.
 export { AUTHORING_SERVICES, PICK_ASSET, PICK_OUTCOME } from './authoring/services.js';
 export { AUTHORING_DECLARATION, createAuthoringHost, readDeclaration } from './authoring/host.js';
+export { contrastRatio } from './theme/contrast.js';

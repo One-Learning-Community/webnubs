@@ -190,6 +190,7 @@ const BROWSER_INCLUDE = [
   'packages/studio-editor/test/migration-notice.test.js',
   'packages/studio-editor/test/publish-gate.test.js',
   'packages/studio-editor/test/preview.test.js',
+  'packages/studio-editor/test/theme-section.test.js',
 ];
 
 export default defineConfig({

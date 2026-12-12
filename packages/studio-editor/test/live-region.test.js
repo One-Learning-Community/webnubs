@@ -273,7 +273,10 @@ describe('the validator has exactly one call site in this package', () => {
     .filter(([, source]) =>
       // The specifier in an import position, not in prose. Every file in this package
       // that mentions the validator at all mentions it in a comment as well.
-      /\bfrom\s*['"]@webnubs\/content-validate(\/[^'"]*)?['"]/.test(source),
+      // `/tokens` is excluded by name: it checks a theming value against its declared type
+      // and is not a door to the config validator (content-validate's own parity test argues
+      // the entry), so the Theme section and the preview importing it are not call sites.
+      /\bfrom\s*['"]@webnubs\/content-validate(?!\/tokens['"])(\/[^'"]*)?['"]/.test(source),
     )
     .map(([path]) => path);
 

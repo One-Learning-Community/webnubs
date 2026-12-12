@@ -1,0 +1,123 @@
+// The Theme section: an author's values for the widget's declared tokens, built from the
+// declarations alone, applied to the preview, and emitted for the host to keep in the entry.
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
+
+import { FormRoot } from '../src/components.js';
+import { definePreviewWidget, nextPreviewTag, PreviewWidget } from './fixtures/preview-widget.js';
+
+const SCHEMA = Object.freeze({
+  type: 'object',
+  properties: {
+    title: { type: 'string', 'x-grout': { field: 'string', label: 'w.title.label', order: 10 } },
+  },
+});
+
+const DECLARATIONS = Object.freeze([
+  { name: '--t-surface', syntax: '<color>', default: '#ffffff', description: 'Background.' },
+  {
+    name: '--t-fg',
+    syntax: '<color>',
+    default: '#000000',
+    description: 'Text colour.',
+    on: '--t-surface',
+  },
+  { name: '--t-gap', syntax: '<length>', default: '8px', description: 'Gap between items.' },
+]);
+
+/** A controlled harness, as an embedder is: what the section emits is handed back to it. */
+function mount(props = {}) {
+  const emitted = [];
+  const Harness = defineComponent({
+    setup: () => {
+      const tokens = ref(props.tokens ?? {});
+      return () =>
+        h(FormRoot, {
+          formSchema: SCHEMA,
+          ready: true,
+          config: { title: 'Hello' },
+          catalogs: { field: { bundle: { 'w.title.label': 'Title' } } },
+          tokenDeclarations: DECLARATIONS,
+          ...props,
+          tokens: tokens.value,
+          onTokens: (next) => {
+            emitted.push(next);
+            tokens.value = next;
+          },
+        });
+    },
+  });
+  const result = render(Harness);
+  return { ...result, emitted };
+}
+
+const section = (container) => container.querySelector('[data-wn-theme]');
+const inputFor = (container, name) =>
+  section(container).querySelector(`[data-wn-token="${name}"] input`);
+
+async function change(input, value) {
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  await nextTick();
+}
+
+describe('the Theme section', () => {
+  it('lists each declared token with its description and an input of its kind', () => {
+    const { container } = mount();
+    expect(section(container).querySelector('h2, h3').textContent).toBe('Theme');
+    expect(inputFor(container, '--t-fg').type).toBe('color');
+    expect(inputFor(container, '--t-gap').type).toBe('text');
+    expect(section(container).textContent).toContain('Gap between items.');
+  });
+
+  it('is absent with no declarations, and when the host switched author theming off', () => {
+    expect(section(mount({ tokenDeclarations: [] }).container)).toBeNull();
+    expect(section(mount({ authorTheming: false }).container)).toBeNull();
+  });
+
+  it('is titled for the group on a container', () => {
+    const { container } = mount({ themeGroup: true });
+    expect(section(container).querySelector('h2, h3').textContent).toBe('Theme this group');
+  });
+
+  it('emits a valid value, and refuses a length without a unit', async () => {
+    const { container, emitted } = mount();
+    await change(inputFor(container, '--t-gap'), '8');
+    expect(emitted).toEqual([]);
+    expect(section(container).querySelector('[data-wn-token="--t-gap"]').textContent).toContain(
+      'Enter a length, such as 8px or 0.5rem.',
+    );
+    await change(inputFor(container, '--t-gap'), '12px');
+    expect(emitted.at(-1)).toEqual({ '--t-gap': '12px' });
+  });
+
+  it('warns when a colour falls under 4.5:1 against the colour it is drawn on, and still emits it', async () => {
+    const { container, emitted } = mount();
+    await change(inputFor(container, '--t-fg'), '#eeeeee');
+    expect(emitted.at(-1)).toEqual({ '--t-fg': '#eeeeee' });
+    expect(section(container).querySelector('[data-wn-token="--t-fg"]').textContent).toContain(
+      'Low contrast against Background.',
+    );
+  });
+
+  it('resets a token to its default by removing it', async () => {
+    const { container, emitted } = mount({ tokens: { '--t-gap': '12px' } });
+    section(container).querySelector('[data-wn-token="--t-gap"] button').click();
+    await nextTick();
+    expect(emitted.at(-1)).toEqual({});
+  });
+
+  it("applies the author's values to the preview", async () => {
+    const tag = nextPreviewTag();
+    const { container } = mount({ previewTag: tag, tokens: { '--t-gap': '12px' } });
+    definePreviewWidget(tag, PreviewWidget);
+    await nextTick();
+    const widget = container.querySelector(tag);
+    await widget.settled;
+    await expect
+      .poll(() => getComputedStyle(widget).getPropertyValue('--t-gap').trim())
+      .toBe('12px');
+  });
+});

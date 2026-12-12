@@ -75,6 +75,10 @@ export default defineComponent({
      * the measurement that produced this prop.
      */
     metadata: { type: Object, default: null },
+    /** The widget's declared theming tokens, as `FormRoot` has them. */
+    tokenDeclarations: { type: Array, default: () => [] },
+    /** The author's theme values, applied to the widget on the stage. */
+    tokens: { type: Object, default: () => ({}) },
   },
   setup: (props) => usePreview(props),
 });
@@ -120,12 +124,7 @@ export default defineComponent({
       -->
       <p v-if="isStale" class="wn-preview__stale">{{ chrome(staleKey) }}</p>
 
-      <PreviewStage
-        :tag="tag"
-        :properties="properties"
-        :attach="attach"
-        :report="report"
-      />
+      <PreviewStage :tag="tag" :properties="properties" :attach="attach" :report="report" />
 
       <!--
         C-6. Two absences and one presence, in that order, and every clause is checkable

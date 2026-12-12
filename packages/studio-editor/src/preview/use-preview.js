@@ -46,6 +46,7 @@ import { fill } from '../i18n/fill.js';
 import { isPreviewStale, materialisePreviewDocument } from './document.js';
 import { createPreviewHost } from './host.js';
 import { contrastKey, motionKey, resolvePreviewPreferences } from './preferences.js';
+import { resolveTokens } from '@webnubs/content-validate/tokens';
 
 /**
  * The registry the definition wait is asked about, and it answers yes to everything.
@@ -430,6 +431,26 @@ export function usePreview(props) {
    * @param {Element} stage
    * @returns {void}
    */
+  /**
+   * The author's theme values on the widget, through the same resolver the viewer uses: only
+   * declared tokens, only values of their syntax, and no colour while the preview asks for
+   * more contrast (A11Y-030). Set with `style.setProperty`, so a strict style policy holds.
+   */
+  const staged = shallowRef(/** @type {HTMLElement | null} */ (null));
+  watch(
+    [staged, () => props.tokens, () => props.tokenDeclarations, () => preferences.contrast],
+    ([element, tokens, declared, contrast]) => {
+      if (element === null) return;
+      const { values } = resolveTokens(declared, { author: tokens, contrast });
+      for (const { name } of Array.isArray(declared) ? declared : []) {
+        if (typeof name !== 'string') continue;
+        if (Object.hasOwn(values, name)) element.style.setProperty(name, values[name]);
+        else element.style.removeProperty(name);
+      }
+    },
+    { deep: true },
+  );
+
   function report(stage) {
     // V-7: the widget is the stage's only element child, so this is it. A `null` here
     // means the stage rendered no element, which is a state the panel does not have —
@@ -437,6 +458,7 @@ export function usePreview(props) {
     // rendering three blanks.
     const element = stage.firstElementChild;
     if (element === null) return;
+    if (staged.value !== element) staged.value = element;
 
     const next = {
       contentLanguage: element.contentLanguage,
@@ -474,7 +496,10 @@ export function usePreview(props) {
     if (held === null) return null;
     return Object.freeze([
       Object.freeze({ term: READOUT_TERMS[0], value: String(held.contentLanguage ?? '') }),
-      Object.freeze({ term: READOUT_TERMS[1], value: editor.chrome(motionKey(held.reducedMotion)) }),
+      Object.freeze({
+        term: READOUT_TERMS[1],
+        value: editor.chrome(motionKey(held.reducedMotion)),
+      }),
       Object.freeze({ term: READOUT_TERMS[2], value: editor.chrome(contrastKey(held.contrast)) }),
     ]);
   });

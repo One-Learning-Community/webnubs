@@ -45,6 +45,7 @@ export default defineConfig({
       'test/migration-notice.test.js',
       'test/publish-gate.test.js',
       'test/preview.test.js',
+      'test/theme-section.test.js',
     ],
     browser: {
       enabled: true,

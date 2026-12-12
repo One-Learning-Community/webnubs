@@ -404,8 +404,8 @@ describe('a widget still on the old layout is told what moved', () => {
 
   test('the catalog checks carry only the two "is now" messages, no ENOENT or key-resolution cascade', () => {
     const nub = oldLayoutNub();
-    const catalogChecks = staticChecks({ dir: nub }).filter(
-      ({ name }) => /catalog|FORM-029/.test(name),
+    const catalogChecks = staticChecks({ dir: nub }).filter(({ name }) =>
+      /catalog|FORM-029/.test(name),
     );
     assert.equal(catalogChecks.length, 2);
     const problems = catalogChecks.flatMap(({ run }) => run());
@@ -621,6 +621,16 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     }
     assert.equal(checkBuiltModule('import("./lazy.js");import"lit";').length, 1);
     assert.equal(checkBuiltModule('const m=await import(e);import"lit";').length, 1);
+  });
+
+  test("the built module: text that only reads like an import in a string isn't one", () => {
+    // From the MCQ's and the ordering widget's own messages: prose that says "from" or "import"
+    // before a quote is a string, not a module specifier.
+    const source =
+      'import{html as t}from"lit";' +
+      'const m={a:"Choose from \\"one\\" list",b:`the built module imports "x", and from "y"`};' +
+      'const s="), a = String(s(s(e, \\"";export{t as WidgetClass,m,s};';
+    assert.deepEqual(checkBuiltModule(source), []);
   });
 
   test('the built module: HOST_PROVIDED is lit, every widget-base export, @webnubs/markdown and Solid, derived (L4)', () => {

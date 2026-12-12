@@ -44,6 +44,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { validate } from '@webnubs/content-validate';
 import { verifyFormSchema } from '@webnubs/form-schema';
+import { parse } from 'es-module-lexer/js';
 
 import { checkExample, readExample, readExamples } from './examples.mjs';
 
@@ -301,11 +302,15 @@ export function checkElementManifest(manifest) {
  *   argument is not a string literal, which no scan can resolve.
  */
 function importsOf(source) {
+  // A lexer, not a pattern: prose in a string that reads `from "x"` is not an import.
+  const [imports] = parse(source);
   const specifiers = [];
-  for (const match of source.matchAll(/\b(?:from|import)\s*\(?\s*["']([^"']+)["']/g)) {
-    specifiers.push(match[1]);
+  let computed = 0;
+  for (const entry of imports) {
+    if (entry.d === -2) continue; // import.meta
+    if (entry.n === undefined) computed += 1;
+    else specifiers.push(entry.n);
   }
-  const computed = [...source.matchAll(/\bimport\s*\(\s*(?!["'])/g)].length;
   return { specifiers, computed };
 }
 

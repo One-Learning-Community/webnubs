@@ -285,6 +285,54 @@ class DistributionInstallTest extends TestCase
         $this->assertNull(InstalledModule::first()->custom_field_tags);
     }
 
+    #[Test]
+    public function the_installed_module_carries_the_tokens_its_element_manifest_declares(): void
+    {
+        // MODULE-031 and MODULE-032: the declarations come from the manifest's verified bytes,
+        // once, kept to name, syntax and default, and only for syntaxes the spec knows.
+        $this->write('custom-elements.json', json_encode([
+            'schemaVersion' => '2.1.0',
+            'modules' => [[
+                'kind' => 'javascript-module',
+                'path' => 'src/index.js',
+                'declarations' => [[
+                    'kind' => 'class',
+                    'name' => 'WidgetClass',
+                    'customElement' => true,
+                    'cssProperties' => [
+                        ['name' => '--a', 'syntax' => '<color>', 'default' => '#000', 'description' => 'A.'],
+                        ['name' => '--b', 'syntax' => '<length>', 'default' => '8px'],
+                        ['name' => '--c', 'syntax' => '<url>', 'default' => 'x'],
+                        ['name' => 'd', 'syntax' => '<color>', 'default' => '#000'],
+                    ],
+                ]],
+            ]],
+        ]));
+
+        [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
+            $this->file('element-manifest', 'custom-elements.json'),
+        ])])]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame([
+            ['name' => '--a', 'syntax' => '<color>', 'default' => '#000'],
+            ['name' => '--b', 'syntax' => '<length>', 'default' => '8px'],
+        ], InstalledModule::first()->tokens);
+    }
+
+    #[Test]
+    public function a_module_with_no_element_manifest_or_no_cssproperties_carries_no_tokens(): void
+    {
+        $this->write('custom-elements.json', self::elementManifest(['acme-hotspot-picker']));
+        $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
+            $this->file('element-manifest', 'custom-elements.json'),
+        ])])]);
+        $this->assertNull(InstalledModule::first()->tokens);
+
+        $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null)])]);
+        $this->assertNull(InstalledModule::first()->tokens);
+    }
+
     /** @return array<string, array{string}> */
     public static function badDefinitionNames(): array
     {

@@ -372,6 +372,27 @@ class CompositionTest extends TestCase
         }
     }
 
+    #[Test]
+    public function an_entry_may_carry_theme_tokens_of_the_right_shape(): void
+    {
+        // ENVELOPE-036: an object of `--name` to strings. Which names a widget declares and
+        // which values match their syntax is the viewer's to apply (ENVELOPE-037).
+        $publicId = $this->createContent();
+
+        self::setDraft($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), 'tokens' => ['--wn-accent' => '#aa0000']]]);
+        $answer = self::answer($this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertOk());
+        $this->assertNotSame('ENVELOPE-028', $answer->rule ?? null);
+        $this->assertNotSame('ENVELOPE-036', $answer->rule ?? null);
+
+        foreach ([['accent' => '#aa0000'], ['--wn-accent' => 8], ['#aa0000']] as $tokens) {
+            self::setDraft($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), 'tokens' => $tokens]]);
+            $before = self::columns($publicId);
+            $answer = self::answer($this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertOk());
+            $this->assertSame('ENVELOPE-036', $answer->rule, json_encode($tokens));
+            $this->assertSame($before, self::columns($publicId));
+        }
+    }
+
     /** @return array<string, array{string}> */
     public static function brokenStructureChecks(): array
     {

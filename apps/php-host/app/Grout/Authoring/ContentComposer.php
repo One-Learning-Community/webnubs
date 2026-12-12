@@ -49,8 +49,8 @@ use Throwable;
  */
 class ContentComposer
 {
-    /** Every key a widget entry may carry (§§4, 11). Anything else is ENVELOPE-028. */
-    public const ENTRY_KEYS = ['widgetId', 'module', 'config', 'configVersion', 'slots', 'aggregationPolicy', 'unattemptedChildPolicy', 'gates'];
+    /** Every key a widget entry may carry (§§4, 11, 12). Anything else is ENVELOPE-028. */
+    public const ENTRY_KEYS = ['widgetId', 'module', 'config', 'configVersion', 'slots', 'aggregationPolicy', 'unattemptedChildPolicy', 'gates', 'tokens'];
 
     /** A slot member's keys, exactly (ENVELOPE-031, ENVELOPE-032). */
     private const SLOT_KEYS = ['slotId', 'childWidgetId', 'label'];
@@ -605,6 +605,15 @@ class ContentComposer
                 }
             }
 
+            if (array_key_exists('tokens', $entry) && ! self::tokensShaped($entry['tokens'])) {
+                $problems[] = self::problem(
+                    'ENVELOPE-036',
+                    "{$at}/tokens",
+                    'A widget entry\'s tokens must map custom property names starting with -- to text values of at most 128 characters (ENVELOPE-036). Nothing was saved.',
+                    $widgetId,
+                );
+            }
+
             if ($widgetId === null || $widgetId === '') {
                 $problems[] = self::problem('ENVELOPE-007', "{$at}/widgetId", 'Every widget entry carries a non-empty string widgetId (ENVELOPE-007). Nothing was saved.');
             }
@@ -926,5 +935,30 @@ class ContentComposer
     private static function changed(array $widgets, ?string $focus): array
     {
         return ['ok' => true, 'widgets' => array_values($widgets), 'focus' => $focus];
+    }
+
+    /**
+     * ENVELOPE-036's shape: an object of `--name` to strings of at most 128 characters. Which
+     * names a widget declares and which values match their syntax is the viewer's to apply
+     * (ENVELOPE-037), so it is not judged here.
+     */
+    private static function tokensShaped(mixed $tokens): bool
+    {
+        if ($tokens instanceof stdClass) {
+            $tokens = get_object_vars($tokens);
+        }
+        if (! is_array($tokens) || ($tokens !== [] && array_is_list($tokens))) {
+            return false;
+        }
+        foreach ($tokens as $name => $value) {
+            if (! is_string($name) || preg_match('/^--[A-Za-z0-9_-]+$/D', $name) !== 1) {
+                return false;
+            }
+            if (! is_string($value) || mb_strlen($value) > 128) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

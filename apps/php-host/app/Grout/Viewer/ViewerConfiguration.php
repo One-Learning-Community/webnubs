@@ -200,6 +200,9 @@ final readonly class ViewerConfiguration
             ->mapWithKeys(fn (InstalledModule $m) => [(string) $m->integrity => [
                 'title' => $m->title,
                 ...($m->config_version === null ? [] : ['configVersion' => $m->config_version]),
+                // MODULE-032: the declarations taken at install from the element manifest's
+                // verified bytes. The viewer applies a theme value only to a token listed here.
+                ...($m->tokens === null ? [] : ['tokens' => $m->tokens]),
             ]])
             ->all();
     }
@@ -242,7 +245,7 @@ final readonly class ViewerConfiguration
         // array_key_exists, not isset (which drops a present null) and not `??`
         // (which would invent a key). The value is untouched: the cast already
         // holds a JSON object as a stdClass and an array as a list.
-        foreach (self::CONTAINER_KEYS as $key) {
+        foreach ([...self::CONTAINER_KEYS, 'tokens'] as $key) {
             if (array_key_exists($key, $widget)) {
                 $entry[$key] = $widget[$key];
             }

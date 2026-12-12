@@ -27,6 +27,8 @@ final readonly class VerifiedModule
         /** the module's path inside `--from` exactly as the manifest or flags gave it; recorded as `source` */
         public ?string $sourcePath = null,
         public ?array $customFieldTags = null,
+        /** the theming tokens the element manifest declares (MODULE-031); null when none */
+        public ?array $tokens = null,
     ) {}
 
     /**
@@ -34,11 +36,12 @@ final readonly class VerifiedModule
      *
      * @param  list<string>|null  $customFieldTags
      */
-    public function withChecks(?int $configVersion, ?array $customFieldTags): self
+    public function withChecks(?int $configVersion, ?array $customFieldTags, ?array $tokens = null): self
     {
         return new self(
             $this->path, $this->integrity, $this->title, $this->source, $this->recordedOnly,
             $this->servedPath, $this->sha256, $this->files, $configVersion, $this->sourcePath, $customFieldTags,
+            $tokens,
         );
     }
 }

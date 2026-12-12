@@ -146,10 +146,14 @@ final class ModuleInstaller
         $items = [];
         $owners = [];
         $tags = [];
+        $tokens = [];
         foreach ($modules as $m => $module) {
             foreach ($module->files as $file) {
                 match ($file->role) {
-                    FileRole::ElementManifest => $tags[$m] = ElementManifest::customFieldTags($file->bytes, $file->sourcePath, $module->path),
+                    FileRole::ElementManifest => [$tags[$m], $tokens[$m]] = [
+                        ElementManifest::customFieldTags($file->bytes, $file->sourcePath, $module->path),
+                        ElementManifest::tokens($file->bytes),
+                    ],
                     FileRole::Catalog => self::checkCatalog($file, $module->path),
                     FileRole::FormSchema => null,
                     FileRole::Migrations => null,
@@ -171,7 +175,7 @@ final class ModuleInstaller
         }
 
         return array_map(
-            fn (int $m) => $modules[$m]->withChecks($configVersions[$m] ?? null, $tags[$m] ?? null),
+            fn (int $m) => $modules[$m]->withChecks($configVersions[$m] ?? null, $tags[$m] ?? null, $tokens[$m] ?? null),
             array_keys($modules),
         );
     }
@@ -468,6 +472,7 @@ final class ModuleInstaller
                             'served_path' => $module->servedPath,
                             'config_version' => $module->configVersion,
                             'custom_field_tags' => $module->customFieldTags,
+                            'tokens' => $module->tokens,
                         ],
                     );
 

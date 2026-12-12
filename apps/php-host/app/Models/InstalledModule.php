@@ -21,12 +21,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $title
  * @property int|null $config_version the installed form schema's `configVersion`; null when the module was installed
  *                                    without a form schema (FORM-001 permits that), and then nothing is compared
+ * @property list<array{name: string, syntax: string, default: string|null}>|null $tokens the theming tokens its
+ *                                                                                        element manifest declares (MODULE-031), from the verified bytes; null when none.
  * @property list<string>|null $custom_field_tags AUTHORING-004's tag set. NULL means no element manifest was installed;
  *                                                `[]` means one was, and it defines no custom-field elements.
  */
 class InstalledModule extends Model
 {
-    protected $fillable = ['path', 'source', 'served_path', 'integrity', 'title', 'config_version', 'custom_field_tags'];
+    protected $fillable = ['path', 'source', 'served_path', 'integrity', 'title', 'config_version', 'custom_field_tags', 'tokens'];
 
     protected function casts(): array
     {
@@ -34,6 +36,7 @@ class InstalledModule extends Model
             'integrity' => AsIntegrity::class,
             'config_version' => 'integer',
             'custom_field_tags' => 'array',
+            'tokens' => 'array',
         ];
     }
 

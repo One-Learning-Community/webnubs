@@ -29,6 +29,9 @@ final class ElementManifest
 {
     private const NAME = '/^[a-z][a-z0-9._]*-[a-z0-9._-]*$/D';
 
+    /** The token syntaxes the specification knows (MODULE-031). */
+    private const TOKEN_SYNTAXES = ['<color>', '<length>', '<time>', '<number>', '<family-name>#'];
+
     private const RESERVED = [
         'annotation-xml', 'color-profile', 'font-face', 'font-face-src',
         'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph',
@@ -92,5 +95,38 @@ final class ElementManifest
         sort($tags);
 
         return $tags;
+    }
+
+    /**
+     * The theming tokens the manifest declares: each custom element's `cssProperties`, kept to
+     * name, syntax and default, for names beginning `--` with a syntax the specification knows
+     * (MODULE-031). Anything else is left out, never refused: a widget with no tokens a host
+     * can use is still a widget. Called on bytes `customFieldTags` has already parsed.
+     *
+     * @param  string  $json  the verified bytes
+     * @return list<array{name: string, syntax: string, default: string|null}>|null null when none
+     */
+    public static function tokens(string $json): ?array
+    {
+        $root = json_decode($json, true, 64);
+        $tokens = [];
+        foreach (is_array($root['modules'] ?? null) ? $root['modules'] : [] as $module) {
+            foreach (is_array($module['declarations'] ?? null) ? $module['declarations'] : [] as $declaration) {
+                if (($declaration['customElement'] ?? null) !== true || ! is_array($declaration['cssProperties'] ?? null)) {
+                    continue;
+                }
+                foreach ($declaration['cssProperties'] as $property) {
+                    $name = $property['name'] ?? null;
+                    $syntax = $property['syntax'] ?? null;
+                    if (! is_string($name) || ! str_starts_with($name, '--') || ! in_array($syntax, self::TOKEN_SYNTAXES, true)) {
+                        continue;
+                    }
+                    $default = $property['default'] ?? null;
+                    $tokens[] = ['name' => $name, 'syntax' => $syntax, 'default' => is_string($default) ? $default : null];
+                }
+            }
+        }
+
+        return $tokens === [] ? null : $tokens;
     }
 }

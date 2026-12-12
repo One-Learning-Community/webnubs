@@ -230,6 +230,29 @@ class ContentPageTest extends TestCase
             ->assertSee('grout:install');
     }
 
+    #[Test]
+    public function the_viewer_receives_each_modules_declared_tokens_and_each_entrys_values(): void
+    {
+        // MODULE-032 and ENVELOPE-036: the declarations travel with the install record, the
+        // author's values with the entry, both unchanged; the viewer decides what applies.
+        $this->install();
+        $declared = [['name' => '--wn-accent', 'syntax' => '<color>', 'default' => '#154a9e']];
+        InstalledModule::query()->update(['tokens' => json_encode($declared)]);
+        $instance = ContentInstance::where('public_id', 'photosynthesis-demo')->firstOrFail();
+        $widgets = $instance->widgets;
+        $widgets[0]['tokens'] = ['--wn-accent' => '#aa0000'];
+        $instance->widgets = $widgets;
+        $instance->save();
+
+        $boot = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="application\/json" id="grout-data"');
+
+        $this->assertSame(
+            ['title' => 'Multiple choice question', 'tokens' => $declared],
+            $boot['manifest'][self::INTEGRITY],
+        );
+        $this->assertSame(['--wn-accent' => '#aa0000'], $boot['content']['widgets'][0]['tokens']);
+    }
+
     private function install(string|false|null $servedPath = false): void
     {
         InstalledModule::create([

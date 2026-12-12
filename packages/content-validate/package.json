@@ -15,6 +15,7 @@
   "exports": {
     ".": "./src/index.js",
     "./envelope-structure": "./src/envelope-structure.js",
+    "./tokens": "./src/tokens.js",
     "./package.json": "./package.json"
   },
   "files": [

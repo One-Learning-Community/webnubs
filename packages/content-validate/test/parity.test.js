@@ -181,10 +181,16 @@ describe('4. same bytes, both sides', () => {
     // a THIRD entry still fails here and has to be argued for in this comment
     // rather than noticed in review or not at all.
     //
+    // `./tokens` is the third, argued here as asked: it checks a theming token's value
+    // against its declared type and layers a host's values under an author's. Like
+    // `./envelope-structure` it has no dialect, no error mode and no subschema, and it is a
+    // separate entry so the viewer can take the token grammar without the JSON Schema
+    // validator behind ".".
+    //
     // The claim the count used to carry is not left to this list: the case below
     // asserts it directly, over the modules rather than over the map.
     const entries = Object.keys(PACKAGE.exports).filter((key) => key !== './package.json');
-    expect(entries.sort()).toEqual(['.', './envelope-structure']);
+    expect(entries.sort()).toEqual(['.', './envelope-structure', './tokens']);
   });
 
   it('no entry besides "." is a second door to the config validator', async () => {

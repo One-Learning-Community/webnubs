@@ -305,6 +305,46 @@ function normaliseSourcemapPaths({ root, prefix }) {
  *
  * @param {{root: string, source: string | object | false}} options
  */
+/**
+ * The CSS syntax each theming-token type is published as. The same table as
+ * `@webnubs/content-validate/tokens`' `SYNTAX_OF` (a test holds them equal); kept here so a
+ * build configuration every widget inherits takes no dependency for four strings.
+ */
+export const TOKEN_SYNTAX = Object.freeze({
+  color: '<color>',
+  length: '<length>',
+  time: '<time>',
+  number: '<number>',
+});
+
+/**
+ * A copy of a custom-elements manifest whose custom-element declarations list the widget's
+ * theming tokens as `cssProperties` (name, description, default, syntax), sorted by name.
+ *
+ * @param {any} manifest
+ * @param {Record<string, {type: string, description?: string, default?: string}> | undefined} tokens
+ *   The widget's parsed `tokens.json`.
+ * @returns {any}
+ */
+export function withTokens(manifest, tokens) {
+  if (tokens === undefined || tokens === null) return manifest;
+  const cssProperties = Object.entries(tokens)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([name, entry]) => ({
+      name,
+      description: entry.description,
+      default: entry.default,
+      syntax: TOKEN_SYNTAX[/** @type {keyof typeof TOKEN_SYNTAX} */ (entry.type)],
+    }));
+  const copy = structuredClone(manifest);
+  for (const module of copy.modules ?? []) {
+    for (const declaration of module.declarations ?? []) {
+      if (declaration.customElement === true) declaration.cssProperties = cssProperties;
+    }
+  }
+  return copy;
+}
+
 function emitCustomElementsManifest({ root, source }) {
   return {
     name: 'webnubs:emit-custom-elements-manifest',
@@ -319,6 +359,13 @@ function emitCustomElementsManifest({ root, source }) {
         manifest = JSON.parse(readFileSync(resolved, 'utf8'));
       } else {
         manifest = source;
+      }
+
+      // The widget's theming tokens, when it declares any, become the manifest's
+      // `cssProperties`: how a host learns what it and an author may theme.
+      const tokensFile = path.resolve(root, 'tokens.json');
+      if (existsSync(tokensFile)) {
+        manifest = withTokens(manifest, JSON.parse(readFileSync(tokensFile, 'utf8')));
       }
 
       // Sorted keys, not the analyser's emission order: see `stableJson`.

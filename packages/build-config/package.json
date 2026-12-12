@@ -19,5 +19,8 @@
   "exports": {
     ".": "./index.js",
     "./package.json": "./package.json"
+  },
+  "devDependencies": {
+    "@webnubs/content-validate": "workspace:*"
   }
 }

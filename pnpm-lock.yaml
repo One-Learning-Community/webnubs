@@ -244,7 +244,11 @@ importers:
         specifier: 1.62.1
         version: 1.62.1
 
-  packages/build-config: {}
+  packages/build-config:
+    devDependencies:
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../content-validate
 
   packages/conformance:
     dependencies:

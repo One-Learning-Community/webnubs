@@ -432,6 +432,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../form-schema
+      es-module-lexer:
+        specifier: 2.3.1
+        version: 2.3.1
       playwright:
         specifier: 1.62.1
         version: 1.62.1
@@ -602,6 +605,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -685,6 +691,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
       '@webnubs/workbench':
         specifier: workspace:*
         version: link:../../apps/workbench
@@ -771,6 +780,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
       '@webnubs/workbench':
         specifier: workspace:*
         version: link:../../apps/workbench
@@ -817,6 +829,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
       '@webnubs/workbench':
         specifier: workspace:*
         version: link:../../apps/workbench
@@ -863,6 +878,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
       '@webnubs/workbench':
         specifier: workspace:*
         version: link:../../apps/workbench
@@ -909,6 +927,9 @@ importers:
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
       '@webnubs/workbench':
         specifier: workspace:*
         version: link:../../apps/workbench

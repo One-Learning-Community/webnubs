@@ -111,11 +111,11 @@ the keyword removed and records that the gate accepts it.
 
 ## What the host pushes
 
-| Property           | What it carries                                                                                |
-| ------------------ | ---------------------------------------------------------------------------------------------- |
-| `slots`            | The places, in authored order. Each member is a `slotId` and an optional plain-text `label`.   |
-| `slotAvailability` | One boolean per slot id (UI-SPEC GT-2). Absent entry reads as available.                       |
-| `aggregate`        | `{state: 'absent'}` or `{state: 'scored', value}` — computed by the host, rendered here.       |
+| Property           | What it carries                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| `slots`            | The places, in authored order. Each member is a `slotId` and an optional plain-text `label`. |
+| `slotAvailability` | One boolean per slot id (UI-SPEC GT-2). Absent entry reads as available.                     |
+| `aggregate`        | `{state: 'absent'}` or `{state: 'scored', value}` — computed by the host, rendered here.     |
 
 **Gating gates the child and never the navigation** (GT-1). Nothing consults `slotAvailability` when
 moving between steps: every step is reachable in authored order including an unavailable one,
@@ -208,21 +208,21 @@ pnpm conformance                                # all three engines, including c
 
 ## Layout of this package
 
-| Path                    | What it is                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `src/index.js`          | The element. Imports `lit`, `@webnubs/widget-base/lit`, and three local files. |
-| `src/steps.js`          | Slot ordering and step moves as a pure module, exported to nothing outside.   |
-| `src/styles.css`        | The stylesheet, every fallback transcribed from `04-UI-SPEC.md`.              |
-| `src/messages/en.json`      | The **learner**-facing runtime catalog (`FORM-028`).                          |
-| `authoring/en.json`          | The **author**-facing field catalog, keyed `//author` — see below.            |
-| `form-schema.json`      | The authoring contract, deliberately empty.                                   |
-| `custom-elements.json`  | The manifest, emitted into `dist/` and hashed alongside the module.           |
-| `.size-limit.json`      | The derived budget, with its whole derivation in the `name` field.            |
+| Path                   | What it is                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `src/index.js`         | The element. Imports `lit`, `@webnubs/widget-base/lit`, and three local files.         |
+| `src/steps.js`         | Slot ordering and step moves as a pure module, exported to nothing outside.            |
+| `src/styles.css`       | The stylesheet, every fallback transcribed from `04-UI-SPEC.md`.                       |
+| `src/messages/en.json` | The **learner**-facing runtime catalog (`FORM-028`).                                   |
+| `authoring/en.json`    | The **author**-facing field catalog: `{}`, as the container has no fields — see below. |
+| `form-schema.json`     | The authoring contract, deliberately empty.                                            |
+| `custom-elements.json` | The manifest, emitted into `dist/` and hashed alongside the module.                    |
+| `.size-limit.json`     | The derived budget, with its whole derivation in the `name` field.                     |
 
 The two catalogs are asserted **disjoint by key**, because a learner string that ends up in the
 author store is the single most likely mistake in a two-catalog widget and it is invisible in review:
-every individual string is correct and only the *file* is wrong. That check is impossible to write
-while both files open with the house's bare `//` comment key — it would be shared by construction,
-forever — so this package's author catalog opens with **`//author`** instead. All five sibling
-catalogue pairs share `//` and would fail the check today; that is recorded rather than repaired
-here, because the sibling catalogs are not this package's files.
+every individual string is correct and only the _file_ is wrong. No catalog in this repository carries comment
+keys (a host installs every key as an entry, and the kit's checks refuse them), so the check holds
+by construction; the notes that explain a catalog's strings live in a `NOTES.md` beside it. This
+package's author catalog is `{}`: the container has no fields, and an empty catalog that is present
+is checkable where an absent one is a question.

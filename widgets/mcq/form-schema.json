@@ -11,6 +11,7 @@
     "stem": {
       "$comment": "TEXT-005: the block Markdown tier. Raw markup cannot appear in a parsed tree because it is disabled at the tokenizer, so this is a rich field without being an HTML field.",
       "type": "string",
+      "minLength": 1,
       "x-grout": {
         "label": "mcq.stem.label",
         "description": "mcq.stem.description",
@@ -46,6 +47,7 @@
           "label": {
             "$comment": "TEXT-006: the inline Markdown tier. An option label is a phrase rather than a document, and the inline tier is what says so structurally instead of by convention.",
             "type": "string",
+            "minLength": 1,
             "x-grout": {
               "label": "mcq.option.label.label",
               "field": "markdown-inline",
@@ -144,6 +146,7 @@
           "feedback": {
             "$comment": "TEXT-005, the block tier: this is where an author says something warmer than the verdict. UI-SPEC C-4 keeps `Passed`/`Not passed` free of editorialising precisely so that this field is the place for it, in the author's words rather than the widget's.",
             "type": "string",
+            "minLength": 1,
             "x-grout": {
               "label": "mcq.band.feedback.label",
               "field": "markdown",

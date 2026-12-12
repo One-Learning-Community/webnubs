@@ -38,6 +38,7 @@
     "@vitest/browser-playwright": "4.1.10",
     "@webnubs/build-config": "workspace:*",
     "@webnubs/form-schema": "workspace:*",
+    "@webnubs/nub-kit": "workspace:*",
     "lit": "catalog:",
     "playwright": "1.62.1",
     "size-limit": "13.0.3",

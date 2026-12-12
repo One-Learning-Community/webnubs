@@ -108,7 +108,7 @@ describe('the inputs are real', () => {
   // read satisfies all of them at once.
   it('read a schema, two catalogs and the meta-schema', () => {
     expect(SCHEMA_TEXT.length).toBeGreaterThan(1000);
-    expect(Object.keys(authorCatalog).length).toBeGreaterThan(0);
+    expect(authorCatalog).toEqual({});
     expect(Object.keys(learnerCatalog).length).toBeGreaterThan(0);
     expect(typeof metaSchema).toBe('object');
     expect(metaSchema.$id).toBeTruthy();
@@ -237,36 +237,30 @@ describe('the argument is present, because on an empty document it is the whole 
 });
 
 describe('the two catalogs, and the disjointness that keeps them apart', () => {
-  it('ships an author catalog beside the schema, empty of field strings but not absent', () => {
+  it('ships an author catalog beside the schema: empty, but not absent', () => {
     // `FORM-028` pairs a field catalog with a form schema and `FORM-029` puts both under the install
     // manifest's hashes. A MISSING FILE IS INDISTINGUISHABLE AT THE GATE FROM A FILE THAT FAILED TO
     // PUBLISH; an empty catalog with a stated reason is an artifact a reader can check, and an
     // absent one is a question.
-    expect(Object.keys(authorCatalog).length).toBeGreaterThan(0);
-    expect(Object.keys(authorCatalog).every((key) => key.startsWith('//'))).toBe(true);
+    expect(authorCatalog).toEqual({});
   });
 
   it('shares NO key with the learner catalog', () => {
     // A learner string that ends up in the author store is the single most likely mistake in a
     // two-catalog widget and it is invisible in review: every individual string is correct and only
     // the FILE is wrong. The check is the intersection of the two key sets.
-    const shared = Object.keys(authorCatalog).filter((key) =>
-      Object.hasOwn(learnerCatalog, key),
-    );
+    const shared = Object.keys(authorCatalog).filter((key) => Object.hasOwn(learnerCatalog, key));
     expect(shared).toEqual([]);
   });
 
-  it('uses `//author` rather than the house’s bare `//`, and the departure is what makes the check possible', () => {
-    // THE DECISION RECORDED IN BOTH CATALOGUE FILES, PINNED HERE SO A TIDY-UP CANNOT UNDO IT SILENTLY. A comment
-    // key present in BOTH files is the one key that makes the disjointness check above impossible to
-    // write — it would be shared by construction, forever, in every widget. All five sibling
-    // catalogue pairs share `//` and would fail this check today; that is recorded in both of this
-    // package's catalogue files, and the siblings are not this package's files to change.
-    expect(Object.hasOwn(authorCatalog, '//author')).toBe(true);
-    expect(Object.hasOwn(authorCatalog, '//')).toBe(false);
-    expect(Object.hasOwn(learnerCatalog, '//')).toBe(true);
-    // …and the departure is argued in the file rather than only here.
-    expect(authorCatalog['//author']).toContain('//author');
+  it('carries no comment key in either catalog, which is what makes the check possible', () => {
+    // A comment key present in BOTH files would be shared by construction, forever, and the
+    // disjointness check above could never pass. A host also installs every key as an entry, so
+    // the notes that explain a catalog live in a NOTES.md beside it instead.
+    const commentKeys = [...Object.keys(authorCatalog), ...Object.keys(learnerCatalog)].filter(
+      (key) => key.startsWith('//'),
+    );
+    expect(commentKeys).toEqual([]);
   });
 });
 

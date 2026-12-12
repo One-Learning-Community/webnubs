@@ -51,7 +51,7 @@
 // still has no `test` script (so the warning stays true) and that the README still carries the
 // warning (so the warning stays present).
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -184,7 +184,14 @@ describe('every file the README names exists', () => {
   });
 
   it('ships every one of them, so `files` and the README agree', () => {
-    for (const shipped of ['src', 'dist', 'authoring', 'form-schema.json', 'custom-elements.json', 'README.md']) {
+    for (const shipped of [
+      'src',
+      'dist',
+      'authoring',
+      'form-schema.json',
+      'custom-elements.json',
+      'README.md',
+    ]) {
       expect(MANIFEST.files, shipped).toContain(shipped);
     }
   });
@@ -232,8 +239,9 @@ describe('every requirement identifier the README names is a real one', () => {
     // it is a PROJECT requirement, in the project's private register, rather than a normative
     // specification identifier — a distinction found by running this check, which reported `WIDG-07`
     // missing from a register that correctly does not carry it.
-    const named = [...new Set([...README.matchAll(/\b[A-Z][A-Z0-9]{2,}-\d{2,3}\b/g)].map(([id]) => id))]
-      .filter((id) => !id.startsWith('WIDG-') && !id.startsWith('VIEW-'));
+    const named = [
+      ...new Set([...README.matchAll(/\b[A-Z][A-Z0-9]{2,}-\d{2,3}\b/g)].map(([id]) => id)),
+    ].filter((id) => !id.startsWith('WIDG-') && !id.startsWith('VIEW-'));
     expect(named.length).toBeGreaterThan(10);
     const missing = named.filter((id) => !publishedIds.has(id));
     expect(missing, 'the README names requirement identifiers that do not exist').toEqual([]);
@@ -357,28 +365,25 @@ describe('the accessibility claim distinguishes the tiers A11Y-021 requires', ()
 });
 
 describe('the two-catalog claim, which is this package’s own departure', () => {
-  it('says the author catalog opens with `//author`, and it does', () => {
+  it('says the author catalog is `{}`, and it is', () => {
     const authorCatalog = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'authoring/en.json'), 'utf8'));
-    expect(README).toContain('`//author`');
-    expect(Object.hasOwn(authorCatalog, '//author')).toBe(true);
-    expect(Object.hasOwn(authorCatalog, '//')).toBe(false);
+    expect(README).toContain("package's author catalog is `{}`");
+    expect(authorCatalog).toEqual({});
   });
 
-  it('says the five siblings would fail the disjointness check, and they would', () => {
-    // THE CLAIM MOST LIKELY TO ROT, SO IT IS CHECKED AGAINST THE SIBLINGS RATHER THAN BELIEVED. If a
-    // later plan gives the five widgets distinct comment keys, this case goes red and the README's
-    // paragraph is corrected by whoever made it false.
-    expect(README).toContain('All five sibling\ncatalogue pairs share `//`');
-    const sharing = [];
-    for (const widgetName of ['mcq', 'flashcard', 'rating', 'short-answer', 'ordering']) {
-      const author = JSON.parse(
-        readFileSync(join(REPO_ROOT, 'widgets', widgetName, 'authoring/en.json'), 'utf8'),
-      );
-      const learner = JSON.parse(
-        readFileSync(join(REPO_ROOT, 'widgets', widgetName, 'src/messages/en.json'), 'utf8'),
-      );
-      if (Object.hasOwn(author, '//') && Object.hasOwn(learner, '//')) sharing.push(widgetName);
+  it('says no catalog in the repository carries comment keys, and none does', () => {
+    // THE CLAIM MOST LIKELY TO ROT, SO IT IS CHECKED AGAINST EVERY WIDGET RATHER THAN BELIEVED.
+    expect(README).toContain('No catalog in this repository carries comment\nkeys');
+    const widgets = join(REPO_ROOT, 'widgets');
+    const commented = [];
+    for (const widgetName of readdirSync(widgets)) {
+      for (const file of ['authoring/en.json', 'src/messages/en.json']) {
+        const path = join(widgets, widgetName, file);
+        if (!existsSync(path)) continue;
+        const keys = Object.keys(JSON.parse(readFileSync(path, 'utf8')));
+        if (keys.some((key) => key.startsWith('//'))) commented.push(`${widgetName}/${file}`);
+      }
     }
-    expect(sharing).toEqual(['mcq', 'flashcard', 'rating', 'short-answer', 'ordering']);
+    expect(commented).toEqual([]);
   });
 });

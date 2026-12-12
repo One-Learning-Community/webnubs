@@ -10,6 +10,7 @@ use App\Grout\Viewer\ImportMap;
 use App\Grout\Viewer\ViewerConfiguration;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
+use App\Grout\Authoring\WidgetName;
 use App\Models\InstalledModule;
 use App\Models\LearnerState;
 use Closure;
@@ -122,7 +123,7 @@ class CompositionController extends Controller
                 'position' => $i + 1,
                 'count' => $count,
                 'modulePath' => is_string($entry['module'] ?? null) ? $entry['module'] : '',
-                'moduleTitle' => $module?->title ?? 'a module that is not installed',
+                'moduleTitle' => $module === null ? 'a module that is not installed' : app(WidgetName::class)->of($module, app()->getLocale()),
                 'learners' => (int) ($learners[$widgetId] ?? 0),
                 'slotCount' => $slots === null ? null : count($slots),
                 'containerUrl' => $slots === null || $widgetId === '' ? null : route('author.container', ['content' => $content, 'widget' => $widgetId]),

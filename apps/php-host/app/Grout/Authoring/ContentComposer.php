@@ -95,17 +95,22 @@ class ContentComposer
      */
     public function installableModules(): array
     {
+        $names = app(WidgetName::class);
+        $locale = app()->getLocale();
+
         return InstalledModule::query()
             ->where('path', '!=', ConformanceContentSeeder::MODULE)
-            ->orderBy('title')
             ->orderBy('path')
             ->get()
             ->map(fn (InstalledModule $module) => [
                 'path' => $module->path,
-                'title' => $module->title,
+                // FORM-043: the widget's own name, else its installed title.
+                'title' => $names->of($module, $locale),
                 'hasFormSchema' => $module->config_version !== null,
                 'holdsSlots' => $this->slotBearing($module),
             ])
+            ->sort(fn (array $a, array $b) => [$a['title'], $a['path']] <=> [$b['title'], $b['path']])
+            ->values()
             ->all();
     }
 

@@ -415,10 +415,20 @@ section is absent, and a publish sends no `tokens`, so the entry's stored ones a
 it is turned back on. The server checks their shape only (`TokenShape`); the viewer applies a
 value only to a declared token and only when it suits the token's syntax.
 
+## Widget names
+
+Wherever grout-host lists or heads a widget (the Widgets page, the composition page's module lists
+and widget list, the author page) it shows the name the widget gives itself: its form schema's
+root `x-grout.name`, a key resolved in its catalog for the app's locale (FORM-042, FORM-043). A
+module with no form schema, a schema that names nothing, no catalog for the locale, or a file that
+fails its install record shows the title it was installed with instead: a manifest's `title`, or
+the file name. A key the catalog lacks shows as the key. Read when the page is drawn, so a
+reinstall that changes the catalog changes the name with nothing else to do.
+
 ## The Widgets page
 
 `/author/widgets`, behind the same local-only switch as the author pages (no authentication),
-linked from the composition page. It lists every installed widget by title, the ones that
+linked from the composition page. It lists every installed widget by name, the ones that
 declare tokens first. Each of those is folded under a summary of how many values are set and
 whether authors may theme it; opened, it shows the same Theme section the author page uses, with
 the host's values, and a "Let authors theme this widget" switch; each widget has its own Save. The values are stored

@@ -9,6 +9,7 @@ use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Grout\Viewer\ImportMap;
 use App\Grout\Viewer\SubresourceIntegrity;
 use App\Http\Controllers\Controller;
+use App\Grout\Authoring\WidgetName;
 use App\Models\InstalledModule;
 use App\Models\WidgetTheme;
 use Illuminate\Contracts\View\View;
@@ -52,18 +53,23 @@ class WidgetThemeController extends Controller
         $studioBase = config('grout.public_path').'/'.$studio->runtimeDir()."/{$build}";
 
         $themes = WidgetTheme::all()->keyBy('path');
-        $widgets = InstalledModule::orderBy('title')->orderBy('path')->get()
-            ->map(function (InstalledModule $module) use ($themes) {
+        $names = app(WidgetName::class);
+        $locale = app()->getLocale();
+        $widgets = InstalledModule::orderBy('path')->get()
+            ->map(function (InstalledModule $module) use ($themes, $names, $locale) {
                 $theme = $themes->get($module->path);
 
                 return [
                     'path' => $module->path,
-                    'title' => $module->title,
+                    // FORM-043: the widget's own name, else its installed title.
+                    'title' => $names->of($module, $locale),
                     'declarations' => $module->tokens ?? [],
                     'values' => (object) ($theme?->values ?? []),
                     'authorTheming' => $theme?->author_theming ?? true,
                 ];
             })
+            // By the name shown, then the path: what a person scanning the list reads.
+            ->sort(fn (array $a, array $b) => [$a['title'], $a['path']] <=> [$b['title'], $b['path']])
             ->values()
             ->all();
 

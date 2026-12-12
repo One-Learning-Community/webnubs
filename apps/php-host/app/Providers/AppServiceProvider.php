@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Grout\Access\AccessTokens;
 use App\Grout\Authoring\AuthoringFiles;
+use App\Grout\Authoring\WidgetName;
 use App\Grout\Authoring\ContentCheck;
 use App\Grout\Authoring\MigrationRunner;
 use App\Grout\Authoring\StructureCheck;
@@ -71,6 +72,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Resolved from config on each resolution, so a test's authoring_root override applies.
         $this->app->bind(AuthoringFiles::class, fn () => new AuthoringFiles((string) config('grout.authoring_root')));
+
+        // FORM-043: the name a widget is shown by, memoised for one request.
+        $this->app->scoped(WidgetName::class, fn ($app) => new WidgetName($app->make(AuthoringFiles::class)));
 
         // The author page's save re-runs the browser's needs-attention derivation and validator
         // in node (FORM-026, MIGRATE-044). Only a save calls it.

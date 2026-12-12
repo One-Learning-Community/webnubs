@@ -8,7 +8,8 @@
 // at the copy. The copy is deleted afterwards.
 //
 // Prerequisites: `php artisan grout:runtime`, `php artisan grout:studio`, and the MCQ
-// distribution installed with its element manifest (so its tokens are recorded) and form schema.
+// distribution installed with its element manifest (so its tokens are recorded), form schema and
+// catalog (so its name is read).
 //
 // NEVER `page.waitForFunction` (see author-page.browser.mjs): waiting is done with locators,
 // `waitForResponse`, and polling from Node.
@@ -272,6 +273,8 @@ describe('the Widgets page', () => {
       const mcq = t.page.locator(`section[data-widget-path="${MCQ_PATH}"]`);
       const summary = mcq.locator('summary');
       await summary.waitFor({ timeout: 15000 });
+      // FORM-043: headed by the name the widget gives itself, not its file name.
+      assert.equal((await mcq.locator('h2').innerText()).trim(), 'Multiple choice');
       assert.equal(await mcq.locator('details').getAttribute('open'), null, 'folded on load');
       assert.equal(await mcq.getByRole('checkbox', { name: 'Let authors theme this widget' }).isVisible(), false);
 

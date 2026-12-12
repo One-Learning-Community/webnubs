@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Grout;
 
 use App\Grout\Authoring\AuthoringFiles;
+use App\Grout\Authoring\WidgetName;
 use App\Grout\Authoring\EntryPublisher;
 use App\Grout\Authoring\PublishUnavailable;
 use App\Grout\Authoring\TokenShape;
@@ -90,7 +91,7 @@ class AuthorController extends Controller
             'content' => $content,
             'hasDraft' => $content->hasDraft(),
             'widgetId' => $entry['widgetId'],
-            'moduleTitle' => $module->title,
+            'moduleTitle' => app(WidgetName::class)->of($module, $locale),
             'importMap' => $importMap->toArray(),
             'nonce' => $nonce->value(),
             'studioScript' => asset("{$studioBase}/studio.js"),

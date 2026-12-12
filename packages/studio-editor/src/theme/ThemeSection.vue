@@ -149,6 +149,8 @@ export default defineComponent({
 
 <style>
 .wn-theme {
+  box-sizing: border-box;
+  inline-size: 100%;
   max-inline-size: var(--wn-form-max-inline-size);
   margin-inline: auto;
   padding-inline: var(--wn-space-md);

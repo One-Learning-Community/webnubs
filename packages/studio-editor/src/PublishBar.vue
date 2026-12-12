@@ -37,6 +37,8 @@ export default defineComponent({
   props: {
     /** Whether a publish attempt is in flight. Presentation; see this file's header. */
     busy: { type: Boolean, default: false },
+    /** The id of the form this submits, for a bar drawn outside it. */
+    form: { type: String, default: undefined },
   },
   setup: () => ({ chrome: useChrome() }),
 });
@@ -52,6 +54,7 @@ export default defineComponent({
   <div class="wn-publish-bar">
     <button
       type="submit"
+      :form="form"
       class="wn-button wn-button--publish"
       :disabled="busy"
       :aria-busy="busy ? 'true' : undefined"
@@ -65,8 +68,13 @@ export default defineComponent({
 .wn-publish-bar {
   display: flex;
   justify-content: flex-end;
+  /* Drawn after the form, outside it, as wide as it and padded as it is, so the button's edge
+   * meets the fields' edge. */
+  box-sizing: border-box;
+  inline-size: 100%;
   max-inline-size: var(--wn-form-max-inline-size);
   margin-inline: auto;
+  padding-inline: var(--wn-space-md);
   /* The form-to-publish-bar step in UI-SPEC's spacing scale. The bar is set apart from
    * the last field by more than any two fields are set apart from each other, because
    * pressing it is the irreversible act on the page. */

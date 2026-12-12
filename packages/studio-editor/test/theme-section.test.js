@@ -115,6 +115,32 @@ describe('the Theme section', () => {
     expect(inputFor(container, '--t-surface').value).toBe('#123456');
   });
 
+  it('puts Publish after the Theme section, and Publish still submits the form', async () => {
+    const published = [];
+    const { container } = mount({
+      publish: async ({ config }) => {
+        published.push(config);
+      },
+    });
+    const button = container.querySelector('.wn-button--publish');
+    expect(
+      section(container).compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(button.form).toBe(container.querySelector('form'));
+    button.click();
+    await expect.poll(() => published.length).toBe(1);
+  });
+
+  it("puts the Theme section in the form's column, and Publish at its fields' edge", () => {
+    const { container } = mount({ publish: async () => {} });
+    const form = container.querySelector('form').getBoundingClientRect();
+    const field = container.querySelector('form input').getBoundingClientRect();
+    const theme = section(container).getBoundingClientRect();
+    const button = container.querySelector('.wn-button--publish').getBoundingClientRect();
+    expect([theme.left, theme.right]).toEqual([form.left, form.right]);
+    expect(Math.abs(button.right - field.right)).toBeLessThan(1);
+  });
+
   it('is absent with no declarations, and when the host switched author theming off', () => {
     expect(section(mount({ tokenDeclarations: [] }).container)).toBeNull();
     expect(section(mount({ authorTheming: false }).container)).toBeNull();

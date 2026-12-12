@@ -46,7 +46,7 @@
 // Catalogs resolve before `ready` flips, which is what stops the chrome flashing raw
 // keys and then swapping to translations (UI-SPEC E8 loading).
 
-import { computed, defineComponent, provide, ref } from 'vue';
+import { computed, defineComponent, provide, ref, useId } from 'vue';
 import { FormKitSchema } from '@formkit/vue';
 import { adapt } from './adapt/layout.js';
 import { DEFINITION_WAIT_MS } from './custom-field/mount.js';
@@ -566,6 +566,7 @@ export default defineComponent({
       publishing,
       /** Whether this editor carries a publish control at all. See the `publish` prop. */
       publishable: computed(() => props.publish !== null),
+      formId: `wn-form-${useId()}`,
       onSubmit,
     };
   },
@@ -612,6 +613,7 @@ export default defineComponent({
       <MigrationNotice v-if="ready" :warnings="warnings" />
 
       <form
+        :id="formId"
         class="wn-form"
         novalidate
         :aria-busy="ready ? undefined : 'true'"
@@ -655,12 +657,6 @@ export default defineComponent({
 
         <FormKitSchema v-else :schema="tree" :library="library" />
 
-        <!--
-          The last thing in the column and the only accent-filled element on screen
-          (L-0). Drawn only once the form is ready: a publish control over a skeleton
-          is a control that would submit a form with no fields in it.
-        -->
-        <PublishBar v-if="publishable && ready" :busy="publishing" />
       </form>
 
       <!--
@@ -677,6 +673,17 @@ export default defineComponent({
         @tokens="onTokens"
         @invalid="onThemeInvalid"
       />
+
+      <!--
+        The last thing in the column and the only accent-filled element on screen
+        (L-0). Drawn only once the form is ready: a publish control over a skeleton
+        is a control that would submit a form with no fields in it.
+
+        AFTER THE THEME SECTION, SO PUBLISH COMES AFTER EVERYTHING IT SENDS. The section has
+        to stay outside the form (see above), so the bar does too, and its button reaches
+        the form through the `form` attribute: still a submit control, still the one route.
+      -->
+      <PublishBar v-if="publishable && ready" :busy="publishing" :form="formId" />
 
       <!--
         THE PREVIEW, A SIBLING OF THE FORM AND AFTER IT IN DOCUMENT ORDER (V-2, L-1).
@@ -724,7 +731,11 @@ export default defineComponent({
   inline-size: 100%;
 }
 
+/* The form, the Theme section and the Publish bar share one column: as wide as the page allows
+ * up to the form's measure, padded alike, so their edges meet. */
 .wn-form {
+  box-sizing: border-box;
+  inline-size: 100%;
   max-inline-size: var(--wn-form-max-inline-size);
   margin-inline: auto;
   padding-inline: var(--wn-space-md);

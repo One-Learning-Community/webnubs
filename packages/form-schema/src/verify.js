@@ -60,7 +60,7 @@ function createAjv() {
   addFormats(ajv);
   ajv.addSchema(xWebnubsSchema);
   ajv.addSchema(xWebnubsRootSchema);
-  // Either shape as a keyword: where each may appear is the meta-schema's business (FORM-042
+  // Either shape as a keyword: where each may appear is the meta-schema's business (FORM-044
   // keeps `name` to the root), and compiling the document only asks whether a value is one.
   ajv.addKeyword({
     keyword: 'x-grout',

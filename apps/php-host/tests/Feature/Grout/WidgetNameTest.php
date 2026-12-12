@@ -113,6 +113,8 @@ class WidgetNameTest extends TestCase
     #[Test]
     public function the_widgets_page_lists_by_name(): void
     {
+        // A third-party name in lower case sorts among the rest, not after every capital.
+        InstalledModule::where('path', self::FLASHCARD)->update(['title' => 'deck of cards']);
         $html = $this->get('/author/widgets')->assertOk()->getContent();
         $this->assertSame(1, preg_match('/<script type="application\/json" id="grout-widgets-data">(.*?)<\/script>/s', $html, $m));
         $widgets = json_decode($m[1], false, 512, JSON_THROW_ON_ERROR)->widgets;
@@ -120,14 +122,16 @@ class WidgetNameTest extends TestCase
         $titles = array_column(array_map(fn ($w) => (array) $w, $widgets), 'title', 'path');
         $this->assertSame('Multiple choice', $titles[self::MCQ]);
         $sorted = array_values($titles);
-        usort($sorted, 'strcmp');
+        usort($sorted, 'strcasecmp');
         $this->assertSame($sorted, array_values($titles), 'listed in the order of the names shown');
     }
 
     #[Test]
     public function the_compose_page_offers_modules_by_name(): void
     {
+        InstalledModule::where('path', self::FLASHCARD)->update(['title' => 'deck of cards']);
         $this->get('/author/content/photosynthesis-demo')->assertOk()
+            ->assertSeeInOrder(['Container (', 'deck of cards (', 'Multiple choice ('], false)
             ->assertSee('Multiple choice ('.self::MCQ.')', false)
             ->assertDontSee('Multiple choice question', false);
     }

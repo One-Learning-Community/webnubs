@@ -69,7 +69,7 @@ class WidgetThemeController extends Controller
                 ];
             })
             // By the name shown, then the path: what a person scanning the list reads.
-            ->sort(fn (array $a, array $b) => [$a['title'], $a['path']] <=> [$b['title'], $b['path']])
+            ->sort(fn (array $a, array $b) => strcasecmp($a['title'], $b['title']) ?: strcmp($a['path'], $b['path']))
             ->values()
             ->all();
 

@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 266,
+  "notYetAssertedCeiling": 267,
   "entries": [
     {
       "id": "A11Y-001",
@@ -584,7 +584,7 @@
     {
       "id": "FORM-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/absent-value.test.js, packages/form-schema/test/fixtures/schemas.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:308."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/absent-value.test.js, packages/form-schema/test/fixtures/schemas.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:320."
     },
     {
       "id": "FORM-014",
@@ -594,137 +594,142 @@
     {
       "id": "FORM-015",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-builtin.test.js, packages/studio-editor/test/chrome-custom.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:365."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-builtin.test.js, packages/studio-editor/test/chrome-custom.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:377."
     },
     {
       "id": "FORM-016",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:381 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:393 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-017",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/flashcard/test/form-schema.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:402."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is widgets/flashcard/test/form-schema.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:414."
     },
     {
       "id": "FORM-018",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/form-schema/test/fixtures/schemas.js, packages/form-schema/test/meta-schema.test.js, widgets/flashcard/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:409."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/form-schema/test/fixtures/schemas.js, packages/form-schema/test/meta-schema.test.js, widgets/flashcard/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:421."
     },
     {
       "id": "FORM-019",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/form-schema/test/fixtures/schemas.js, packages/form-schema/test/forbidden-keywords.test.js, widgets/flashcard/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:444."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/form-schema/test/fixtures/schemas.js, packages/form-schema/test/forbidden-keywords.test.js, widgets/flashcard/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:456."
     },
     {
       "id": "FORM-020",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/form-schema/test/fixtures/schemas.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:450."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/form-schema/test/fixtures/schemas.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:462."
     },
     {
       "id": "FORM-021",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:456 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:468 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-022",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:554 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:566 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-023",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/fixtures/corpus.js, packages/content-validate/test/markdown-tier.test.js, packages/studio-editor/test/flattening.test.js, packages/studio-editor/test/markdown-field.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:575."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/fixtures/corpus.js, packages/content-validate/test/markdown-tier.test.js, packages/studio-editor/test/flattening.test.js, packages/studio-editor/test/markdown-field.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:587."
     },
     {
       "id": "FORM-024",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:605."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:617."
     },
     {
       "id": "FORM-025",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/asset-ref.test.js, packages/content-validate/test/parity.test.js, packages/studio-editor/test/authoring-host.test.js, widgets/flashcard/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:612."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/asset-ref.test.js, packages/content-validate/test/parity.test.js, packages/studio-editor/test/authoring-host.test.js, widgets/flashcard/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:624."
     },
     {
       "id": "FORM-026",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/parity.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:646."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/parity.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:658."
     },
     {
       "id": "FORM-027",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/fixtures/corpus.js, packages/studio-editor/test/fixtures/schema.js, widgets/flashcard/test/form-schema.test.js, widgets/mcq/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:675."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/content-validate/test/fixtures/corpus.js, packages/studio-editor/test/fixtures/schema.js, widgets/flashcard/test/form-schema.test.js, widgets/mcq/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:687."
     },
     {
       "id": "FORM-028",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/catalogs.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:682."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/catalogs.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:694."
     },
     {
       "id": "FORM-029",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:690 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:702 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-030",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:697 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:709 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-031",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/i18n-fallback.test.js, widgets/flashcard/test/form-schema.test.js, widgets/mcq/test/export-contract.test.js, widgets/mcq/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:727."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/i18n-fallback.test.js, widgets/flashcard/test/form-schema.test.js, widgets/mcq/test/export-contract.test.js, widgets/mcq/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:739."
     },
     {
       "id": "FORM-032",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:735 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:747 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-033",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/catalogs.js, packages/studio-editor/test/i18n-fallback.test.js, widgets/mcq/test/export-contract.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:742."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/catalogs.js, packages/studio-editor/test/i18n-fallback.test.js, widgets/mcq/test/export-contract.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:754."
     },
     {
       "id": "FORM-034",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/catalogs.js, packages/studio-editor/test/i18n-fallback.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:749."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/catalogs.js, packages/studio-editor/test/i18n-fallback.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:761."
     },
     {
       "id": "FORM-036",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:793 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:805 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-037",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:800 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:812 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-038",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:806 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/11-form-schema.md:818 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "FORM-039",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/catalogs.js, packages/studio-editor/test/i18n-fallback.test.js, widgets/flashcard/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:848."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/catalogs.js, packages/studio-editor/test/i18n-fallback.test.js, widgets/flashcard/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:860."
     },
     {
       "id": "FORM-040",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/i18n-fallback.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:855."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/i18n-fallback.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:867."
     },
     {
       "id": "FORM-041",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/form-schema/test/fixtures/schemas.js, packages/form-schema/test/forbidden-keywords.test.js, widgets/flashcard/test/form-schema.test.js, widgets/mcq/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:463."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/form-schema/test/fixtures/schemas.js, packages/form-schema/test/forbidden-keywords.test.js, widgets/flashcard/test/form-schema.test.js, widgets/mcq/test/form-schema.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:475."
     },
     {
       "id": "FORM-043",
       "reason": "target-not-yet-asserted",
-      "citation": "NOT ASSERTED by the conformance suite: its host tier has no request through which a host reports the name it shows a widget by. The ceiling rose from 265 to 266 for this entry, on purpose (Dan, 2026-12-12). The evidence that exists today is apps/php-host/tests/Feature/Grout/WidgetNameTest.php — an implementation test of this repository's own host, NOT coverage of the contract. Requirement prose at spec/protocol/11-form-schema.md:280."
+      "citation": "NOT ASSERTED by the conformance suite: its host tier has no request through which a host reports the name it shows a widget by. The ceiling rose from 265 to 266 for this entry, on purpose (Dan, 2026-12-12). The evidence that exists today is apps/php-host/tests/Feature/Grout/WidgetNameTest.php — an implementation test of this repository's own host, NOT coverage of the contract. Requirement prose at spec/protocol/11-form-schema.md:279."
+    },
+    {
+      "id": "FORM-044",
+      "reason": "target-not-yet-asserted",
+      "citation": "NOT ASSERTED by the conformance suite: it has no form-schema tier. The install gate enforces it, and the ceiling rose from 266 to 267 for this entry, on purpose (Dan, 2026-12-12). The evidence that exists today is packages/form-schema/test/widget-name.test.js — an implementation test of this repository's own gate, NOT coverage of the contract. Requirement prose at spec/protocol/11-form-schema.md:287."
     },
     {
       "id": "INTEGRITY-005",

@@ -2362,7 +2362,7 @@
     "text": "A subschema's x-grout.field MUST be one of string, text, markdown, markdown-inline, number, boolean, enum, url, asset-ref, group, repeat, or custom.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 308
+      "line": 320
     }
   },
   {
@@ -2375,7 +2375,7 @@
     "text": "A name added to the set of FORM-013 MUST be added by a minor revision of this specification.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 316
+      "line": 328
     }
   },
   {
@@ -2388,7 +2388,7 @@
     "text": "A host MUST render a field's label, its description, and any validation error against that field, from the field's x-grout annotations and the validation verdict.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 365
+      "line": 377
     }
   },
   {
@@ -2401,7 +2401,7 @@
     "text": "A widget MUST NOT render its own label, description, or validation error for a field of its form schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 381
+      "line": 393
     }
   },
   {
@@ -2414,7 +2414,7 @@
     "text": "A declarative constraint on a field's value that this specification defines MUST be expressed through x-grout.field.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 402
+      "line": 414
     }
   },
   {
@@ -2427,7 +2427,7 @@
     "text": "A declarative constraint on a field's value that this specification defines MUST NOT be expressed as a format value.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 409
+      "line": 421
     }
   },
   {
@@ -2440,7 +2440,7 @@
     "text": "A form schema MUST NOT use $dynamicRef or $dynamicAnchor.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 444
+      "line": 456
     }
   },
   {
@@ -2453,7 +2453,7 @@
     "text": "A form schema MUST NOT declare a format value outside the set in §8.1.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 450
+      "line": 462
     }
   },
   {
@@ -2466,7 +2466,7 @@
     "text": "A host MUST reject at install time a form schema that violates FORM-019 or FORM-020.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 456
+      "line": 468
     }
   },
   {
@@ -2479,7 +2479,7 @@
     "text": "A host MUST reject a url or asset-ref field value whose scheme is outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 554
+      "line": 566
     }
   },
   {
@@ -2492,7 +2492,7 @@
     "text": "A value in a markdown-inline field that contains block-level Markdown syntax MUST NOT be treated as invalid.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 575
+      "line": 587
     }
   },
   {
@@ -2505,7 +2505,7 @@
     "text": "An asset-ref field value MUST be an absolute URL with the https scheme.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 605
+      "line": 617
     }
   },
   {
@@ -2518,7 +2518,7 @@
     "text": "A host MUST reject an asset-ref field value for which the content envelope's metadata.assets carries no entry whose source, as required by ENVELOPE-030, equals that URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 612
+      "line": 624
     }
   },
   {
@@ -2531,7 +2531,7 @@
     "text": "A host MUST produce the same validity verdict for a given value, subschema, and content envelope at author time and at render time.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 646
+      "line": 658
     }
   },
   {
@@ -2544,7 +2544,7 @@
     "text": "A subschema's x-grout.label and x-grout.description MUST hold catalog keys rather than display strings.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 675
+      "line": 687
     }
   },
   {
@@ -2557,7 +2557,7 @@
     "text": "A widget distribution that offers an editor MUST publish one flat key-to-string JSON catalog per locale it supports, alongside its form-schema.json.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 682
+      "line": 694
     }
   },
   {
@@ -2570,7 +2570,7 @@
     "text": "A catalog published under FORM-028 MUST be covered by a content hash in the install manifest on the same terms FORM-002 requires of the schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 690
+      "line": 702
     }
   },
   {
@@ -2583,7 +2583,7 @@
     "text": "A host MUST select the catalog it resolves keys against using the content language and user preferences it already delivers under LIFECYCLE-023.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 697
+      "line": 709
     }
   },
   {
@@ -2596,7 +2596,7 @@
     "text": "Resolution of a catalog key MUST proceed in exactly this order: the platform override catalog for the active locale, then the widget bundle catalog for the active locale, then the key itself rendered verbatim.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 727
+      "line": 739
     }
   },
   {
@@ -2609,7 +2609,7 @@
     "text": "Resolution MUST be evaluated per key, rather than selecting one catalog and resolving every key against it.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 735
+      "line": 747
     }
   },
   {
@@ -2622,7 +2622,7 @@
     "text": "A host MUST NOT substitute a string from a locale other than the active one for an unresolved key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 742
+      "line": 754
     }
   },
   {
@@ -2635,7 +2635,7 @@
     "text": "A host MUST NOT render an empty string in place of an unresolved catalog key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 749
+      "line": 761
     }
   },
   {
@@ -2648,7 +2648,7 @@
     "text": "A host MAY accept a platform override catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 787
+      "line": 799
     }
   },
   {
@@ -2661,7 +2661,7 @@
     "text": "A platform override catalog MUST be supplied through an administrative channel.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 793
+      "line": 805
     }
   },
   {
@@ -2674,7 +2674,7 @@
     "text": "A platform override catalog MUST NOT be author-supplied.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 800
+      "line": 812
     }
   },
   {
@@ -2687,7 +2687,7 @@
     "text": "A platform override catalog MUST NOT be treated as covered by the install manifest's content hashes.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 806
+      "line": 818
     }
   },
   {
@@ -2700,7 +2700,7 @@
     "text": "A host's own chrome catalog and a widget's field catalog MUST be separate stores.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 848
+      "line": 860
     }
   },
   {
@@ -2713,7 +2713,7 @@
     "text": "A translator localising a widget's editor MUST NOT be required to modify a host's chrome catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 855
+      "line": 867
     }
   },
   {
@@ -2726,7 +2726,7 @@
     "text": "A form schema MUST NOT use pattern or patternProperties, and a host MUST reject at install time a form schema that does.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 463
+      "line": 475
     }
   },
   {
@@ -2736,7 +2736,7 @@
     "keyword": "MAY",
     "normative": false,
     "target": "widget",
-    "text": "A form schema's root MAY carry an x-grout whose only member is name, a catalog key naming the widget, and no subschema other than the root MAY carry x-grout.name.",
+    "text": "A form schema's root MAY carry an x-grout whose only member is name, a catalog key naming the widget.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
       "line": 272
@@ -2752,7 +2752,20 @@
     "text": "A host that lists or heads a widget SHOULD show the widget's x-grout.name, resolved as §13 resolves any catalog key, and otherwise the title it already holds for the module.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 280
+      "line": 279
+    }
+  },
+  {
+    "id": "FORM-044",
+    "section": "FORM",
+    "ordinal": 44,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema other than a form schema's root MUST NOT carry x-grout.name, and an x-grout that carries name MUST NOT carry any other member.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 287
     }
   },
   {

@@ -272,8 +272,7 @@ identical for every implementation that reads the file in order.
 #### FORM-042
 
 > A form schema's root **MAY** carry an `x-grout` whose only member is `name`,
-> a catalog key naming the widget, and no subschema other than the root **MAY**
-> carry `x-grout.name`.
+> a catalog key naming the widget.
 
 **Target:** widget
 
@@ -284,6 +283,14 @@ identical for every implementation that reads the file in order.
 > title it already holds for the module.
 
 **Target:** host
+
+#### FORM-044
+
+> A subschema other than a form schema's root **MUST NOT** carry
+> `x-grout.name`, and an `x-grout` that carries `name` **MUST NOT** carry any
+> other member.
+
+**Target:** widget
 
 Rationale (non-normative): a host lists the widgets it has installed and heads
 the page that edits one, and until a widget can say what it is called the host
@@ -297,6 +304,11 @@ as fields, and the root renders as the whole form, so its `x-grout` has a shape
 of its own and `name` is the whole of it. Keeping `name` to the root is what
 keeps one annotation from meaning two things: a nested `x-grout.name` would read
 as a field's name to one host and a widget's to another.
+
+A root `x-grout` written before this requirement existed, in the field shape
+(`field` and `label`), still installs: nothing said a root could not carry one,
+a third-party widget did, and a host reads nothing from it. It cannot carry
+`name` beside those members.
 
 A key that does not resolve renders verbatim, as FORM-031 requires of any key,
 because a visible key is the failure an author can report and a widget author

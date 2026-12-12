@@ -109,7 +109,7 @@ class ContentComposer
                 'hasFormSchema' => $module->config_version !== null,
                 'holdsSlots' => $this->slotBearing($module),
             ])
-            ->sort(fn (array $a, array $b) => [$a['title'], $a['path']] <=> [$b['title'], $b['path']])
+            ->sort(fn (array $a, array $b) => strcasecmp($a['title'], $b['title']) ?: strcmp($a['path'], $b['path']))
             ->values()
             ->all();
     }

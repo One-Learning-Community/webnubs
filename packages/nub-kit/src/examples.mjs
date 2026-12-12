@@ -22,6 +22,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { validate } from '@webnubs/content-validate';
+import { SYNTAX_OF, resolveTokens } from '@webnubs/content-validate/tokens';
 
 /**
  * @typedef {{
@@ -112,9 +113,10 @@ const isPlainObject = (value) =>
  * @param {unknown} example A parsed example file.
  * @param {unknown} schema The widget's parsed `form-schema.json`.
  * @param {string} label Where it came from, for the messages (`examples/default.json`).
+ * @param {unknown} [tokens] The widget's parsed `tokens.json`, against which `example.tokens` is checked.
  * @returns {string[]} Each problem starts with `label`.
  */
-export function checkExample(example, schema, label) {
+export function checkExample(example, schema, label, tokens) {
   if (!isPlainObject(example)) return [`${label}: an example must be a JSON object.`];
   const problems = [];
   const say = (text) => problems.push(`${label}: ${text}`);
@@ -143,6 +145,20 @@ export function checkExample(example, schema, label) {
             say(`"credits" for "${path}" needs a ${member}.`);
           }
         }
+      }
+    }
+  }
+
+  if (example.tokens !== undefined) {
+    if (!isPlainObject(example.tokens)) {
+      say('"tokens" must map each token name to its value, as an author would set it.');
+    } else {
+      const declared = Object.entries(isPlainObject(tokens) ? tokens : {}).map(([name, entry]) => ({
+        name,
+        syntax: SYNTAX_OF[entry?.type],
+      }));
+      for (const diagnostic of resolveTokens(declared, { author: example.tokens }).diagnostics) {
+        say(diagnostic);
       }
     }
   }

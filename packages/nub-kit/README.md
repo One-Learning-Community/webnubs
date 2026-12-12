@@ -80,6 +80,7 @@ template/
     src/messages/en.json  the runtime catalog: what a learner sees
     src/state.js          the saved record's payload, framework-free
     src/styles.css        the stylesheet, imported with `?inline` by both frameworks
+    tokens.json           the custom properties the stylesheet reads, for hosts and authors to theme
     examples/default.json the demo config the configured grade mounts; add more examples beside it,
                           by hand or with `pnpm workbench` (apps/workbench)
     test/browser/behaviour.test.js   the behaviour tests, importing `widget-under-test`
@@ -157,7 +158,17 @@ make it exercise what the nub renders.
   well formed and its config must validate against the form schema; `examples/default.json`
   must exist. A nub that still passes `demoConfig` is told to move it to `examples/default.json`.
   `@webnubs/nub-kit/examples` reads and checks them (`readExamples`, `readExample`,
-  `checkExample`).
+  `checkExample`). An example may carry `tokens`, the theme values an author would set; each
+  must be a token `tokens.json` declares, with a value of its type.
+
+- **The tokens.** `tokens.json` declares every custom property the stylesheets under `src/`
+  read: `{"--name": {"type", "description", "default", "on"?}}`. `type` is `color`, `length`,
+  `time` or `number`; `default` is what the CSS falls back to (a value of the type, or a
+  CSS-wide keyword such as `inherit`), and every `var(--name, fallback)` must fall back to it;
+  `on`, for a colour, names the colour it is drawn on, so a contrast warning knows the pair.
+  Every declared token must be read. A property starting `--_` is the widget's own working
+  value and is not a token. The build copies the file into `custom-elements.json` as
+  `cssProperties`, which is how a host learns what it and an author may theme.
 
 - **The form schema** passes `@webnubs/form-schema`'s `verifyFormSchema` (FORM-001 to FORM-041:
   no `pattern`, no `$dynamicRef`, no out-of-set `format`) and carries `configVersion` ≥ 1.

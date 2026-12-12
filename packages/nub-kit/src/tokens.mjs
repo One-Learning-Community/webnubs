@@ -1,0 +1,133 @@
+// tokens.json: the custom properties a widget's CSS reads, declared so that a host and an
+// author can theme the widget from the declaration alone.
+//
+//   { "--acme-x-gap": { "type": "length", "description": "…", "default": "8px", "on": "…" } }
+//
+// `type` is one of content-validate's token types; `default` is what the CSS falls back to (a
+// value of the type, or a CSS-wide keyword such as `inherit`); `on`, for a colour, names the
+// token it is drawn on, so a contrast warning knows the pair. The build copies the file into
+// custom-elements.json's `cssProperties`.
+import { TOKEN_TYPES, isTokenValue } from '@webnubs/content-validate/tokens';
+
+const isPlainObject = (value) =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * @param {unknown} tokens The parsed tokens.json.
+ * @returns {string[]}
+ */
+export function checkTokensFile(tokens) {
+  const say = (text) => `tokens.json: ${text}`;
+  if (!isPlainObject(tokens)) return [say('it must be an object of token entries.')];
+  const problems = [];
+  for (const [name, entry] of Object.entries(tokens)) {
+    if (!isPlainObject(entry)) {
+      problems.push(say(`${name} must be an object with a type, a description and a default.`));
+      continue;
+    }
+    if (!/^--[a-zA-Z0-9-]+$/.test(name)) {
+      problems.push(say(`${name} is not a custom property name; it must start with --.`));
+    } else if (!TOKEN_TYPES.includes(entry.type)) {
+      problems.push(
+        say(`${name} has type ${JSON.stringify(entry.type)}; use ${TOKEN_TYPES.join(', ')}.`),
+      );
+    } else if (typeof entry.description !== 'string' || entry.description.trim() === '') {
+      problems.push(say(`${name} needs a description, which panels show beside its input.`));
+    } else if (!isTokenValue(entry.type, entry.default, { allowKeywords: true })) {
+      problems.push(
+        say(`${name} has default ${JSON.stringify(entry.default)}, which is not a ${entry.type}.`),
+      );
+    } else if (
+      entry.on !== undefined &&
+      (entry.type !== 'color' || tokens[entry.on]?.type !== 'color')
+    ) {
+      problems.push(
+        say(
+          `${name} is drawn "on" ${JSON.stringify(entry.on)}, which is not a colour token declared here.`,
+        ),
+      );
+    }
+  }
+  return problems;
+}
+
+/**
+ * Every `var(--name[, fallback])` in a stylesheet, nested ones included, with the literal value
+ * each finally falls back to (`undefined` when there is none).
+ *
+ * @param {string} css
+ * @returns {Array<{name: string, fallback: string | undefined}>}
+ */
+function readsOf(css) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  /** The text of `source` inside the parentheses that open at `open`. */
+  const inside = (source, open) => {
+    let depth = 0;
+    for (let index = open; index < source.length; index += 1) {
+      if (source[index] === '(') depth += 1;
+      else if (source[index] === ')' && --depth === 0) return source.slice(open + 1, index);
+    }
+    return source.slice(open + 1);
+  };
+  /** What a `var(` body finally falls back to. */
+  const literal = (body) => {
+    const comma = body.indexOf(',');
+    if (comma === -1) return undefined;
+    const fallback = body.slice(comma + 1).trim();
+    const nested = /^var\(/i.exec(fallback);
+    return nested ? literal(inside(fallback, fallback.indexOf('('))) : fallback;
+  };
+  const reads = [];
+  for (const match of text.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+    const body = inside(text, /** @type {number} */ (match.index) + 3);
+    reads.push({ name: match[1], fallback: literal(body) });
+  }
+  return reads;
+}
+
+const same = (a, b) =>
+  a.replace(/\s+/g, ' ').toLowerCase() === b.replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * The CSS reads only declared tokens, every declared token is read, and each fallback is the
+ * declared default. A property whose name starts with `--_` is the widget's own working value,
+ * not a token, and is not checked.
+ *
+ * @param {string | Array<{label: string, text: string}>} css One stylesheet's text (named by
+ *   `label`), or every stylesheet with its own label.
+ * @param {unknown} tokens The parsed tokens.json (`{}` when there is none).
+ * @param {string} [label]
+ * @returns {string[]}
+ */
+export function checkTokenUse(css, tokens, label = 'the CSS') {
+  const files = typeof css === 'string' ? [{ label, text: css }] : css;
+  const declared = isPlainObject(tokens) ? tokens : {};
+  const undeclared = [];
+  const fallbacks = [];
+  const read = new Set();
+  for (const file of files) {
+    for (const { name, fallback } of readsOf(file.text)) {
+      if (name.startsWith('--_')) continue;
+      const entry = declared[name];
+      if (!isPlainObject(entry)) {
+        if (!read.has(name))
+          undeclared.push(`${file.label} reads ${name}, which tokens.json does not declare.`);
+      } else if (
+        fallback !== undefined &&
+        typeof entry.default === 'string' &&
+        !same(fallback, entry.default)
+      ) {
+        fallbacks.push(
+          `${file.label} falls back to ${fallback} for ${name}; tokens.json says its default is ${entry.default}.`,
+        );
+      }
+      read.add(name);
+    }
+  }
+  const where =
+    files.length === 1 ? `${files[0].label} never reads it` : 'no stylesheet under src/ reads it';
+  const unread = Object.keys(declared)
+    .filter((name) => !read.has(name))
+    .map((name) => `tokens.json declares ${name}, but ${where}.`);
+  return [...unread, ...undeclared, ...fallbacks];
+}

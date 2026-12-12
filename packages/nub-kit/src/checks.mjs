@@ -47,6 +47,7 @@ import { verifyFormSchema } from '@webnubs/form-schema';
 import { parse } from 'es-module-lexer/js';
 
 import { checkExample, readExample, readExamples } from './examples.mjs';
+import { checkTokenUse, checkTokensFile } from './tokens.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -368,6 +369,15 @@ const toPath = (dir) => (dir instanceof URL ? fileURLToPath(dir) : dir);
 /** @param {string} file */
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
+/** Every stylesheet under `dir`, sorted, at any depth. */
+const cssFilesIn = (dir) =>
+  existsSync(dir)
+    ? readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
+        .map((entry) => join(entry.parentPath, entry.name))
+        .sort()
+    : [];
+
 /** @param {string} dir */
 const jsonFilesIn = (dir) =>
   existsSync(dir)
@@ -464,6 +474,8 @@ export const DEMO_CONFIG_MOVED_MESSAGE =
 export function staticChecks({ dir, demoConfig }) {
   const { root, module } = nubLayout(dir);
   const schema = () => readJson(join(root, 'form-schema.json'));
+  const tokens = () =>
+    existsSync(join(root, 'tokens.json')) ? readJson(join(root, 'tokens.json')) : {};
   const catalogDirs = ['authoring', join('src', 'messages')];
 
   return [
@@ -544,8 +556,25 @@ export function staticChecks({ dir, demoConfig }) {
       name: 'every example is well formed and its config validates against the form schema (FORM-026)',
       run: () =>
         guarded(() =>
-          readExamples(root).flatMap(({ file, example }) => checkExample(example, schema(), file)),
+          readExamples(root).flatMap(({ file, example }) =>
+            checkExample(example, schema(), file, tokens()),
+          ),
         ),
+    },
+    {
+      name: 'tokens.json declares every custom property the CSS reads, with matching defaults',
+      run: () =>
+        guarded(() => {
+          const declared = tokens();
+          const stylesheets = cssFilesIn(join(root, 'src')).map((file) => ({
+            label: relative(root, file),
+            text: readFileSync(file, 'utf8'),
+          }));
+          return [
+            ...(existsSync(join(root, 'tokens.json')) ? checkTokensFile(declared) : []),
+            ...checkTokenUse(stylesheets, declared),
+          ];
+        }),
     },
   ];
 }

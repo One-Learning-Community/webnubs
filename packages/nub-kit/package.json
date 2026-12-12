@@ -15,7 +15,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "test": "node --test test/new-nub.test.mjs test/examples.test.mjs test/solid-imports.test.mjs test/vitest-entries.test.mjs"
+    "test": "node --test test/new-nub.test.mjs test/examples.test.mjs test/tokens.test.mjs test/solid-imports.test.mjs test/vitest-entries.test.mjs"
   },
   "dependencies": {
     "@webnubs/conformance": "workspace:*",

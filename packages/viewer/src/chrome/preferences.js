@@ -234,3 +234,55 @@ export function observePreferences(view, onChange) {
     lists.length = 0;
   };
 }
+
+/** The members an embedder may set, and the type each must have. */
+const EMBEDDER_MEMBERS = Object.freeze({
+  contentLanguage: 'string',
+  reducedMotion: 'boolean',
+  contrast: 'string',
+});
+
+/**
+ * Check the preferences an embedder handed `createViewer`, and keep only its own members.
+ *
+ * AN EMBEDDER MAY KNOW SOMETHING THE PAGE DOES NOT. A host with its own setting — an in-app
+ * "reduce motion" switch, a language picker, a developer's preview toolbar — has an answer the
+ * media queries and the document's `lang` cannot give. Each member it supplies replaces the
+ * value this module would have read; each member it leaves out is still read. Refused loudly
+ * at construction rather than ignored, because a preference that silently fails to apply is
+ * the learner's setting quietly not honoured.
+ *
+ * @param {unknown} value `undefined`, or an object of the three members.
+ * @returns {Readonly<{contentLanguage?: string, reducedMotion?: boolean, contrast?: string}>}
+ */
+export function embedderPreferences(value) {
+  if (value === undefined || value === null) return Object.freeze({});
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError(
+      'A viewer’s `preferences` option is an object of contentLanguage, reducedMotion and contrast.',
+    );
+  }
+  /** @type {Record<string, unknown>} */
+  const own = {};
+  for (const [name, type] of Object.entries(EMBEDDER_MEMBERS)) {
+    if (!Object.hasOwn(value, name)) continue;
+    const member = /** @type {Record<string, unknown>} */ (value)[name];
+    if (member === undefined) continue;
+    if (typeof member !== type) {
+      throw new TypeError(`A viewer’s \`preferences.${name}\` must be a ${type}.`);
+    }
+    own[name] = member;
+  }
+  return Object.freeze(own);
+}
+
+/**
+ * Read the environment, then let the embedder's members win.
+ *
+ * @param {Parameters<typeof readPreferences>[0]} view
+ * @param {Parameters<typeof readPreferences>[1]} ownerDocument
+ * @param {ReturnType<typeof embedderPreferences>} embedder
+ */
+export function readPreferencesFor(view, ownerDocument, embedder) {
+  return Object.freeze({ ...readPreferences(view, ownerDocument), ...embedder });
+}

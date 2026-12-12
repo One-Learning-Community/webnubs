@@ -175,6 +175,29 @@ hides everything.
 Code that used to find widget elements with `document.querySelector` will not find
 them now. That is the point: the page and the widgets do not reach into each other.
 
+## The learner's preferences
+
+The viewer hands every widget the learner's language, reduced-motion and contrast
+preferences before it first renders (A11Y-010, A11Y-011). By default it reads them from
+the page: the `lang` attribute on `<html>`, and the `prefers-reduced-motion` and
+`prefers-contrast` media features, re-reading when a media feature changes.
+
+If your platform knows better, say so with `preferences`:
+
+```js
+createViewer({
+  root,
+  origins,
+  content,
+  preferences: { reducedMotion: true, contentLanguage: 'fr' },
+});
+```
+
+Each member you pass (`contentLanguage`, a string; `reducedMotion`, a boolean;
+`contrast`, one of `no-preference`, `more`, `less`, `custom`) replaces what the viewer
+would have read. Each member you leave out is still read from the page, at boot and after
+a media change. To change a member you passed, boot a new viewer.
+
 ## The three tiers, for orientation
 
 | Tier | Where | Guarantee | Failure mode |

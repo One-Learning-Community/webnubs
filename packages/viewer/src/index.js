@@ -100,7 +100,12 @@ import { applyChildAvailability, applyContainerPush } from './container-push.js'
 import { NO_ASPECTS_OBSERVED, aspectsAfter, checkGates, evaluateGates } from './gating.js';
 import { createMountPoint, createStackHost, createWidgetStack } from './chrome/mount.js';
 import { createOverBudgetNotice } from './chrome/notice.js';
-import { applyPreferences, observePreferences, readPreferences } from './chrome/preferences.js';
+import {
+  applyPreferences,
+  embedderPreferences,
+  observePreferences,
+  readPreferencesFor,
+} from './chrome/preferences.js';
 import { createContextTable } from './context.js';
 import { createFocusQueue } from './focus-queue.js';
 import { createHostServices } from './host.js';
@@ -352,6 +357,12 @@ function toManifestMap(manifest) {
  *   page's one live region is not in this viewer's document (a framed page keeps it in the
  *   outer page, plan §1.9). The queue, its separation and its repair still run here; only the
  *   writes leave. Absent: the viewer creates and owns the region inside `root`, as always.
+ * @param {{contentLanguage?: string, reducedMotion?: boolean, contrast?: string}} [options.preferences]
+ *   The learner's preferences as the embedder knows them: an in-app setting, a language
+ *   picker, a preview toolbar. Each member given replaces what the viewer would read from the
+ *   page (the document's `lang`, the reduced-motion and contrast media features); each member
+ *   left out is still read, at boot and after a media change. Refused at construction when it
+ *   is not an object of those members with those types.
  * @returns {{boot: () => Promise<object>, destroy: () => void, stats: () => object}}
  */
 export function createViewer({
@@ -370,7 +381,9 @@ export function createViewer({
   subtle,
   strings = VIEWER_EN,
   liveRegion,
+  preferences,
 }) {
+  const fromEmbedder = embedderPreferences(preferences);
   if (root === null || typeof root !== 'object') {
     throw new TypeError(
       'A viewer needs the node it owns. Everything it renders goes inside that node, ' +
@@ -1098,7 +1111,11 @@ export function createViewer({
    * `chrome/preferences.js` argues: inside a frame the element's own view is the frame's,
    * which is the environment the learner is actually looking at.
    */
-  let currentPreferences = readPreferences(ownerDocument?.defaultView, ownerDocument);
+  let currentPreferences = readPreferencesFor(
+    ownerDocument?.defaultView,
+    ownerDocument,
+    fromEmbedder,
+  );
 
   /**
    * Release the media-feature subscription below.
@@ -1137,7 +1154,11 @@ export function createViewer({
    * whose module never resolved has a reference and no element.
    */
   const releasePreferences = observePreferences(ownerDocument?.defaultView, () => {
-    currentPreferences = readPreferences(ownerDocument?.defaultView, ownerDocument);
+    currentPreferences = readPreferencesFor(
+      ownerDocument?.defaultView,
+      ownerDocument,
+      fromEmbedder,
+    );
     for (const { element } of contextTable.all()) applyPreferences(element, currentPreferences);
   });
 

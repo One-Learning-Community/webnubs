@@ -1,9 +1,11 @@
 <script>
 // The Theme section: an input per declared token, the author's values for this widget entry.
 //
-// BUILT FROM THE DECLARATIONS ALONE. Nothing here knows any widget: a colour token gets a
-// colour input, every other type a text input checked against its syntax, and each shows the
-// description the widget wrote. A value that is not one of its type is held in the input with
+// BUILT FROM THE DECLARATIONS ALONE. Nothing here knows any widget: every token gets a text
+// input checked against its type's syntax, and each shows the
+// description the widget wrote. A colour also gets a picker, but only while the colour in force
+// is six-digit hex: a picker can show nothing else, and would show `transparent` as black. A
+// value that is not one of its type is held in the input with
 // a message and not emitted. A colour drawn `on` another colour is measured against it, and a
 // pair under 4.5:1 is warned about but still emitted: the choice is the author's, and a
 // learner who asks for more contrast never gets it (A11Y-030).
@@ -54,9 +56,11 @@ export default defineComponent({
     const current = (row) => props.tokens?.[row.name] ?? baseOf(row) ?? row.default ?? '';
 
     const valueOf = (row) => drafts.value[row.name] ?? props.tokens?.[row.name] ?? '';
-    const colourValue = (row) => {
+    /** The colour a picker can show, or undefined when the colour in force is not six-digit hex. */
+    const pickable = (row) => {
+      if (row.type !== 'color') return undefined;
       const value = current(row);
-      return HEX6.test(value) ? value : '#000000';
+      return HEX6.test(value) ? value.toLowerCase() : undefined;
     };
 
     const problemOf = (row) => {
@@ -103,7 +107,7 @@ export default defineComponent({
         ? fill(chrome('studio.theme.default'), { value: row.default })
         : fill(chrome('studio.theme.baseline'), { value: baseOf(row) });
 
-    return { chrome, rows, startingPoint, valueOf, colourValue, problemOf, warningOf, set, reset, idOf, fill };
+    return { chrome, rows, startingPoint, valueOf, pickable, problemOf, warningOf, set, reset, idOf, fill };
   },
 });
 </script>
@@ -117,18 +121,18 @@ export default defineComponent({
       <label class="wn-theme__label" :for="idOf(row)">{{ row.description ?? row.name }}</label>
       <code class="wn-theme__name">{{ row.name }}</code>
       <input
-        v-if="row.type === 'color'"
-        :id="idOf(row)"
-        type="color"
-        :value="colourValue(row)"
-        @change="set(row, $event.target.value)"
-      />
-      <input
-        v-else
         :id="idOf(row)"
         type="text"
         :value="valueOf(row)"
         :aria-invalid="problemOf(row) === '' ? undefined : 'true'"
+        @change="set(row, $event.target.value)"
+      />
+      <input
+        v-if="pickable(row) !== undefined"
+        type="color"
+        class="wn-theme__picker"
+        :aria-label="fill(chrome('studio.theme.pick'), { name: row.description ?? row.name })"
+        :value="pickable(row)"
         @change="set(row, $event.target.value)"
       />
       <button type="button" class="wn-theme__reset" @click="reset(row)">
@@ -160,6 +164,11 @@ export default defineComponent({
 
 .wn-theme__label {
   grid-column: 1 / -1;
+}
+
+/* Reset keeps its column when a colour has no picker. */
+.wn-theme__reset {
+  grid-column: 3;
 }
 
 .wn-theme__name,

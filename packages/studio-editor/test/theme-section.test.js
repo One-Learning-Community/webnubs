@@ -56,6 +56,9 @@ const section = (container) => container.querySelector('[data-wn-theme]');
 const inputFor = (container, name) =>
   section(container).querySelector(`[data-wn-token="${name}"] input`);
 
+const pickerFor = (container, name) =>
+  section(container).querySelector(`[data-wn-token="${name}"] input[type="color"]`);
+
 async function change(input, value) {
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -67,9 +70,49 @@ describe('the Theme section', () => {
   it('lists each declared token with its description and an input of its kind', () => {
     const { container } = mount();
     expect(section(container).querySelector('h2, h3').textContent).toBe('Theme');
-    expect(inputFor(container, '--t-fg').type).toBe('color');
+    expect(inputFor(container, '--t-fg').type).toBe('text');
+    expect(pickerFor(container, '--t-fg').type).toBe('color');
     expect(inputFor(container, '--t-gap').type).toBe('text');
     expect(section(container).textContent).toContain('Gap between items.');
+  });
+
+  it('labels the text field of a colour, which shows only what the author set', () => {
+    const { container } = mount({ tokens: { '--t-fg': 'rebeccapurple' } });
+    const row = section(container).querySelector('[data-wn-token="--t-fg"]');
+    const label = row.querySelector('label');
+    expect(document.getElementById(label.htmlFor)).toBe(inputFor(container, '--t-fg'));
+    expect(inputFor(container, '--t-fg').value).toBe('rebeccapurple');
+    expect(inputFor(container, '--t-surface').value).toBe('');
+  });
+
+  it('offers a picker that starts from the colour in force, when it is six-digit hex', () => {
+    const { container } = mount({ tokenBaseline: { '--t-surface': '#fafafa' } });
+    expect(pickerFor(container, '--t-surface').value).toBe('#fafafa');
+    expect(pickerFor(container, '--t-fg').value).toBe('#000000');
+    expect(pickerFor(container, '--t-fg').getAttribute('aria-label')).toBe(
+      'Pick a colour: Text colour.',
+    );
+  });
+
+  it('shows no picker for a colour no picker can show, such as transparent', () => {
+    const { container } = mount({
+      tokenDeclarations: [
+        { name: '--t-surface', syntax: '<color>', default: 'transparent', description: 'Background.' },
+      ],
+    });
+    expect(pickerFor(container, '--t-surface')).toBeNull();
+    expect(section(container).textContent).toContain('Default: transparent');
+  });
+
+  it('takes any colour typed into the text field, and a picked one', async () => {
+    const { container, emitted } = mount();
+    await change(inputFor(container, '--t-surface'), 'rgb(250 250 250)');
+    expect(emitted.at(-1)).toEqual({ '--t-surface': 'rgb(250 250 250)' });
+    expect(pickerFor(container, '--t-surface')).toBeNull();
+    await change(inputFor(container, '--t-surface'), '#fefefe');
+    await change(pickerFor(container, '--t-surface'), '#123456');
+    expect(emitted.at(-1)).toEqual({ '--t-surface': '#123456' });
+    expect(inputFor(container, '--t-surface').value).toBe('#123456');
   });
 
   it('is absent with no declarations, and when the host switched author theming off', () => {
@@ -132,7 +175,7 @@ describe('the Theme section', () => {
     );
     const sections = [...container.querySelectorAll('[data-wn-theme]')];
     expect(sections).toHaveLength(2);
-    const ids = [...container.querySelectorAll('input')].map((input) => input.id);
+    const ids = [...container.querySelectorAll('input[id]')].map((input) => input.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const own of sections) {
       for (const label of own.querySelectorAll('label[for]')) {
@@ -161,7 +204,7 @@ describe('the Theme section', () => {
     expect(
       section(container).querySelector('[data-wn-token="--t-surface"]').textContent,
     ).toContain('Default: #ffffff');
-    expect(inputFor(container, '--t-fg').value).toBe('#777777');
+    expect(pickerFor(container, '--t-fg').value).toBe('#777777');
     gapRow().querySelector('button').click();
     await nextTick();
     expect(emitted.at(-1)).toEqual({});

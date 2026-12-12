@@ -4,6 +4,7 @@ namespace App\Grout\Viewer;
 
 use App\Models\ContentInstance;
 use App\Models\InstalledModule;
+use App\Models\WidgetTheme;
 use Illuminate\Support\Collection;
 
 /**
@@ -76,7 +77,7 @@ final readonly class ViewerConfiguration
         return preg_match($pattern, $module->served_path) === 1;
     }
 
-    /** @return array{origins: array<string, string>, manifest: array<string, array{title: string, configVersion?: int}>, content: array<string, mixed>} */
+    /** @return array{origins: array<string, string>, manifest: array<string, array{title: string, configVersion?: int}>, tokens: object, content: array<string, mixed>} */
     public function for(ContentInstance $content): array
     {
         $installed = InstalledModule::all()->keyBy('path');
@@ -84,6 +85,7 @@ final readonly class ViewerConfiguration
         return [
             'origins' => $this->origins(),
             'manifest' => self::manifest($installed),
+            'tokens' => self::hostThemes($installed),
             'content' => [
                 'schemaVersion' => $content->schema_version,
                 'contentInstanceId' => $content->public_id,
@@ -102,7 +104,7 @@ final readonly class ViewerConfiguration
      * entry is a container (a list `slots`), it is followed by each entry its slots name by
      * `childWidgetId`, in content order, resolved WITH the comparison, as the render path would.
      *
-     * @return array{origins: array<string, string>, manifest: array<string, array{title: string, configVersion?: int}>, content: array<string, mixed>}
+     * @return array{origins: array<string, string>, manifest: array<string, array{title: string, configVersion?: int}>, tokens: object, content: array<string, mixed>}
      */
     public function previewFor(ContentInstance $content, string $widgetId): array
     {
@@ -140,6 +142,7 @@ final readonly class ViewerConfiguration
         return [
             'origins' => $this->origins(),
             'manifest' => self::manifest($installed),
+            'tokens' => self::hostThemes($installed),
             'content' => [
                 'schemaVersion' => $content->schema_version,
                 'contentInstanceId' => $content->public_id,
@@ -182,6 +185,42 @@ final readonly class ViewerConfiguration
             'content' => ['widgets' => $widgets],
             'unresolved' => $unresolved,
         ];
+    }
+
+    /**
+     * The host's theme for one widget by its logical path: its values and whether authors'
+     * values are let through. No row: no values, and authors may theme it.
+     *
+     * @return array{values: array<string, string>, authorTheming: bool}
+     */
+    public function hostTheme(string $path): array
+    {
+        $theme = WidgetTheme::where('path', $path)->first();
+
+        return $theme === null
+            ? ['values' => [], 'authorTheming' => true]
+            : ['values' => $theme->values, 'authorTheming' => $theme->author_theming];
+    }
+
+    /**
+     * createViewer's `tokens` option (ENVELOPE-038): each installed module's host theme, keyed by
+     * its digest like the manifest. Only modules with a theme. An object, as is each `values`, even
+     * when empty: the viewer refuses a list (`[]` is what an empty PHP array encodes to).
+     *
+     * @param  Collection<string, InstalledModule>  $installed
+     * @return object<string, array{values: object, authorTheming: bool}>
+     */
+    private static function hostThemes(Collection $installed): object
+    {
+        $themes = [];
+        foreach (WidgetTheme::whereIn('path', $installed->keys())->get() as $theme) {
+            $themes[(string) $installed->get($theme->path)->integrity] = [
+                'values' => (object) $theme->values,
+                'authorTheming' => $theme->author_theming,
+            ];
+        }
+
+        return (object) $themes;
     }
 
     /** @return array<string, string> */

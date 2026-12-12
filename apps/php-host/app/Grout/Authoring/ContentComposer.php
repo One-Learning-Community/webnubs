@@ -605,7 +605,7 @@ class ContentComposer
                 }
             }
 
-            if (array_key_exists('tokens', $entry) && ! self::tokensShaped($entry['tokens'])) {
+            if (array_key_exists('tokens', $entry) && ! TokenShape::valid($entry['tokens'])) {
                 $problems[] = self::problem(
                     'ENVELOPE-036',
                     "{$at}/tokens",
@@ -935,30 +935,5 @@ class ContentComposer
     private static function changed(array $widgets, ?string $focus): array
     {
         return ['ok' => true, 'widgets' => array_values($widgets), 'focus' => $focus];
-    }
-
-    /**
-     * ENVELOPE-036's shape: an object of `--name` to strings of at most 128 characters. Which
-     * names a widget declares and which values match their syntax is the viewer's to apply
-     * (ENVELOPE-037), so it is not judged here.
-     */
-    private static function tokensShaped(mixed $tokens): bool
-    {
-        if ($tokens instanceof stdClass) {
-            $tokens = get_object_vars($tokens);
-        }
-        if (! is_array($tokens) || ($tokens !== [] && array_is_list($tokens))) {
-            return false;
-        }
-        foreach ($tokens as $name => $value) {
-            if (! is_string($name) || preg_match('/^--[A-Za-z0-9_-]+$/D', $name) !== 1) {
-                return false;
-            }
-            if (! is_string($value) || mb_strlen($value) > 128) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

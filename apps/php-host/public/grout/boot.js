@@ -18,7 +18,7 @@
 // same bare specifier is resolved through the same map, integrity included, and its failure lands
 // in the catch below.
 
-const { origins, manifest, content, persistence } = JSON.parse(
+const { origins, manifest, tokens, content, persistence } = JSON.parse(
   document.getElementById('grout-data').textContent,
 );
 const root = document.getElementById('viewer');
@@ -41,7 +41,7 @@ try {
   // The adapter is the store; its attributeEvent is the viewer's sink, because the viewer
   // hands the widget context it derived (TELEMETRY-021) to the sink and never to
   // adapter.recordEvent.
-  const viewer = createViewer({ origins, manifest, root, content, adapter, logger, sink: adapter.attributeEvent });
+  const viewer = createViewer({ origins, manifest, tokens, root, content, adapter, logger, sink: adapter.attributeEvent });
 
   // A widget reports stored state it had to discard with a composed, bubbling
   // `webnubs-state-discarded` event (STATE-007). Listening BEFORE boot, because a widget can

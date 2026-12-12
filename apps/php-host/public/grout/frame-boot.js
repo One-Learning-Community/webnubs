@@ -9,7 +9,7 @@
 // in start()'s caller, which reports it in #status.
 
 const VERSION = 1;
-const { origins, manifest, content, frame } = JSON.parse(document.getElementById('grout-data').textContent);
+const { origins, manifest, tokens, content, frame } = JSON.parse(document.getElementById('grout-data').textContent);
 const root = document.getElementById('viewer');
 const status = document.getElementById('status');
 let started = false;
@@ -70,7 +70,7 @@ async function start(port) {
   }).observe(document.documentElement);
 
   const logger = createOperatorLogger({ forward: console, reportRefusal: link.adapter.reportRefusal });
-  const viewer = createViewer({ origins, manifest, root, content, adapter: link.adapter, logger, sink: link.adapter.attributeEvent, liveRegion });
+  const viewer = createViewer({ origins, manifest, tokens, root, content, adapter: link.adapter, logger, sink: link.adapter.attributeEvent, liveRegion });
 
   // The same discard wiring boot.js has, over the port.
   root.addEventListener('webnubs-state-discarded', (event) => {

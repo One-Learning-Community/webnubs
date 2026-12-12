@@ -359,7 +359,7 @@ class AuthorPageTest extends TestCase
             ContentInstance::where('public_id', 'photosynthesis-demo')->sole(),
         )));
 
-        $this->assertSame(['origins', 'manifest', 'content'], array_keys(get_object_vars($data->preview)));
+        $this->assertSame(['origins', 'manifest', 'tokens', 'content'], array_keys(get_object_vars($data->preview)));
         $this->assertEquals($render->origins, $data->preview->origins);
         $this->assertEquals($render->manifest, $data->preview->manifest);
         $this->assertEquals($render->content, $data->preview->content);

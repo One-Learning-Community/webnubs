@@ -71,7 +71,7 @@ class FrameModeTest extends TestCase
         );
 
         $data = $this->jsonBlock($html, 'grout-data');
-        $this->assertSame(['origins', 'manifest', 'content', 'frame'], array_keys($data));
+        $this->assertSame(['origins', 'manifest', 'tokens', 'content', 'frame'], array_keys($data));
         $this->assertSame(self::ORIGIN, $data['frame']['hostOrigin']);
         $this->assertSame(65536, $data['frame']['capacityBytes']);
         $this->assertStringNotContainsString('grt_', $html);

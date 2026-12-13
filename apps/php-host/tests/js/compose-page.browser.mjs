@@ -299,7 +299,7 @@ async function configure(t, contentId, widgetId, config) {
 /** Open the content page and read its status line once it has mounted. */
 async function mountedStatus(page, path) {
   await page.goto(`${base}${path.replace('/author/content/', '/content/')}`);
-  const status = page.locator('#status');
+  const status = page.locator('[data-grout-status]');
   await status.filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
   return { text: await status.textContent(), ok: await status.getAttribute('data-ok') };
 }

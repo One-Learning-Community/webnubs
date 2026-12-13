@@ -7,7 +7,7 @@
 // A stand-in for frame-boot.js: says hello (unless ?hello=0), takes the port, and exposes the
 // port adapter so the test can drive it with frame.evaluate.
 import { createPortTransport } from '/ws/packages/widget-base/src/transport/port.js';
-import { createPortAdapter } from '/ws/apps/php-host/public/grout/port-adapter.js';
+import { createPortAdapter } from '/ws/packages/player/dist/port-adapter.js';
 
 const query = new URLSearchParams(location.search);
 window.pushes = [];

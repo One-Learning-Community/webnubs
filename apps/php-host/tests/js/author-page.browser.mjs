@@ -208,7 +208,7 @@ async function publish(page) {
 /** The content page as a learner sees it: booted, and the text of the widget's shadow root. */
 async function renderedContent(t) {
   await t.page.goto(`${base}${CONTENT_PATH}`);
-  const status = t.page.locator('#status');
+  const status = t.page.locator('[data-grout-status]');
   await status.filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
   return { status: await status.textContent() };
 }
@@ -216,8 +216,8 @@ async function renderedContent(t) {
 /** The entry as the server stores it, read from the content page's grout-data by Node. */
 async function storedEntry() {
   const html = await (await fetch(`${base}${CONTENT_PATH}`)).text();
-  const match = html.match(/<script type="application\/json" id="grout-data">([\s\S]*?)<\/script>/);
-  assert.ok(match, 'the content page carries its grout-data');
+  const match = html.match(/<script type="application\/json" data-grout-data>([\s\S]*?)<\/script>/);
+  assert.ok(match, 'the content page carries its data block');
   return JSON.parse(match[1]).content.widgets[0];
 }
 
@@ -666,13 +666,13 @@ describe('the author page', () => {
       assert.deepEqual(refused.outside, [], 'violations the author page adds (refusal)');
 
       await t.page.goto(`${base}${CONTENT_PATH}`);
-      await t.page.locator('#status').filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
+      await t.page.locator('[data-grout-status]').filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
       // Whatever axe finds inside the preview is exactly what it finds for the same widget on
       // the content page: the preview is the render path's viewer, so they are one judgement.
-      const rendered = await violationsInside(t.page, '#viewer');
+      const rendered = await violationsInside(t.page, '[data-grout-viewer]');
       assert.deepEqual(ready.inside, rendered.inside, 'the preview widget is judged as the content page widget is (ready)');
       assert.deepEqual(refused.inside, rendered.inside, 'the preview widget is judged as the content page widget is (refusal)');
-      console.log(`# axe: author page outside the preview ${JSON.stringify(ready.outside)} / ${JSON.stringify(refused.outside)}; inside the preview ${JSON.stringify(ready.inside)} / ${JSON.stringify(refused.inside)}; content page inside #viewer ${JSON.stringify(rendered.inside)}`);
+      console.log(`# axe: author page outside the preview ${JSON.stringify(ready.outside)} / ${JSON.stringify(refused.outside)}; inside the preview ${JSON.stringify(ready.inside)} / ${JSON.stringify(refused.inside)}; content page inside the viewer element ${JSON.stringify(rendered.inside)}`);
     } finally {
       await t.close();
     }

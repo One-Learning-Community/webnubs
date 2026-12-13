@@ -18,6 +18,12 @@ Route::middleware(PlayerPolicyHeader::class)->group(function () {
     Route::get('/operator/content/{content}', [OperatorController::class, 'show'])->name('operator.content');
 });
 
+// Two placements on one page, for the browser tests (tests/js/two-placements.browser.mjs): the
+// learner page's player component given two content ids. Local only, behind the authoring guard.
+Route::middleware([PlayerPolicyHeader::class, AuthoringEnabled::class])->group(function () {
+    Route::get('/content/{content}/with/{other}', [ContentController::class, 'pair'])->name('content.pair');
+});
+
 // Every authoring page runs the viewer in the page (the preview, each widget's publish check)
 // whatever the learners' isolation is, so it takes the inline policy. Off unless authoring is
 // enabled (D-10); there is no authentication.

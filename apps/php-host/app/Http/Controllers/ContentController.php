@@ -35,6 +35,15 @@ class ContentController extends Controller
     }
 
     /**
+     * Two contents as two placements on one page (local only; routes/web.php). The page the
+     * browser tests use for "each placement keeps its own state".
+     */
+    public function pair(ContentInstance $content, ContentInstance $other): View
+    {
+        return view('content.pair', ['first' => $content, 'second' => $other]);
+    }
+
+    /**
      * D-10: only where authoring is enabled, a link to each widget entry's author page whose
      * module was installed with a form schema. A read of `webnubs_installed_modules.config_version`
      * alone; the render path never touches `webnubs_installed_module_files` (MIGRATE-011). The entries

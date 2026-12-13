@@ -8,7 +8,7 @@
 // refresh path is exercised), and tests/js/support/cors-router.php, which gives /grout/ statics the
 // Access-Control-Allow-Origin: * that Herd's nginx gives them in frame mode.
 //
-// Prerequisites: `php artisan grout:runtime` (with grout-embed.js) and the MCQ installed, as
+// Prerequisites: `webnubs:runtime` and `webnubs:player` (grout-embed.js is the player's) and the MCQ installed, as
 // recorded in the live DB and storage/ that the copy was taken from.
 //
 // NEVER `page.waitForFunction`: waiting is polling from node.
@@ -121,7 +121,7 @@ for (const engine of ENGINES) {
     /** A fresh learner (a fresh context), the content page, and everything it does recorded. */
     async function open() {
       const opened = await openUnmounted();
-      await poll(() => opened.frame.evaluate(() => document.getElementById('status')?.dataset.ok), (ok) => ok === 'true', 'the frame never mounted');
+      await poll(() => opened.frame.evaluate(() => document.querySelector('[data-grout-status]')?.dataset.ok), (ok) => ok === 'true', 'the frame never mounted');
       return opened;
     }
 
@@ -135,7 +135,7 @@ for (const engine of ENGINES) {
       page.on('pageerror', (error) => errors.push(String(error)));
       page.on('response', (response) => exchanges.push(response));
       await page.goto(base + CONTENT_PATH);
-      await poll(() => page.textContent('#status'), (text) => text === 'framed', 'the outer page never framed');
+      await poll(() => page.textContent('[data-grout-status]'), (text) => text === 'framed', 'the outer page never framed');
       const frame = await poll(() => page.frames().find((f) => f !== page.mainFrame()), Boolean, 'no frame');
       return { context, page, frame, errors, exchanges };
     }
@@ -152,7 +152,7 @@ for (const engine of ENGINES) {
 
       assert.equal(await page.locator('script[type="importmap"]').count(), 1);
       const outerMap = JSON.parse(await page.textContent('script[type="importmap"]'));
-      assert.deepEqual(Object.keys(outerMap.imports), ['grout-embed']);
+      assert.deepEqual(Object.keys(outerMap.imports).sort(), ['@webnubs/player/adapter', '@webnubs/player/embed', '@webnubs/player/port-adapter']);
       assert.equal(await page.getAttribute('iframe', 'sandbox'), 'allow-scripts');
       assert.equal(await page.locator('[aria-live]').count(), 1);
       assert.deepEqual(errors, []);
@@ -180,7 +180,7 @@ for (const engine of ENGINES) {
       }
 
       await page.reload();
-      await poll(() => page.textContent('#status'), (text) => text === 'framed', 'the reloaded page never framed');
+      await poll(() => page.textContent('[data-grout-status]'), (text) => text === 'framed', 'the reloaded page never framed');
       await poll(() => content(page).getByRole('radio', { name: 'Water' }).isChecked(), Boolean, 'the answer was not restored');
       assert.deepEqual(errors, []);
       assert.ok(frame);
@@ -215,7 +215,7 @@ for (const engine of ENGINES) {
       writeFileSync(tamperMarker, 'lit.js');
       try {
         const { context, frame } = await openUnmounted();
-        const ok = await poll(() => frame.evaluate(() => document.getElementById('status')?.dataset.ok), (v) => v === 'true' || v === 'false', 'the frame never reported');
+        const ok = await poll(() => frame.evaluate(() => document.querySelector('[data-grout-status]')?.dataset.ok), (v) => v === 'true' || v === 'false', 'the frame never reported');
         assert.equal(ok, 'false', 'a tampered lit.js still mounted: the import map integrity was not enforced');
         await context.close();
       } finally {
@@ -227,7 +227,7 @@ for (const engine of ENGINES) {
       writeFileSync(tamperMarker, 'shared-reactive-element.js');
       try {
         const { context, frame } = await openUnmounted();
-        const ok = await poll(() => frame.evaluate(() => document.getElementById('status')?.dataset.ok), (v) => v === 'true' || v === 'false', 'the frame never reported');
+        const ok = await poll(() => frame.evaluate(() => document.querySelector('[data-grout-status]')?.dataset.ok), (v) => v === 'true' || v === 'false', 'the frame never reported');
         assert.equal(ok, 'false', 'a tampered shared chunk still mounted: it carries no integrity');
         await context.close();
       } finally {
@@ -239,7 +239,7 @@ for (const engine of ENGINES) {
       writeFileSync(tamperMarker, 'adapter.js');
       try {
         const { context, frame } = await openUnmounted();
-        const ok = await poll(() => frame.evaluate(() => document.getElementById('status')?.dataset.ok), (v) => v === 'false', 'the frame hung at booting instead of reporting the failure', 15000);
+        const ok = await poll(() => frame.evaluate(() => document.querySelector('[data-grout-status]')?.dataset.ok), (v) => v === 'false', 'the frame hung at booting instead of reporting the failure', 15000);
         assert.equal(ok, 'false');
         await context.close();
       } finally {
@@ -253,7 +253,7 @@ for (const engine of ENGINES) {
         const context = await browser.newContext();
         const page = await context.newPage();
         await page.goto(base + CONTENT_PATH);
-        const ok = await poll(() => page.getAttribute('#status', 'data-ok'), (v) => v === 'false', 'the outer page hung at booting instead of reporting the failure', 15000);
+        const ok = await poll(() => page.getAttribute('[data-grout-status]', 'data-ok'), (v) => v === 'false', 'the outer page hung at booting instead of reporting the failure', 15000);
         assert.equal(ok, 'false');
         await context.close();
       } finally {
@@ -270,24 +270,24 @@ for (const engine of ENGINES) {
         const page = await context.newPage();
         await page.goto(base + CONTENT_PATH);
         const frame = await poll(() => page.frames().find((f) => f !== page.mainFrame() && f.url().includes('/frame')), Boolean, 'no frame');
-        const ok = await poll(() => frame.evaluate(() => document.getElementById('status')?.dataset.ok), (v) => v === 'false', 'the frame hung at booting instead of reporting the failure', 15000);
+        const ok = await poll(() => frame.evaluate(() => document.querySelector('[data-grout-status]')?.dataset.ok), (v) => v === 'false', 'the frame hung at booting instead of reporting the failure', 15000);
         assert.equal(ok, 'false');
-        assert.match(await frame.evaluate(() => document.getElementById('status').textContent), /boot failed: frame-boot\.js did not load/);
+        assert.match(await frame.evaluate(() => document.querySelector('[data-grout-status]').textContent), /boot failed: frame-boot\.js did not load/);
         await context.close();
       } finally {
         rmSync(tamperMarker, { force: true });
       }
     });
 
-    it('says so on the outer page when embed-page.js itself fails integrity', async () => {
-      writeFileSync(tamperMarker, 'embed-page.js');
+    it('says so on the outer page when boot.js itself fails integrity', async () => {
+      writeFileSync(tamperMarker, 'boot.js');
       try {
         const context = await browser.newContext();
         const page = await context.newPage();
         await page.goto(base + CONTENT_PATH);
-        const ok = await poll(() => page.getAttribute('#status', 'data-ok'), (v) => v === 'false', 'the outer page hung at booting instead of reporting the failure', 15000);
+        const ok = await poll(() => page.getAttribute('[data-grout-status]', 'data-ok'), (v) => v === 'false', 'the outer page hung at booting instead of reporting the failure', 15000);
         assert.equal(ok, 'false');
-        assert.match(await page.textContent('#status'), /boot failed: embed-page\.js did not load/);
+        assert.match(await page.textContent('[data-grout-status]'), /boot failed: boot\.js did not load/);
         await context.close();
       } finally {
         rmSync(tamperMarker, { force: true });

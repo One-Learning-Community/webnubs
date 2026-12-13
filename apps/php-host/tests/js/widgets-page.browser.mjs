@@ -150,8 +150,8 @@ async function openWidgetsPage(page) {
 /** The content page's grout-data, read by Node. */
 async function groutData() {
   const html = await (await fetch(`${base}${CONTENT_PATH}`)).text();
-  const match = html.match(/<script type="application\/json" id="grout-data">([\s\S]*?)<\/script>/);
-  assert.ok(match, 'the content page carries its grout-data');
+  const match = html.match(/<script type="application\/json" data-grout-data>([\s\S]*?)<\/script>/);
+  assert.ok(match, 'the content page carries its data block');
   return JSON.parse(match[1]);
 }
 
@@ -178,7 +178,7 @@ describe('the Widgets page', () => {
 
       // And the learner's widget is themed with it.
       await t.page.goto(`${base}${CONTENT_PATH}`);
-      await t.page.locator('#status').filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
+      await t.page.locator('[data-grout-status]').filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
       // The viewer mounts in its own shadow root, and registers the module under a tag of its
       // own; the widget is the custom element under it whose name names the module.
       const value = await t.page.evaluate(() => {

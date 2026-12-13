@@ -2,8 +2,8 @@
 //
 //   node --test tests/js/embed.browser.mjs          (from apps/php-host)
 //
-// The wrapper is built into a temp directory exactly as `grout:runtime` builds it, and served
-// with the fixture pages by a loopback node server. Every response carries
+// The wrapper is the packed player's own (packages/player/dist/grout-embed.js, `pnpm --filter
+// @webnubs/player build`), served with the fixture pages by a loopback node server. Every response carries
 // Access-Control-Allow-Origin: *, because the sandboxed frame's origin is opaque and its module
 // loads are cross-origin (what Herd's nginx does for /grout/ in frame mode). The frame fixture
 // stands in for frame-boot.js and exposes its port adapter, so each case drives the frame with
@@ -12,22 +12,19 @@
 // NEVER `page.waitForFunction` (see author-page.browser.mjs): waiting is polling from node.
 
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { join, normalize, sep } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import playwright from 'playwright';
 
-import { buildEmbed } from '../../scripts/build-embed.mjs';
-
 const WORKSPACE = fileURLToPath(new URL('../../../../', import.meta.url));
+const PLAYER_DIST = join(WORKSPACE, 'packages/player/dist');
 const FIXTURE = fileURLToPath(new URL('./support/embed-fixture/', import.meta.url));
 const ENGINES = ['chromium', 'firefox', 'webkit'];
 
-let outDir;
 let server;
 let base;
 /** What the fake endpoints saw, and how many 401s they still owe. */
@@ -72,7 +69,7 @@ function serve(request, response) {
   }
 
   let file;
-  if (path === '/grout-embed.js') file = join(outDir, 'grout-embed.js');
+  if (path === '/grout-embed.js') file = join(PLAYER_DIST, 'grout-embed.js');
   else if (path === '/outer.html' || path === '/frame.html') file = join(FIXTURE, path.slice(1));
   else if (path.startsWith('/ws/')) {
     file = normalize(join(WORKSPACE, path.slice(4)));
@@ -90,8 +87,6 @@ function serve(request, response) {
 }
 
 before(async () => {
-  outDir = mkdtempSync(join(tmpdir(), 'grout-embed-browser-'));
-  await buildEmbed({ workspace: WORKSPACE, outDir });
   server = createServer(serve);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -99,7 +94,6 @@ before(async () => {
 
 after(async () => {
   await new Promise((resolve) => server?.close(resolve));
-  if (outDir) rmSync(outDir, { recursive: true, force: true });
 });
 
 /** The content frame of the iframe inside container `#c<index>`. */

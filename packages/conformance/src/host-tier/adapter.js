@@ -28,7 +28,7 @@
 //
 // A host implementer already has a way to run a command. Requiring them to stand up an
 // HTTP endpoint to be graded adds a server, a port, a lifetime and a failure mode to the
-// setup, before they have learned anything about their host. `php artisan grout:install`
+// setup, before they have learned anything about their host. `php artisan webnubs:install`
 // is a thing a PHP integrator already has.
 
 import { spawn } from 'node:child_process';

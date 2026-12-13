@@ -47,6 +47,24 @@ return [
             'report' => false,
         ],
 
+        // The widget registry (config/webnubs.php) keeps its files on these two disks. They
+        // are rooted where Grout has always put things: served modules under
+        // public/<grout.public_path>/ and the private authoring files under
+        // storage/app/grout/authoring.
+        'grout_public' => [
+            'driver' => 'local',
+            'root' => public_path(),
+            'throw' => false,
+            'report' => false,
+        ],
+
+        'grout_authoring' => [
+            'driver' => 'local',
+            'root' => storage_path('app/grout/authoring'),
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

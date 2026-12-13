@@ -2,16 +2,16 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Models\InstalledModule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\InstallsDistributions;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
- * The form schema install gate, through `grout:install` with REAL node and the workspace's own
+ * The form schema install gate, through `webnubs:install` with REAL node and the workspace's own
  * `@webnubs/form-schema`: FORM-004, FORM-005, FORM-019, FORM-020 and FORM-041, each refusal naming
  * the file, the rule and the JSON pointer, with nothing installed. Never skipped: node is a
  * prerequisite of this host, as in SeededConfigSchemaTest.

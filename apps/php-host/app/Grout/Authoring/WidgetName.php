@@ -2,10 +2,10 @@
 
 namespace App\Grout\Authoring;
 
-use App\Grout\Installer\FileRole;
-use App\Models\InstalledModule;
 use JsonException;
 use RuntimeException;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * The name this host shows a widget by (FORM-042, FORM-043).

@@ -2,9 +2,7 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Database\Seeders\TrueFalseDemoSeeder;
 use Database\Seeders\TrueFalseSolidDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\ComposesContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * webnubs-widget-true-false-solid, the Solid build of true-false, in this host: seeded as
@@ -36,7 +36,10 @@ class TrueFalseSolidNubTest extends TestCase
         $hex = hash('sha256', 'fixture:'.self::NUB);
         $this->nub = InstalledModule::create([
             'path' => self::NUB,
-            'served_path' => ModuleInstaller::servedPath(self::NUB, $hex),
+            'name' => 'test-'.basename(self::NUB, '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath(self::NUB, $hex),
             'integrity' => 'sha256-'.$hex,
             'title' => 'True or false, built with Solid',
             'config_version' => 1,

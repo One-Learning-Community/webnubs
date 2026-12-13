@@ -2,16 +2,16 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\FileRole;
 use App\Grout\Viewer\ViewerConfiguration;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
-use App\Models\InstalledModuleFile;
 use App\Models\WidgetTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
 /**
  * The author page (D-05), its authoring files (D-06), its save as far as Task 1 carries it
@@ -267,14 +267,14 @@ class AuthorPageTest extends TestCase
     {
         $url = $this->authorData($this->get(self::MCQ_PAGE)->getContent())->files->formSchema;
         $row = InstalledModuleFile::where('installed_module_id', $this->modules['widgets/webnubs-widget-mcq.js']->id)->where('role', 'form-schema')->sole();
-        file_put_contents(config('grout.authoring_root').'/'.$row->stored_path, '{"tampered":true}');
+        file_put_contents(config('filesystems.disks.grout_authoring.root').'/'.$row->stored_path, '{"tampered":true}');
 
         $response = $this->get($url)->assertStatus(503);
 
         $this->assertStringStartsWith('text/plain', $response->headers->get('Content-Type'));
         $this->assertStringContainsString('does not match its install record', $response->getContent());
         $this->assertStringNotContainsString('tampered', $response->getContent());
-        $this->assertStringNotContainsString(config('grout.authoring_root'), $response->getContent());
+        $this->assertStringNotContainsString(config('filesystems.disks.grout_authoring.root'), $response->getContent());
     }
 
     // T5 (D-08) ------------------------------------------------------------------------------

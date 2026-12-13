@@ -3,8 +3,6 @@
 namespace Tests\Feature\Grout;
 
 use App\Grout\Runtime\RuntimeBuilds;
-use App\Models\InstalledModule;
-use App\Models\InstalledModuleFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -12,12 +10,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\InstallsDistributions;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
 /**
  * A widget DISTRIBUTION installs: the module plus the files an authoring surface reads. Every
  * file is hash-verified before anything is placed, the form schema passes the install gate
  * (real node, the workspace's @webnubs/form-schema), non-module files land content-addressed
- * under a PRIVATE authoring root, and each is recorded in `installed_module_files`.
+ * under a PRIVATE authoring root, and each is recorded in `webnubs_installed_module_files`.
  *
  * Temp roots only (InstallsDistributions). Every refusal asserts a failed command, both tables
  * empty and no entries in the public, authoring and staging roots, or, where a prior install
@@ -36,8 +36,6 @@ class DistributionInstallTest extends TestCase
 
         $this->setUpDistributionRoots();
         $this->write('w.js', self::MODULE);
-        // What the author page's AuthoringFiles reads is what the installer placed.
-        config(['grout.authoring_root' => $this->authoring]);
     }
 
     protected function tearDown(): void
@@ -68,12 +66,12 @@ class DistributionInstallTest extends TestCase
         $this->assertSame(['widgets', "widgets/{$moduleHex}", "widgets/{$moduleHex}/w.js"], self::entriesUnder($this->publicRoot));
         $this->assertSame([], self::entriesUnder($this->staging));
 
-        $this->assertDatabaseCount('installed_modules', 1);
+        $this->assertDatabaseCount('webnubs_installed_modules', 1);
         $module = InstalledModule::firstWhere('path', 'widgets/w.js');
         $this->assertSame(3, $module->config_version);
 
-        $this->assertDatabaseCount('installed_module_files', 1);
-        $this->assertDatabaseHas('installed_module_files', [
+        $this->assertDatabaseCount('webnubs_installed_module_files', 1);
+        $this->assertDatabaseHas('webnubs_installed_module_files', [
             'installed_module_id' => $module->id,
             'role' => 'form-schema',
             'locale' => '',
@@ -168,13 +166,13 @@ class DistributionInstallTest extends TestCase
         foreach ($expected as [$role, $locale, $bytes, $name, $sourcePath]) {
             $stored = substr(hash('sha256', $bytes), 0, 16)."/{$name}";
             $this->assertSame($bytes, file_get_contents("{$this->authoring}/{$stored}"), $role);
-            $this->assertDatabaseHas('installed_module_files', [
+            $this->assertDatabaseHas('webnubs_installed_module_files', [
                 'role' => $role, 'locale' => $locale, 'stored_path' => $stored, 'source_path' => $sourcePath,
                 'integrity' => 'sha256-'.hash('sha256', $bytes),
             ]);
         }
-        $this->assertDatabaseCount('installed_module_files', 3);
-        $this->assertNull(InstalledModule::first()->source);
+        $this->assertDatabaseCount('webnubs_installed_module_files', 3);
+        $this->assertSame('w.js', InstalledModule::first()->source);
     }
 
     #[Test]
@@ -189,7 +187,7 @@ class DistributionInstallTest extends TestCase
         $this->assertSame(0, $exit, $output);
         $stored = substr(hash('sha256', $catalog), 0, 16).'/en.json';
         $this->assertSame($catalog, file_get_contents("{$this->authoring}/{$stored}"));
-        $this->assertDatabaseHas('installed_module_files', [
+        $this->assertDatabaseHas('webnubs_installed_module_files', [
             'role' => 'catalog', 'locale' => 'en', 'stored_path' => $stored, 'source_path' => 'lang/en.json',
         ]);
     }
@@ -255,7 +253,7 @@ class DistributionInstallTest extends TestCase
         ])])]);
 
         $this->assertSame(0, $exit, $output);
-        $this->assertDatabaseHas('installed_module_files', ['role' => 'catalog', 'locale' => 'en']);
+        $this->assertDatabaseHas('webnubs_installed_module_files', ['role' => 'catalog', 'locale' => 'en']);
     }
 
     #[Test]
@@ -382,7 +380,7 @@ class DistributionInstallTest extends TestCase
         $sha = hash('sha256', $migrations);
         $stored = substr($sha, 0, 16).'/migrations.js';
         $this->assertSame($migrations, file_get_contents("{$this->authoring}/{$stored}"));
-        $this->assertDatabaseHas('installed_module_files', ['role' => 'migrations', 'stored_path' => $stored, 'source_path' => 'migrations.js']);
+        $this->assertDatabaseHas('webnubs_installed_module_files', ['role' => 'migrations', 'stored_path' => $stored, 'source_path' => 'migrations.js']);
         $moduleHex = substr(hash('sha256', self::MODULE), 0, 16);
         $this->assertSame(['widgets', "widgets/{$moduleHex}", "widgets/{$moduleHex}/w.js"], self::entriesUnder($this->publicRoot));
 
@@ -399,7 +397,7 @@ class DistributionInstallTest extends TestCase
 
         $this->assertNotEmpty($queries);
         foreach ($queries as $sql) {
-            $this->assertStringNotContainsString('installed_module_files', $sql);
+            $this->assertStringNotContainsString('webnubs_installed_module_files', $sql);
         }
         foreach ([$sha, substr($sha, 0, 16), $stored, 'migrations.js'] as $trace) {
             $this->assertStringNotContainsString($trace, $body);
@@ -437,7 +435,7 @@ class DistributionInstallTest extends TestCase
 
         $this->assertNotEmpty($queries);
         foreach ($queries as $sql) {
-            $this->assertStringNotContainsString('installed_module_files', $sql);
+            $this->assertStringNotContainsString('webnubs_installed_module_files', $sql);
         }
         foreach ([$sha, $hex, $stored, 'migrations.js', '/author/files/'] as $trace) {
             $this->assertStringNotContainsString($trace, $body);
@@ -484,7 +482,8 @@ class DistributionInstallTest extends TestCase
         ])])]);
 
         $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString(json_encode($path, JSON_UNESCAPED_SLASHES), $output);
+        $this->assertStringContainsString('MODULE-035', $output);
+        $this->assertStringContainsString('is not a path inside the distribution', $output);
         $this->assertNothingInstalled();
     }
 
@@ -549,80 +548,8 @@ class DistributionInstallTest extends TestCase
         ])])]);
 
         $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString('locale '.json_encode($locale, JSON_UNESCAPED_SLASHES), $output);
-        $this->assertNothingInstalled();
-    }
-
-    #[Test]
-    public function a_locale_on_a_non_catalog_role_is_refused(): void
-    {
-        $this->write('form-schema.json', self::schemaJson(1));
-
-        [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('form-schema', 'form-schema.json', locale: 'en'),
-        ])])]);
-
-        $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString('only a catalog carries a "locale"', $output);
-        $this->assertNothingInstalled();
-    }
-
-    #[Test]
-    public function two_form_schemas_for_one_module_are_refused(): void
-    {
-        $this->write('form-schema.json', self::schemaJson(1));
-        $this->write('other.json', self::schemaJson(2));
-
-        [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('form-schema', 'form-schema.json'),
-            $this->file('form-schema', 'other.json'),
-        ])])]);
-
-        $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString('more than one form-schema', $output);
-        $this->assertStringContainsString('widgets/w.js', $output);
-        $this->assertNothingInstalled();
-    }
-
-    #[Test]
-    public function two_catalogs_for_one_locale_are_refused(): void
-    {
-        $this->write('authoring/en.json', '{"a":"A"}');
-        $this->write('authoring/en-2.json', '{"a":"B"}');
-
-        [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('catalog', 'authoring/en.json', locale: 'en'),
-            $this->file('catalog', 'authoring/en-2.json', locale: 'en'),
-        ])])]);
-
-        $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString('more than one catalog for locale "en"', $output);
-        $this->assertNothingInstalled();
-    }
-
-    #[Test]
-    public function an_unknown_file_role_is_refused(): void
-    {
-        $this->write('README.json', '{}');
-
-        [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('readme', 'README.json'),
-        ])])]);
-
-        $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString('role "readme"', $output);
-        $this->assertNothingInstalled();
-    }
-
-    #[Test]
-    public function a_module_entry_with_another_role_is_refused(): void
-    {
-        [$exit, $output] = $this->install(['--manifest' => $this->manifest([
-            ['role' => 'catalog', ...$this->module('widgets/w.js', null)],
-        ])]);
-
-        $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString('"role" is "catalog"', $output);
+        $this->assertStringContainsString('MODULE-035', $output);
+        $this->assertStringContainsString('is not a language tag', $output);
         $this->assertNothingInstalled();
     }
 
@@ -656,8 +583,8 @@ class DistributionInstallTest extends TestCase
         $this->assertStringContainsString('never overwritten', $output);
         $this->assertSame('{"a":"someone else"}', file_get_contents($planted));
         $this->assertSame([], self::entriesUnder($this->publicRoot));
-        $this->assertDatabaseCount('installed_modules', 0);
-        $this->assertDatabaseCount('installed_module_files', 0);
+        $this->assertDatabaseCount('webnubs_installed_modules', 0);
+        $this->assertDatabaseCount('webnubs_installed_module_files', 0);
     }
 
     #[Test]
@@ -686,7 +613,7 @@ class DistributionInstallTest extends TestCase
             $this->assertSame($backdated, filemtime($f->getPathname()));
         }
         $this->assertCount(2, File::allFiles($this->authoring));
-        $this->assertDatabaseCount('installed_module_files', 2);
+        $this->assertDatabaseCount('webnubs_installed_module_files', 2);
     }
 
     #[Test]
@@ -750,7 +677,7 @@ class DistributionInstallTest extends TestCase
         $this->write('x.js', 'export const x = 1;');
         $this->write('form-schema.json', self::schemaJson(1));
 
-        [$exit, $output] = $this->install(['--trust-on-first-install' => true, '--schema' => 'form-schema.json']);
+        [$exit, $output] = $this->install(['--trust-on-first-install' => true, '--name' => 'w', '--title' => 'W', '--schema' => 'form-schema.json']);
 
         $this->assertNotSame(0, $exit);
         $this->assertStringContainsString('--module', $output);
@@ -762,7 +689,7 @@ class DistributionInstallTest extends TestCase
     {
         File::ensureDirectoryExists("{$this->source}/authoring");
 
-        [$exit, $output] = $this->install(['--trust-on-first-install' => true, '--module' => 'w.js', '--i18n' => 'authoring']);
+        [$exit, $output] = $this->install(['--trust-on-first-install' => true, '--name' => 'w', '--title' => 'W', '--module' => 'w.js', '--i18n' => 'authoring']);
 
         $this->assertNotSame(0, $exit);
         $this->assertStringContainsString('i18n', $output);
@@ -780,20 +707,20 @@ class DistributionInstallTest extends TestCase
         $manifest = json_decode($exported, true, flags: JSON_THROW_ON_ERROR);
 
         $entry = $manifest['modules'][0];
-        $this->assertSame(['path', 'source', 'integrity', 'title', 'files'], array_keys($entry));
-        $this->assertSame('dist/w.js', $entry['source']);
         $this->assertSame(
-            [
-                ['element-manifest', null, 'dist/custom-elements.json'],
-                ['form-schema', null, 'form-schema.json'],
-                ['catalog', 'en', 'authoring/en.json'],
-                ['catalog', 'fr', 'authoring/fr.json'],
-                ['migrations', null, 'migrations.js'],
-            ],
-            array_map(fn (array $f) => [$f['role'], $f['locale'] ?? null, $f['path']], $entry['files']),
+            ['descriptorVersion', 'name', 'title', 'module', 'elementManifest', 'formSchema', 'catalogs', 'migrations', 'externals'],
+            array_keys($entry),
         );
-        $this->assertSame(['role', 'locale', 'path', 'integrity'], array_keys($entry['files'][2]));
-        $this->assertSame(['role', 'path', 'integrity'], array_keys($entry['files'][0]));
+        $this->assertSame('w', $entry['name']);
+        $this->assertSame('dist/w.js', $entry['module']['path']);
+        $this->assertSame('sha256-'.base64_encode(hash('sha256', self::MODULE, true)), $entry['module']['integrity']);
+        $this->assertSame(
+            ['dist/custom-elements.json', 'form-schema.json', 'authoring/en.json', 'authoring/fr.json', 'migrations.js'],
+            [
+                $entry['elementManifest']['path'], $entry['formSchema']['path'],
+                $entry['catalogs']['en']['path'], $entry['catalogs']['fr']['path'], $entry['migrations']['path'],
+            ],
+        );
 
         file_put_contents("{$this->base}/exported.json", $exported);
         [$exit, $output] = $this->install(['--manifest' => "{$this->base}/exported.json"], $pkg);
@@ -814,6 +741,8 @@ class DistributionInstallTest extends TestCase
 
     protected const TRUST_FLAGS = [
         '--trust-on-first-install' => true,
+        '--name' => 'w',
+        '--title' => 'W',
         '--module' => 'dist/w.js',
         '--elements' => 'dist/custom-elements.json',
         '--schema' => 'form-schema.json',

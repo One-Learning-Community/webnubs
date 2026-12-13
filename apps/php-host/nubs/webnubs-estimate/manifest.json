@@ -1,9 +1,14 @@
 {
     "modules": [
         {
-            "path": "widgets/webnubs-estimate.js",
-            "integrity": "sha256-ea2c8e0fe894c1bdb8b45122a32d6d5e2a28672ac5d2ff8eeec3dddae50e86c0",
-            "title": "Numeric estimate"
+            "descriptorVersion": 1,
+            "name": "webnubs-estimate",
+            "title": "Numeric estimate",
+            "module": {
+                "path": "webnubs-estimate.js",
+                "integrity": "sha256-ea2c8e0fe894c1bdb8b45122a32d6d5e2a28672ac5d2ff8eeec3dddae50e86c0"
+            },
+            "externals": []
         }
     ]
 }

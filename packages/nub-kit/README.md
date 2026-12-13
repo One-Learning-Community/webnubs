@@ -97,7 +97,7 @@ A generated widget is the two merged:
 
 ```
 widgets/acme-<name>/
-  package.json            scripts: build, test, grout:install; the framework is a peer
+  package.json            scripts: build, test, webnubs:install; the framework is a peer
   vite.config.js          @webnubs/build-config's createWidgetBuildConfig (plus Solid's plugin)
   vitest.config.ts        the nub's own browser project; `widget-under-test` is its entry
   form-schema.json, custom-elements.json, authoring/en.json
@@ -225,16 +225,16 @@ that a freshly generated nub, of either kind, defines none of the functions `./s
 One command per nub, from the repository root:
 
 ```sh
-pnpm --filter acme-<name> grout:install
+pnpm --filter acme-<name> webnubs:install
 ```
 
-It builds the nub, then runs grout-host's own commands:
+It builds the nub, then runs the host's `webnubs:` commands (webnubs/laravel's):
 
-1. `grout:install <nub> --trust-on-first-install` with the module, element manifest, form schema
-   and catalogs;
-2. `grout:manifest widgets/acme-<name>.js`, written to
+1. `webnubs:install <nub> --trust-on-first-install`, which reads the nub's `grout.json` for the
+   module, element manifest, form schema and catalogs;
+2. `webnubs:manifest widgets/acme-<name>.js`, written to
    `apps/php-host/storage/app/grout/manifests/acme-<name>.json`;
-3. `grout:install <nub> --manifest=…`, the verified reinstall.
+3. `webnubs:install <nub> --manifest=…`, the verified reinstall.
 
 It succeeds only if the reinstall prints at least four `verified` rows and no `recorded` row. It
 needs `php` and the grout-host checkout at `apps/php-host`. It is re-runnable: installs are

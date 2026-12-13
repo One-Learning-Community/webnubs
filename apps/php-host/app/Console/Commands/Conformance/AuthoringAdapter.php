@@ -5,12 +5,12 @@ namespace App\Console\Commands\Conformance;
 use App\Grout\Authoring\ContentCheck;
 use App\Grout\Authoring\EntryPublisher;
 use App\Grout\Authoring\MigrationRunner;
-use App\Grout\Installer\FormSchemaGate;
 use App\Models\ContentInstance;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Support\Facades\DB;
 use stdClass;
+use WebNubs\Laravel\Registry\FormSchemaGate;
 
 /**
  * The tier's `authoring` command (D-06): the author page's three operations, each through the
@@ -25,7 +25,7 @@ use stdClass;
  *
  * The widget's form schema is the request's `formSchemas[widgetId]`, encoded once as canonical
  * JSON and used as the schema bytes everywhere. The installed revision is the container's
- * FormSchemaGate verdict over those bytes, as `grout:install` learns it. The adapter decides
+ * FormSchemaGate verdict over those bytes, as `webnubs:install` learns it. The adapter decides
  * nothing: it takes the entry the request names, calls the service, and maps its verdict.
  *
  * A publish runs inside a database transaction that is always rolled back, on a transient

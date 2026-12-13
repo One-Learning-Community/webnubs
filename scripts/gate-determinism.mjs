@@ -52,11 +52,15 @@ function skipDir(name) {
 }
 
 // Skipped by path, not name: a `vendor` name skip would also hide
-// `apps/viewer-harness/public/vendor`. The Laravel host is PHP and builds nothing this
-// gate compares. Its Composer tree ships Laravel's exception-renderer `vite.config.js`,
+// `apps/viewer-harness/public/vendor`. The Laravel host and the `webnubs/laravel` package are
+// PHP and build nothing this gate compares. A Composer tree (the package's own, since its tests
+// run on Testbench) ships Laravel's exception-renderer `vite.config.js`,
 // which `findBuildConfigs` would try to build, and a prebuilt `dist/`, which
 // `cleanOutputs` would delete.
-const SKIP_PATHS = new Set([path.join(REPO_ROOT, 'apps', 'php-host')]);
+const SKIP_PATHS = new Set([
+  path.join(REPO_ROOT, 'apps', 'php-host'),
+  path.join(REPO_ROOT, 'php', 'laravel'),
+]);
 
 /**
  * Walk a tree, visiting entries in sorted order at every level.

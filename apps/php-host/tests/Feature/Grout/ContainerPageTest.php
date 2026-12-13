@@ -3,7 +3,6 @@
 namespace Tests\Feature\Grout;
 
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -11,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 use Tests\Feature\Grout\Concerns\InstallsSampleModules;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * The unit-review page: a container entry's §11 keys reach the viewer exactly as stored.
@@ -205,7 +205,7 @@ class ContainerPageTest extends TestCase
 
         $response = $this->get('/content/unit-review')->assertStatus(503);
         $this->assertSame('text/plain; charset=utf-8', $response->headers->get('Content-Type'));
-        $response->assertSee('grout:install');
+        $response->assertSee('webnubs:install');
 
         $hostile = '<img src=x onerror=alert(1)>';
         $content = ContentInstance::where('public_id', 'unit-review')->firstOrFail();
@@ -215,7 +215,7 @@ class ContainerPageTest extends TestCase
 
         $response = $this->get('/content/unit-review')->assertStatus(503);
         $this->assertSame('text/plain; charset=utf-8', $response->headers->get('Content-Type'));
-        $response->assertSee('grout:install');
+        $response->assertSee('webnubs:install');
     }
 
     /** @param callable(array<string, mixed>): array<string, mixed> $edit */

@@ -1,0 +1,7 @@
+{
+  "descriptorVersion": 1,
+  "name": "grout-host-probe",
+  "title": "grout-host-probe.js",
+  "module": "grout-host-probe.js",
+  "externals": []
+}

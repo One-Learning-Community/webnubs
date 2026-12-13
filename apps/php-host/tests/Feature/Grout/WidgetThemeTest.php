@@ -2,13 +2,13 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Models\InstalledModule;
 use App\Models\WidgetTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * The Widgets page (WidgetThemeController): the host's theme values and author-theming switch per

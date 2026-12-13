@@ -16,8 +16,8 @@ so the run must be made from there.
 ```sh
 # From apps/php-host, once: the probe, installed as any widget is, then verified from the manifest.
 php artisan migrate
-php artisan grout:install conformance --trust-on-first-install --module=grout-host-probe.js
-php artisan grout:install conformance --manifest=conformance/manifest.json   # prints "verified"
+php artisan webnubs:install conformance --trust-on-first-install
+php artisan webnubs:install conformance --manifest=conformance/manifest.json   # prints "verified"
 
 # From apps/php-host, before every run: the four probe instances, and a reset of their learner rows.
 php artisan db:seed --class=ConformanceContentSeeder
@@ -80,7 +80,7 @@ re-implements a check.
 
 | Descriptor field | Command | Service |
 | --- | --- | --- |
-| `install` | `grout:conformance:install` | `ModuleInstaller` (as `grout:install`), in scratch roots, rolled back |
+| `install` | `grout:conformance:install` | the registry's `Installer` (as `webnubs:install`), in scratch roots, rolled back |
 | `operatorLog` | `grout:conformance:operator-log` | `StateStore::attemptSummary` (as the operator page) |
 | `migrate` | `grout:conformance:migrate` | `MigrationRunner`: the author page's `resolveBundle` and `openEntry`, in node |
 | `authoring` | `grout:conformance:authoring` | `MigrationRunner`, `ContentCheck`, `EntryPublisher` (as `AuthorController::update`) |
@@ -97,7 +97,7 @@ The translations, stated so a reader can check each is a translation and not a d
   the widget entry's `migrations` file (MIGRATE-010's hash requirement), drops `servedFrom` and
   `supplied`, and re-encodes `<name>-<base64>` digests to this host's `<name>-<hex>` (F-54).
 - `render` and `authoring` learn the installed revision by asking `FormSchemaGate` about the
-  request's form schema, which is how `grout:install` learns it.
+  request's form schema, which is how `webnubs:install` learns it.
 
 ## Every non-pass of the final run
 

@@ -2,10 +2,7 @@
 
 namespace Tests\Feature\Grout\Conformance;
 
-use App\Grout\Installer\ModuleInstaller;
-use App\Grout\Integrity\Integrity;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Database\Seeders\ConformanceContentSeeder;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,6 +13,9 @@ use RuntimeException;
 use Tests\Feature\Grout\Concerns\InstallsSampleModules;
 use Tests\Feature\Grout\Concerns\SendsGroutBearer;
 use Tests\TestCase;
+use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * The content the host conformance tier's probe is mounted in (D-08).
@@ -46,7 +46,10 @@ class ConformanceContentTest extends TestCase
         $probe = base_path('conformance/grout-host-probe.js');
         InstalledModule::create([
             'path' => self::PROBE,
-            'served_path' => ModuleInstaller::servedPath(self::PROBE, hash_file('sha256', $probe)),
+            'name' => 'test-'.basename(self::PROBE, '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath(self::PROBE, hash_file('sha256', $probe)),
             'integrity' => (string) Integrity::ofFile($probe),
             'title' => 'grout-host-probe.js',
         ]);
@@ -181,9 +184,9 @@ class ConformanceContentTest extends TestCase
 
         $manifest = json_decode(file_get_contents(base_path('conformance/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
         $this->assertCount(1, $manifest['modules']);
-        $this->assertSame(self::PROBE, $manifest['modules'][0]['path']);
-        $this->assertSame('grout-host-probe.js', $manifest['modules'][0]['source']);
-        $this->assertSame('sha256-'.hash_file('sha256', $probe), $manifest['modules'][0]['integrity']);
+        $this->assertSame('grout-host-probe.js', $manifest['modules'][0]['module']['path']);
+        $this->assertSame(self::PROBE, 'widgets/'.$manifest['modules'][0]['module']['path']);
+        $this->assertSame('sha256-'.hash_file('sha256', $probe), $manifest['modules'][0]['module']['integrity']);
     }
 
     private function raw(string $method, string $uri, string $body): TestResponse

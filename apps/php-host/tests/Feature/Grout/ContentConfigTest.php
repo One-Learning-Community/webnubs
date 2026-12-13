@@ -2,16 +2,16 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
-use App\Grout\Integrity\Integrity;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 use Tests\TestCase;
+use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * Authored `config` reaches the page's grout-data exactly as authored. The `array` cast decoded
@@ -32,7 +32,10 @@ class ContentConfigTest extends TestCase
 
         InstalledModule::create([
             'path' => 'widgets/webnubs-widget-mcq.js',
-            'served_path' => ModuleInstaller::servedPath('widgets/webnubs-widget-mcq.js', Integrity::parse(self::MCQ_INTEGRITY)->digest),
+            'name' => 'test-'.basename('widgets/webnubs-widget-mcq.js', '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath('widgets/webnubs-widget-mcq.js', Integrity::parse(self::MCQ_INTEGRITY)->digest),
             'integrity' => self::MCQ_INTEGRITY,
             'title' => 'Multiple choice question',
         ]);

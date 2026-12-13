@@ -82,7 +82,7 @@ function parseCommand(value, field) {
       ok: false,
       reason:
         `"${field}.command" must be a non-empty array of strings — the executable followed by ` +
-        `its arguments, e.g. ["php", "artisan", "grout:install"]. An empty array names nothing ` +
+        `its arguments, e.g. ["php", "artisan", "webnubs:install"]. An empty array names nothing ` +
         `to spawn, and the tier will not guess a default.`,
     };
   }

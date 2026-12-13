@@ -3,13 +3,13 @@
 namespace Tests\Feature\Grout;
 
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\InstallsSampleModules;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * MIGRATE-035 on the render path. A widget entry whose `configVersion` differs from the

@@ -2,10 +2,7 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
-use App\Grout\Integrity\Integrity;
 use App\Grout\State\AttemptRecord;
-use App\Models\InstalledModule;
 use App\Models\LearnerState;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +10,9 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\SendsGroutBearer;
 use Tests\TestCase;
+use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * GET /operator/content/{content}: the single-learner debug view (D-06).
@@ -160,13 +160,19 @@ class OperatorPageTest extends TestCase
     {
         InstalledModule::create([
             'path' => 'widgets/webnubs-widget-mcq.js',
-            'served_path' => ModuleInstaller::servedPath('widgets/webnubs-widget-mcq.js', Integrity::parse(self::MCQ_INTEGRITY)->digest),
+            'name' => 'test-'.basename('widgets/webnubs-widget-mcq.js', '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath('widgets/webnubs-widget-mcq.js', Integrity::parse(self::MCQ_INTEGRITY)->digest),
             'integrity' => self::MCQ_INTEGRITY,
             'title' => 'Multiple choice question',
         ]);
         InstalledModule::create([
             'path' => 'widgets/webnubs-estimate.js',
-            'served_path' => ModuleInstaller::servedPath('widgets/webnubs-estimate.js', hash_file('sha256', base_path('nubs/webnubs-estimate/webnubs-estimate.js'))),
+            'name' => 'test-'.basename('widgets/webnubs-estimate.js', '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath('widgets/webnubs-estimate.js', hash_file('sha256', base_path('nubs/webnubs-estimate/webnubs-estimate.js'))),
             'integrity' => (string) Integrity::ofFile(base_path('nubs/webnubs-estimate/webnubs-estimate.js')),
             'title' => 'webnubs-estimate.js',
         ]);

@@ -1,0 +1,7 @@
+{
+    "descriptorVersion": 1,
+    "name": "webnubs-estimate",
+    "title": "Numeric estimate",
+    "module": "webnubs-estimate.js",
+    "externals": []
+}

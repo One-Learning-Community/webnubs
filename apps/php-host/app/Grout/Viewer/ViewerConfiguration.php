@@ -3,9 +3,9 @@
 namespace App\Grout\Viewer;
 
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use App\Models\WidgetTheme;
 use Illuminate\Support\Collection;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * Builds the three things `createViewer` takes besides a root element.
@@ -16,13 +16,13 @@ use Illuminate\Support\Collection;
  *  - manifest  keyed by digest. The viewer digests what it fetched and only
  *              imports a digest it finds here — i.e. one that was installed.
  *              Each entry is `{title}`, plus `configVersion` when the module was
- *              installed with a form schema (installed_modules.config_version).
+ *              installed with a form schema (webnubs_installed_modules.config_version).
  *              The reference viewer accepts that number and never compares it
  *              (its manifest entries are `{title, configVersion}`, but it reads
  *              only the title), so it is supplied for a viewer that will.
  *
- * This class reads `installed_modules` columns only. It never reads a module's
- * authoring files (`installed_module_files`) or any authoring path, so nothing
+ * This class reads `webnubs_installed_modules` columns only. It never reads a module's
+ * authoring files (`webnubs_installed_module_files`) or any authoring path, so nothing
  * authoring-only, the migrations entry above all, can reach a learner page
  * (MIGRATE-011).
  *  - content   the envelope, with each widget's module resolved from its
@@ -45,7 +45,7 @@ use Illuminate\Support\Collection;
  * previewFor() is the author page's preview of one entry OF THE AUTHORING COPY (the composition
  * draft when one exists, ContentInstance::authoringWidgets): the same resolution, the same origins
  * and manifest, the edited entry exempt from the MIGRATE-035 comparison (it is being migrated),
- * and a container's children after it, compared as here. It too reads `installed_modules` only.
+ * and a container's children after it, compared as here. It too reads `webnubs_installed_modules` only.
  *
  * The container keys are deliberately NOT checked here. The reference viewer is the enforcement point: it
  * refuses a dangling, doubly claimed or self-claimed child, a duplicate slotId, a policy

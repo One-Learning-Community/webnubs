@@ -3,12 +3,11 @@
 namespace App\Http\Controllers\Grout;
 
 use App\Grout\Authoring\AuthoringFiles;
-use App\Grout\Authoring\WidgetName;
 use App\Grout\Authoring\EntryPublisher;
 use App\Grout\Authoring\PublishUnavailable;
 use App\Grout\Authoring\TokenShape;
+use App\Grout\Authoring\WidgetName;
 use App\Grout\Csp\CspNonce;
-use App\Grout\Installer\FileRole;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Grout\Viewer\ImportMap;
@@ -17,14 +16,15 @@ use App\Grout\Viewer\SubresourceIntegrity;
 use App\Grout\Viewer\ViewerConfiguration;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
-use App\Models\InstalledModuleFile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
 /**
  * The author page: one widget entry of an existing ContentInstance, edited in the studio form

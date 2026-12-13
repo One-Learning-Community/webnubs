@@ -10,7 +10,7 @@
 // the copy, and the copy is deleted afterwards. The test refuses to drive any other host.
 //
 // Prerequisites: `php artisan grout:runtime`, `php artisan grout:studio`, and the six sample
-// widgets and webnubs-estimate installed (`grout:install`), all as recorded in the live DB and
+// widgets and webnubs-estimate installed (`webnubs:install`), all as recorded in the live DB and
 // storage/ that the copy was taken from.
 //
 // NEVER `page.waitForFunction` (see author-page.browser.mjs): waiting is done with locators,

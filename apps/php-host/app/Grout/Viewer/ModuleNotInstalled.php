@@ -15,7 +15,7 @@ final class ModuleNotInstalled extends RuntimeException
     ) {
         parent::__construct($message ?? (
             "Widget \"{$widgetId}\" names module \"{$module}\", which is not installed. "
-            .'Run `php artisan grout:install` before serving this content.'
+            .'Run `php artisan webnubs:install` before serving this content.'
         ));
     }
 
@@ -24,7 +24,7 @@ final class ModuleNotInstalled extends RuntimeException
     {
         return new self($module, $widgetId,
             "Widget \"{$widgetId}\" names module \"{$module}\", which has no content-addressed served path. "
-            .'Run `php artisan grout:install` for it again before serving this content.'
+            .'Run `php artisan webnubs:install` for it again before serving this content.'
         );
     }
 

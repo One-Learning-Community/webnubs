@@ -2,16 +2,16 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
-use App\Grout\Integrity\Integrity;
 use App\Grout\Viewer\ViewerConfiguration;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use App\Models\WidgetTheme;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * A host's theme for a widget (widget_themes, keyed by the module's logical path) reaches every
@@ -35,7 +35,10 @@ class WidgetThemeViewerTest extends TestCase
         $this->seed(DemoContentSeeder::class);
         InstalledModule::create([
             'path' => self::PATH,
-            'served_path' => ModuleInstaller::servedPath(self::PATH, Integrity::parse(self::INTEGRITY)->digest),
+            'name' => 'test-'.basename(self::PATH, '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath(self::PATH, Integrity::parse(self::INTEGRITY)->digest),
             'integrity' => self::INTEGRITY,
             'title' => 'Multiple choice question',
         ]);

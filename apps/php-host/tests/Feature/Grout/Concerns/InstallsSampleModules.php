@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Grout\Concerns;
 
-use App\Grout\Installer\ModuleInstaller;
-use App\Models\InstalledModule;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * Install rows for every logical module path the demo seeds name.
@@ -41,7 +41,10 @@ trait InstallsSampleModules
 
             $rows[$path] = InstalledModule::create([
                 'path' => $path,
-                'served_path' => ModuleInstaller::servedPath($path, $hex),
+                'name' => 'test-'.basename($path, '.js'),
+                'disk' => 'public',
+                'externals' => [],
+                'served_path' => Installer::servedPath($path, $hex),
                 'integrity' => 'sha256-'.$hex,
                 'title' => $title,
                 'config_version' => $path === 'widgets/webnubs-estimate.js' ? null : 1,

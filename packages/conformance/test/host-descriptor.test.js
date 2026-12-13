@@ -9,7 +9,7 @@ const valid = JSON.stringify({
   descriptorVersion: 1,
   name: 'Example PHP host',
   pageUrl: 'http://localhost:8080/grout/conformance?case={case}',
-  install: { command: ['php', 'artisan', 'grout:install'] },
+  install: { command: ['php', 'artisan', 'webnubs:install'] },
 });
 
 describe('loadDescriptor', () => {
@@ -17,7 +17,7 @@ describe('loadDescriptor', () => {
     const loaded = loadDescriptor(valid, { path: '/tmp/grout-host.json' });
     expect(loaded.ok).toBe(true);
     expect(loaded.descriptor.name).toBe('Example PHP host');
-    expect(loaded.descriptor.install.command).toEqual(['php', 'artisan', 'grout:install']);
+    expect(loaded.descriptor.install.command).toEqual(['php', 'artisan', 'webnubs:install']);
     expect(loaded.descriptor.validateEnvelope).toBeNull();
   });
 

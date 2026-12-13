@@ -2,10 +2,10 @@
 
 namespace App\Grout\Runtime;
 
-use App\Grout\Support\Filesystems;
 use Illuminate\Support\Facades\File;
 use JsonException;
 use RuntimeException;
+use WebNubs\Laravel\Support\Filesystems;
 
 /**
  * The host-provided runtime as immutable, content-addressed builds (MODULE-023).
@@ -44,6 +44,7 @@ final class RuntimeBuilds
      * The framing makes the input unambiguous: the length says where each file's bytes end,
      * and a path cannot contain NUL, so no two different sets can concatenate to the same
      * input. A symlink, or anything that is not a regular file or directory, is refused.
+     *
      * @webnubs/host-runtime names its dist/ the same way, leaving runtime.json out.
      *
      * @param  list<string>  $exclude  relative paths left out of the digest

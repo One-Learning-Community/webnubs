@@ -2,16 +2,16 @@
 // Build a nub and install it into grout-host, verified.
 //
 //   node packages/nub-kit/bin/install-nub.mjs <nub-dir> [--host <php-host-dir>]
-//   pnpm --filter <nub> grout:install          # the same, from the nub's package script
+//   pnpm --filter <nub> webnubs:install        # the same, from the nub's package script
 //
 // The flow is grout-host's own, from `apps/php-host/README.md`, and nothing else:
 //
 //   1. `vite build`, resolved from the nub's own dependencies;
-//   2. `grout:install <from> --trust-on-first-install --module=dist/<name>.js
-//      --elements=dist/custom-elements.json --schema=form-schema.json --i18n=authoring`;
-//   3. `grout:manifest widgets/<name>.js`, written to
+//   2. `webnubs:install <from> --trust-on-first-install`, which reads the nub's `grout.json` for
+//      the module, element manifest, form schema, catalogs, name and title;
+//   3. `webnubs:manifest widgets/<name>.js`, written to
 //      `storage/app/grout/manifests/<name>.json` under the host (gitignored);
-//   4. `grout:install <from> --manifest=<that file>`, which must print only `verified` rows.
+//   4. `webnubs:install <from> --manifest=<that file>`, which must print only `verified` rows.
 //
 // THE HONEST LIMIT (F-03). Step 4 proves the bytes the host serves are the bytes it recorded in
 // step 2. It does not prove where those bytes came from: step 2 trusted whatever the build
@@ -27,7 +27,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 import { moduleFileName, oldLayoutProblems } from '../src/checks.mjs';
@@ -42,7 +42,7 @@ const REPO = resolve(import.meta.dirname, '..', '..', '..');
 const USAGE = `usage: install-nub <nub-dir> [--host <php-host-dir>]
 
 Builds the nub, installs it into grout-host with trust-on-first-install, exports the host's
-record of it with grout:manifest, and reinstalls it verified against that export.
+record of it with webnubs:manifest, and reinstalls it verified against that export.
 --host defaults to ${join(REPO, 'apps', 'php-host')}.`;
 
 class Refusal extends Error {}
@@ -92,6 +92,8 @@ function readNub(dir) {
   if (!existsSync(join(dir, 'authoring')) || !statSync(join(dir, 'authoring')).isDirectory()) {
     throw new Refusal(`${dir} has no authoring/ directory of catalogs.`);
   }
+  if (!existsSync(join(dir, 'grout.json')))
+    throw new Refusal(`${dir} has no grout.json, the descriptor webnubs:install reads.`);
   return name;
 }
 
@@ -123,7 +125,7 @@ async function step(label, file, args, cwd) {
 }
 
 /**
- * The state column of every row in a `grout:install` report table.
+ * The state column of every row in a `webnubs:install` report table.
  *
  * @param {string} output
  * @returns {string[]}
@@ -144,46 +146,37 @@ async function main() {
   const vitePackage = createRequire(join(nub, 'package.json')).resolve('vite/package.json');
   const viteBin = join(dirname(vitePackage), 'bin', 'vite.js');
   await step(`vite build (${name})`, process.execPath, [viteBin, 'build'], nub);
-  for (const file of [`dist/${name}.js`, 'dist/custom-elements.json']) {
-    if (!existsSync(join(nub, file))) throw new Error(`the build did not emit ${file}.`);
-  }
+  if (!existsSync(join(nub, `dist/${name}.js`)))
+    throw new Error(`the build did not emit dist/${name}.js.`);
 
-  // 2. Trust on first install: record the digests.
+  // 2. Trust on first install: the nub's grout.json names its files; record the digests.
   await step(
-    `php artisan grout:install ${from} --trust-on-first-install`,
+    `php artisan webnubs:install ${from} --trust-on-first-install`,
     'php',
-    [
-      'artisan',
-      'grout:install',
-      from,
-      '--trust-on-first-install',
-      `--module=dist/${name}.js`,
-      '--elements=dist/custom-elements.json',
-      '--schema=form-schema.json',
-      '--i18n=authoring',
-    ],
+    ['artisan', 'webnubs:install', from, '--trust-on-first-install'],
     host,
   );
 
   // 3. Export the host's record of this one module.
   const exported = await step(
-    `php artisan grout:manifest ${modulePath}`,
+    `php artisan webnubs:manifest ${modulePath}`,
     'php',
-    ['artisan', 'grout:manifest', modulePath],
+    ['artisan', 'webnubs:manifest', modulePath],
     host,
   );
   let manifest;
   try {
     manifest = JSON.parse(exported);
   } catch {
-    throw new Error(`grout:manifest did not print JSON:\n${exported}`);
+    throw new Error(`webnubs:manifest did not print JSON:\n${exported}`);
   }
-  const paths = Array.isArray(manifest?.modules)
-    ? manifest.modules.map((module) => module?.path)
+  // A listed manifest names a module by its widget name and the file inside the folder.
+  const files = Array.isArray(manifest?.modules)
+    ? manifest.modules.map((module) => module?.module?.path)
     : [];
-  if (paths.length !== 1 || paths[0] !== modulePath) {
+  if (files.length !== 1 || basename(String(files[0])) !== `${name}.js`) {
     throw new Error(
-      `grout:manifest should name exactly ${modulePath}; it named ${JSON.stringify(paths)}.`,
+      `webnubs:manifest should name exactly ${modulePath}; it listed ${JSON.stringify(files)}.`,
     );
   }
   const manifestDir = join(host, 'storage', 'app', 'grout', 'manifests');
@@ -193,9 +186,9 @@ async function main() {
 
   // 4. Reinstall, verified against the export.
   const verified = await step(
-    `php artisan grout:install ${from} --manifest=${relative(host, manifestFile)}`,
+    `php artisan webnubs:install ${from} --manifest=${relative(host, manifestFile)}`,
     'php',
-    ['artisan', 'grout:install', from, `--manifest=${relative(host, manifestFile)}`],
+    ['artisan', 'webnubs:install', from, `--manifest=${relative(host, manifestFile)}`],
     host,
   );
   const states = reportStates(verified);

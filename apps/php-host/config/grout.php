@@ -14,7 +14,7 @@ return [
     |                      host-provided modules, their shared chunks and
     |                      viewer.js (`grout:runtime`)
     |   widgets/<digest>/  immutable, one directory per installed module's
-    |                      bytes (`grout:install`)
+    |                      bytes (`webnubs:install`)
     |   studio/<build>/    immutable, one directory per author-page build
     |                      (`grout:studio`)
     |   boot.js,           shipped with the app, served as `?v=<digest>`
@@ -26,18 +26,6 @@ return [
     */
 
     'public_path' => 'grout',
-
-    /*
-    |--------------------------------------------------------------------------
-    | Installed widget modules
-    |--------------------------------------------------------------------------
-    |
-    | Where `grout:install` writes verified widget modules. Recorded paths are
-    | relative to the public root above, so this must stay inside it.
-    |
-    */
-
-    'widgets_dir' => 'widgets',
 
     /*
     |--------------------------------------------------------------------------
@@ -59,39 +47,11 @@ return [
     | Staging for builds and installs. Outside the web root, so a partial build or a
     | temp copy is never fetchable by URL, and on the same filesystem as public/, so
     | publishing is one atomic rename() and placing a module one link(). Both
-    | commands refuse if that ever stops being true.
+    | commands refuse if that ever stops being true. (The widget registry's staging
+    | folder, storage/app/grout/install-incoming, is set in config/webnubs.php.)
     */
 
     'runtime_staging' => storage_path('app/grout/runtime-incoming'),
-
-    'install_staging' => storage_path('app/grout/install-incoming'),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Authoring inputs
-    |--------------------------------------------------------------------------
-    |
-    | Where `grout:install` stores a widget distribution's non-module files: its
-    | element manifest, form schema, locale catalogs and migrations entry, at
-    | <authoring_root>/<first 16 hex of sha256>/<canonical name>. Content-addressed
-    | and never overwritten, so old versions stay, exactly as for modules.
-    |
-    | PRIVATE, deliberately not under public/:
-    |  - the migrations entry is authoring-only (MIGRATE-011), and outside the web
-    |    root its only URL is the author page's authoring-file route, which no
-    |    render page references;
-    |  - a controller (the author page's AuthoringFileController) serves these with the headers a
-    |    static file under public/ cannot get here (Content-Type, nosniff,
-    |    Cache-Control: immutable);
-    |  - they are inputs to an authoring surface that will need access control,
-    |    and a public URL cannot be retracted.
-    |
-    | A sibling of install_staging on the same filesystem, so placing a file is
-    | one link(); the installer refuses if that ever stops being true.
-    |
-    */
-
-    'authoring_root' => storage_path('app/grout/authoring'),
 
     /*
     |--------------------------------------------------------------------------

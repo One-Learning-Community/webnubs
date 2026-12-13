@@ -2,14 +2,13 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
-use App\Models\InstalledModule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 class InstallCommandTest extends TestCase
 {
@@ -19,7 +18,12 @@ class InstallCommandTest extends TestCase
 
     private string $publicRoot;
 
+    /** Where the host serves modules: the public disk's root plus the `grout` prefix. */
+    private string $served;
+
     private string $staging;
+
+    private string $authoring;
 
     protected function setUp(): void
     {
@@ -28,13 +32,21 @@ class InstallCommandTest extends TestCase
         $base = sys_get_temp_dir().'/grout-install-'.bin2hex(random_bytes(4));
         $this->source = "{$base}/source";
         $this->publicRoot = "{$base}/public";
+        $this->served = "{$this->publicRoot}/grout";
         $this->staging = "{$base}/staging";
+        $this->authoring = "{$base}/authoring";
         File::ensureDirectoryExists($this->source);
 
         file_put_contents("{$this->source}/alpha.js", 'export const alpha = 1;');
         file_put_contents("{$this->source}/beta.js", 'export const beta = 2;');
 
-        $this->app->bind(ModuleInstaller::class, fn () => new ModuleInstaller($this->publicRoot, 'widgets', $this->staging));
+        // Only the roots move. The module prefix stays what config/webnubs.php sets, `grout`, so
+        // these tests pin the layout the host has always had: public/grout/widgets/<hex16>/<file>.
+        config([
+            'filesystems.disks.grout_public.root' => $this->publicRoot,
+            'filesystems.disks.grout_authoring.root' => $this->authoring,
+            'webnubs.registry.staging' => $this->staging,
+        ]);
     }
 
     protected function tearDown(): void
@@ -50,45 +62,44 @@ class InstallCommandTest extends TestCase
     #[Test]
     public function it_refuses_to_run_without_a_manifest_or_an_explicit_trust_flag(): void
     {
-        $this->artisan('grout:install', ['from' => $this->source])->assertFailed();
+        $this->artisan('webnubs:install', ['from' => $this->source])->assertFailed();
 
-        $this->assertDatabaseCount('installed_modules', 0);
+        $this->assertDatabaseCount('webnubs_installed_modules', 0);
     }
 
     #[Test]
     public function trust_on_first_install_records_digests(): void
     {
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true])
-            ->assertSuccessful();
+        $this->trustInstall();
 
         $alpha = InstalledModule::firstWhere('path', 'widgets/alpha.js');
         $this->assertSame('sha256-'.hash('sha256', 'export const alpha = 1;'), (string) $alpha->integrity);
 
         // D-01: each module lands at widgets/<hex16>/<file>; the logical path is never written.
         foreach (['alpha.js', 'beta.js'] as $file) {
-            $served = ModuleInstaller::servedPath("widgets/{$file}", hash_file('sha256', "{$this->source}/{$file}"));
+            $served = Installer::servedPath("widgets/{$file}", hash_file('sha256', "{$this->source}/{$file}"));
             $this->assertSame($served, InstalledModule::firstWhere('path', "widgets/{$file}")->served_path);
-            $this->assertFileEquals("{$this->source}/{$file}", "{$this->publicRoot}/{$served}");
-            $this->assertFileDoesNotExist("{$this->publicRoot}/widgets/{$file}");
+            $this->assertFileEquals("{$this->source}/{$file}", "{$this->served}/{$served}");
+            $this->assertFileDoesNotExist("{$this->served}/widgets/{$file}");
         }
     }
 
     #[Test]
     public function it_installs_modules_whose_hashes_match_the_manifest(): void
     {
-        $this->artisan('grout:install', [
+        $this->artisan('webnubs:install', [
             'from' => $this->source,
             '--manifest' => $this->manifest(['alpha.js' => 'sha256', 'beta.js' => 'sha512']),
         ])->assertSuccessful();
 
-        $this->assertDatabaseCount('installed_modules', 2);
+        $this->assertDatabaseCount('webnubs_installed_modules', 2);
         // The directory is always named from sha256, whatever algorithm the manifest pins.
         foreach (['alpha.js', 'beta.js'] as $file) {
             $served = $this->servedPathOf($file);
             $this->assertSame($served, InstalledModule::firstWhere('path', "widgets/{$file}")->served_path);
-            $this->assertFileEquals("{$this->source}/{$file}", "{$this->publicRoot}/{$served}");
+            $this->assertFileEquals("{$this->source}/{$file}", "{$this->served}/{$served}");
         }
-        $this->assertFileDoesNotExist("{$this->publicRoot}/widgets/alpha.js");
+        $this->assertFileDoesNotExist("{$this->served}/widgets/alpha.js");
     }
 
     #[Test]
@@ -99,11 +110,11 @@ class InstallCommandTest extends TestCase
         File::ensureDirectoryExists($this->staging);
         chmod($this->staging, 0o555);
 
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true])
+        $this->artisan('webnubs:install', $this->trustArgs('alpha.js'))
             ->assertFailed();
 
-        $this->assertDatabaseCount('installed_modules', 0);
-        $this->assertSame([], self::entriesUnder($this->publicRoot));
+        $this->assertDatabaseCount('webnubs_installed_modules', 0);
+        $this->assertSame([], self::entriesUnder($this->served));
     }
 
     #[Test]
@@ -114,7 +125,7 @@ class InstallCommandTest extends TestCase
         $this->assertSame([], File::allFiles($this->staging, true));
         $this->assertEqualsCanonicalizing(
             [$this->servedPathOf('alpha.js'), $this->servedPathOf('beta.js')],
-            array_map(fn ($f) => 'widgets/'.$f->getRelativePathname(), File::allFiles("{$this->publicRoot}/widgets", true)),
+            array_map(fn ($f) => 'widgets/'.$f->getRelativePathname(), File::allFiles("{$this->served}/widgets", true)),
         );
     }
 
@@ -122,7 +133,7 @@ class InstallCommandTest extends TestCase
     public function reinstalling_identical_bytes_touches_nothing(): void
     {
         $this->trustInstall();
-        $served = "{$this->publicRoot}/{$this->servedPathOf('alpha.js')}";
+        $served = "{$this->served}/{$this->servedPathOf('alpha.js')}";
         $backdated = time() - 3600;
         touch($served, $backdated);
 
@@ -150,8 +161,8 @@ class InstallCommandTest extends TestCase
         $this->assertNotSame($v1, $v2);
         $this->assertSame($v2, $row->served_path);
         $this->assertSame('sha256-'.hash('sha256', 'export const alpha = 2;'), (string) $row->integrity);
-        $this->assertSame($v1Digest, hash_file('sha256', "{$this->publicRoot}/{$v1}"));
-        $this->assertFileEquals("{$this->source}/alpha.js", "{$this->publicRoot}/{$v2}");
+        $this->assertSame($v1Digest, hash_file('sha256', "{$this->served}/{$v1}"));
+        $this->assertFileEquals("{$this->source}/alpha.js", "{$this->served}/{$v2}");
     }
 
     #[Test]
@@ -159,11 +170,11 @@ class InstallCommandTest extends TestCase
     {
         $planted = $this->plant('alpha.js', 'export const alpha = "someone else";');
 
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true])
+        $this->artisan('webnubs:install', ['from' => $this->source, '--manifest' => $this->manifest(['alpha.js' => 'sha256', 'beta.js' => 'sha256'])])
             ->expectsOutputToContain('never overwritten')
             ->assertFailed();
 
-        $this->assertDatabaseCount('installed_modules', 0);
+        $this->assertDatabaseCount('webnubs_installed_modules', 0);
         $this->assertSame('export const alpha = "someone else";', file_get_contents($planted));
     }
 
@@ -172,47 +183,15 @@ class InstallCommandTest extends TestCase
     {
         $planted = $this->plant('beta.js', 'export const beta = "someone else";');
 
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true])
+        $this->artisan('webnubs:install', ['from' => $this->source, '--manifest' => $this->manifest(['alpha.js' => 'sha256', 'beta.js' => 'sha256'])])
             ->expectsOutputToContain('never overwritten')
             ->assertFailed();
 
-        $alpha = "{$this->publicRoot}/{$this->servedPathOf('alpha.js')}";
+        $alpha = "{$this->served}/{$this->servedPathOf('alpha.js')}";
         $this->assertFileDoesNotExist($alpha);
         $this->assertDirectoryDoesNotExist(dirname($alpha));
         $this->assertSame('export const beta = "someone else";', file_get_contents($planted));
-        $this->assertDatabaseCount('installed_modules', 0);
-    }
-
-    #[Test]
-    public function the_backfill_adopts_only_files_matching_their_recorded_integrity(): void
-    {
-        $migration = require database_path('migrations/2026_09_25_000004_add_served_path_to_installed_modules_table.php');
-        $migration->down();
-
-        File::ensureDirectoryExists("{$this->publicRoot}/widgets");
-        copy("{$this->source}/alpha.js", "{$this->publicRoot}/widgets/alpha.js");
-        file_put_contents("{$this->publicRoot}/widgets/beta.js", 'export const beta = "tampered";');
-        $now = now();
-        DB::table('installed_modules')->insert([
-            ['path' => 'widgets/alpha.js', 'integrity' => 'sha256-'.hash_file('sha256', "{$this->source}/alpha.js"), 'title' => 'alpha', 'created_at' => $now, 'updated_at' => $now],
-            ['path' => 'widgets/beta.js', 'integrity' => 'sha256-'.hash_file('sha256', "{$this->source}/beta.js"), 'title' => 'beta', 'created_at' => $now, 'updated_at' => $now],
-            ['path' => 'widgets/gamma.js', 'integrity' => 'sha256-'.hash('sha256', 'gamma'), 'title' => 'gamma', 'created_at' => $now, 'updated_at' => $now],
-        ]);
-
-        $migration->up();
-
-        $served = DB::table('installed_modules')->pluck('served_path', 'path')->all();
-        $this->assertSame($this->servedPathOf('alpha.js'), $served['widgets/alpha.js']);
-        $this->assertFileEquals("{$this->source}/alpha.js", "{$this->publicRoot}/{$served['widgets/alpha.js']}");
-        $this->assertNull($served['widgets/beta.js']);
-        $this->assertNull($served['widgets/gamma.js']);
-        $tamperedDir = dirname("{$this->publicRoot}/".ModuleInstaller::servedPath('widgets/beta.js', hash('sha256', 'export const beta = "tampered";')));
-        $this->assertDirectoryDoesNotExist($tamperedDir);
-        // Only the two old logical files and alpha's digest file: no temp copy left in public/.
-        $this->assertEqualsCanonicalizing(
-            ['widgets/alpha.js', 'widgets/beta.js', $served['widgets/alpha.js']],
-            array_map(fn ($f) => 'widgets/'.$f->getRelativePathname(), File::allFiles("{$this->publicRoot}/widgets", true)),
-        );
+        $this->assertDatabaseCount('webnubs_installed_modules', 0);
     }
 
     #[Test]
@@ -222,28 +201,28 @@ class InstallCommandTest extends TestCase
         $manifest = $this->manifest(['alpha.js' => 'sha256', 'beta.js' => 'sha256']);
         file_put_contents("{$this->source}/beta.js", 'export const beta = 3;');
 
-        $this->artisan('grout:install', ['from' => $this->source, '--manifest' => $manifest])
+        $this->artisan('webnubs:install', ['from' => $this->source, '--manifest' => $manifest])
             ->expectsOutputToContain('mismatch')
             ->assertFailed();
 
-        $this->assertDatabaseCount('installed_modules', 0);
-        $this->assertSame([], is_dir("{$this->publicRoot}/widgets") ? File::allFiles("{$this->publicRoot}/widgets", true) : []);
+        $this->assertDatabaseCount('webnubs_installed_modules', 0);
+        $this->assertSame([], is_dir("{$this->served}/widgets") ? File::allFiles("{$this->served}/widgets", true) : []);
     }
 
     #[Test]
     public function it_refuses_an_unimplemented_hash_algorithm(): void
     {
-        // INTEGRITY-003
+        // INTEGRITY-003, as the listed manifest's own rule names it (INTEGRITY-014)
         $manifest = "{$this->source}/../manifest.json";
         file_put_contents($manifest, json_encode(['modules' => [
-            ['path' => 'widgets/alpha.js', 'integrity' => 'md5-'.md5('export const alpha = 1;')],
+            $this->entry('alpha.js', 'md5-'.md5('export const alpha = 1;')),
         ]]));
 
-        $this->artisan('grout:install', ['from' => $this->source, '--manifest' => $manifest])
-            ->expectsOutputToContain('not implemented')
+        $this->artisan('webnubs:install', ['from' => $this->source, '--manifest' => $manifest])
+            ->expectsOutputToContain('INTEGRITY-014')
             ->assertFailed();
 
-        $this->assertDatabaseCount('installed_modules', 0);
+        $this->assertDatabaseCount('webnubs_installed_modules', 0);
     }
 
     #[Test]
@@ -251,24 +230,24 @@ class InstallCommandTest extends TestCase
     {
         $manifest = "{$this->source}/../manifest.json";
         file_put_contents($manifest, json_encode(['modules' => [
-            ['path' => 'widgets/../../alpha.js', 'integrity' => 'sha256-'.hash('sha256', 'export const alpha = 1;')],
+            $this->entry('../alpha.js', 'sha256-'.hash('sha256', 'export const alpha = 1;')),
         ]]));
 
-        $this->artisan('grout:install', ['from' => $this->source, '--manifest' => $manifest])->assertFailed();
+        $this->artisan('webnubs:install', ['from' => $this->source, '--manifest' => $manifest])->assertFailed();
 
-        $this->assertDatabaseCount('installed_modules', 0);
+        $this->assertDatabaseCount('webnubs_installed_modules', 0);
     }
 
     #[Test]
     public function the_exported_manifest_verifies_the_next_install(): void
     {
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true]);
+        $this->trustInstall();
 
-        Artisan::call('grout:manifest');
+        Artisan::call('webnubs:manifest');
         $exported = "{$this->source}/../exported.json";
         file_put_contents($exported, Artisan::output());
 
-        $this->artisan('grout:install', ['from' => $this->source, '--manifest' => $exported])
+        $this->artisan('webnubs:install', ['from' => $this->source, '--manifest' => $exported])
             ->expectsOutputToContain('verified')
             ->assertSuccessful();
     }
@@ -276,21 +255,26 @@ class InstallCommandTest extends TestCase
     #[Test]
     public function a_per_path_export_verifies_a_reinstall_of_just_that_module(): void
     {
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true]);
+        $this->trustInstall();
 
-        $this->assertSame(0, Artisan::call('grout:manifest', ['paths' => ['widgets/alpha.js']]));
+        $this->assertSame(0, Artisan::call('webnubs:manifest', ['paths' => ['widgets/alpha.js']]));
         $output = Artisan::output();
         $this->assertSame(['modules' => [[
-            'path' => 'widgets/alpha.js',
-            'integrity' => 'sha256-'.hash('sha256', 'export const alpha = 1;'),
-            'title' => 'alpha.js',
+            'descriptorVersion' => 1,
+            'name' => 'alpha',
+            'title' => 'Alpha',
+            'module' => [
+                'path' => 'alpha.js',
+                'integrity' => 'sha256-'.base64_encode(hash('sha256', 'export const alpha = 1;', true)),
+            ],
+            'externals' => [],
         ]]], json_decode($output, true));
 
         $alphaOnly = $this->alphaOnlyDir();
         $exported = dirname($this->source).'/alpha-manifest.json';
         file_put_contents($exported, $output);
 
-        $this->artisan('grout:install', ['from' => $alphaOnly, '--manifest' => $exported])
+        $this->artisan('webnubs:install', ['from' => $alphaOnly, '--manifest' => $exported])
             ->expectsOutputToContain('verified')
             ->assertSuccessful();
     }
@@ -298,9 +282,9 @@ class InstallCommandTest extends TestCase
     #[Test]
     public function naming_a_path_that_is_not_installed_is_an_error_and_prints_no_manifest(): void
     {
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true]);
+        $this->trustInstall();
 
-        $this->artisan('grout:manifest', ['paths' => ['widgets/alpha.js', 'widgets/nope.js']])
+        $this->artisan('webnubs:manifest', ['paths' => ['widgets/alpha.js', 'widgets/nope.js']])
             ->expectsOutputToContain('widgets/nope.js')
             ->doesntExpectOutputToContain('"modules"')
             ->assertFailed();
@@ -311,35 +295,51 @@ class InstallCommandTest extends TestCase
     {
         // The installer's fail-closed check: a manifest naming a module that is not
         // present must be refused. This fix must never trade that away.
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true]);
+        $this->trustInstall();
 
-        Artisan::call('grout:manifest');
+        Artisan::call('webnubs:manifest');
         $exported = dirname($this->source).'/whole-record.json';
         file_put_contents($exported, Artisan::output());
 
-        $this->artisan('grout:install', ['from' => $this->alphaOnlyDir(), '--manifest' => $exported])
+        $this->artisan('webnubs:install', ['from' => $this->alphaOnlyDir(), '--manifest' => $exported])
             ->expectsOutputToContain('there is no file at')
             ->assertFailed();
 
-        $this->assertDatabaseCount('installed_modules', 2);
+        $this->assertDatabaseCount('webnubs_installed_modules', 2);
     }
 
+    /** Trust-install both modules, each from the folder with the flags that describe it. */
     private function trustInstall(): void
     {
-        $this->artisan('grout:install', ['from' => $this->source, '--trust-on-first-install' => true])
-            ->assertSuccessful();
+        foreach (['alpha.js', 'beta.js'] as $file) {
+            $this->artisan('webnubs:install', $this->trustArgs($file))->assertSuccessful();
+        }
+    }
+
+    /** @return array<string, mixed> the flags that describe `$file` for a folder with no grout.json */
+    private function trustArgs(string $file): array
+    {
+        $name = basename($file, '.js');
+
+        return [
+            'from' => $this->source,
+            '--trust-on-first-install' => true,
+            '--name' => $name,
+            '--title' => ucfirst($name),
+            '--module' => $file,
+        ];
     }
 
     /** Where the CURRENT source bytes of $file are served. */
     private function servedPathOf(string $file): string
     {
-        return ModuleInstaller::servedPath("widgets/{$file}", hash_file('sha256', "{$this->source}/{$file}"));
+        return Installer::servedPath("widgets/{$file}", hash_file('sha256', "{$this->source}/{$file}"));
     }
 
     /** Put other bytes at the digest path the current source of $file would be served from. */
     private function plant(string $file, string $bytes): string
     {
-        $path = "{$this->publicRoot}/{$this->servedPathOf($file)}";
+        $path = "{$this->served}/{$this->servedPathOf($file)}";
         File::ensureDirectoryExists(dirname($path));
         file_put_contents($path, $bytes);
 
@@ -381,15 +381,24 @@ class InstallCommandTest extends TestCase
         return $dir;
     }
 
+    /** One listed manifest entry for the module file `$file`, pinned by `$integrity`. */
+    private function entry(string $file, string $integrity): array
+    {
+        return [
+            'descriptorVersion' => 1,
+            'name' => basename($file, '.js'),
+            'title' => ucfirst(basename($file, '.js')),
+            'module' => ['path' => $file, 'integrity' => $integrity],
+            'externals' => [],
+        ];
+    }
+
     /** @param array<string, string> $files filename => algorithm */
     private function manifest(array $files): string
     {
         $path = "{$this->source}/../manifest.json";
         file_put_contents($path, json_encode(['modules' => array_map(
-            fn (string $file, string $algo) => [
-                'path' => "widgets/{$file}",
-                'integrity' => "{$algo}-".hash_file($algo, "{$this->source}/{$file}"),
-            ],
+            fn (string $file, string $algo) => $this->entry($file, "{$algo}-".hash_file($algo, "{$this->source}/{$file}")),
             array_keys($files),
             $files,
         )]));

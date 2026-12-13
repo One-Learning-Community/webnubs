@@ -13,15 +13,15 @@ that ships.
 | File                         | What it is                                                                                                        |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `webnubs-estimate.js`            | The widget module. Exports `suggestedTagName`, `capabilities` and `WidgetClass`. Registers nothing.               |
-| `manifest.json`              | The publisher manifest. Pins `webnubs-estimate.js` by sha256 for `grout:install --manifest`. Re-pinned on every edit. |
+| `grout.json`                 | The descriptor: the widget's name, title and module file, for `webnubs:install --trust-on-first-install`.        |
+| `manifest.json`              | The publisher manifest, a listed manifest. Pins `webnubs-estimate.js` by sha256 for `webnubs:install --manifest`. Re-pinned on every edit. |
 | `standalone/register.js`     | The registration sidecar for a bare page. The only `customElements.define` call (STANDALONE-008/009).             |
 | `test/webnubs-estimate.test.mjs` | Behaviour tests in Chromium, Firefox and WebKit.                                                                  |
 | `test/grade-configured.mjs`  | Runs the suite's automated accessibility tier over the configured widget.                                         |
 
-The sidecar and tests sit in subdirectories because `grout:install <dir>` copies only the
-directory's top-level `*.js` files. Installing this directory installs `webnubs-estimate.js` and
-nothing else. `manifest.json` is not a `.js` file, so trust mode never picks it up, and a
-verified install installs only what the manifest names.
+The sidecar and tests sit in subdirectories because `grout.json` and `manifest.json` name only
+`webnubs-estimate.js`. Installing this directory installs that file and nothing else, whether on
+trust or verified.
 
 ## Config
 
@@ -140,7 +140,7 @@ digits, separators and spaces, and no letters) rather than re-parsing it.
 Into the Laravel host, run from `apps/php-host`:
 
 ```sh
-php artisan grout:install nubs/webnubs-estimate --manifest=nubs/webnubs-estimate/manifest.json
+php artisan webnubs:install nubs/webnubs-estimate --manifest=nubs/webnubs-estimate/manifest.json
 ```
 
 This verifies on the first install, because the nub ships its own manifest: the host hashes
@@ -158,7 +158,7 @@ On every edit to `webnubs-estimate.js`:
 
 1. Recompute the integrity, run from `apps/php-host`:
    `php -r 'echo "sha256-", hash_file("sha256", "nubs/webnubs-estimate/webnubs-estimate.js"), PHP_EOL;'`
-2. Replace `integrity` in `manifest.json` with what it prints.
+2. Replace `module.integrity` in `manifest.json` with what it prints.
 3. Run `php artisan test --filter=WebnubsEstimateManifestTest`. It stays red until step 2 is done.
 
 ## Grading

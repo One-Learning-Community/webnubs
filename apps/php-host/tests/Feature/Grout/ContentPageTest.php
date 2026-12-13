@@ -2,16 +2,16 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
-use App\Grout\Integrity\Integrity;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 class ContentPageTest extends TestCase
 {
@@ -203,7 +203,7 @@ class ContentPageTest extends TestCase
     {
         $this->get('/content/photosynthesis-demo')
             ->assertStatus(503)
-            ->assertSee('grout:install');
+            ->assertSee('webnubs:install');
     }
 
     /** @return list<array{string|null}> */
@@ -227,7 +227,7 @@ class ContentPageTest extends TestCase
 
         $this->get('/content/photosynthesis-demo')
             ->assertStatus(503)
-            ->assertSee('grout:install');
+            ->assertSee('webnubs:install');
     }
 
     #[Test]
@@ -257,8 +257,11 @@ class ContentPageTest extends TestCase
     {
         InstalledModule::create([
             'path' => 'widgets/webnubs-widget-mcq.js',
+            'name' => 'test-'.basename('widgets/webnubs-widget-mcq.js', '.js'),
+            'disk' => 'public',
+            'externals' => [],
             'served_path' => $servedPath === false
-                ? ModuleInstaller::servedPath('widgets/webnubs-widget-mcq.js', Integrity::parse(self::INTEGRITY)->digest)
+                ? Installer::servedPath('widgets/webnubs-widget-mcq.js', Integrity::parse(self::INTEGRITY)->digest)
                 : $servedPath,
             'integrity' => self::INTEGRITY,
             'title' => 'Multiple choice question',

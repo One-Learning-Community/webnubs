@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
-use App\Models\InstalledModule;
 use Database\Seeders\MixedFrameworksDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 use Tests\Feature\Grout\Concerns\InstallsSampleModules;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * `/content/mixed-frameworks-demo`: a Lit container running a Lit true-false and a Solid
@@ -38,7 +38,10 @@ class MixedFrameworksTest extends TestCase
             $hex = hash('sha256', 'fixture:'.$path);
             InstalledModule::create([
                 'path' => $path,
-                'served_path' => ModuleInstaller::servedPath($path, $hex),
+                'name' => 'test-'.basename($path, '.js'),
+                'disk' => 'public',
+                'externals' => [],
+                'served_path' => Installer::servedPath($path, $hex),
                 'integrity' => 'sha256-'.$hex,
                 'title' => $title,
                 'config_version' => 1,

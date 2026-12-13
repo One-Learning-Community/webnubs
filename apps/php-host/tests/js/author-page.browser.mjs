@@ -9,7 +9,7 @@
 // and the copy is deleted afterwards. The test refuses to run against any other host.
 //
 // Prerequisites: `php artisan grout:runtime`, `php artisan grout:studio`, and the MCQ
-// distribution installed with its form schema (`grout:install`), all as recorded in the live
+// distribution installed with its form schema (`webnubs:install`), all as recorded in the live
 // DB and storage/ that the copy was taken from.
 //
 // NEVER `page.waitForFunction`. It evaluates a string on a timer inside the page, and under a

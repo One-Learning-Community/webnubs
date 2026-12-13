@@ -2,15 +2,15 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Database\Seeders\TrueFalseDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\ComposesContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * webnubs-true-false, the first widget built from the nub kit, in this
@@ -183,7 +183,10 @@ class TrueFalseNubTest extends TestCase
 
         return InstalledModule::create([
             'path' => self::NUB,
-            'served_path' => ModuleInstaller::servedPath(self::NUB, $hex),
+            'name' => 'test-'.basename(self::NUB, '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath(self::NUB, $hex),
             'integrity' => 'sha256-'.$hex,
             'title' => 'True or false',
             'config_version' => 1,

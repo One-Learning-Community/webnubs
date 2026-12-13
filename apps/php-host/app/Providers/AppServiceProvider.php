@@ -7,8 +7,6 @@ use App\Grout\Authoring\AuthoringFiles;
 use App\Grout\Authoring\MigrationRunner;
 use App\Grout\Authoring\WidgetName;
 use App\Grout\Csp\CspNonce;
-use App\Grout\Installer\FormSchemaGate;
-use App\Grout\Installer\ModuleInstaller;
 use App\Grout\Learner\LearnerResolver;
 use App\Grout\Learner\RequestLearnerResolver;
 use App\Grout\Learner\SessionLearnerResolver;
@@ -27,6 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use WebNubs\Laravel\Registry\AuthoringFiles as RegistryAuthoringFiles;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -36,14 +35,6 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(CspNonce::class);
-
-        $this->app->bind(ModuleInstaller::class, fn ($app) => new ModuleInstaller(
-            public_path(config('grout.public_path')),
-            config('grout.widgets_dir'),
-            config('grout.install_staging'),
-            config('grout.authoring_root'),
-            $app->make(FormSchemaGate::class),
-        ));
 
         $this->app->bind(RuntimeBuilds::class, fn () => new RuntimeBuilds(
             public_path(config('grout.public_path')),
@@ -61,8 +52,8 @@ class AppServiceProvider extends ServiceProvider
             config('grout.studio_staging'),
         ));
 
-        // Resolved from config on each resolution, so a test's authoring_root override applies.
-        $this->app->bind(AuthoringFiles::class, fn () => new AuthoringFiles((string) config('grout.authoring_root')));
+        // The author page's reading of authoring files: the registry's, plus the route's URL.
+        $this->app->bind(AuthoringFiles::class, fn ($app) => new AuthoringFiles($app->make(RegistryAuthoringFiles::class)));
 
         // FORM-043: the name a widget is shown by, memoised for one request.
         $this->app->scoped(WidgetName::class, fn ($app) => new WidgetName($app->make(AuthoringFiles::class)));

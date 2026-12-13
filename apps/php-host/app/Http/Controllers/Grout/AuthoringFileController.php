@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Grout;
 
 use App\Grout\Authoring\AuthoringFiles;
-use App\Grout\Installer\FileRole;
 use App\Http\Controllers\Controller;
-use App\Models\InstalledModule;
 use Illuminate\Http\Response;
 use RuntimeException;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * Serves an installed module's form schema, catalogs and migrations entry to the author page

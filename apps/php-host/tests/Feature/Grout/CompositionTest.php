@@ -5,7 +5,6 @@ namespace Tests\Feature\Grout;
 use App\Grout\Authoring\StructureCheck;
 use App\Grout\Authoring\WidgetIds;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Database\Seeders\ConformanceContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -13,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Feature\Grout\Concerns\ComposesContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * Content composition, the tracer (quick task 260928-g4h, Task 1): create content, add a widget

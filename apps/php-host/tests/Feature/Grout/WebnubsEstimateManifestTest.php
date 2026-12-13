@@ -2,15 +2,14 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\Manifest;
-use App\Grout\Installer\ModuleInstaller;
-use App\Grout\Integrity\Integrity;
-use App\Models\InstalledModule;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * The webnubs-estimate nub ships a publisher manifest beside its module. These
@@ -33,7 +32,12 @@ class WebnubsEstimateManifestTest extends TestCase
         $this->publicRoot = "{$this->base}/public";
         File::ensureDirectoryExists($this->base);
 
-        $this->app->bind(ModuleInstaller::class, fn () => new ModuleInstaller($this->publicRoot, 'widgets', "{$this->base}/staging"));
+        config([
+            'filesystems.disks.grout_public.root' => $this->publicRoot,
+            'filesystems.disks.grout_authoring.root' => "{$this->base}/authoring",
+            'webnubs.registry.module_prefix' => '',
+            'webnubs.registry.staging' => "{$this->base}/staging",
+        ]);
     }
 
     protected function tearDown(): void
@@ -43,18 +47,25 @@ class WebnubsEstimateManifestTest extends TestCase
         parent::tearDown();
     }
 
+    /** The one entry of the nub's own listed manifest. */
+    private static function entry(): object
+    {
+        $manifest = json_decode((string) file_get_contents(base_path('nubs/webnubs-estimate/manifest.json')), false, 512, JSON_THROW_ON_ERROR);
+
+        return $manifest->modules[0];
+    }
+
     #[Test]
     public function the_publisher_manifest_pins_the_committed_module(): void
     {
-        $manifest = Manifest::fromFile(base_path('nubs/webnubs-estimate/manifest.json'));
+        $entry = self::entry();
 
-        $this->assertCount(1, $manifest->entries);
-        $entry = $manifest->entries[0];
-        $this->assertSame('widgets/webnubs-estimate.js', $entry->path);
+        $this->assertSame('webnubs-estimate.js', $entry->module->path);
         $this->assertSame('Numeric estimate', $entry->title);
+        $pin = Integrity::parse($entry->module->integrity);
         $this->assertSame(
-            (string) Integrity::ofFile(base_path('nubs/webnubs-estimate/webnubs-estimate.js'), $entry->integrity->algorithm),
-            (string) $entry->integrity,
+            (string) Integrity::ofFile(base_path('nubs/webnubs-estimate/webnubs-estimate.js'), $pin->algorithm),
+            (string) $pin,
             'webnubs-estimate.js changed without re-pinning nubs/webnubs-estimate/manifest.json. '
                 .'Recompute the hash and update "integrity"; see "Re-pinning" in nubs/webnubs-estimate/README.md.',
         );
@@ -63,19 +74,17 @@ class WebnubsEstimateManifestTest extends TestCase
     #[Test]
     public function the_nub_installs_verified_from_its_own_manifest(): void
     {
-        $this->artisan('grout:install', [
+        $this->artisan('webnubs:install', [
             'from' => base_path('nubs/webnubs-estimate'),
             '--manifest' => base_path('nubs/webnubs-estimate/manifest.json'),
         ])
             ->expectsOutputToContain('verified')
             ->assertSuccessful();
 
-        $manifest = Manifest::fromFile(base_path('nubs/webnubs-estimate/manifest.json'));
-
-        $this->assertDatabaseCount('installed_modules', 1);
+        $this->assertDatabaseCount('webnubs_installed_modules', 1);
         $module = InstalledModule::firstWhere('path', 'widgets/webnubs-estimate.js');
         $this->assertNotNull($module);
-        $this->assertSame((string) $manifest->entries[0]->integrity, (string) $module->integrity);
+        $this->assertSame((string) Integrity::parse(self::entry()->module->integrity), (string) $module->integrity);
         $this->assertSame('Numeric estimate', $module->title);
 
         $hex16 = substr(hash_file('sha256', base_path('nubs/webnubs-estimate/webnubs-estimate.js')), 0, 16);
@@ -93,7 +102,7 @@ class WebnubsEstimateManifestTest extends TestCase
     #[Test]
     public function the_installed_nub_reaches_the_page_at_its_served_path_and_still_verifies(): void
     {
-        $this->artisan('grout:install', [
+        $this->artisan('webnubs:install', [
             'from' => base_path('nubs/webnubs-estimate'),
             '--manifest' => base_path('nubs/webnubs-estimate/manifest.json'),
         ])->assertSuccessful();
@@ -102,7 +111,10 @@ class WebnubsEstimateManifestTest extends TestCase
         $mcq = 'sha256-ebfec892542704dd1f8683d2334f518ff2d491dec7f5d614e2bc643e19b7d6b9';
         InstalledModule::create([
             'path' => 'widgets/webnubs-widget-mcq.js',
-            'served_path' => ModuleInstaller::servedPath('widgets/webnubs-widget-mcq.js', Integrity::parse($mcq)->digest),
+            'name' => 'test-'.basename('widgets/webnubs-widget-mcq.js', '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath('widgets/webnubs-widget-mcq.js', Integrity::parse($mcq)->digest),
             'integrity' => $mcq,
             'title' => 'Multiple choice question',
         ]);
@@ -112,7 +124,7 @@ class WebnubsEstimateManifestTest extends TestCase
         $boot = json_decode($m[1] ?? 'null', true, flags: JSON_THROW_ON_ERROR);
 
         $nub = InstalledModule::firstWhere('path', 'widgets/webnubs-estimate.js');
-        $pin = (string) Manifest::fromFile(base_path('nubs/webnubs-estimate/manifest.json'))->entries[0]->integrity;
+        $pin = (string) Integrity::parse(self::entry()->module->integrity);
         $module = $boot['content']['widgets'][1]['module'];
         $hex16 = substr(hash_file('sha256', base_path('nubs/webnubs-estimate/webnubs-estimate.js')), 0, 16);
 
@@ -125,7 +137,7 @@ class WebnubsEstimateManifestTest extends TestCase
     #[Test]
     public function trust_mode_installs_the_module_and_never_the_manifest(): void
     {
-        $this->artisan('grout:install', [
+        $this->artisan('webnubs:install', [
             'from' => base_path('nubs/webnubs-estimate'),
             '--trust-on-first-install' => true,
         ])->assertSuccessful();

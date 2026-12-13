@@ -5,7 +5,6 @@ namespace Tests\Feature\Grout;
 use App\Grout\Authoring\ContentCheck;
 use App\Grout\Authoring\EntryPublisher;
 use App\Models\ContentInstance;
-use App\Models\InstalledModuleFile;
 use ArrayObject;
 use Closure;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -15,6 +14,7 @@ use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
 /**
  * The save (D-08): CSRF, the body's shape and size, then the order the server decides in —
@@ -265,7 +265,7 @@ class AuthorSaveTest extends TestCase
         $before = self::rawWidgets('photosynthesis-demo');
         $row = InstalledModuleFile::where('installed_module_id', $this->modules['widgets/webnubs-widget-mcq.js']->id)
             ->where('role', 'form-schema')->sole();
-        file_put_contents(config('grout.authoring_root').'/'.$row->stored_path, '{"configVersion":1,"type":"object"}');
+        file_put_contents(config('filesystems.disks.grout_authoring.root').'/'.$row->stored_path, '{"configVersion":1,"type":"object"}');
 
         $this->putRaw(self::MCQ, $this->body(self::mcqConfig()))
             ->assertStatus(503)

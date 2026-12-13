@@ -3,12 +3,12 @@
 namespace Tests\Feature\Grout;
 
 use App\Grout\Authoring\WidgetName;
-use App\Grout\Installer\FileRole;
-use App\Models\InstalledModule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * FORM-042, FORM-043: a widget names itself with its form schema's root `x-grout.name`, a key in
@@ -95,7 +95,7 @@ class WidgetNameTest extends TestCase
     {
         $catalog = InstalledModule::where('path', self::MCQ)->firstOrFail()
             ->files()->where('role', FileRole::Catalog)->firstOrFail();
-        file_put_contents(config('grout.authoring_root')."/{$catalog->stored_path}", '{"mcq.name": "Tampered"}');
+        file_put_contents(config('filesystems.disks.grout_authoring.root')."/{$catalog->stored_path}", '{"mcq.name": "Tampered"}');
 
         $this->assertSame('Multiple choice question', $this->nameOf(self::MCQ));
     }

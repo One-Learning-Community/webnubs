@@ -2,19 +2,19 @@
 
 namespace Tests\Feature\Grout\Concerns;
 
-use App\Grout\Installer\FileRole;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
-use App\Models\InstalledModuleFile;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
 /**
  * The author page's world, built per test under one temp base and removed in tearDown:
  *
- *  - authoring on, and `grout.authoring_root` pointed at `<base>/authoring`;
+ *  - authoring on, and `filesystems.disks.grout_authoring.root` pointed at `<base>/authoring`;
  *  - a studio build `<base>/public/studio/<STUDIO_BUILD>/{studio.js,studio.css}` recorded in
  *    `<base>/studio.json`, bound as `grout.studio.builds`, so no test ever reads the live record;
  *  - attachDistribution(), which stores a sample widget's REAL form schema and catalog from the
@@ -42,7 +42,7 @@ trait AuthorsContent
 
         config([
             'grout.authoring.enabled' => true,
-            'grout.authoring_root' => "{$this->authorBase}/authoring",
+            'filesystems.disks.grout_authoring.root' => "{$this->authorBase}/authoring",
         ]);
 
         $this->app->instance('grout.studio.builds', $this->studioBuilds());
@@ -93,8 +93,8 @@ trait AuthorsContent
     {
         $hex = hash('sha256', $bytes);
         $stored = substr($hex, 0, 16).'/'.$role->storedName($locale);
-        File::ensureDirectoryExists(config('grout.authoring_root').'/'.dirname($stored));
-        file_put_contents(config('grout.authoring_root')."/{$stored}", $bytes);
+        File::ensureDirectoryExists(config('filesystems.disks.grout_authoring.root').'/'.dirname($stored));
+        file_put_contents(config('filesystems.disks.grout_authoring.root')."/{$stored}", $bytes);
 
         return InstalledModuleFile::create([
             'installed_module_id' => $module->id,

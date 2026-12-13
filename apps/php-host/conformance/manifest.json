@@ -1,10 +1,14 @@
 {
- "modules": [
- {
- "path": "widgets/grout-host-probe.js",
- "source": "grout-host-probe.js",
- "integrity": "sha256-cdf1d4c7cdb5fd5a18beb82734c178fdc6f0ea73b3c342361594a9abb3bd5e8c",
- "title": "grout-host-probe.js"
- }
- ]
+  "modules": [
+    {
+      "descriptorVersion": 1,
+      "name": "grout-host-probe",
+      "title": "grout-host-probe.js",
+      "module": {
+        "path": "grout-host-probe.js",
+        "integrity": "sha256-cdf1d4c7cdb5fd5a18beb82734c178fdc6f0ea73b3c342361594a9abb3bd5e8c"
+      },
+      "externals": []
+    }
+  ]
 }

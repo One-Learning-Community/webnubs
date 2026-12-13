@@ -5,13 +5,12 @@ namespace App\Http\Controllers\Grout;
 use App\Grout\Authoring\ContentCheckFailed;
 use App\Grout\Authoring\ContentComposer;
 use App\Grout\Authoring\PublishUnavailable;
+use App\Grout\Authoring\WidgetName;
 use App\Grout\Viewer\HostAsset;
 use App\Grout\Viewer\ImportMap;
 use App\Grout\Viewer\ViewerConfiguration;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
-use App\Grout\Authoring\WidgetName;
-use App\Models\InstalledModule;
 use App\Models\LearnerState;
 use Closure;
 use Illuminate\Contracts\View\View;
@@ -19,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * The composition pages (quick task 260928-g4h): the author's content list, and one content

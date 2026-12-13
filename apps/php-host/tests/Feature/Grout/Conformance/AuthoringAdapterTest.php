@@ -17,7 +17,7 @@ use WebNubs\Laravel\Validation\Settings\SettingsCheck;
  * `grout:conformance:authoring` (D-06): the author page's open (MigrationRunner), its
  * needs-attention derivation (ContentCheck) and its publish (EntryPublisher, the service
  * AuthorController::update delegates to), each resolved from the container. The installed
- * revision is the FormSchemaGate verdict, as `grout:install` learns it. A publish writes a
+ * revision is the FormSchemaGate verdict, as `webnubs:install` learns it. A publish writes a
  * transient conformance row inside a rolled-back transaction, so nothing survives.
  */
 class AuthoringAdapterTest extends TestCase

@@ -107,9 +107,9 @@ Run from the repository root.
 ```sh
 pnpm --filter @webnubs/widget-matching test            # build, browser tests, unit tests, distribution checks and conformance
 NUB_ENGINES=chromium pnpm --filter @webnubs/widget-matching test   # the same, one engine: the fast loop
-pnpm --filter @webnubs/widget-matching grout:install   # build, then install into grout-host and verify the reinstall
+pnpm --filter @webnubs/widget-matching webnubs:install   # build, then install into grout-host and verify the reinstall
 ```
 
-`grout:install` needs `php` and the grout-host checkout at `apps/php-host`. The verified reinstall
+`webnubs:install` needs `php` and the grout-host checkout at `apps/php-host`. The verified reinstall
 proves the bytes are unchanged since the host recorded them; it does not prove where they came
 from (F-03).

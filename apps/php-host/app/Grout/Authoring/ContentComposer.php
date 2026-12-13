@@ -2,9 +2,7 @@
 
 namespace App\Grout\Authoring;
 
-use App\Grout\Installer\FileRole;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use App\Models\LearnerState;
 use Closure;
 use Database\Seeders\ConformanceContentSeeder;
@@ -12,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use stdClass;
 use Throwable;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * Every structural operation on a content instance's widget list (quick task 260928-g4h, L1):

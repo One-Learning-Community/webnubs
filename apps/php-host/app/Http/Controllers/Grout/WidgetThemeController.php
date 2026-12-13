@@ -3,14 +3,13 @@
 namespace App\Http\Controllers\Grout;
 
 use App\Grout\Authoring\TokenShape;
+use App\Grout\Authoring\WidgetName;
 use App\Grout\Csp\CspNonce;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Grout\Viewer\ImportMap;
 use App\Grout\Viewer\SubresourceIntegrity;
 use App\Http\Controllers\Controller;
-use App\Grout\Authoring\WidgetName;
-use App\Models\InstalledModule;
 use App\Models\WidgetTheme;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -18,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * The Widgets page: the host's theme for each installed widget (ENVELOPE-038), the token values

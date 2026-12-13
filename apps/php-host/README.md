@@ -15,16 +15,15 @@ member and is excluded from the repo's JS tooling. Don't treat anything here as 
 composer install && php artisan migrate --seed
 php artisan grout:runtime                                  # needs pnpm --filter @webnubs/host-runtime build first; prints the build it published
 php artisan grout:studio                                   # the author page's build; needs Node + the workspace too
-for w in container flashcard mcq ordering rating short-answer; do  # each sample's whole distribution, from its package root
-  php artisan grout:install ../../widgets/$w --trust-on-first-install \
-    --module=dist/webnubs-widget-$w.js --elements=dist/custom-elements.json --schema=form-schema.json --i18n=authoring
+for w in container flashcard mcq ordering rating short-answer; do  # each sample's whole distribution, from its package root (its grout.json names the files)
+  php artisan webnubs:install ../../widgets/$w --trust-on-first-install
 done
-php artisan grout:install nubs/webnubs-estimate --manifest=nubs/webnubs-estimate/manifest.json  # module-only, verified against the manifest the nub ships
-(cd ../.. && pnpm --filter @webnubs/widget-true-false grout:install)   # a widget from the nub kit: build, install, verified reinstall (packages/nub-kit/README.md)
+php artisan webnubs:install nubs/webnubs-estimate --manifest=nubs/webnubs-estimate/manifest.json  # module-only, verified against the manifest the nub ships
+(cd ../.. && pnpm --filter @webnubs/widget-true-false webnubs:install)   # a widget from the nub kit: build, install, verified reinstall (packages/nub-kit/README.md)
 mkdir -p storage/app/grout/manifests                        # gitignored
 for w in container flashcard mcq ordering rating short-answer; do
-  php artisan grout:manifest widgets/webnubs-widget-$w.js > storage/app/grout/manifests/$w.json
-  php artisan grout:install ../../widgets/$w --manifest=storage/app/grout/manifests/$w.json  # every row prints "verified"
+  php artisan webnubs:manifest widgets/webnubs-widget-$w.js > storage/app/grout/manifests/$w.json
+  php artisan webnubs:install ../../widgets/$w --manifest=storage/app/grout/manifests/$w.json  # every row prints "verified"
 done
 php artisan serve
 ```
@@ -38,10 +37,9 @@ Then open `http://localhost:8000/`. Use **localhost, not a LAN IP**: the viewer 
 with SubtleCrypto, which only works in a secure context.
 
 After pulling a change that adds tables or columns, run `php artisan migrate` again. The
-persistence tables arrived that way, and so did `installed_modules.served_path` (migration
-`2026_09_25_000004`; see Immutable URLs) and the authoring inputs (migration
-`2026_09_25_000005`: the `installed_module_files` table and `installed_modules.source`,
-`config_version` and `custom_field_tags`; see Authoring inputs), and the composition page's
+persistence tables arrived that way, and so did the widget registry's tables
+(`webnubs_installed_modules` and `webnubs_installed_module_files`, from `webnubs/laravel`'s own
+migration; see Authoring inputs), and the composition page's
 working copy (migration `2026_09_28_000003`: a nullable `content_instances.draft_widgets`; see
 Composing content). Then run
 `php artisan grout:runtime` once, or every page answers 503 until you do, and
@@ -82,13 +80,13 @@ or malformed record, or one naming a directory that is not there, makes every co
 sources gives the identical build and rewrites nothing, so the command prints `unchanged`. A
 build directory whose contents do not hash to its name is never replaced; the command refuses.
 
-**`path` and `served_path`.** `installed_modules.path` is the logical path,
+**`path` and `served_path`.** `webnubs_installed_modules.path` is the logical path,
 `widgets/webnubs-estimate.js`. It is the row's identity, and it is the name content and manifests
 use. `served_path`, `widgets/1fe97789b67ba0e0/webnubs-estimate.js`, is derived from the logical path
 and the bytes. The page emits a served path only when it has exactly that shape, and answers 503
-naming `grout:install` otherwise.
+naming `webnubs:install` otherwise.
 
-**`grout:install` never overwrites.** Reinstalling identical bytes changes nothing on disk, not
+**`webnubs:install` never overwrites.** Reinstalling identical bytes changes nothing on disk, not
 even a file's mtime. Different bytes already at a digest path are refused, and nothing is
 recorded. Bytes are copied to a temp name under `storage/app/grout/install-incoming/`, hashed
 again, and hard-linked into place, and a hard link never replaces an existing name. A failed
@@ -99,12 +97,6 @@ under `public/` is fetchable by URL, including a partial build. Both commands th
 under `storage/`. A rename is atomic and a hard link possible only within one filesystem, so
 both commands check that `storage/` and `public/` share a device and refuse with a clear message
 if they do not.
-
-**The backfill.** Migration `2026_09_25_000004` adds `served_path`. A migration has no source
-directory and no publisher manifest, so it cannot reinstall. Instead it hashes each file at its
-old logical path into its digest directory, but only when the file matches the integrity the
-install record already vouches for. Anything else stays null. The page then answers 503 naming
-`grout:install` until you reinstall that module.
 
 **Old digests are retained.** Installing new bytes leaves the old digest directory in place, and
 a new runtime build leaves the old build. A cached page or an open tab still references the old
@@ -128,8 +120,8 @@ match the viewer's `blob:` widget imports.
 
 ## The install record is not a publisher manifest
 
-With no arguments, `grout:manifest` prints this host's install record: every installed module.
-That verifies a reinstall only from a directory holding all of them. `grout:install` refuses any
+With no arguments, `webnubs:manifest` prints this host's install record: every installed module.
+That verifies a reinstall only from a directory holding all of them. `webnubs:install` refuses any
 other directory, names the first missing file, and installs nothing. That refusal is the
 installer working: a manifest naming a module that is not there must be refused.
 
@@ -138,12 +130,13 @@ either the publisher's, as `nubs/webnubs-estimate/manifest.json`, or a per-path 
 first install recorded:
 
 ```sh
-php artisan grout:manifest widgets/webnubs-widget-mcq.js > manifest.json
-php artisan grout:install ../../widgets/mcq --manifest=manifest.json
+php artisan webnubs:manifest widgets/webnubs-widget-mcq.js > manifest.json
+php artisan webnubs:install ../../widgets/mcq --manifest=manifest.json
 ```
 
-The export carries the module's `source` and `files` (see Authoring inputs), all relative to the
-directory it was installed from, so reinstall from that same directory.
+The export is a listed manifest: each entry has the shape of a widget's `grout.json`, with every
+file given as `{path, integrity}` (INTEGRITY-013). The paths are relative to the directory the
+module was installed from, so reinstall from that same directory.
 
 Naming a path that is not installed is an error: it goes to stderr, and nothing is printed on
 stdout.
@@ -156,24 +149,26 @@ A module installs as a widget **distribution**: the module plus the files an aut
 reads. Each of them is hash-verified before anything is placed, checked, stored privately and
 recorded. The author page reads them, served only to it (see The author page).
 
-**The manifest shape.** A module entry may carry two more members. The shape is this host's, not
-normative (F-03), and a module-only manifest is still valid exactly as before.
+**The descriptor and the listed manifest.** A widget distribution names its files in a
+`grout.json` descriptor, and `webnubs:install --manifest` takes a listed manifest of the same
+shape with each path given as `{path, integrity}`. Both are `webnubs/laravel`'s formats
+(MODULE-033 to MODULE-036, INTEGRITY-013 and INTEGRITY-014), not this host's.
 
 ```json
 { "modules": [ {
-    "path": "widgets/webnubs-widget-mcq.js", "source": "dist/webnubs-widget-mcq.js",
-    "integrity": "sha256-…", "title": "webnubs-widget-mcq.js",
-    "files": [
-      { "role": "element-manifest", "path": "dist/custom-elements.json", "integrity": "sha256-…" },
-      { "role": "form-schema", "path": "form-schema.json", "integrity": "sha256-…" },
-      { "role": "catalog", "locale": "en", "path": "authoring/en.json", "integrity": "sha256-…" }
-    ] } ] }
+    "descriptorVersion": 1, "name": "@webnubs/widget-mcq", "title": "Multiple choice question",
+    "module": { "path": "dist/webnubs-widget-mcq.js", "integrity": "sha256-…" },
+    "elementManifest": { "path": "custom-elements.json", "integrity": "sha256-…" },
+    "formSchema": { "path": "form-schema.json", "integrity": "sha256-…" },
+    "catalogs": { "en": { "path": "authoring/en.json", "integrity": "sha256-…" } },
+    "externals": []
+  } ] }
 ```
 
-- `source` is the module's path inside `--from`. It defaults to the basename of `path`, which is
-  the old behaviour. A module entry may also say `"role": "module"`; any other role is refused.
-- Each file has a `role`, a `path` relative to `--from`, an `integrity`, and a `locale` if it is
-  a catalog. A locale on any other role is refused.
+- `module` is the module's path inside the folder. Its basename is the logical name
+  (`widgets/<basename>`).
+- A module has at most one element manifest, form schema and migrations entry, and one catalog
+  per locale, because the descriptor has one member for each.
 
 **The four roles.**
 
@@ -188,7 +183,7 @@ A mismatch on any one file, a catalog included, refuses the whole install. The r
 the file, its role, the requirement above and INTEGRITY-002. A module has at most one element
 manifest, one form schema and one migrations entry, and at most one catalog per locale.
 
-**Paths.** Every path, a file's `path` and a module's `source` alike, goes through one resolver.
+**Paths.** Every path, a file's `path` and the module's alike, goes through one resolver.
 Each segment must match `^[A-Za-z0-9][A-Za-z0-9._-]*$`, so `.`, `..`, empty and dot-leading
 segments never resolve. A NUL, a backslash or a leading `/` is refused. So are a file without the
 role's extension (`.js` for a module or migrations, `.json` otherwise), a symlink, and anything
@@ -196,21 +191,21 @@ whose real path leaves `--from`. A locale must match `^[a-z]{2,3}(-[A-Za-z0-9]{1
 only value from a manifest that reaches a stored name. A JSON file over 1 MiB is refused before
 it is hashed.
 
-**Trust-on-first-install learns the layout only from flags,** each relative to `from`, and never
-infers one:
+**Trust-on-first-install reads the folder's `grout.json`.** Every sample widget and nub ships one.
+A folder with none is described by flags, each relative to `from`, and nothing is inferred:
 
 | Flag | Names |
 |---|---|
-| `--module=` | The module. Without it, every `*.js` directly in `from`, as before |
+| `--name=`, `--title=` | The widget's name and title (both needed) |
+| `--module=` | The module. Without it, the one `*.js` directly in `from` |
 | `--elements=` | The element manifest |
 | `--schema=` | The form schema |
 | `--i18n=` | A directory. Every `*.json` directly in it is a catalog, and its basename is the locale |
 | `--migrations=` | The migrations entry |
 
-File flags need exactly one module: name it with `--module` when `from` holds more than one
-`*.js`. They are refused together with `--manifest`, which already lists every file. An `--i18n`
-directory with no `*.json` is refused. For a sample widget, `from` is the package root, as in
-Run it.
+The layout flags are refused together with `--manifest`, which already lists every file, and
+with a folder that has a `grout.json`. An `--i18n` directory with no `*.json` is refused. For a
+sample widget, `from` is the package root, as in Run it.
 
 **Private storage.** Files are stored under `storage/app/grout/authoring/<hex16>/<canonical
 name>`, where `<hex16>` is the first 16 hex characters of the file's sha256. They are never
@@ -223,7 +218,7 @@ stored under `public/`, for three reasons:
 
 They follow the module rules. A file is never overwritten, identical bytes change nothing, and
 different bytes already at a digest path are refused. Old versions stay on disk. Each file is
-recorded in `installed_module_files` with its role, locale, integrity, stored path and source
+recorded in `webnubs_installed_module_files` with its role, locale, integrity, stored path and source
 path.
 
 **The form schema install gate.** `FormSchemaGate` runs `webnubs/laravel`'s `FormSchemaCheck`
@@ -252,14 +247,14 @@ A module-only install never invokes it. Neither needs node or the workspace. A c
 **The custom-field tag set** (AUTHORING-004) is derived from the verified element manifest's
 `custom-element-definition` exports. A widget's own class declaration with a `tagName` is not a
 registration, because the host registers that element under a name of its own choosing
-(MODULE-016). The set is stored in `installed_modules.custom_field_tags`: null when no element
+(MODULE-016). The set is stored in `webnubs_installed_modules.custom_field_tags`: null when no element
 manifest was installed, `[]` when one was and it defines none. Every sample stores `[]`. A name
 that is not a valid custom element name, or that is reserved (`font-face` and so on), is refused
 with its pointer. The studio receives the set as `customFieldTags`.
 
 **Migrations are authoring-only** (MIGRATE-009 to 011). A migrations entry is installed,
 hash-verified and recorded, and no sample publishes one. The render path reads no file row:
-`ViewerConfiguration` reads only `installed_modules` columns.
+`ViewerConfiguration` reads only `webnubs_installed_modules` columns.
 
 **MIGRATE-035 is enforced by this host.** Each module installed with a form schema records its
 `configVersion`, and the page's manifest entry carries it as `{title, configVersion}`. The
@@ -298,7 +293,7 @@ save and its files) answers 404, and content pages carry no author links. There 
 authentication: the page says it is an unauthenticated local authoring surface, and anyone who
 can reach the host can change its content through it. With authoring on, each content page
 lists `Edit {widgetId} (unauthenticated, local)` for every entry whose module was installed with
-a form schema, read from `installed_modules.config_version` alone.
+a form schema, read from `webnubs_installed_modules.config_version` alone.
 
 **`grout:studio`.** It mirrors `grout:runtime` step for step. Node runs
 `scripts/build-studio.mjs` from the workspace root, building `resources/studio/main.js` (a small
@@ -386,7 +381,7 @@ The digest must be the row's current one. The bytes are read once from the row's
 and compared before one byte is sent; a mismatch is a 503 with no bytes. Responses carry
 `Content-Type` (`application/json` or `text/javascript`, `charset=utf-8`),
 `X-Content-Type-Options: nosniff` and `Cache-Control: private, max-age=31536000, immutable`.
-Nothing on the render path references this route or reads `installed_module_files` (MIGRATE-011).
+Nothing on the render path references this route or reads `webnubs_installed_module_files` (MIGRATE-011).
 
 **The preview.** It renders through the runtime's `viewer.js`, imported by bare specifier through
 the page's import map, never bundled. It is given no adapter and no sink, the viewer's own
@@ -643,15 +638,16 @@ places it; a widget's position in the list does not change where a container sho
 
 | Concern | Home |
 |---|---|
-| Hash parsing, INTEGRITY-003 | `app/Grout/Integrity/`. `HashAlgorithm` is a closed enum, so an unknown algorithm cannot become an `Integrity` |
-| Install-time verification, INTEGRITY-001/002 | `app/Grout/Installer/ModuleInstaller`. Verifies every module, places each at `widgets/<hex16>/<file>` without overwriting, then records them in one transaction |
-| The manifest shape | `app/Grout/Installer/Manifest`. **Not normative**; see F-03 |
-| Install record | `installed_modules` table, `InstalledModule` model (integrity cast to a value object) |
-| Where a module's bytes are served | `installed_modules.served_path`, derived by `ModuleInstaller::servedPath()`. Never a key |
-| A distribution's authoring inputs | `installed_module_files` table, `InstalledModuleFile` model; the bytes under `storage/app/grout/authoring/<hex16>/` (`config/grout.php` `authoring_root`) |
-| The installed schema's version and the tag set | `installed_modules.config_version` and `custom_field_tags` |
-| The form schema install gate | `app/Grout/Installer/FormSchemaGate`, running `webnubs/laravel`'s `FormSchemaCheck` |
-| AUTHORING-004's tag set | `app/Grout/Installer/ElementManifest` |
+| Hash parsing, INTEGRITY-003 | `WebNubs\Laravel\Integrity\` (`webnubs/laravel`). `HashAlgorithm` is a closed enum, so an unknown algorithm cannot become an `Integrity` |
+| Install-time verification, INTEGRITY-001/002 | `WebNubs\Laravel\Registry\Installer`. Verifies every module, places each at `widgets/<hex16>/<file>` without overwriting, then records them in one transaction |
+| Where the registry keeps its files | `config/webnubs.php` and the `grout_public` and `grout_authoring` disks in `config/filesystems.php` |
+| The descriptor and the listed manifest | `grout.json` and `webnubs:manifest`, `webnubs/laravel`'s formats. See F-03 |
+| Install record | `webnubs_installed_modules` table, `WebNubs\Laravel\Registry\Models\InstalledModule` (integrity cast to a value object) |
+| Where a module's bytes are served | `webnubs_installed_modules.served_path`, derived by `Installer::servedPath()`. Never a key |
+| A distribution's authoring inputs | `webnubs_installed_module_files` table, `InstalledModuleFile` model; the bytes under `storage/app/grout/authoring/<hex16>/` (the `grout_authoring` disk) |
+| The installed schema's version and the tag set | `webnubs_installed_modules.config_version` and `custom_field_tags` |
+| The form schema install gate | `WebNubs\Laravel\Registry\FormSchemaGate`, running `webnubs/laravel`'s `FormSchemaCheck` |
+| AUTHORING-004's tag set | `WebNubs\Laravel\Registry\ElementManifest` |
 | MIGRATE-035 on the render path | `ViewerConfiguration`, refusing with `app/Grout/Viewer/ConfigVersionMismatch` (the 503) |
 | Content | `content_instances` table, `ContentInstance` model. Inert JSON that names modules by installed path |
 | Faithful widget `config` | `app/Casts/AsContentWidgets` |
@@ -687,9 +683,9 @@ places it; a widget's position in the list does not change where a container sho
 | Command | Does |
 |---|---|
 | `grout:runtime` | Copies `@webnubs/host-runtime`'s prebuilt `dist/` (the modules, `viewer.js`, `runtime.json`), checks every file against `runtime.json`, builds `grout-embed.js` beside them, and publishes the set as `public/grout/runtime/<build>/`. Records the build in `storage/app/grout/runtime.json`. Prints `published and active`, `unchanged`, or `already published; now active`. |
-| `grout:install {from} --manifest= \| --trust-on-first-install` | Verifies, then writes each module to `public/grout/widgets/<hex16>/<file>` and each distribution file to `storage/app/grout/authoring/<hex16>/<name>`, and records them. Never overwrites a file. Fails closed: if any module or file fails, nothing is recorded and no file this run created is left. With `--trust-on-first-install`, `--module=`, `--elements=`, `--schema=`, `--i18n=` and `--migrations=` name the distribution's layout (see Authoring inputs). Prints one row per module and file, then each module's `configVersion` and custom-field tags. |
+| `webnubs:install {from} --manifest= \| --trust-on-first-install \| --archive= --integrity=` | `webnubs/laravel`'s. Verifies, then writes each module to `public/grout/widgets/<hex16>/<file>` and each distribution file to `storage/app/grout/authoring/<hex16>/<name>`, and records them. Never overwrites a file. Fails closed: if any module or file fails, nothing is recorded and no file this run created is left. With `--trust-on-first-install` the folder's `grout.json` names the layout (flags do when it has none; see Authoring inputs). Prints one row per module and file, then each module's `configVersion` and custom-field tags. |
 | `grout:studio` | Builds `resources/studio` (the author page) with the workspace's Vite and `@vitejs/plugin-vue`, and publishes it as `public/grout/studio/<build>/`. Records the build in `storage/app/grout/studio.json`, and the node that ran it in `node.json` (as `grout:runtime` also does). Prints `published and active`, `unchanged`, or `already published; now active`. |
-| `grout:manifest [path...]` | Prints the whole install record, or only the named modules, as a manifest for `--manifest`, with each module's `source` and `files` when it has them. A path that is not installed is an error. |
+| `webnubs:manifest [path...]` | Prints the whole install record, or only the named modules (by path or name), as a listed manifest for `--manifest`. A path that is not installed is an error. |
 | `grout:conformance:{install,operator-log,migrate,authoring,render}` | The host conformance tier's adapters: one JSON request on stdin, one JSON answer on stdout (see Conformance). Refuse unless `grout.conformance.enabled` is strictly `true`. |
 
 ## Persistence
@@ -966,7 +962,7 @@ has a label (the container falls back to its ordinal step copy). The composition
 before it writes.
 
 The host's own 503 is for two things, and a child's entry counts for both. An uninstalled
-module gets a plain-text 503 naming `grout:install`. A widget entry whose `configVersion` is not
+module gets a plain-text 503 naming `webnubs:install`. A widget entry whose `configVersion` is not
 its module's installed form schema's gets a plain-text 503 naming MIGRATE-035 (see Authoring
 inputs).
 
@@ -992,11 +988,10 @@ each distribution on first install from its package root, export a per-path mani
 a reinstall against it:
 
 ```sh
-php artisan grout:install ../../widgets/container --trust-on-first-install \
-  --module=dist/webnubs-widget-container.js --elements=dist/custom-elements.json --schema=form-schema.json --i18n=authoring
+php artisan webnubs:install ../../widgets/container --trust-on-first-install
 mkdir -p storage/app/grout/manifests   # storage/app is gitignored
-php artisan grout:manifest widgets/webnubs-widget-container.js > storage/app/grout/manifests/container.json
-php artisan grout:install ../../widgets/container --manifest=storage/app/grout/manifests/container.json  # every row prints "verified"
+php artisan webnubs:manifest widgets/webnubs-widget-container.js > storage/app/grout/manifests/container.json
+php artisan webnubs:install ../../widgets/container --manifest=storage/app/grout/manifests/container.json  # every row prints "verified"
 ```
 
 Repeat for `flashcard`, `mcq`, `ordering`, `rating` and `short-answer`. The page verifies every
@@ -1011,7 +1006,7 @@ above against its whole distribution, and requires every row of the reinstall to
 `verified`:
 
 ```sh
-pnpm --filter @webnubs/widget-true-false grout:install
+pnpm --filter @webnubs/widget-true-false webnubs:install
 ```
 
 A kit nub ships a form schema, so a composed copy of it is authorable through `/author`, which a
@@ -1157,8 +1152,8 @@ events and incidents of those four instances, and of nothing else, so run it bef
 
 ```sh
 # From apps/php-host
-php artisan grout:install conformance --trust-on-first-install --module=grout-host-probe.js
-php artisan grout:install conformance --manifest=conformance/manifest.json
+php artisan webnubs:install conformance --trust-on-first-install
+php artisan webnubs:install conformance --manifest=conformance/manifest.json
 php artisan db:seed --class=ConformanceContentSeeder
 
 # From the repository root: the descriptor's commands are relative to it
@@ -1178,7 +1173,7 @@ tier's request and calls the service the real route or command calls:
 
 | Command | Calls |
 |---|---|
-| `grout:conformance:install` | `ModuleInstaller`, as `grout:install` does, against scratch roots under `storage/app/grout/conformance-scratch/` inside a rolled-back transaction. It re-encodes the suite's base64 digests to this host's hex and changes nothing else. |
+| `grout:conformance:install` | `webnubs/laravel`'s `Installer`, as `webnubs:install` does, against scratch roots under `storage/app/grout/conformance-scratch/` inside a rolled-back transaction. Each request module becomes a widget named `conformance-<id>` (lowercased) titled `<id>`; an id that cannot be a name is rejected. It re-encodes the suite's base64 digests to hex and changes nothing else. |
 | `grout:conformance:operator-log` | `StateStore::attemptSummary`, the operator page's data source, for each learner with an incident on conformance content. |
 | `grout:conformance:migrate` | `MigrationRunner`: the editor's `resolveBundle` and `openEntry`, in node, `data:text/javascript` records only, under `--permission` with reads narrowed to the script and `@webnubs/editor`'s built `dist/`. |
 | `grout:conformance:authoring` | `MigrationRunner` and `ContentCheck` for open, `ContentCheck` for needs-attention, and `EntryPublisher` (the save `AuthorController::update` delegates to) for publish, on a transient conformance row that is rolled back. |
@@ -1189,7 +1184,7 @@ No `validateEnvelope` command is declared: grout-host has no envelope validation
 
 ## Tests
 
-`php artisan test` runs 540 tests, covering: each INTEGRITY requirement, fail-closed on a mismatch
+`php artisan test` runs 533 tests, covering: each INTEGRITY requirement, fail-closed on a mismatch
 partway through a set, path traversal, the manifest round-trip, the per-path export verifying a
 single-module reinstall while the whole record is still refused for it, the `webnubs-estimate`
 publisher manifest's drift guard, the verified install of that nub, the import-map nonce matching

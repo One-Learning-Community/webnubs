@@ -96,7 +96,7 @@ From the repository root:
 ```sh
 pnpm --filter @webnubs/widget-true-false test            # build, 54 browser tests, distribution checks, conformance
 NUB_ENGINES=chromium pnpm --filter @webnubs/widget-true-false test   # one engine
-pnpm --filter @webnubs/widget-true-false grout:install   # install into grout-host, then verify the reinstall
+pnpm --filter @webnubs/widget-true-false webnubs:install   # install into grout-host, then verify the reinstall
 ```
 
 grout-host seeds it as `true-false-demo`: `php artisan db:seed --class=TrueFalseDemoSeeder`,

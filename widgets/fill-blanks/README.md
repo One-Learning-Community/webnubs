@@ -98,7 +98,7 @@ in [`packages/nub-kit/README.md`](../../packages/nub-kit/README.md).
 ```sh
 pnpm --filter @webnubs/widget-fill-blanks test            # build, browser tests, unit tests, distribution (3 engines)
 NUB_ENGINES=chromium pnpm --filter @webnubs/widget-fill-blanks test   # while iterating
-pnpm --filter @webnubs/widget-fill-blanks grout:install   # install into grout-host, verified on re-run
+pnpm --filter @webnubs/widget-fill-blanks webnubs:install   # install into grout-host, verified on re-run
 ```
 
 The configured A11Y-020 grade runs once per presentation. The demo configs in

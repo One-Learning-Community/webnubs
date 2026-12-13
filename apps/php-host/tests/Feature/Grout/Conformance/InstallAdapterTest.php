@@ -2,17 +2,18 @@
 
 namespace Tests\Feature\Grout\Conformance;
 
-use App\Grout\Installer\FormSchemaGate;
-use App\Grout\Installer\ModuleInstaller;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\FormSchemaGate;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Placement\PlacementFactory;
 
 /**
  * `grout:conformance:install` (D-02): the tier's install request, translated into this host's
- * manifest and handed to the container's ModuleInstaller, the service `grout:install` uses.
+ * Distribution and handed to the container's Installer, the service `webnubs:install` uses.
  *
  * The requests mirror packages/conformance/src/host-tier/cases.js INSTALL_CASES: data: URLs
  * carrying module bytes and base64 SRI digests, which the adapter translates to this host's hex
@@ -111,18 +112,16 @@ class InstallAdapterTest extends TestCase
     }
 
     #[Test]
-    public function it_installs_through_the_containers_module_installer(): void
+    public function it_installs_through_the_containers_installer(): void
     {
         $calls = 0;
-        $this->app->bind(ModuleInstaller::class, function ($app) use (&$calls) {
+        $this->app->bind(Installer::class, function ($app) use (&$calls) {
             $calls++;
 
-            return new ModuleInstaller(
-                public_path(config('grout.public_path')),
-                config('grout.widgets_dir'),
-                config('grout.install_staging'),
-                config('grout.authoring_root'),
+            return new Installer(
+                $app->make(PlacementFactory::class),
                 $app->make(FormSchemaGate::class),
+                config('webnubs.registry'),
             );
         });
 
@@ -130,7 +129,21 @@ class InstallAdapterTest extends TestCase
 
         $this->assertSame(0, $status);
         $this->assertSame('installed', $answer->outcome);
-        $this->assertSame(1, $calls, 'the adapter did not resolve ModuleInstaller from the container');
+        $this->assertSame(1, $calls, 'the adapter did not resolve Installer from the container');
+        $this->assertNothingPersisted();
+    }
+
+    #[Test]
+    public function a_module_is_named_for_its_id_and_an_id_that_cannot_be_a_name_is_rejected(): void
+    {
+        [, $upper] = $this->adapter(['modules' => [self::module('Grout-Case-Alpha', self::MODULE, self::sri(self::MODULE))]]);
+        $this->assertSame('installed', $upper->outcome, 'the name is lowercased');
+
+        foreach (['has space', '../up', 'a/b', ''] as $id) {
+            [$status, $answer] = $this->adapter(['modules' => [self::module($id, self::MODULE, self::sri(self::MODULE))]]);
+            $this->assertSame(0, $status, $id);
+            $this->assertSame('rejected', $answer->outcome, $id);
+        }
         $this->assertNothingPersisted();
     }
 
@@ -167,8 +180,8 @@ class InstallAdapterTest extends TestCase
 
     private function assertNothingPersisted(): void
     {
-        $this->assertSame(0, DB::table('installed_modules')->count());
-        $this->assertSame(0, DB::table('installed_module_files')->count());
+        $this->assertSame(0, DB::table('webnubs_installed_modules')->count());
+        $this->assertSame(0, DB::table('webnubs_installed_module_files')->count());
         $this->assertSame($this->treesBefore, $this->trees(), 'a file appeared under a real served, authoring or staging tree');
         $this->assertSame([], glob(storage_path('app/grout/conformance-scratch/*')) ?: [], 'a scratch directory was left behind');
     }
@@ -190,9 +203,9 @@ class InstallAdapterTest extends TestCase
         };
 
         return [
-            'widgets' => $list(public_path(config('grout.public_path').'/'.config('grout.widgets_dir'))),
-            'authoring' => $list((string) config('grout.authoring_root')),
-            'staging' => $list((string) config('grout.install_staging')),
+            'widgets' => $list(public_path(config('webnubs.registry.module_prefix').'/'.config('webnubs.registry.widgets_dir'))),
+            'authoring' => $list((string) config('filesystems.disks.grout_authoring.root')),
+            'staging' => $list((string) config('webnubs.registry.staging')),
         ];
     }
 }

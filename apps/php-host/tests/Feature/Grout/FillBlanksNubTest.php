@@ -2,15 +2,15 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Installer\ModuleInstaller;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Database\Seeders\FillBlanksDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\ComposesContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * webnubs-fill-blanks, the second widget built from the nub kit, in this host: authored end to end
@@ -155,7 +155,10 @@ class FillBlanksNubTest extends TestCase
 
         return InstalledModule::create([
             'path' => self::NUB,
-            'served_path' => ModuleInstaller::servedPath(self::NUB, $hex),
+            'name' => 'test-'.basename(self::NUB, '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath(self::NUB, $hex),
             'integrity' => 'sha256-'.$hex,
             'title' => 'Fill in the blanks',
             'config_version' => 1,

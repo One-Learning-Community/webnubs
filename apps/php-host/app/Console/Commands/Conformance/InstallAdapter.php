@@ -2,39 +2,50 @@
 
 namespace App\Console\Commands\Conformance;
 
-use App\Grout\Installer\InstallRefused;
-use App\Grout\Installer\Manifest;
-use App\Grout\Installer\ModuleInstaller;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use stdClass;
+use WebNubs\Laravel\Integrity\HashAlgorithm;
+use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Integrity\MalformedIntegrity;
+use WebNubs\Laravel\Integrity\UnsupportedHashAlgorithm;
+use WebNubs\Laravel\Registry\Distribution\Descriptor;
+use WebNubs\Laravel\Registry\Distribution\DescriptorRefused;
+use WebNubs\Laravel\Registry\Distribution\Distribution;
+use WebNubs\Laravel\Registry\Distribution\DistributionFile;
+use WebNubs\Laravel\Registry\Distribution\DistributionModule;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\InstallRefused;
 
 /**
- * The tier's `install` command (D-02): the request, translated into this host's manifest and
- * handed to ModuleInstaller, the service `grout:install` uses, resolved from the container.
+ * The tier's `install` command (D-02): the request, translated into a package Distribution and
+ * handed to the registry's Installer, the service `webnubs:install` uses, resolved from the
+ * container.
  *
  * WHAT IS TRANSLATED, AND NOTHING ELSE (cases.js calls the install-case shape the suite's own
  * wire format, which "a host's adapter translates into whatever its own installer reads"):
- *  - each module's `data:` URL is decoded to bytes and written to a scratch source directory
- *    under a GENERATED name (`m0.js`, `r1.js`). A request-supplied id never becomes a filename
- *    this adapter writes; it becomes the manifest's logical path, `widgets/<id>.js`, which the
- *    installer validates itself;
+ *  - each module's `data:` URL is decoded to bytes and held in memory. A request-supplied id
+ *    never becomes a filename this adapter writes. It becomes the module's file name,
+ *    `<id>.js`, and its package name, `conformance-<id>` lowercased, with the title the id. The
+ *    descriptor checks both. An id that cannot be those is refused as the install's rejection;
  *  - a module whose `role` is `migration-records` becomes a `migrations` file on the widget
  *    module's entry: that is this host's distribution path for records, and MIGRATE-010 its hash
- *    requirement (FileRole). `widget-module` is this host's `module` entry;
- *  - `integrity` is re-encoded from the suite's `<name>-<base64>` to this host's
- *    `<name>-<hex>` (Integrity::parse reads hex, as the reference viewer does). A value that is
- *    not `<name>-<strict base64>` is passed through verbatim for the host's parser to judge;
+ *    requirement (FileRole). `widget-module` is the entry's module;
+ *  - `integrity` is re-encoded from the suite's `<name>-<base64>` to the hex an Integrity holds,
+ *    whatever length the digest is, so a planted wrong-length digest is a mismatch. A value that is
+ *    not `<name>-<strict base64>` goes to Integrity::parse, whose own refusal is the report;
  *  - `servedFrom` and `supplied` are dropped: this host verifies per module and records no
  *    origin.
- * The installer then verifies, checks, places and records exactly as for `grout:install`.
+ * The installer then verifies, checks, places and records exactly as for `webnubs:install`.
  *
  * THE LIVE INSTALL RECORD AND SERVED TREES ARE NEVER TOUCHED. Every install runs against a fresh
- * scratch directory under storage/app/grout/conformance-scratch/ (source, public, staging and
- * authoring roots, all on one filesystem so the installer's hard links work), with the public
- * path and the two config roots pointed at it, inside a database transaction that is always
+ * scratch directory under storage/app/grout/conformance-scratch/ (public, staging and authoring
+ * roots, all on one filesystem so the installer's hard links work), with the registry's two
+ * disks and its staging folder pointed at it, inside a database transaction that is always
  * rolled back. The installer's own DB::transaction nests as a savepoint. The scratch directory
  * is deleted and the configuration restored in `finally`.
  *
@@ -42,7 +53,7 @@ use stdClass;
  * `rejected` with its message as the report. Anything else propagates to a non-zero exit.
  */
 #[Signature('grout:conformance:install')]
-#[Description('Conformance adapter: verify and install modules through ModuleInstaller, in a scratch root, rolled back')]
+#[Description('Conformance adapter: verify and install modules through the registry Installer, in a scratch root, rolled back')]
 class InstallAdapter extends AdapterCommand
 {
     private const SRI = '#^([A-Za-z0-9]+)-([A-Za-z0-9+/]+={0,2})$#D';
@@ -54,7 +65,6 @@ class InstallAdapter extends AdapterCommand
             throw new MalformedRequest('"modules" must be a non-empty list.');
         }
 
-        $sources = [];
         $widgets = [];
         $records = [];
         foreach ($modules as $i => $module) {
@@ -67,57 +77,45 @@ class InstallAdapter extends AdapterCommand
                 throw new MalformedRequest("modules[{$i}] has role ".json_encode($role).', which is not in the suite\'s install-case format.');
             }
 
-            $name = ($role === 'migration-records' ? 'r' : 'm')."{$i}.js";
-            $sources[$name] = self::bytes($module->url, $i);
-
-            $item = ['source' => $name, 'id' => $module->id, 'integrity' => self::hexIntegrity($module->integrity)];
+            $item = ['i' => $i, 'id' => $module->id, 'bytes' => self::bytes($module->url, $i), 'integrity' => $module->integrity];
             if ($role === 'migration-records') {
                 $records[] = $item;
             } else {
                 $widgets[] = $item;
             }
         }
-
         if ($records !== [] && count($widgets) !== 1) {
             throw new MalformedRequest('a migration-records module belongs to exactly one widget module in the request.');
         }
 
-        $manifest = ['modules' => array_map(fn (array $w) => [
-            'path' => "widgets/{$w['id']}.js",
-            'source' => $w['source'],
-            'integrity' => $w['integrity'],
-            ...($records === [] ? [] : ['files' => array_map(fn (array $r) => [
-                'role' => 'migrations', 'path' => $r['source'], 'integrity' => $r['integrity'],
-            ], $records)]),
-        ], $widgets)];
-
-        return $this->installInScratch($manifest, $sources);
+        return $this->installInScratch($widgets, $records);
     }
 
     /**
-     * @param  array<string, mixed>  $manifest
-     * @param  array<string, string>  $sources  generated file name => bytes
+     * @param  list<array{i: int, id: string, bytes: string, integrity: string}>  $widgets
+     * @param  list<array{i: int, id: string, bytes: string, integrity: string}>  $records
      * @return array{outcome: string, report?: string}
      */
-    private function installInScratch(array $manifest, array $sources): array
+    private function installInScratch(array $widgets, array $records): array
     {
         $scratch = storage_path('app/grout/conformance-scratch/'.bin2hex(random_bytes(8)));
-        foreach (['source', 'public', 'staging', 'authoring'] as $dir) {
+        foreach (['public', 'staging', 'authoring'] as $dir) {
             File::ensureDirectoryExists("{$scratch}/{$dir}");
         }
-        foreach ($sources as $name => $bytes) {
-            file_put_contents("{$scratch}/source/{$name}", $bytes);
-        }
 
-        $publicPath = $this->laravel->publicPath();
-        $config = ['grout.install_staging' => config('grout.install_staging'), 'grout.authoring_root' => config('grout.authoring_root')];
+        $keys = [
+            'filesystems.disks.grout_public.root' => "{$scratch}/public",
+            'filesystems.disks.grout_authoring.root' => "{$scratch}/authoring",
+            'webnubs.registry.staging' => "{$scratch}/staging",
+        ];
+        $config = array_map(fn (string $key) => config($key), array_combine(array_keys($keys), array_keys($keys)));
 
-        $this->laravel->usePublicPath("{$scratch}/public");
-        config(['grout.install_staging' => "{$scratch}/staging", 'grout.authoring_root' => "{$scratch}/authoring"]);
+        config($keys);
+        Storage::forgetDisk(['grout_public', 'grout_authoring']);
         DB::beginTransaction();
 
         try {
-            $this->laravel->make(ModuleInstaller::class)->install(Manifest::fromArray($manifest), "{$scratch}/source");
+            $this->laravel->make(Installer::class)->install(self::distribution($widgets, $records));
 
             return ['outcome' => 'installed'];
         } catch (InstallRefused $e) {
@@ -125,8 +123,65 @@ class InstallAdapter extends AdapterCommand
         } finally {
             DB::rollBack();
             config($config);
-            $this->laravel->usePublicPath($publicPath);
+            Storage::forgetDisk(['grout_public', 'grout_authoring']);
             File::deleteDirectory($scratch);
+        }
+    }
+
+    /**
+     * @param  list<array{i: int, id: string, bytes: string, integrity: string}>  $widgets
+     * @param  list<array{i: int, id: string, bytes: string, integrity: string}>  $records
+     *
+     * @throws InstallRefused
+     */
+    private static function distribution(array $widgets, array $records): Distribution
+    {
+        $files = array_map(fn (array $r) => new DistributionFile(
+            FileRole::Migrations, '', "r{$r['i']}.js", $r['bytes'], self::integrity($r['integrity']),
+        ), $records);
+
+        return new Distribution(array_map(function (array $w) use ($files) {
+            $module = new stdClass;
+            $module->descriptorVersion = 1;
+            $module->name = 'conformance-'.strtolower($w['id']);
+            $module->title = $w['id'];
+            $module->module = "{$w['id']}.js";
+            $module->externals = [];
+            if ($files !== []) {
+                $module->migrations = $files[0]->path;
+            }
+            try {
+                $descriptor = Descriptor::fromObject($module);
+            } catch (DescriptorRefused $e) {
+                throw new InstallRefused("Module \"{$w['id']}\" cannot be installed: ".$e->getMessage(), 0, $e);
+            }
+
+            return new DistributionModule($descriptor, $w['bytes'], self::integrity($w['integrity']), $files, 'the install request');
+        }, $widgets));
+    }
+
+    /**
+     * The suite's `<name>-<base64>` as an Integrity, whatever length its digest is: a planted
+     * digest that is the wrong length for its algorithm must reach the installer's comparison
+     * and be refused there as a mismatch (INTEGRITY-002), not as a malformed value. Anything
+     * else is the parser's to judge, in its own words.
+     *
+     * @throws InstallRefused
+     */
+    private static function integrity(string $value): Integrity
+    {
+        if (preg_match(self::SRI, $value, $m) === 1
+            && ($algorithm = HashAlgorithm::tryFrom($m[1])) !== null
+            && ($digest = base64_decode($m[2], true)) !== false
+            && $digest !== ''
+            && base64_encode($digest) === $m[2]) {
+            return new Integrity($algorithm, bin2hex($digest));
+        }
+
+        try {
+            return Integrity::parse($value);
+        } catch (MalformedIntegrity|UnsupportedHashAlgorithm $e) {
+            throw new InstallRefused($e->getMessage(), 0, $e);
         }
     }
 
@@ -146,19 +201,5 @@ class InstallAdapter extends AdapterCommand
         }
 
         return rawurldecode($m[2]);
-    }
-
-    /** `<name>-<base64>` to `<name>-<hex>`, the one encoding step; anything else verbatim. */
-    private static function hexIntegrity(string $value): string
-    {
-        if (preg_match(self::SRI, $value, $m) !== 1) {
-            return $value;
-        }
-        $digest = base64_decode($m[2], true);
-        if ($digest === false || $digest === '' || base64_encode($digest) !== $m[2]) {
-            return $value;
-        }
-
-        return "{$m[1]}-".bin2hex($digest);
     }
 }

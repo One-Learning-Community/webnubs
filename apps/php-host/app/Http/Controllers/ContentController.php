@@ -10,9 +10,9 @@ use App\Grout\Viewer\Isolation;
 use App\Grout\Viewer\ViewerConfiguration;
 use App\Http\Middleware\GroutFrameContentSecurityPolicy;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 class ContentController extends Controller
 {
@@ -80,8 +80,8 @@ class ContentController extends Controller
 
     /**
      * D-10: only where authoring is enabled, a link to each widget entry's author page whose
-     * module was installed with a form schema. A read of `installed_modules.config_version`
-     * alone; the render path never touches `installed_module_files` (MIGRATE-011). The entries
+     * module was installed with a form schema. A read of `webnubs_installed_modules.config_version`
+     * alone; the render path never touches `webnubs_installed_module_files` (MIGRATE-011). The entries
      * are the AUTHORING copy's (the composition draft when one exists), because that is what the
      * author page opens; the page's grout-data stays the published envelope.
      *

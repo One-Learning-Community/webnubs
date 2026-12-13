@@ -4,13 +4,13 @@ namespace Tests\Feature\Grout\Concerns;
 
 use App\Grout\Authoring\ContentCheckFailed;
 use App\Grout\Authoring\StructureCheck;
-use App\Grout\Installer\FileRole;
-use App\Grout\Installer\ModuleInstaller;
 use App\Models\ContentInstance;
-use App\Models\InstalledModule;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
 
 /**
@@ -98,7 +98,10 @@ trait ComposesContent
 
         return InstalledModule::create([
             'path' => $path,
-            'served_path' => ModuleInstaller::servedPath($path, $hex),
+            'name' => 'test-'.basename($path, '.js'),
+            'disk' => 'public',
+            'externals' => [],
+            'served_path' => Installer::servedPath($path, $hex),
             'integrity' => 'sha256-'.$hex,
             'title' => 'grout-host-probe.js',
             'config_version' => null,

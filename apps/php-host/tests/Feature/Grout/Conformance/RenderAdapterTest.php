@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Grout\Conformance;
 
-use App\Grout\Installer\FormSchemaGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -10,12 +9,13 @@ use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\FormSchemaGate;
 use WebNubs\Laravel\Validation\FormSchema\FormSchemaCheck;
 
 /**
  * `grout:conformance:render` (D-07): the content page's own ViewerConfiguration, over a
  * transient install record whose `config_version` is the container's FormSchemaGate verdict,
- * which is how `grout:install` learns a module's installed revision. MIGRATE-035 is
+ * which is how `webnubs:install` learns a module's installed revision. MIGRATE-035 is
  * ViewerConfiguration's comparison and ConfigVersionMismatch its refusal; the adapter compares
  * nothing. Nothing it creates survives.
  */
@@ -162,7 +162,7 @@ class RenderAdapterTest extends TestCase
 
     private function assertNothingPersisted(): void
     {
-        $this->assertSame(0, DB::table('installed_modules')->count());
+        $this->assertSame(0, DB::table('webnubs_installed_modules')->count());
         $this->assertSame(0, DB::table('content_instances')->count());
     }
 }

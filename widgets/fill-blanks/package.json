@@ -29,7 +29,7 @@
   "scripts": {
     "build": "vite build",
     "test": "vite build && vitest run --config vitest.config.ts && node --test test/*.test.mjs",
-    "grout:install": "install-nub .",
+    "webnubs:install": "install-nub .",
     "workbench": "webnubs-workbench ."
   },
   "peerDependencies": {

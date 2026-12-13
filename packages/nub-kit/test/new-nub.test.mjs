@@ -464,9 +464,18 @@ describe('install-nub: the package name', () => {
     const dir = scratchDir('install');
     writeFileSync(join(dir, 'package.json'), JSON.stringify({ name }));
     writeFileSync(join(dir, 'form-schema.json'), '{}');
+    writeFileSync(join(dir, 'grout.json'), '{}');
     mkdirSync(join(dir, 'authoring'));
     return dir;
   }
+
+  test('a folder with no grout.json is refused, naming the file', () => {
+    const dir = fakeNub('@webnubs/widget-matching');
+    rmSync(join(dir, 'grout.json'));
+    const result = install(dir);
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /has no grout\.json/);
+  });
 
   const install = (dir) => {
     const host = scratchDir('not-a-host');

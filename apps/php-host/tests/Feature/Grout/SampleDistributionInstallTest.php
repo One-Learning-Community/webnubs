@@ -2,22 +2,23 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Models\InstalledModule;
-use App\Models\InstalledModuleFile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\InstallsDistributions;
 use Tests\TestCase;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
 /**
- * The six real sample widget distributions install through the documented flags, from their
- * package roots in the workspace, into TEMP roots, then export and reinstall verified.
+ * The six real sample widget distributions install from their package roots in the
+ * workspace, trusted on first install from each one's own `grout.json`, into TEMP roots, then
+ * export and reinstall verified.
  *
- * A sample keeps its module and element manifest in `dist/` (build output) and its form schema
- * and field catalog at the package root, which is exactly what the flags exist to name. The
- * workspace directories are only ever read.
+ * A sample keeps its module in `dist/` (build output), and its element manifest, form schema and
+ * field catalog at the package root, which is exactly what its `grout.json` names. The workspace
+ * directories are only ever read.
  *
  * Skipped, saying why, only when a widget's `dist/` build output is absent (`dist` is
  * gitignored). A missing node or Ajv is a failure with instructions, not a skip, as in
@@ -53,13 +54,13 @@ class SampleDistributionInstallTest extends TestCase
 
     #[Test]
     #[DataProvider('samples')]
-    public function the_sample_distribution_installs_by_flags_and_round_trips_verified(string $widget): void
+    public function the_sample_distribution_installs_from_its_grout_json_and_round_trips_verified(string $widget): void
     {
         $workspace = rtrim((string) config('grout.workspace'), '/');
         $from = "{$workspace}/widgets/{$widget}";
         $module = "dist/webnubs-widget-{$widget}.js";
 
-        if (! is_file("{$from}/{$module}") || ! is_file("{$from}/dist/custom-elements.json")) {
+        if (! is_file("{$from}/{$module}")) {
             $this->markTestSkipped("{$from}/dist holds no build output (dist/ is gitignored). Build the widget to run this.");
         }
 
@@ -68,13 +69,7 @@ class SampleDistributionInstallTest extends TestCase
             "node could not load Ajv from {$workspace}/packages/form-schema. Run `pnpm install` in the workspace. "
             .'node is already a prerequisite of this host, so this is a failure, not a skip.');
 
-        [$exit, $output] = $this->install([
-            '--trust-on-first-install' => true,
-            '--module' => $module,
-            '--elements' => 'dist/custom-elements.json',
-            '--schema' => 'form-schema.json',
-            '--i18n' => 'authoring',
-        ], $from);
+        [$exit, $output] = $this->install(['--trust-on-first-install' => true], $from);
 
         $this->assertSame(0, $exit, $output);
         $path = "widgets/webnubs-widget-{$widget}.js";

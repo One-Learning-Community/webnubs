@@ -146,7 +146,9 @@ function escapePointerToken(token) {
  * every one of which is in `SUBSCHEMA_POSITIONS` and is walked — or under a known keyword
  * that holds data, where it is not a keyword use, or under an unknown key, which is itself
  * refused. A draft-07 `definitions` block carrying `$dynamicRef` is refused at
- * `/definitions`, the key that is wrong.
+ * `/definitions`, the key that is wrong. The one way round it is a `$ref` pointing into
+ * data, which would make a validator compile that data as a schema; every `$ref` is
+ * therefore held to the positions this walk reached (FORM-048).
  *
  * Keys are read with `Object.entries` rather than by indexing with a key that arrived from
  * widget-supplied JSON. A string like `constructor` or `__proto__` used as an index
@@ -161,6 +163,10 @@ function findKeywordProblems(document) {
   /** @type {Array<{instancePath: string, message: string}>} */
   const problems = [];
   const seen = new WeakSet();
+  /** Every pointer the walk reached as a subschema: the places a `$ref` may land. */
+  const subschemaAt = new Set();
+  /** @type {Array<{at: string, ref: unknown}>} */
+  const refs = [];
 
   /**
    * @param {unknown} schema
@@ -174,9 +180,20 @@ function findKeywordProblems(document) {
     // object, and a gate that overflows the stack has crashed instead of refusing.
     if (seen.has(schema)) return;
     seen.add(schema);
+    subschemaAt.add(pointer);
 
     for (const [key, value] of Object.entries(schema)) {
       const at = `${pointer}/${escapePointerToken(key)}`;
+      if (key === '$ref') refs.push({ at, ref: value });
+      if (key === '$anchor') {
+        problems.push({
+          instancePath: at,
+          message:
+            '$anchor is not permitted in a form schema (FORM-048). A $ref may name a subschema ' +
+            'only by a JSON Pointer, so an anchor has nothing to do, and one fewer way to ' +
+            'resolve a reference is one fewer place for two hosts to disagree.',
+        });
+      }
 
       if (FORBIDDEN_KEYWORD_NAMES.includes(key)) {
         const entry = FORBIDDEN_KEYWORDS.find((candidate) => candidate.keyword === key);
@@ -209,7 +226,43 @@ function findKeywordProblems(document) {
   };
 
   walk(document, '');
+
+  // A `$ref` is resolved by the validator as a pointer into the document, and a pointer can
+  // land anywhere — inside a `default` value, say, which the walk above rightly treats as
+  // data. A validator would then compile that data as a schema, with whatever keywords it
+  // carries, and none of them was checked. So a reference must land where the walk went:
+  // the root or a subschema position, named by a JSON Pointer. Anything else is refused at
+  // the `$ref` (FORM-048).
+  for (const { at, ref } of refs) {
+    if (landsOnSubschema(ref, subschemaAt)) continue;
+    problems.push({
+      instancePath: at,
+      message:
+        `This $ref (${JSON.stringify(ref)}) does not point at a subschema of this document ` +
+        '(FORM-048). A form schema may refer only to its own root or, by a JSON Pointer, to a ' +
+        'place where a subschema sits: a reference into a data value would ' +
+        'make that data a schema nobody checked.',
+    });
+  }
   return problems;
+}
+
+/**
+ * Whether a `$ref` value names, by a same-document fragment, the root or a subschema the
+ * walk reached.
+ *
+ * @param {unknown} ref
+ * @param {Set<string>} subschemaAt RFC 6901 pointers, as the walk wrote them
+ */
+function landsOnSubschema(ref, subschemaAt) {
+  if (typeof ref !== 'string' || !ref.startsWith('#')) return false;
+  let fragment;
+  try {
+    fragment = decodeURIComponent(ref.slice(1));
+  } catch {
+    return false;
+  }
+  return fragment === '' || subschemaAt.has(fragment);
 }
 
 /**

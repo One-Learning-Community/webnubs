@@ -194,6 +194,27 @@ The rule reaches keywords, not names. A property *called* `mininum` under
 or `examples` value is data. Neither is in a position where a subschema is
 expected, so neither is checked.
 
+#### FORM-048
+
+> A host **MUST** reject at install time a form schema containing `$anchor`, or a
+> `$ref` whose value is neither `#` nor a fragment holding a JSON Pointer to a
+> position in the same document where a subschema is expected.
+
+**Target:** host
+
+Rationale (non-normative): a JSON Pointer can name any value in the document,
+including one inside a `default` or `const`, which FORM-045 treats as data and no
+check reads. A validator following such a reference compiles that data as a
+schema, so a `pattern` or `$dynamicRef` placed there would reach it unrefused,
+and JSON Schema 2020-12 leaves the behaviour of a reference to a non-schema
+location undefined, so two hosts could differ on it. Limiting references to the
+document's own subschemas closes both, and a reference to another document is
+refused for the same reason: nothing at install has checked what it holds.
+
+A pointer is the only reference form, so `$anchor` has nothing to do and is
+refused with it. That leaves one way to resolve a reference, which is one fewer
+place for two hosts to disagree.
+
 ## 4. The presentation vocabulary
 
 #### FORM-006

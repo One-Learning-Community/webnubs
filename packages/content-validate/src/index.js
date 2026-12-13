@@ -200,7 +200,7 @@ function toError(unit, root) {
 }
 
 /**
- * `'#'` to `''`, `'#/a/b'` to `'/a/b'`.
+ * `'#'` to `''`, `'#/a/b'` to `'/a/b'`, `'#/a%20b'` to `'/a b'`.
  *
  * The library reports a URI fragment; the rest of this project reports an RFC
  * 6901 pointer, which is also what Ajv reports at the install gate. Converting
@@ -211,7 +211,16 @@ function toError(unit, root) {
  * @param {string} instanceLocation
  */
 function pointerOf(instanceLocation) {
-  return instanceLocation.startsWith('#') ? instanceLocation.slice(1) : instanceLocation;
+  const fragment = instanceLocation.startsWith('#') ? instanceLocation.slice(1) : instanceLocation;
+  // The library URI-encodes the fragment (`encodeURI`), so a property named `a b` arrives
+  // as `/a%20b` and `é` as `/%C3%A9`. The pointer is the decoded form. `encodeURI` leaves
+  // no raw `%` behind, so decoding is exact; a fragment that will not decode is returned
+  // as it came rather than thrown on.
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
 }
 
 /**

@@ -279,5 +279,202 @@
         ]
       }
     ]
+  },
+  {
+    "description": "a faulted slot claims nothing, and a repeated widgetId resolves to its first entry",
+    "tests": [
+      {
+        "description": "a widget named by a repeated slot, then by another container, is claimed once",
+        "requirement": ["ENVELOPE-042", "ENVELOPE-040"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "one",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s",
+                  "childWidgetId": "x",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "s",
+                  "childWidgetId": "w",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "two",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "t",
+                  "childWidgetId": "w",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "x",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "w",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/1/slotId",
+            "code": "duplicate-slot-id"
+          }
+        ]
+      },
+      {
+        "description": "a slot names a repeated widgetId whose first entry is a widget",
+        "requirement": ["ENVELOPE-042", "ENVELOPE-007"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "w",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "w",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "box",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "w",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/1/widgetId",
+            "code": "duplicate-widget-id"
+          }
+        ]
+      },
+      {
+        "description": "a slot names a repeated widgetId whose first entry is a container",
+        "requirement": ["ENVELOPE-042", "ENVELOPE-041"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "w",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "w",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "box",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "w",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/1/widgetId",
+            "code": "duplicate-widget-id"
+          },
+          {
+            "pointer": "/widgets/2/slots/0/childWidgetId",
+            "code": "container-claims-container"
+          }
+        ]
+      }
+    ]
   }
 ]

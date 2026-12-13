@@ -372,8 +372,9 @@ describe('the coverage join', () => {
     // 416 since widget names (2026-12-12): `FORM-043`, a host's SHOULD, and `FORM-044`, a
     // widget's MUST NOT; `FORM-042` is a MAY.
     // 422 since the shared validation cases (2026-12-12): `ENVELOPE-040`..`-042` and
-    // `FORM-045`..`-047`, all six normative.
-    expect(run.stdout).toContain('422 normative');
+    // `FORM-045`..`-047`, all six normative. 423 with `FORM-048` (a `$ref` must land on a
+    // subschema), from the same branch's final review.
+    expect(run.stdout).toContain('423 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

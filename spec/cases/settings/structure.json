@@ -245,5 +245,70 @@
         ]
       }
     ]
+  },
+  {
+    "description": "a field name with a space, a percent sign or a non-ASCII letter keeps one location",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a b": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.site"
+          }
+        },
+        "c%d": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.site"
+          }
+        },
+        "é": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.site"
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "all three filled in and valid",
+        "requirement": ["FORM-022"],
+        "value": {
+          "a b": "https://example.org/a",
+          "c%d": "https://example.org/b",
+          "é": "https://example.org/c"
+        },
+        "valid": true
+      },
+      {
+        "description": "a number in each, refused by the type keyword and the url check at the same place",
+        "requirement": ["FORM-047"],
+        "value": {
+          "a b": 1,
+          "c%d": 2,
+          "é": 3
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/a b",
+            "check": "url"
+          },
+          {
+            "pointer": "/c%d",
+            "check": "url"
+          },
+          {
+            "pointer": "/é",
+            "check": "url"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -310,7 +310,9 @@ exists to make.
 
 > The allowlist check of TEXT-009 **MUST** be applied to the fully decoded and
 > normalised URL, with the scheme compared ASCII case-insensitively against the
-> permitted set.
+> permitted set. A URL is absolute, and has the scheme it has, exactly when the
+> WHATWG URL Standard's basic URL parser, given no base URL, returns a URL record
+> for it.
 
 **Target:** widget
 

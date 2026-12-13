@@ -107,9 +107,93 @@ describe('the known set', () => {
       'dependentSchemas',
       '$defs',
     ]);
+    expect(SUBSCHEMA_POSITIONS.array).toEqual(['prefixItems', 'allOf', 'anyOf', 'oneOf']);
+    expect(SUBSCHEMA_POSITIONS.single).toEqual([
+      'items',
+      'contains',
+      'additionalProperties',
+      'propertyNames',
+      'if',
+      'then',
+      'else',
+      'not',
+      'unevaluatedItems',
+      'unevaluatedProperties',
+      'contentSchema',
+    ]);
   });
 
   it('still verifies the baseline clean', () => {
     expect(verifyFormSchema(baseline())).toEqual({ ok: true });
+  });
+});
+
+describe('a $ref must land on a subschema (FORM-048)', () => {
+  /** @param {unknown} document */
+  const refProblems = (document) => {
+    const verdict = verifyFormSchema(document);
+    return verdict.ok ? [] : verdict.problems.filter((p) => p.message.includes('FORM-048'));
+  };
+
+  /** A document whose `title` field takes its schema from wherever `ref` points. */
+  const pointing = (
+    /** @type {string} */ ref,
+    /** @type {Record<string, unknown>} */ extra = {},
+  ) => ({
+    configVersion: 1,
+    type: 'object',
+    $defs: { short: { type: 'string', maxLength: 10 } },
+    properties: {
+      title: { $ref: ref, 'x-grout': { label: 'w.title', field: 'string' } },
+      stash: {
+        type: 'object',
+        default: { type: 'string', pattern: '^(a+)+$' },
+        const: { $dynamicRef: '#x' },
+        'x-grout': { label: 'w.stash', field: 'group' },
+      },
+      ...extra,
+    },
+  });
+
+  it('refuses a $ref into a default value, which smuggles a pattern past the walk', () => {
+    const verdict = verifyFormSchema(pointing('#/properties/stash/default'));
+    expect(verdict.ok).toBe(false);
+    expect(refProblems(pointing('#/properties/stash/default')).map((p) => p.instancePath)).toEqual([
+      '/properties/title/$ref',
+    ]);
+  });
+
+  it('refuses a $ref into a const value', () => {
+    expect(refProblems(pointing('#/properties/stash/const')).map((p) => p.instancePath)).toEqual([
+      '/properties/title/$ref',
+    ]);
+  });
+
+  it('refuses a $ref that is not a same-document fragment', () => {
+    expect(refProblems(pointing('urn:somewhere#/x')).map((p) => p.instancePath)).toEqual([
+      '/properties/title/$ref',
+    ]);
+  });
+
+  it('accepts a $ref to $defs, to the root, and to a property subschema', () => {
+    for (const ref of ['#/$defs/short', '#', '#/properties/stash']) {
+      expect(refProblems(pointing(ref)), ref).toEqual([]);
+    }
+  });
+
+  it('refuses a plain-name anchor and a $ref to one: pointers are the only reference form', () => {
+    const document = pointing('#short');
+    document.$defs.short.$anchor = 'short';
+    expect(
+      refProblems(document)
+        .map((p) => p.instancePath)
+        .sort(),
+    ).toEqual(['/$defs/short/$anchor', '/properties/title/$ref']);
+  });
+
+  it('decodes a percent-encoded pointer before resolving it', () => {
+    const document = pointing('#/$defs/a%20b');
+    document.$defs['a b'] = { type: 'string' };
+    expect(refProblems(document)).toEqual([]);
   });
 });

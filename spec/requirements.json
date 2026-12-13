@@ -2076,7 +2076,7 @@
     "text": "A widget entry MAY carry a tokens property. Where it does, its value MUST be an object each of whose property names begins with -- and each of whose values is a string of at most 128 characters.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 889
+      "line": 892
     }
   },
   {
@@ -2089,7 +2089,7 @@
     "text": "A host MUST apply a value from an entry's tokens only when the widget's element manifest declares that token and the value is one value of the token's declared syntax, written as below. A host MUST ignore any other member, and MUST NOT let an ignored member stop the widget rendering.<color>: a hexadecimal colour of 3, 4, 6 or 8 digits; one of rgb, rgba, hsl, hsla, hwb, lab, lch, oklab or oklch whose arguments are only numbers, percentages, angles, none, / and commas; a CSS named colour, transparent or currentcolor; or a CSS system colour.<length>: 0, or a number with a CSS length unit or %.<time>: a number with ms or s.<number>: a number.<family-name>#: family names, each a sequence of identifiers or a quoted string containing no quote, backslash, parenthesis, brace or semicolon, separated by commas.A value longer than 128 characters, or with leading or trailing white space, is not one value of any syntax.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 897
+      "line": 900
     }
   },
   {
@@ -2102,7 +2102,7 @@
     "text": "A host MAY keep its own token values for an installed widget. Where it does, it MUST apply them under the entry's tokens, so that an entry's value wins over the host's for the same token. A host MAY decline an installed widget's entry values altogether, and then applies only its own.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 930
+      "line": 933
     }
   },
   {
@@ -2115,7 +2115,7 @@
     "text": "A container entry's values, for the tokens the container's element manifest declares, MUST reach the widgets in its slots, and a child entry's own value for a token MUST win over its container's. Where a host has declined entry values for a child's widget (ENVELOPE-038), its container's entry values MUST NOT reach that child either.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 944
+      "line": 947
     }
   },
   {
@@ -2151,7 +2151,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A validator that reports a contradiction among the widgets entries of an envelope MUST report each one with exactly one of these codes, at this RFC 6901 location: duplicate-widget-id, for a widgetId that an earlier entry already carries (ENVELOPE-007), at that later entry's /widgets/<i>/widgetId; duplicate-slot-id, for a slotId an earlier slot of the same entry already carries (ENVELOPE-031), at that later slot's /widgets/<i>/slots/<j>/slotId; dangling-slot, for a childWidgetId that no entry carries (ENVELOPE-031); self-claim, for a childWidgetId equal to its own entry's widgetId (ENVELOPE-031); container-claims-container, for a childWidgetId naming an entry that carries slots (ENVELOPE-041); and double-claim, for a childWidgetId an earlier slot already claimed (ENVELOPE-040), reported on the later claim only. The last four are reported at /widgets/<i>/slots/<j>/childWidgetId. A slot MUST be reported with at most one code: the first that applies, in the order duplicate-slot-id, dangling-slot, self-claim, container-claims-container, double-claim. \"Earlier\" means at a lower index of widgets, or of the same entry's slots.",
+    "text": "A validator that reports a contradiction among the widgets entries of an envelope MUST report each one with exactly one of these codes, at this RFC 6901 location: duplicate-widget-id, for a widgetId that an earlier entry already carries (ENVELOPE-007), at that later entry's /widgets/<i>/widgetId; duplicate-slot-id, for a slotId an earlier slot of the same entry already carries (ENVELOPE-031), at that later slot's /widgets/<i>/slots/<j>/slotId; dangling-slot, for a childWidgetId that no entry carries (ENVELOPE-031); self-claim, for a childWidgetId equal to its own entry's widgetId (ENVELOPE-031); container-claims-container, for a childWidgetId naming an entry that carries slots (ENVELOPE-041); and double-claim, for a childWidgetId an earlier slot already claimed (ENVELOPE-040), reported on the later claim only. The last four are reported at /widgets/<i>/slots/<j>/childWidgetId. A slot MUST be reported with at most one code: the first that applies, in the order duplicate-slot-id, dangling-slot, self-claim, container-claims-container, double-claim. \"Earlier\" means at a lower index of widgets, or of the same entry's slots. A slot reported with a code claims nothing, so it never makes a later slot a double-claim. Where several entries carry one widgetId, a childWidgetId resolves to the earliest of them.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
       "line": 839
@@ -2310,7 +2310,7 @@
     "text": "Every presentation annotation this specification defines for a subschema MUST be carried as a member of a single object under the key x-grout on that subschema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 199
+      "line": 220
     }
   },
   {
@@ -2323,7 +2323,7 @@
     "text": "A host MUST NOT derive presentation meaning from any keyword of a form schema other than x-grout.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 220
+      "line": 241
     }
   },
   {
@@ -2336,7 +2336,7 @@
     "text": "A subschema that renders as a field MUST carry a string x-grout.label.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 235
+      "line": 256
     }
   },
   {
@@ -2349,7 +2349,7 @@
     "text": "A subschema's x-grout.description MUST be a string wherever it is present.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 249
+      "line": 270
     }
   },
   {
@@ -2362,7 +2362,7 @@
     "text": "A subschema that renders as a field MUST carry an x-grout.field.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 259
+      "line": 280
     }
   },
   {
@@ -2375,7 +2375,7 @@
     "text": "A subschema's x-grout.order MUST be an integer wherever it is present.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 271
+      "line": 292
     }
   },
   {
@@ -2388,7 +2388,7 @@
     "text": "Fields carrying equal x-grout.order values, and fields carrying no x-grout.order, MUST be presented in the order their subschemas are declared.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 281
+      "line": 302
     }
   },
   {
@@ -2401,7 +2401,7 @@
     "text": "A subschema's x-grout.field MUST be one of string, text, markdown, markdown-inline, number, boolean, enum, url, asset-ref, group, repeat, or custom.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 345
+      "line": 366
     }
   },
   {
@@ -2414,7 +2414,7 @@
     "text": "A name added to the set of FORM-013 MUST be added by a minor revision of this specification.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 353
+      "line": 374
     }
   },
   {
@@ -2427,7 +2427,7 @@
     "text": "A host MUST render a field's label, its description, and any validation error against that field, from the field's x-grout annotations and the validation verdict.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 402
+      "line": 423
     }
   },
   {
@@ -2440,7 +2440,7 @@
     "text": "A widget MUST NOT render its own label, description, or validation error for a field of its form schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 418
+      "line": 439
     }
   },
   {
@@ -2453,7 +2453,7 @@
     "text": "A declarative constraint on a field's value that this specification defines MUST be expressed through x-grout.field.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 439
+      "line": 460
     }
   },
   {
@@ -2466,7 +2466,7 @@
     "text": "A declarative constraint on a field's value that this specification defines MUST NOT be expressed as a format value.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 446
+      "line": 467
     }
   },
   {
@@ -2479,7 +2479,7 @@
     "text": "A form schema MUST NOT use $dynamicRef or $dynamicAnchor.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 481
+      "line": 502
     }
   },
   {
@@ -2492,7 +2492,7 @@
     "text": "A form schema MUST NOT declare a format value outside the set in §8.1.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 487
+      "line": 508
     }
   },
   {
@@ -2505,7 +2505,7 @@
     "text": "A host MUST reject at install time a form schema that violates FORM-019 or FORM-020.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 493
+      "line": 514
     }
   },
   {
@@ -2518,7 +2518,7 @@
     "text": "A host MUST reject a url or asset-ref field value whose scheme is outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 612
+      "line": 633
     }
   },
   {
@@ -2531,7 +2531,7 @@
     "text": "A value in a markdown-inline field that contains block-level Markdown syntax MUST NOT be treated as invalid.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 647
+      "line": 668
     }
   },
   {
@@ -2544,7 +2544,7 @@
     "text": "An asset-ref field value MUST be an absolute URL with the https scheme.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 677
+      "line": 698
     }
   },
   {
@@ -2557,7 +2557,7 @@
     "text": "A host MUST reject an asset-ref field value for which the content envelope's metadata.assets carries no entry whose source, as required by ENVELOPE-030, equals that URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 684
+      "line": 705
     }
   },
   {
@@ -2570,7 +2570,7 @@
     "text": "A host MUST produce the same validity verdict for a given value, subschema, and content envelope at author time and at render time.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 718
+      "line": 739
     }
   },
   {
@@ -2583,7 +2583,7 @@
     "text": "A subschema's x-grout.label and x-grout.description MUST hold catalog keys rather than display strings.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 747
+      "line": 768
     }
   },
   {
@@ -2596,7 +2596,7 @@
     "text": "A widget distribution that offers an editor MUST publish one flat key-to-string JSON catalog per locale it supports, alongside its form-schema.json.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 754
+      "line": 775
     }
   },
   {
@@ -2609,7 +2609,7 @@
     "text": "A catalog published under FORM-028 MUST be covered by a content hash in the install manifest on the same terms FORM-002 requires of the schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 762
+      "line": 783
     }
   },
   {
@@ -2622,7 +2622,7 @@
     "text": "A host MUST select the catalog it resolves keys against using the content language and user preferences it already delivers under LIFECYCLE-023.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 769
+      "line": 790
     }
   },
   {
@@ -2635,7 +2635,7 @@
     "text": "Resolution of a catalog key MUST proceed in exactly this order: the platform override catalog for the active locale, then the widget bundle catalog for the active locale, then the key itself rendered verbatim.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 799
+      "line": 820
     }
   },
   {
@@ -2648,7 +2648,7 @@
     "text": "Resolution MUST be evaluated per key, rather than selecting one catalog and resolving every key against it.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 807
+      "line": 828
     }
   },
   {
@@ -2661,7 +2661,7 @@
     "text": "A host MUST NOT substitute a string from a locale other than the active one for an unresolved key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 814
+      "line": 835
     }
   },
   {
@@ -2674,7 +2674,7 @@
     "text": "A host MUST NOT render an empty string in place of an unresolved catalog key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 821
+      "line": 842
     }
   },
   {
@@ -2687,7 +2687,7 @@
     "text": "A host MAY accept a platform override catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 859
+      "line": 880
     }
   },
   {
@@ -2700,7 +2700,7 @@
     "text": "A platform override catalog MUST be supplied through an administrative channel.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 865
+      "line": 886
     }
   },
   {
@@ -2713,7 +2713,7 @@
     "text": "A platform override catalog MUST NOT be author-supplied.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 872
+      "line": 893
     }
   },
   {
@@ -2726,7 +2726,7 @@
     "text": "A platform override catalog MUST NOT be treated as covered by the install manifest's content hashes.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 878
+      "line": 899
     }
   },
   {
@@ -2739,7 +2739,7 @@
     "text": "A host's own chrome catalog and a widget's field catalog MUST be separate stores.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 920
+      "line": 941
     }
   },
   {
@@ -2752,7 +2752,7 @@
     "text": "A translator localising a widget's editor MUST NOT be required to modify a host's chrome catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 927
+      "line": 948
     }
   },
   {
@@ -2765,7 +2765,7 @@
     "text": "A form schema MUST NOT use pattern or patternProperties, and a host MUST reject at install time a form schema that does.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 500
+      "line": 521
     }
   },
   {
@@ -2778,7 +2778,7 @@
     "text": "A form schema's root MAY carry an x-grout whose only member is name, a catalog key naming the widget.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 297
+      "line": 318
     }
   },
   {
@@ -2791,7 +2791,7 @@
     "text": "A host that lists or heads a widget SHOULD show the widget's x-grout.name, resolved as §13 resolves any catalog key, and otherwise the title it already holds for the module.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 304
+      "line": 325
     }
   },
   {
@@ -2804,7 +2804,7 @@
     "text": "A subschema other than a form schema's root MUST NOT carry x-grout.name, and an x-grout that carries name MUST NOT carry any other member.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 312
+      "line": 333
     }
   },
   {
@@ -2830,7 +2830,7 @@
     "text": "A host that rejects a form schema at install time because of one keyword MUST identify that keyword's location in the document as an RFC 6901 JSON Pointer to the keyword itself. A host that rejects one because an x-grout annotation breaks the shape §4 gives it MUST identify the location JSON Schema 2020-12's output format assigns the failure: the annotation object for a member it lacks or does not permit, and the member itself for a value that member may not hold.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 507
+      "line": 528
     }
   },
   {
@@ -2843,7 +2843,20 @@
     "text": "A host MUST reject a url field value that is not an absolute URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 633
+      "line": 654
+    }
+  },
+  {
+    "id": "FORM-048",
+    "section": "FORM",
+    "ordinal": 48,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject at install time a form schema containing $anchor, or a $ref whose value is neither # nor a fragment holding a JSON Pointer to a position in the same document where a subschema is expected.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 197
     }
   },
   {
@@ -3402,7 +3415,7 @@
     "text": "A math expression SHALL be written as TeX between $ delimiters for an inline expression and between $$ delimiters for a display expression, in either field constraint of TEXT-005. A literal $ is written \\$.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 469
+      "line": 471
     }
   },
   {
@@ -3415,7 +3428,7 @@
     "text": "A conformant implementation MUST render a math expression by obtaining a DOM node from a trusted renderer and inserting that node, rather than by obtaining rendered output as a string.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 486
+      "line": 488
     }
   },
   {
@@ -3428,7 +3441,7 @@
     "text": "A conformant implementation MUST NOT call a math renderer's string-producing entry points.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 506
+      "line": 508
     }
   },
   {
@@ -3441,7 +3454,7 @@
     "text": "Markup generated by a math renderer from an author's expression source SHALL be treated as renderer output and not as author-supplied markup.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 519
+      "line": 521
     }
   },
   {
@@ -3454,7 +3467,7 @@
     "text": "A rendered math expression MUST include an accessible mathematical markup representation alongside its visual presentation.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 539
+      "line": 541
     }
   },
   {
@@ -3467,7 +3480,7 @@
     "text": "A conformant implementation MUST configure its math renderer to disable the command family that emits author-controlled URLs, attributes, class names, identifiers, styles, or data attributes.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 555
+      "line": 557
     }
   },
   {
@@ -3480,7 +3493,7 @@
     "text": "A conformant implementation MUST configure its math renderer with a bounded macro expansion limit, a finite size limit, and a macro table that does not persist between expressions.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 575
+      "line": 577
     }
   },
   {
@@ -3493,7 +3506,7 @@
     "text": "A malformed math expression MUST render as an error indication built from escaped text, rather than raising an exception that interrupts rendering of the surrounding field.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 597
+      "line": 599
     }
   },
   {
@@ -3506,7 +3519,7 @@
     "text": "Math support SHALL be a capability of a deployment rather than a constraint of a field, declared by the deployment and recorded in a content file's required capabilities as specified in 02-content-envelope.md.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 613
+      "line": 615
     }
   },
   {
@@ -3519,7 +3532,7 @@
     "text": "A deployment declaring the math capability MUST ensure that the math renderer's styles are applied inside the shadow root of every widget that renders math.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 629
+      "line": 631
     }
   },
   {
@@ -3532,7 +3545,7 @@
     "text": "A host that renders a content file requiring the math capability without providing it MUST surface a legible notice rather than rendering the expression source as literal text.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 652
+      "line": 654
     }
   },
   {
@@ -5596,7 +5609,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "widget",
-    "text": "The allowlist check of TEXT-009 MUST be applied to the fully decoded and normalised URL, with the scheme compared ASCII case-insensitively against the permitted set.",
+    "text": "The allowlist check of TEXT-009 MUST be applied to the fully decoded and normalised URL, with the scheme compared ASCII case-insensitively against the permitted set. A URL is absolute, and has the scheme it has, exactly when the WHATWG URL Standard's basic URL parser, given no base URL, returns a URL record for it.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
       "line": 309
@@ -5612,7 +5625,7 @@
     "text": "The check of TEXT-010 MUST NOT be expressed as a pattern match against a scheme literal; it is a test for membership of the decoded scheme in the permitted set.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 328
+      "line": 330
     }
   },
   {
@@ -5625,7 +5638,7 @@
     "text": "A URL MUST be checked against TEXT-009 both when content is authored and when it is rendered.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 343
+      "line": 345
     }
   },
   {
@@ -5638,7 +5651,7 @@
     "text": "The dispatch from a parsed node to rendered output MUST be exhaustive over the closed node vocabulary of TEXT-003, with no catch-all branch that renders a node's raw value or its children generically.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 362
+      "line": 364
     }
   },
   {
@@ -5651,7 +5664,7 @@
     "text": "Adding a construct to the subset of TEXT-003 without adding the corresponding renderer case MUST fail the build.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 376
+      "line": 378
     }
   },
   {
@@ -5664,7 +5677,7 @@
     "text": "When a renderer encounters a node type outside the closed vocabulary at runtime, it MUST do one of exactly three things — render nothing, render the node's text content as escaped literal text, or refuse to render by raising an error the host reports — and never markup.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 407
+      "line": 409
     }
   },
   {
@@ -5677,7 +5690,7 @@
     "text": "A conformant implementation MUST NOT construct a markup string from content at any point in the rendering path, for any node type, including math.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 442
+      "line": 444
     }
   }
 ]

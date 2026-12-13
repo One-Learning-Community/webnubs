@@ -104,6 +104,13 @@ A test gives `schema`. An error is a pointer into that document.
    the **deepest**: drop every pointer that is an ancestor of another one (`""` is the ancestor
    of everything; `/a` is the ancestor of `/a/b` but not of `/ab`). The result must equal the
    case's pointers **as a set**.
+
+   A JSON Schema keyword's error sits at the location JSON Schema 2020-12's output format
+   gives it (its `instanceLocation`): `required`, `additionalProperties` and
+   `unevaluatedProperties` at the object that lacks or carries the member, and `type`,
+   `minimum`, `enum` and the rest at the value they judge. A protocol check sits at the value
+   it judges. Pointers are plain RFC 6901, not URI-encoded: a property named `a b` is `/a b`.
+
 3. For `settings`, the protocol check names reported at each kept pointer must equal the case's
    as a set. For `envelope`, the fault codes at each pointer must equal the case's as a set.
 

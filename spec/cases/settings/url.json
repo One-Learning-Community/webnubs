@@ -136,5 +136,71 @@
         ]
       }
     ]
+  },
+  {
+    "description": "a url is parsed as the browser that receives it parses it (the WHATWG URL Standard)",
+    "schema": {
+      "type": "string",
+      "x-grout": {
+        "field": "url",
+        "label": "w.site"
+      }
+    },
+    "tests": [
+      {
+        "description": "leading and trailing spaces, which the parser strips",
+        "requirement": ["TEXT-010", "FORM-047"],
+        "value": "  https://example.org/a  ",
+        "valid": true
+      },
+      {
+        "description": "a tab inside the scheme, which the parser removes",
+        "requirement": ["TEXT-010", "FORM-047"],
+        "value": "ht\ttps://example.org/a",
+        "valid": true
+      },
+      {
+        "description": "a newline inside the host, which the parser removes",
+        "requirement": ["TEXT-010", "FORM-047"],
+        "value": "https://exam\nple.org/a",
+        "valid": true
+      },
+      {
+        "description": "a leading control character, which the parser strips",
+        "requirement": ["TEXT-010", "FORM-047"],
+        "value": "\u0001https://example.org/a",
+        "valid": true
+      },
+      {
+        "description": "https with no slashes, which the parser reads as https://example.org/",
+        "requirement": ["TEXT-010", "FORM-047"],
+        "value": "https:example.org",
+        "valid": true
+      },
+      {
+        "description": "a tab inside an http scheme, which is still http",
+        "requirement": ["TEXT-010", "FORM-022"],
+        "value": "ht\ttp://example.org/a",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "https with an empty host, which the parser refuses",
+        "requirement": ["TEXT-010", "FORM-047"],
+        "value": "https://",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      }
+    ]
   }
 ]

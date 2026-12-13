@@ -854,6 +854,9 @@ when it happens.
 > most one code: the first that applies, in the order `duplicate-slot-id`,
 > `dangling-slot`, `self-claim`, `container-claims-container`, `double-claim`.
 > "Earlier" means at a lower index of `widgets`, or of the same entry's `slots`.
+> A slot reported with a code claims nothing, so it never makes a later slot a
+> `double-claim`. Where several entries carry one `widgetId`, a `childWidgetId`
+> resolves to the earliest of them.
 
 **Target:** host
 

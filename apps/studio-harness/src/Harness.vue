@@ -24,8 +24,8 @@
 import { computed, defineComponent, onMounted, ref } from 'vue';
 import { createResolver } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
-import { BUNDLE_STATE, resolveBundle } from './bundle.js';
-import { createSeam } from './editor-seam.js';
+import { BUNDLE_STATE, resolveBundle } from '@webnubs/editor/open';
+import { createSeam } from '@webnubs/editor/seam';
 import { openContent } from './open-content.js';
 import { previewPropsFor } from './preview.js';
 import { publishContent } from './publish.js';

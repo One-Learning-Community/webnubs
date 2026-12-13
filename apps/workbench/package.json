@@ -15,6 +15,7 @@
     "@vitejs/plugin-vue": "catalog:",
     "@webnubs/content-validate": "workspace:*",
     "@webnubs/demo-host": "workspace:*",
+    "@webnubs/editor": "workspace:*",
     "@webnubs/form-schema": "workspace:*",
     "@webnubs/nub-kit": "workspace:*",
     "@webnubs/studio-editor": "workspace:*",

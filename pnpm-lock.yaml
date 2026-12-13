@@ -86,6 +86,9 @@ importers:
       '@webnubs/demo-host':
         specifier: workspace:*
         version: link:../../packages/demo-host
+      '@webnubs/editor':
+        specifier: workspace:*
+        version: link:../../packages/editor
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -156,6 +159,9 @@ importers:
 
   apps/studio-harness:
     dependencies:
+      '@webnubs/editor':
+        specifier: workspace:*
+        version: link:../../packages/editor
       '@webnubs/migrate':
         specifier: workspace:*
         version: link:../../packages/migrate
@@ -218,6 +224,9 @@ importers:
       '@webnubs/demo-host':
         specifier: workspace:*
         version: link:../../packages/demo-host
+      '@webnubs/editor':
+        specifier: workspace:*
+        version: link:../../packages/editor
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
@@ -313,6 +322,39 @@ importers:
       '@webnubs/host-runtime':
         specifier: workspace:*
         version: link:../host-runtime
+
+  packages/editor:
+    devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: 'catalog:'
+        version: 6.0.8(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vue@3.5.41(typescript@6.0.3))
+      '@vitest/browser-playwright':
+        specifier: 4.1.10
+        version: 4.1.10(playwright@1.62.1)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vitest@4.1.10)
+      '@webnubs/migrate':
+        specifier: workspace:*
+        version: link:../migrate
+      '@webnubs/studio-editor':
+        specifier: workspace:*
+        version: link:../studio-editor
+      '@webnubs/viewer':
+        specifier: workspace:*
+        version: link:../viewer
+      playwright:
+        specifier: 1.62.1
+        version: 1.62.1
+      vite:
+        specifier: 8.2.1
+        version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
+      vitest:
+        specifier: 4.1.10
+        version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
+      vitest-browser-vue:
+        specifier: 2.1.0
+        version: 2.1.0(@vue/compiler-dom@3.5.41)(@vue/server-renderer@3.5.41)(vitest@4.1.10)(vue@3.5.41(typescript@6.0.3))
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.41(typescript@6.0.3)
 
   packages/eslint-config:
     dependencies:

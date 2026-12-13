@@ -27,7 +27,7 @@
 // file wrote.
 
 import { describe, expect, it } from 'vitest';
-import { resolveBundle } from '../src/bundle.js';
+import { resolveBundle } from '@webnubs/editor/open';
 import { BUNDLES } from '../src/bundle-set.js';
 import { HOST_EXPECTED_ATTRIBUTE, plantHostExpected, previewPropsFor } from '../src/preview.js';
 import { HOST_EXPECTED_ATTRIBUTE as SUBSTRATE_ATTRIBUTE } from '../../../packages/widget-base/src/codes.js';

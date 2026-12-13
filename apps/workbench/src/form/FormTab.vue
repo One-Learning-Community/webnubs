@@ -4,7 +4,7 @@ import { computed, defineComponent, ref } from 'vue';
 import { createResolver } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
 
-import { createSeam } from '../../../studio-harness/src/editor-seam.js';
+import { createSeam } from '@webnubs/editor/seam';
 import { setLabel } from '../model/labels.js';
 import { planRename } from '../model/rename.js';
 import {

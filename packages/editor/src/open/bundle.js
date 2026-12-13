@@ -1,18 +1,17 @@
 // Resolving the widget bundle, and the state it is in until that finishes.
 //
-// WHY THIS IS A MODULE AND NOT LOGIC IN `Harness.vue`. Two reasons, and the second is
-// the one that matters. A single-file component's script block is invisible to a
-// source-text walk, and an earlier change measured what that costs: a dynamic import of a
-// widget-supplied address moved into a component left twelve of thirteen walk cases
-// green. `test/open-and-publish.test.js` walks this application for the runner's
-// specifier, and a walk is only worth having if the code it cannot read holds nothing.
+// WHY THIS IS A MODULE AND NOT LOGIC IN A COMPONENT. A single-file component's script block is
+// invisible to a source-text walk, and an earlier change measured what that costs: a dynamic
+// import of a widget-supplied address moved into a component left twelve of thirteen walk cases
+// green. The studio harness's `test/open-and-publish.test.js` walks for the runner's specifier,
+// and this package's `test/one-module.test.js` holds the runner and the viewer to one module
+// each, and a walk is only worth having if the code it cannot read holds nothing.
 //
 // WHAT "INTEGRITY" MEANS HERE, SAID PLAINLY RATHER THAN GLOSSED. This checks the SHAPE
 // of what it resolved — that the schema declares an integer `configVersion`, that the
 // records entry exports an array. It does not verify a hash, because a hash is verified
 // server-side at install time against the manifest, where failing closed produces the
-// audit artifact an administrator acts on, and this application has no server and no
-// install step. What it demonstrates is therefore the FAILURE STATE rather than the
+// audit artifact an administrator acts on, and the browser has no install step. What it demonstrates is therefore the FAILURE STATE rather than the
 // check: the could-not-be-built copy, naming the artifact, attributing the fault to the
 // packaging rather than to the author (C-1).
 //
@@ -20,12 +19,11 @@
 // `custom-field/slot.js` both reached the same arrangement from the same constraint: a
 // state machine that can express "loading and also failed" is one that eventually does.
 //
-// This module imports nothing at module scope. The bundle arrives through a loader
-// function the caller supplies, which is what keeps the address of the fixture in
-// `main.js` where a reader looking for it will find it.
+// This module imports nothing at module scope. The bundle arrives through a loader function the
+// caller supplies, which keeps every address with the caller that chose it.
 
 /**
- * What the harness is currently showing.
+ * What the editor is currently showing.
  *
  * @type {Readonly<Record<string, string>>}
  */
@@ -81,15 +79,14 @@ export async function resolveBundle(load, artifact) {
 }
 
 /**
- * The reasons this harness can report, as a closed set.
+ * The reasons the editor can report, as a closed set.
  *
- * ENGLISH IN A DEMONSTRATION APPLICATION IS A DELIBERATE LIMIT AND NOT AN OVERSIGHT.
+ * ENGLISH HERE IS A DELIBERATE LIMIT, CARRIED OVER FROM THE STUDIO HARNESS.
  * Every string the STUDIO renders resolves through a catalog (UI-SPEC I-3), and
  * `packages/studio-editor/test/no-display-literals.test.js` enforces it there. These
  * two are the `{reason}` a host supplies to the studio's own could-not-be-built
- * template, which is where a real platform would put its own localized text; this
- * application has no catalog of its own and inventing one would be inventing a product
- * surface D-20 puts out of scope.
+ * template. The editor has no catalog of its own for them yet; a host that needs them in
+ * another language is the reason to add one.
  *
  * @type {Readonly<Record<string, string>>}
  */
@@ -114,7 +111,7 @@ function failure(artifact, reason) {
 /**
  * Describe a thrown value without carrying it.
  *
- * The same discipline `@webnubs/migrate`'s runner applies for the same reason: the
+ * The same discipline the migration runner applies for the same reason: the
  * reason string is rendered to a person who has no relationship with the machine this
  * ran on, and MIGRATE-026's neighbourhood forbids a stack, an exception object or a
  * host path in a report an author reads. A name and a message are what is left.

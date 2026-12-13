@@ -192,6 +192,7 @@ const BROWSER_INCLUDE = [
   'packages/studio-editor/test/preview.test.js',
   'packages/studio-editor/test/theme-section.test.js',
   'packages/studio-editor/test/exposed-check.test.js',
+  'packages/editor/test/browser/**/*.test.js',
 ];
 
 export default defineConfig({
@@ -220,6 +221,7 @@ export default defineConfig({
       './packages/markdown/vitest.config.ts',
       './packages/markdown-dom/vitest.config.ts',
       './packages/studio-editor/vitest.config.ts',
+      './packages/editor/vitest.config.ts',
       './packages/viewer/vitest.config.ts',
       './widgets/mcq/vitest.config.ts',
       './widgets/flashcard/vitest.config.ts',

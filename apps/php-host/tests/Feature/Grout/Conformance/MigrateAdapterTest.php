@@ -6,6 +6,7 @@ use App\Grout\Authoring\MigrationRunFailed;
 use App\Grout\Authoring\MigrationRunner;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
@@ -26,8 +27,8 @@ class MigrateAdapterTest extends TestCase
         if ((new ExecutableFinder)->find('node') === null) {
             $this->markTestSkipped('node is not on PATH, so the migration runner cannot run here.');
         }
-        if (! is_file(config('grout.workspace').'/apps/studio-harness/node_modules/@webnubs/migrate/package.json')) {
-            $this->markTestSkipped('The WebNubs workspace has no node_modules; run pnpm install there.');
+        if (! is_file(config('grout.workspace').'/packages/editor/dist/open.js')) {
+            $this->markTestSkipped('The editor is not built; run `pnpm --filter @webnubs/editor build` in the workspace.');
         }
 
         config(['grout.conformance.enabled' => true]);
@@ -79,7 +80,7 @@ class MigrateAdapterTest extends TestCase
             process.stdout.write(JSON.stringify({ config: input.config, warnings: [{ kind: 'stand-in-sentinel' }] }));
             JS);
         $this->app->bind(MigrationRunner::class, fn () => new MigrationRunner(
-            $script, base_path('resources/studio'), (string) config('grout.workspace'),
+            $script, (string) config('grout.workspace'),
         ));
 
         [$status, $answer] = $this->adapter(self::request('export const migrations = [];', (object) ['a' => 1], 1, 2));
@@ -91,7 +92,7 @@ class MigrateAdapterTest extends TestCase
     #[Test]
     public function a_records_module_with_no_migrations_array_is_refused_as_the_author_page_refuses_it(): void
     {
-        // The page opens through the reference studio's resolveBundle (AuthorPage.vue), which
+        // The editor opens through resolveBundle (@webnubs/editor/open), which
         // refuses a migrations entry that exports no `migrations` array before any chain runs.
         // The server-side open path must refuse it too, rather than run an absent chain as a gap.
         foreach ([
@@ -108,6 +109,39 @@ class MigrateAdapterTest extends TestCase
 
         $this->expectException(MigrationRunFailed::class);
         $this->adapter(self::request('export const records = [];', new \stdClass, 1, 1));
+    }
+
+    #[Test]
+    public function node_may_read_only_the_script_and_the_editors_built_dist(): void
+    {
+        Process::fake(['*' => Process::result(output: '{"config":{},"warnings":[]}')]);
+        $workspace = (string) config('grout.workspace');
+        $dist = realpath("{$workspace}/packages/editor/dist");
+        $script = realpath(base_path('scripts/run-migrations.mjs'));
+
+        app(MigrationRunner::class)->run(null, new \stdClass, 1, 1);
+
+        Process::assertRan(function ($process) use ($dist, $script) {
+            $reads = array_values(array_filter($process->command, fn ($a) => str_starts_with($a, '--allow-fs-read=')));
+
+            return $reads === ["--allow-fs-read={$script}", "--allow-fs-read={$dist}"]
+                && $process->command[array_key_last($process->command)] === "{$dist}/open.js";
+        });
+    }
+
+    #[Test]
+    public function an_unbuilt_editor_is_refused_with_the_command_that_builds_it(): void
+    {
+        $workspace = "{$this->base}/workspace";
+        File::ensureDirectoryExists($workspace);
+        $runner = new MigrationRunner(base_path('scripts/run-migrations.mjs'), $workspace);
+
+        try {
+            $runner->run(null, new \stdClass, 1, 1);
+            $this->fail('ran with no editor build');
+        } catch (MigrationRunFailed $e) {
+            $this->assertStringContainsString('pnpm --filter @webnubs/editor build', $e->getMessage());
+        }
     }
 
     #[Test]

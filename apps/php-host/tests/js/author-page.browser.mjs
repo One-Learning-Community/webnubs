@@ -312,14 +312,14 @@ describe('the author page', () => {
 
       // What a person perceives: a visible summary naming the field, focus on its heading, and
       // the live region speaking.
-      const summary = t.page.locator('.grout-author__refusal');
+      const summary = t.page.locator('.wn-editor-refusal');
       await summary.waitFor({ state: 'visible', timeout: 5000 });
-      const heading = summary.getByRole('heading', { name: 'Not published', exact: true });
+      const heading = summary.getByRole('heading', { name: 'Not saved', exact: true });
       assert.ok(await heading.isVisible(), 'the summary has a visible heading');
       const entry = summary.getByRole('button', { name: new RegExp(`^${MCQ_CATALOG['mcq.option.id.label']}: `) });
       assert.equal(await entry.count(), 1, 'the summary names Option ID');
       await settle(200);
-      assert.equal(await focusedText(t.page), 'Not published', 'focus moved to the summary heading');
+      assert.equal(await focusedText(t.page), 'Not saved', 'focus moved to the summary heading');
       const spoken = await t.page.evaluate(() => window.__liveTexts.filter((text) => text.trim() !== ''));
       assert.ok(spoken.length > 0, 'the live region said something after Publish');
       console.log(`# B: live region after Publish ${JSON.stringify(spoken)}; summary ${JSON.stringify((await summary.innerText()).replace(/\s+/g, ' '))}`);
@@ -387,10 +387,10 @@ describe('the author page', () => {
       assert.equal(status, 200);
       assert.equal(body.reason, 'needs-attention');
 
-      const heading = t.page.getByRole('heading', { name: 'Not published', exact: true });
+      const heading = t.page.getByRole('heading', { name: 'Not saved', exact: true });
       await heading.waitFor({ timeout: 5000 });
       await settle(200);
-      assert.equal(await focusedText(t.page), 'Not published', 'focus moved to the refusal heading');
+      assert.equal(await focusedText(t.page), 'Not saved', 'focus moved to the refusal heading');
 
       const entry = t.page.getByRole('button', { name: new RegExp(`^${MCQ_CATALOG['mcq.stem.label']}: `) });
       assert.equal(await entry.count(), 1, 'the stem is listed by its catalog label');
@@ -412,8 +412,8 @@ describe('the author page', () => {
     const t = await open();
     try {
       const stem = await openAuthorPage(t);
-      const preview = t.page.locator('#grout-preview');
-      const status = t.page.locator('#grout-preview-status');
+      const preview = t.page.locator('.wn-editor-preview__root');
+      const status = t.page.locator('.wn-editor-preview__status');
 
       assert.match(await preview.locator('xpath=..').innerText(), /Nothing done here is saved/);
       const initial = await stem.inputValue();
@@ -498,8 +498,8 @@ describe('the author page', () => {
       ]);
       assert.equal(JSON.parse(put.postData()).configVersion, 2);
 
-      await t.page.getByRole('heading', { name: 'Not published', exact: true }).waitFor({ timeout: 5000 });
-      await t.page.locator('.grout-author__refusal').getByText(/MIGRATE-037/).waitFor({ timeout: 5000 });
+      await t.page.getByRole('heading', { name: 'Not saved', exact: true }).waitFor({ timeout: 5000 });
+      await t.page.locator('.wn-editor-refusal').getByText(/MIGRATE-037/).waitFor({ timeout: 5000 });
       assert.equal(await t.page.getByText('Content published.', { exact: true }).count(), 0);
 
       assert.deepEqual(await storedEntry(), before, 'the stored entry is unchanged');
@@ -519,12 +519,12 @@ describe('the author page', () => {
       await gap.fill('15px');
       await gap.dispatchEvent('change');
       await settle(800);
-      assert.equal(await widgetProperty(t.page, '#grout-preview', '--wn-space-sm'), '15px');
+      assert.equal(await widgetProperty(t.page, '.wn-editor-preview__root', '--wn-space-sm'), '15px');
 
       const marker = `Themed stem ${Date.now()}`;
       await stem.fill(marker);
-      await t.page.locator('#grout-preview').getByText(marker).waitFor({ timeout: 5000 });
-      assert.equal(await widgetProperty(t.page, '#grout-preview', '--wn-space-sm'), '15px', 'a field edit kept the theme');
+      await t.page.locator('.wn-editor-preview__root').getByText(marker).waitFor({ timeout: 5000 });
+      assert.equal(await widgetProperty(t.page, '.wn-editor-preview__root', '--wn-space-sm'), '15px', 'a field edit kept the theme');
 
       const { status, body } = await publish(t.page);
       assert.equal(status, 200);
@@ -547,7 +547,7 @@ describe('the author page', () => {
       const row = t.page.locator('[data-wn-theme] [data-wn-token="--wn-space-xs"]');
       await row.getByText('Host value: 3px').waitFor({ timeout: 5000 });
       await settle(800);
-      assert.equal(await widgetProperty(t.page, '#grout-preview', '--wn-space-xs'), '3px', "the preview has the host's value");
+      assert.equal(await widgetProperty(t.page, '.wn-editor-preview__root', '--wn-space-xs'), '3px', "the preview has the host's value");
 
       scratchSql(`update widget_themes set author_theming = 0 where path = 'widgets/webnubs-widget-mcq.js'`);
       const before = (await storedEntry()).tokens;
@@ -573,7 +573,7 @@ describe('the author page', () => {
       await gap.dispatchEvent('change');
       const before = t.requests.filter((r) => r.method === 'PUT').length;
       await t.page.getByRole('button', { name: 'Publish content' }).click();
-      const heading = t.page.getByRole('heading', { name: 'Not published' });
+      const heading = t.page.getByRole('heading', { name: 'Not saved' });
       await heading.waitFor({ timeout: 5000 });
       await t.page.getByText('A theme value is marked as not valid').waitFor({ timeout: 5000 });
       await settle(400);
@@ -648,8 +648,8 @@ describe('the author page', () => {
     const t = await open();
     try {
       await openAuthorPage(t);
-      await t.page.locator('#grout-preview').getByRole('button', { name: 'Check answer' }).waitFor({ timeout: 15000 });
-      const ready = await violationsInside(t.page, '#grout-preview');
+      await t.page.locator('.wn-editor-preview__root').getByRole('button', { name: 'Check answer' }).waitFor({ timeout: 15000 });
+      const ready = await violationsInside(t.page, '.wn-editor-preview__root');
       assert.ok(ready.passed > 0, 'axe inspected nothing');
       assert.deepEqual(ready.outside, [], 'violations the author page adds (ready)');
 
@@ -661,8 +661,8 @@ describe('the author page', () => {
         return route.continue({ postData: JSON.stringify(sent) });
       });
       await publish(t.page);
-      await t.page.getByRole('heading', { name: 'Not published', exact: true }).waitFor({ timeout: 5000 });
-      const refused = await violationsInside(t.page, '#grout-preview');
+      await t.page.getByRole('heading', { name: 'Not saved', exact: true }).waitFor({ timeout: 5000 });
+      const refused = await violationsInside(t.page, '.wn-editor-preview__root');
       assert.deepEqual(refused.outside, [], 'violations the author page adds (refusal)');
 
       await t.page.goto(`${base}${CONTENT_PATH}`);

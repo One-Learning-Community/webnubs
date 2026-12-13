@@ -5,7 +5,7 @@ import { createResolver } from '@webnubs/studio-editor';
 import { SYNTAX_OF } from '@webnubs/content-validate/tokens';
 import { FormRoot, ThemeSection } from '@webnubs/studio-editor/components';
 
-import { createSeam } from '../../../studio-harness/src/editor-seam.js';
+import { createSeam } from '@webnubs/editor/seam';
 import { setAt } from '../model/json-edit.js';
 import { routeHash } from '../route.js';
 import { catalogsOf } from '../status.js';

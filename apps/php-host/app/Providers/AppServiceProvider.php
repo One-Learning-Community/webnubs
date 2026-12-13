@@ -109,15 +109,14 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        // The author page's open path (openEntry over the records recordsFrom takes), run with
-        // node under its permission model. The conformance adapters call it; the same node
-        // resolution as ContentCheck.
+        // The editor's open path (openEntry over the records recordsFrom takes, from
+        // @webnubs/editor's built open.js), run with node under its permission model. The
+        // conformance adapters call it; the same node resolution as ContentCheck.
         $this->app->bind(MigrationRunner::class, function ($app) {
             ['binary' => $binary, 'reason' => $reason] = $app->make(NodeBinary::class)->resolve();
 
             return new MigrationRunner(
                 base_path('scripts/run-migrations.mjs'),
-                resource_path('studio'),
                 (string) config('grout.workspace'),
                 node: $binary,
                 nodeReason: $reason,

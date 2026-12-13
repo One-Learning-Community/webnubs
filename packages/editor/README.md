@@ -1,0 +1,123 @@
+# @webnubs/editor
+
+The WebNubs editor, prebuilt: a Vue component that configures one widget instance. It loads the
+widget's settings form, brings older settings up to the installed version, shows a live preview
+through the same viewer learners get, and runs the checks a save needs. Your app keeps saving,
+drafts, versions and permissions.
+
+It is not a widget registry. Installing, listing and removing widgets is your host's install step
+(see `@webnubs/installer` and the spec). The editor only reads the files of a widget that is
+already installed.
+
+## Install
+
+The package is built with everything it uses inside it. Its only peer is Vue 3.5.
+
+```sh
+npm install @webnubs/editor vue
+```
+
+Before it is published, pack it from this repository and install the tarball:
+
+```sh
+pnpm --filter @webnubs/editor build
+cd packages/editor && pnpm pack          # writes webnubs-editor-<version>.tgz
+cd /your/app && npm install /path/to/webnubs-editor-<version>.tgz
+```
+
+## Use it
+
+```vue
+<script setup>
+import { ref } from 'vue';
+import WebNubsEditor from '@webnubs/editor';
+import '@webnubs/editor/style.css';
+
+const props = defineProps(['asset']); // whatever your page hands it
+const editor = ref(null);
+const problems = ref(null);
+
+async function save() {
+  const verdict = await editor.value.check();
+  if (!verdict.ok) return; // the editor is already showing why, focused
+  const answer = await yourSaveRequest(verdict.config, verdict.configVersion, verdict.tokens);
+  if (answer.ok) {
+    problems.value = null;
+    editor.value.announce('Saved.');
+  } else {
+    problems.value = { message: 'Your server refused this. Nothing was saved.', problems: answer.problems };
+  }
+}
+</script>
+
+<template>
+  <WebNubsEditor
+    ref="editor"
+    :widget="asset.widget"
+    :module="asset.module"
+    :files="asset.files"
+    :locale="asset.locale"
+    :preview="asset.preview"
+    :problems="problems"
+  >
+    <template #actions>
+      <button type="button" @click="save">Save</button>
+    </template>
+  </WebNubsEditor>
+</template>
+```
+
+### Props
+
+| Prop | What it is |
+| --- | --- |
+| `widget` | The instance being edited: `{widgetId, module, config, configVersion}`, as you stored it. |
+| `module` | The installed widget: `{path, configVersion, customFieldTags}`, from its install record. `customFieldTags` is the set of custom-field element names fixed at install; an empty list allows none. |
+| `files` | URLs of the installed widget's authoring files: `{formSchema, catalog, migrations}`. `catalog` (the field labels for `locale`) and `migrations` (its upgrade steps) may be `null`. **These must be on your page's own origin.** The upgrade steps are loaded as code, and the editor refuses them from anywhere else. |
+| `locale` | The language to label the form in. |
+| `preview` | What the preview hands the viewer: `{origins, manifest, tokens?, content}`, the same inputs a learner page's viewer gets, with `content` holding this one instance. |
+| `tokens` | Optional. Turns on the Theme section: `{declarations, values, host, authorTheming, group}`. Leave it out and there is no Theme section and no tokens are handed back. |
+| `pickAsset` | Optional. Your media library's picker, so authors can choose images and files. It returns a promise of `{outcome: 'chosen', source}` or `{outcome: 'cancelled'}`. Without it, the "Choose an asset" button stays disabled. |
+| `problems` | Optional. Your server's last refusal: `{message, problems: [{pointer, message}]}`. `message` is your own sentence. The editor lists each problem under a "Not saved" heading, named the way the form names that field, and activating one moves focus to it. |
+
+### What it gives back
+
+- **`content`**, an event, once when the settings open and after every edit after that:
+  `{config, configVersion}`, the whole document. With theming on it also carries `tokens` and
+  `themeInvalid`.
+- **`check()`**, through a template ref. Call it before you save. It runs, in order:
+  1. the settings are open, and every upgrade step applied (a step that failed leaves settings
+     no version of the widget describes, so they are never handed back as valid);
+  2. no theme value is marked not valid;
+  3. no required field is empty;
+  4. no field holds an invalid value;
+  5. the widget's own check of its settings.
+
+  It resolves to `{ok: true, config, configVersion, tokens?}` or `{ok: false, reason}`. On a
+  refusal the editor shows why and moves focus there. It never saves anything.
+- **`announce(text)`**, through the same ref: says `text` through the editor's one live region,
+  for "saved" and the like.
+- **The `actions` slot**, after the form and before the preview, for your Save button.
+
+## What your page needs
+
+The preview renders real widgets, so the page needs what a learner page needs:
+
+- **The shared runtime's import map** (`@webnubs/host-runtime`), with its integrity hashes. The
+  editor loads `@webnubs/viewer` through it at run time, and widgets load Lit and the rest the
+  same way. Your bundler never sees the viewer: the editor builds the name at run time so no
+  bundler resolves it.
+- **A CSP that admits it.** No `unsafe-eval` and no `unsafe-inline` are needed.
+- **The runtime and the widget modules may be on a CDN.** List it in your CSP and serve CORS
+  headers from it. The integrity hashes still apply, so the CDN cannot swap a file. Only the
+  authoring files in `files` must be on your own origin.
+
+## The other entries
+
+- **`@webnubs/editor/open`**, with no Vue: `loadInputs`, `resolveBundle`, `openEntry` and
+  `recordsFrom`, the editor's own path for opening a widget's settings. A host that also upgrades
+  settings on a Node server can import `dist/open.js` with read access to `dist/` and nothing
+  else, so the server and the editor can never upgrade differently.
+- **`@webnubs/editor/seam`**: `createSeam(formSchema, resolveLabel, metadata)`, which names a
+  field's problem in the form's words.
+- **`@webnubs/editor/style.css`**: the editor's one stylesheet, the form's tokens included.

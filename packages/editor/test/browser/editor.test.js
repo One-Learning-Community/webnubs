@@ -1,0 +1,288 @@
+// WebNubsEditor in a live document: open, upgrade, edit, preview, and every way check() refuses.
+//
+// The viewer is the real one, from source, handed in through `loadViewer` because a test page
+// has no import map; the default loader is proven by grout-host's author page and by
+// test/built-entries.test.js. The widget module is served from a SECOND ORIGIN
+// (test/serve-remote.js), as a CDN would serve it, so every preview case here also proves the
+// editor assumes nothing about where the runtime and widgets live. The widget's authoring files
+// (schema, catalog, upgrade steps) are on the page's own origin, as the editor requires.
+
+import { afterEach, describe, expect, inject, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
+import { CHROME_EN } from '@webnubs/studio-editor';
+import WebNubsEditor from '../../src/WebNubsEditor.vue';
+
+const REMOTE = inject('remoteBase');
+const INTEGRITY = inject('remoteWidgetIntegrity');
+const fixture = (name) => new URL(`../fixtures/${name}`, import.meta.url).href;
+const realViewer = () => import('@webnubs/viewer');
+
+const CLEAN = Object.freeze({ title: 'Photosynthesis', audience: 'learner' });
+
+/** The preview inputs, the shape grout-host's ViewerInputs::previewFor builds. */
+const previewFor = (config, configVersion = 2) => ({
+  origins: { primary: REMOTE },
+  content: {
+    schemaVersion: 1,
+    contentInstanceId: 'editor-test',
+    widgets: [
+      {
+        widgetId: 'w1',
+        module: { origin: 'primary', path: 'widget.js', integrity: INTEGRITY },
+        config,
+        configVersion,
+      },
+    ],
+  },
+});
+
+const unmounts = [];
+afterEach(() => {
+  while (unmounts.length > 0) unmounts.pop()();
+});
+
+/**
+ * Mount the editor and hand back its exposed API, what it emitted, and a way to set `problems`.
+ *
+ * @param {{config?: object, configVersion?: number, migrations?: string | null, tokens?: object | null, loadViewer?: Function}} [options]
+ */
+function mount(options = {}) {
+  const config = options.config ?? CLEAN;
+  const configVersion = options.configVersion ?? 2;
+  const editor = ref(null);
+  const problems = ref(null);
+  const emitted = { content: [] };
+  const Harness = defineComponent({
+    setup: () => () =>
+      h(WebNubsEditor, {
+        ref: editor,
+        widget: { widgetId: 'w1', module: 'editor-test-card', config, configVersion },
+        module: { path: 'editor-test-card', configVersion: 2, customFieldTags: [] },
+        files: {
+          formSchema: fixture('form-schema.json'),
+          catalog: fixture('catalog.json'),
+          migrations: options.migrations === undefined ? null : options.migrations,
+        },
+        locale: 'en',
+        preview: previewFor(config, configVersion),
+        tokens: options.tokens ?? null,
+        problems: problems.value,
+        loadViewer: options.loadViewer ?? realViewer,
+        onContent: (detail) => emitted.content.push(detail),
+      }),
+  });
+  const screen = render(Harness);
+  unmounts.push(() => screen.unmount());
+  return { editor, problems, emitted, screen };
+}
+
+const opened = () =>
+  expect.poll(() => document.querySelector('form.wn-form:not([aria-busy])'), { timeout: 5000 }).not.toBeNull();
+const control = (pointer) => document.querySelector(`[data-wn-pointer="${pointer}"] .wn-control`);
+/** The widget in the preview. The viewer registers it under its suggested name plus a suffix. */
+const card = () =>
+  [...(document.querySelector('[data-webnubs-viewer]')?.shadowRoot?.querySelectorAll('.wn-mount > *') ?? [])].find(
+    (element) => element.localName.startsWith('editor-test-card-'),
+  ) ?? null;
+const refusalHeading = () =>
+  [...document.querySelectorAll('h2')].find((heading) => heading.textContent.trim() === 'Not saved') ?? null;
+
+/** Wait for the widget's own check to have loaded from the second origin. */
+async function widgetLoaded(editor) {
+  await expect.poll(async () => (await editor.value.check()).reason !== 'widget' || null, { timeout: 5000 }).toBe(true);
+}
+
+describe('WebNubsEditor', () => {
+  it('opens a widget and renders its form', async () => {
+    mount();
+    await opened();
+    expect(document.body.textContent).toContain('Title');
+    expect(control('/title').value).toBe('Photosynthesis');
+  });
+
+  it('upgrades older settings on open and shows the notice', async () => {
+    const { emitted } = mount({
+      config: { heading: 'Old title', audience: 'learner' },
+      configVersion: 1,
+      migrations: fixture('migrations.js'),
+    });
+    await opened();
+    expect(control('/title').value).toBe('Old title');
+    expect(document.querySelector('.wn-migration')).not.toBeNull();
+    expect(emitted.content.at(-1)).toMatchObject({ config: { title: 'Old title' }, configVersion: 2 });
+  });
+
+  it('a throwing upgrade step leaves nothing to save', async () => {
+    const { editor } = mount({
+      config: { heading: 'Old title', audience: 'learner' },
+      configVersion: 1,
+      migrations: fixture('migrations-throws.js'),
+    });
+    await opened();
+    const verdict = await editor.value.check();
+    expect(verdict).toEqual({ ok: false, reason: 'not-upgraded' });
+    await nextTick();
+    expect(refusalHeading()).not.toBeNull();
+    expect(document.activeElement).toBe(refusalHeading());
+  });
+
+  it('emits content with the whole document after an edit', async () => {
+    const { emitted } = mount();
+    await opened();
+    await userEvent.fill(control('/title'), 'Light reactions');
+    await userEvent.tab();
+    await expect.poll(() => emitted.content.at(-1)?.config?.title).toBe('Light reactions');
+    expect(emitted.content.at(-1)).toEqual({ config: { title: 'Light reactions', audience: 'learner' }, configVersion: 2 });
+  });
+
+  it('check refuses while the widget check loads', async () => {
+    const { editor } = mount({
+      loadViewer: async () => ({ ...(await realViewer()), loadWidgetClasses: () => new Promise(() => {}) }),
+    });
+    await opened();
+    const verdict = await editor.value.check();
+    expect(verdict.ok).toBe(false);
+    expect(verdict.reason).toBe('widget');
+    await nextTick();
+    expect(document.body.textContent).toContain('still loading');
+  });
+
+  it("check refuses on the widget's own check, loaded from the second origin", async () => {
+    const { editor } = mount({ config: { title: 'one', audience: 'learner' } });
+    await opened();
+    await expect.poll(async () => (await editor.value.check()).widget?.[0]?.message ?? null, { timeout: 5000 }).toBe(
+      'A title needs more than one word.',
+    );
+  });
+
+  it('check refuses invalid-here and lists the field, focused', async () => {
+    const { editor } = mount({ config: { ...CLEAN, homepage: 'ftp://example.org/notes' } });
+    await opened();
+    await widgetLoaded(editor);
+    const verdict = await editor.value.check();
+    expect(verdict).toEqual({ ok: false, reason: 'invalid-here' });
+    await nextTick();
+    expect(document.activeElement).toBe(refusalHeading());
+    expect(refusalHeading().closest('section').textContent).toContain('Homepage');
+  });
+
+  it('check refuses theme-invalid when a theme value is marked not valid', async () => {
+    const { editor } = mount({
+      tokens: {
+        declarations: [{ name: '--t-gap', syntax: '<length>', default: '8px', description: 'Gap.' }],
+        values: {},
+        host: {},
+        authorTheming: true,
+        group: false,
+      },
+    });
+    await opened();
+    const input = document.querySelector('[data-wn-theme] [data-wn-token="--t-gap"] input[type="text"]');
+    await userEvent.fill(input, 'not a length');
+    await userEvent.tab();
+    const verdict = await editor.value.check();
+    expect(verdict).toEqual({ ok: false, reason: 'theme-invalid' });
+  });
+
+  it('check passes clean content with configVersion', async () => {
+    const { editor } = mount();
+    await opened();
+    await widgetLoaded(editor);
+    expect(await editor.value.check()).toEqual({ ok: true, config: { ...CLEAN }, configVersion: 2 });
+  });
+
+  it("problems renders the host's sentence and focuses the named field on activation", async () => {
+    const { problems } = mount();
+    await opened();
+    problems.value = { message: 'The server refused this. Nothing was saved.', problems: [{ pointer: '/title', message: 'Too short.' }] };
+    await expect.poll(() => refusalHeading()).not.toBeNull();
+    await expect.poll(() => document.activeElement).toBe(refusalHeading());
+    const section = refusalHeading().closest('section');
+    expect(section.textContent).toContain('The server refused this. Nothing was saved.');
+    const link = [...section.querySelectorAll('button')].find((b) => b.textContent.includes('Title: Too short.'));
+    await userEvent.click(link);
+    await expect.poll(() => document.activeElement).toBe(control('/title'));
+  });
+
+  it('problems with an unknown pointer are listed by pointer', async () => {
+    const { problems } = mount();
+    await opened();
+    problems.value = { message: 'No.', problems: [{ pointer: '/nowhere', message: 'Gone.' }] };
+    await expect.poll(() => refusalHeading()?.closest('section')?.textContent ?? '').toContain('/nowhere: Gone.');
+  });
+
+  it('preview renders a widget from a second origin', async () => {
+    expect(new URL(REMOTE).origin).not.toBe(location.origin);
+    mount();
+    await opened();
+    await expect.poll(() => card(), { timeout: 5000 }).not.toBeNull();
+  });
+
+  it('the preview shows only a document that validates whole', async () => {
+    mount();
+    await opened();
+    await expect.poll(() => card(), { timeout: 5000 }).not.toBeNull();
+    const shown = card();
+    await userEvent.fill(control('/title'), '');
+    await userEvent.tab();
+    await expect.poll(() => document.body.textContent, { timeout: 2000 }).toContain(
+      CHROME_EN['studio.preview.stale.incomplete'],
+    );
+    expect(card()).toBe(shown);
+  });
+
+  it('unmount during a preview boot is quiet', async () => {
+    const errors = [];
+    const onError = (event) => errors.push(event.reason ?? event.error ?? event);
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onError);
+    try {
+      const { screen } = mount();
+      screen.unmount();
+      unmounts.pop();
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      expect(errors).toEqual([]);
+      expect(document.querySelector('[data-webnubs-viewer]')).toBeNull();
+    } finally {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onError);
+    }
+  });
+
+  it("the actions slot sits after the form and before the preview", async () => {
+    const editor = ref(null);
+    const Harness = defineComponent({
+      setup: () => () =>
+        h(
+          WebNubsEditor,
+          {
+            ref: editor,
+            widget: { widgetId: 'w1', module: 'editor-test-card', config: CLEAN, configVersion: 2 },
+            module: { path: 'editor-test-card', configVersion: 2, customFieldTags: [] },
+            files: { formSchema: fixture('form-schema.json'), catalog: null, migrations: null },
+            locale: 'en',
+            preview: previewFor(CLEAN),
+            loadViewer: realViewer,
+          },
+          { actions: () => h('button', { type: 'button', id: 'host-save' }, 'Save') },
+        ),
+    });
+    const screen = render(Harness);
+    unmounts.push(() => screen.unmount());
+    await opened();
+    const save = document.getElementById('host-save');
+    const form = document.querySelector('form.wn-form');
+    const preview = document.querySelector('.wn-editor-preview');
+    expect(save).not.toBeNull();
+    expect(form.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(save.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('without tokens there is no theme section', async () => {
+    mount();
+    await opened();
+    expect(document.querySelector('[data-wn-theme]')).toBeNull();
+  });
+});

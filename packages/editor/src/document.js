@@ -4,7 +4,7 @@
 // which is widget-supplied, and a `$ref` fragment arrives the same way. A bare index would read
 // `constructor` or `__proto__` off Object.prototype and walk into it, and a getter on a schema
 // would run widget-supplied code. So every read goes through readOwn(), which answers undefined
-// for an absent, inherited or accessor property (the harness editor-seam's `readOwn` argument).
+// for an absent, inherited or accessor property (seam.js's `readOwn` argument).
 
 /**
  * @param {unknown} source

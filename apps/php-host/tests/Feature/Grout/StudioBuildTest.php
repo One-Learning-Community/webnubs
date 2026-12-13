@@ -94,9 +94,11 @@ class StudioBuildTest extends TestCase
 
         $js = implode("\n", array_map('file_get_contents', glob("{$dir}/*.js")));
 
-        // The preview's viewer is the runtime's, through the import map: the bare specifier
-        // survives, and none of the viewer's own source was bundled.
-        $this->assertMatchesRegularExpression('#\bfrom\s*["\']@webnubs/viewer["\']#', $js);
+        // The preview's viewer is the runtime's, through the import map: @webnubs/editor assembles
+        // the specifier at run time so no bundler resolves it, that survives this build too, and
+        // none of the viewer's own source was bundled. And no static import of it is left over.
+        $this->assertMatchesRegularExpression('#\[\s*["\'`]@webnubs["\'`]\s*,\s*["\'`]viewer["\'`]\s*\]\s*\.join\(#', $js);
+        $this->assertDoesNotMatchRegularExpression('#\bfrom\s*["\']@webnubs/viewer["\']#', $js);
         $this->assertStringNotContainsString('viewer-preview-no-adapter', $js);
         $this->assertStringContainsString('viewer-preview-no-adapter', (string) file_get_contents("{$workspace}/packages/viewer/src/index.js"));
 

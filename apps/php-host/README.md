@@ -276,8 +276,11 @@ the record, and its `configVersion` with them. Reinstall a sample with the expor
 ## The author page
 
 `/author/content/{content}/widgets/{widget}` edits ONE widget entry's config in an existing
-content instance, in the studio form (`@webnubs/studio-editor`'s `FormRoot`), previews it through
-the runtime viewer, and publishes it. Adding, ordering and removing widgets, and containers'
+content instance, in the WebNubs editor (`@webnubs/editor`'s `WebNubsEditor`, imported from its
+built `dist/` as any host would), which previews it through the runtime viewer, and publishes it.
+The page itself is the editor, a Publish button that asks the editor's `check()` and then PUTs,
+and this host's sentence for each of its server's refusals, handed back to the editor as
+`problems`. Adding, ordering and removing widgets, and containers'
 slots, are the composition page's (see Composing content).
 
 **It edits the authoring copy.** That is the composition draft when one exists
@@ -299,13 +302,15 @@ a form schema, read from `installed_modules.config_version` alone.
 
 **`grout:studio`.** It mirrors `grout:runtime` step for step. Node runs
 `scripts/build-studio.mjs` from the workspace root, building `resources/studio/main.js` (a small
-Vue entry: `AuthorPage.vue` and plain modules) in Vite's app mode with `@vitejs/plugin-vue`.
+Vue entry: `AuthorPage.vue` over `@webnubs/editor`, and plain modules) in Vite's app mode with
+`@vitejs/plugin-vue`.
 Both are loaded by path from `apps/studio-harness/node_modules`, never through a package
 manager. Every bare specifier imported under `resources/studio` is resolved as though the
 harness's own entry imported it, so the page gets the harness's one Vue and each package's own
-export conditions. Vue, `@webnubs/studio-editor`, `@webnubs/migrate` and
-`@webnubs/content-validate` are bundled. `@webnubs/viewer` is external: the preview must use the
-runtime's `viewer.js`. The output is `studio.js` and `studio.css` (and `studio-*.js` chunks, if
+export conditions, so `@webnubs/editor` resolves to its built `dist/` (build it first:
+`pnpm --filter @webnubs/editor build`, which `pnpm build` does). Vue and the editor are bundled.
+`@webnubs/viewer` is not: the editor assembles its specifier at run time, so no bundler resolves it
+and the page's import map sends it to the runtime's `viewer.js`. The output is `studio.js` and `studio.css` (and `studio-*.js` chunks, if
 any), with no source map, no banner and no timestamp. It is staged under
 `storage/app/grout/studio-incoming/`, named by the same tree digest as a runtime build, moved to
 `public/grout/studio/<build>/` by one rename, and recorded in `storage/app/grout/studio.json`.
@@ -675,7 +680,7 @@ places it; a widget's position in the list does not change where a container sho
 | The save's server check | `app/Grout/Authoring/ContentCheck`, running `scripts/check-content.mjs` |
 | The preview's viewer inputs | `ViewerConfiguration::previewFor` |
 | The save's gates and one write | `app/Grout/Authoring/EntryPublisher`, shared by `AuthorController::update` and the authoring adapter |
-| The open path on the server | `app/Grout/Authoring/MigrationRunner`, running `scripts/run-migrations.mjs` (`resolveBundle`, `recordsFrom`, `openEntry`) under node's permission model |
+| The open path on the server | `app/Grout/Authoring/MigrationRunner`, running `scripts/run-migrations.mjs` (`resolveBundle`, `recordsFrom`, `openEntry`, from `@webnubs/editor`'s built `dist/open.js`) under node's permission model |
 | Host conformance | `conformance/` (descriptor, probe, manifest, RESULTS.md), `app/Console/Commands/Conformance/`, `ConformanceContentSeeder`, `config/grout.php` `conformance.enabled` |
 | The composition pages | `Grout\CompositionController`, `resources/views/author/{index,compose,container}.blade.php`, `public/grout/compose.js` |
 | Every structural operation | `app/Grout/Authoring/ContentComposer` |
@@ -1181,7 +1186,7 @@ tier's request and calls the service the real route or command calls:
 |---|---|
 | `grout:conformance:install` | `ModuleInstaller`, as `grout:install` does, against scratch roots under `storage/app/grout/conformance-scratch/` inside a rolled-back transaction. It re-encodes the suite's base64 digests to this host's hex and changes nothing else. |
 | `grout:conformance:operator-log` | `StateStore::attemptSummary`, the operator page's data source, for each learner with an incident on conformance content. |
-| `grout:conformance:migrate` | `MigrationRunner`: the author page's `resolveBundle` and `openEntry`, in node, `data:text/javascript` records only, under `--permission` with reads narrowed to the script, `resources/studio`, `apps/studio-harness` and `packages/migrate`. |
+| `grout:conformance:migrate` | `MigrationRunner`: the editor's `resolveBundle` and `openEntry`, in node, `data:text/javascript` records only, under `--permission` with reads narrowed to the script and `@webnubs/editor`'s built `dist/`. |
 | `grout:conformance:authoring` | `MigrationRunner` and `ContentCheck` for open, `ContentCheck` for needs-attention, and `EntryPublisher` (the save `AuthorController::update` delegates to) for publish, on a transient conformance row that is rolled back. |
 | `grout:conformance:render` | `ViewerConfiguration::for`, the content page's render path, over a transient install row whose `config_version` is the `FormSchemaGate` verdict. `ConfigVersionMismatch` is the refusal. |
 

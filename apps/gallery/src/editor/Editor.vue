@@ -11,7 +11,7 @@
 import { computed, defineComponent, nextTick, onMounted, ref, shallowRef } from 'vue';
 import { CHROME_EN, createResolver, fill, focusField } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
-import { createSeam } from '../../../studio-harness/src/editor-seam.js';
+import { createSeam } from '@webnubs/editor/seam';
 import { INSTALL_RECORD_PATH } from '../modules.js';
 import AssetPicker from './AssetPicker.vue';
 import { editorDocument, editorMetadata } from './document.js';

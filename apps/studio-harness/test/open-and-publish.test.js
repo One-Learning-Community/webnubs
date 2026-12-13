@@ -20,7 +20,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createResolver } from '@webnubs/studio-editor';
-import { createSeam } from '../src/editor-seam.js';
+import { createSeam } from '@webnubs/editor/seam';
 import { openContent } from '../src/open-content.js';
 import { publishContent } from '../src/publish.js';
 import { migrations } from '../../../packages/migrate/test/fixtures/widget/migrations.js';

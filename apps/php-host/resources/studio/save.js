@@ -7,22 +7,6 @@
 //                                                a body that is not JSON, a rejected fetch (status null)
 
 /**
- * Thrown by the page's publish function for any outcome that is not `{ok: true}`, carrying it.
- *
- * FormRoot announces "Content published." after ANY publish that resolves; a rejected one
- * announces nothing and reaches Vue's error handler, which swallows this brand because the page
- * has already rendered the refusal itself.
- */
-export class PublishRefused extends Error {
-  /** @param {{ok: false, reason: string, problems?: Array<{pointer: string, message: string}>, status?: number | null}} outcome */
-  constructor(outcome) {
-    super(`not published: ${outcome?.reason}`);
-    this.name = 'PublishRefused';
-    this.outcome = outcome;
-  }
-}
-
-/**
  * @param {typeof fetch} fetchImpl
  * @param {{url: string, csrfToken: string}} target
  * @param {{config: unknown, configVersion: number, tokens?: Record<string, string>}} body

@@ -1,0 +1,47 @@
+{
+  "name": "@webnubs/editor",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The WebNubs editor, prebuilt: a Vue component that configures one widget instance (its settings form, upgrades on open, the live preview and the publish checks) for a host that owns saving. Also the Vue-free opening path and validation seam, for hosts and tools that need them alone.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/editor"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./dist/editor.js",
+    "./open": "./dist/open.js",
+    "./seam": "./dist/seam.js",
+    "./style.css": "./dist/editor.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "vite build"
+  },
+  "peerDependencies": {
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "catalog:",
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/migrate": "workspace:*",
+    "@webnubs/studio-editor": "workspace:*",
+    "@webnubs/viewer": "workspace:*",
+    "playwright": "1.62.1",
+    "vite": "8.2.1",
+    "vitest": "4.1.10",
+    "vitest-browser-vue": "2.1.0",
+    "vue": "catalog:"
+  }
+}

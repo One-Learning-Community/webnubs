@@ -1,6 +1,6 @@
-// The open path, and the only module in resources/studio that names the migration runner's
-// package. The runner belongs to the authoring path alone (MIGRATE-033/034); a grep gate holds
-// this file to being its only mention here, comments included.
+// The open path, and the only module in this package that names the migration runner's
+// package. The runner belongs to the authoring path alone (MIGRATE-033/034);
+// test/one-module.test.js holds this file to being its only mention, comments included.
 //
 // loadInputs() fetches the installed module's authoring files from the digest-bearing URLs the
 // server put in the page data. openEntry() runs the chain from the entry's declared

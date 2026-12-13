@@ -8,11 +8,11 @@ use JsonException;
 use stdClass;
 
 /**
- * The author page's open path, run with node: `openEntry` from resources/studio/open.js over the
- * records `recordsFrom` (resources/studio/records.js) takes from a migrations entry, once the
- * reference studio's `resolveBundle` has accepted them as the page requires, through
- * `scripts/run-migrations.mjs`. The same @webnubs/migrate runner the page runs, resolved the way
- * the page is built, so a server-side open is the page's open (MIGRATE-013..032).
+ * The editor's open path, run with node: `openEntry` over the records `recordsFrom` takes from a
+ * migrations entry, once `resolveBundle` has accepted them as the editor requires, all imported
+ * from @webnubs/editor's BUILT `dist/open.js` by `scripts/run-migrations.mjs`. The same
+ * @webnubs/migrate runner the author page runs, from the same file, so a server-side open is the
+ * page's open (MIGRATE-013..032).
  *
  * This class transports and checks shape; it decides nothing. It is shaped like ContentCheck:
  * argv is an array (no shell), the paths come from config and the workspace, the payload travels
@@ -21,9 +21,8 @@ use stdClass;
  * RECORDS ARE CODE, AND THEY RUN OVER AUTHOR CONTENT, so this is stricter than ContentCheck:
  *  - only a `data:text/javascript` records URL is run, and anything else is refused BEFORE node
  *    starts, so no network or file URL is ever imported;
- *  - node runs under its permission model: reads are allowed on exactly the script,
- *    resources/studio, apps/studio-harness (where the studio's bare specifiers resolve) and
- *    packages/migrate (where @webnubs/migrate's symlink lands). Never the workspace root and
+ *  - node runs under its permission model: reads are allowed on exactly the script and the
+ *    editor's `dist/`, whose `open.js` imports nothing outside it. Never the workspace root and
  *    never apps/php-host as a whole, so `.env` and the database are unreadable. There is no
  *    write, child-process, worker or addon grant, so a records module that tries any of them
  *    fails with ERR_ACCESS_DENIED and nothing is migrated.
@@ -36,7 +35,6 @@ final readonly class MigrationRunner
 
     public function __construct(
         private string $script,
-        private string $studioDir,
         private string $workspace,
         private int $timeoutSeconds = 30,
         private string $node = 'node',
@@ -62,13 +60,9 @@ final readonly class MigrationRunner
             );
         }
 
-        $root = rtrim($this->workspace, '/');
-        $harness = "{$root}/apps/studio-harness";
-        $migrate = "{$root}/packages/migrate";
-        foreach (["{$harness}/src/main.js", "{$migrate}/src/run.js"] as $module) {
-            if (! is_file($module)) {
-                throw self::failed("there is no {$module}. Run `pnpm install` in the workspace ({$this->workspace}).");
-            }
+        $dist = rtrim($this->workspace, '/').'/packages/editor/dist';
+        if (! is_file("{$dist}/open.js")) {
+            throw self::failed("there is no {$dist}/open.js. Run `pnpm --filter @webnubs/editor build` in the workspace ({$this->workspace}).");
         }
 
         try {
@@ -84,21 +78,15 @@ final readonly class MigrationRunner
 
         // Real paths: node resolves the entry point and every import to its real path, and a grant
         // on a path reached through a symlink (macOS's /var -> /private/var) grants nothing.
-        [$script, $studio, $harness, $migrate] = array_map(
-            fn (string $path) => realpath($path) ?: $path,
-            [$this->script, rtrim($this->studioDir, '/'), $harness, $migrate],
-        );
+        [$script, $dist] = array_map(fn (string $path) => realpath($path) ?: $path, [$this->script, $dist]);
 
         $argv = [
             $this->node,
             '--permission',
             "--allow-fs-read={$script}",
-            "--allow-fs-read={$studio}",
-            "--allow-fs-read={$harness}",
-            "--allow-fs-read={$migrate}",
+            "--allow-fs-read={$dist}",
             $script,
-            $studio,
-            "{$harness}/src/main.js",
+            "{$dist}/open.js",
         ];
 
         try {

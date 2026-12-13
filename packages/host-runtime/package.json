@@ -1,0 +1,39 @@
+{
+  "name": "@webnubs/host-runtime",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The host-provided runtime, prebuilt: Lit, Solid, widget-base and the Markdown parser in one build so shared code exists once per page, the viewer beside them, and runtime.json, which names every file and its integrity so a host in any language can write its import map without building anything.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/host-runtime"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./runtime.json": "./dist/runtime.json",
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@webnubs/markdown": "workspace:*",
+    "@webnubs/viewer": "workspace:*",
+    "@webnubs/widget-base": "workspace:*",
+    "lit": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "vite": "8.2.1"
+  }
+}

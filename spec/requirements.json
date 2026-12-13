@@ -2518,7 +2518,7 @@
     "text": "A host MUST reject a url or asset-ref field value whose scheme is outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 608
+      "line": 612
     }
   },
   {
@@ -2531,7 +2531,7 @@
     "text": "A value in a markdown-inline field that contains block-level Markdown syntax MUST NOT be treated as invalid.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 643
+      "line": 647
     }
   },
   {
@@ -2544,7 +2544,7 @@
     "text": "An asset-ref field value MUST be an absolute URL with the https scheme.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 673
+      "line": 677
     }
   },
   {
@@ -2557,7 +2557,7 @@
     "text": "A host MUST reject an asset-ref field value for which the content envelope's metadata.assets carries no entry whose source, as required by ENVELOPE-030, equals that URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 680
+      "line": 684
     }
   },
   {
@@ -2570,7 +2570,7 @@
     "text": "A host MUST produce the same validity verdict for a given value, subschema, and content envelope at author time and at render time.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 714
+      "line": 718
     }
   },
   {
@@ -2583,7 +2583,7 @@
     "text": "A subschema's x-grout.label and x-grout.description MUST hold catalog keys rather than display strings.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 743
+      "line": 747
     }
   },
   {
@@ -2596,7 +2596,7 @@
     "text": "A widget distribution that offers an editor MUST publish one flat key-to-string JSON catalog per locale it supports, alongside its form-schema.json.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 750
+      "line": 754
     }
   },
   {
@@ -2609,7 +2609,7 @@
     "text": "A catalog published under FORM-028 MUST be covered by a content hash in the install manifest on the same terms FORM-002 requires of the schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 758
+      "line": 762
     }
   },
   {
@@ -2622,7 +2622,7 @@
     "text": "A host MUST select the catalog it resolves keys against using the content language and user preferences it already delivers under LIFECYCLE-023.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 765
+      "line": 769
     }
   },
   {
@@ -2635,7 +2635,7 @@
     "text": "Resolution of a catalog key MUST proceed in exactly this order: the platform override catalog for the active locale, then the widget bundle catalog for the active locale, then the key itself rendered verbatim.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 795
+      "line": 799
     }
   },
   {
@@ -2648,7 +2648,7 @@
     "text": "Resolution MUST be evaluated per key, rather than selecting one catalog and resolving every key against it.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 803
+      "line": 807
     }
   },
   {
@@ -2661,7 +2661,7 @@
     "text": "A host MUST NOT substitute a string from a locale other than the active one for an unresolved key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 810
+      "line": 814
     }
   },
   {
@@ -2674,7 +2674,7 @@
     "text": "A host MUST NOT render an empty string in place of an unresolved catalog key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 817
+      "line": 821
     }
   },
   {
@@ -2687,7 +2687,7 @@
     "text": "A host MAY accept a platform override catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 855
+      "line": 859
     }
   },
   {
@@ -2700,7 +2700,7 @@
     "text": "A platform override catalog MUST be supplied through an administrative channel.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 861
+      "line": 865
     }
   },
   {
@@ -2713,7 +2713,7 @@
     "text": "A platform override catalog MUST NOT be author-supplied.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 868
+      "line": 872
     }
   },
   {
@@ -2726,7 +2726,7 @@
     "text": "A platform override catalog MUST NOT be treated as covered by the install manifest's content hashes.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 874
+      "line": 878
     }
   },
   {
@@ -2739,7 +2739,7 @@
     "text": "A host's own chrome catalog and a widget's field catalog MUST be separate stores.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 916
+      "line": 920
     }
   },
   {
@@ -2752,7 +2752,7 @@
     "text": "A translator localising a widget's editor MUST NOT be required to modify a host's chrome catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 923
+      "line": 927
     }
   },
   {
@@ -2827,7 +2827,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host that rejects a form schema at install time because of one keyword MUST identify that keyword's location in the document as an RFC 6901 JSON Pointer to the keyword itself.",
+    "text": "A host that rejects a form schema at install time because of one keyword MUST identify that keyword's location in the document as an RFC 6901 JSON Pointer to the keyword itself. A host that rejects one because an x-grout annotation breaks the shape §4 gives it MUST identify the location JSON Schema 2020-12's output format assigns the failure: the annotation object for a member it lacks or does not permit, and the member itself for a value that member may not hold.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
       "line": 507
@@ -2843,7 +2843,7 @@
     "text": "A host MUST reject a url field value that is not an absolute URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 629
+      "line": 633
     }
   },
   {

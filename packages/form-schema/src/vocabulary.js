@@ -204,3 +204,116 @@ export const FORBIDDEN_KEYWORDS = Object.freeze([
 export const FORBIDDEN_KEYWORD_NAMES = Object.freeze(
   FORBIDDEN_KEYWORDS.map((entry) => entry.keyword),
 );
+
+/**
+ * Every keyword a form schema may use (FORM-045): the JSON Schema 2020-12 vocabularies —
+ * Core, Applicator, Unevaluated, Validation, Format Annotation, Content, Meta-Data — and
+ * the two this specification adds. A key outside this set, in a position where a subschema
+ * is expected, is refused at install. Without this, a misspelling such as `mininum` is an
+ * unknown keyword that every conformant validator skips: the constraint the author meant is
+ * enforced nowhere, in a schema that reads as though it were.
+ *
+ * The four FORBIDDEN_KEYWORDS are members: they are real 2020-12 keywords, refused for
+ * their own reasons by their own requirements, and reporting them twice would name one
+ * mistake with two causes.
+ *
+ * @type {ReadonlySet<string>}
+ */
+export const KNOWN_KEYWORDS = Object.freeze(
+  new Set([
+    // Core
+    '$schema',
+    '$id',
+    '$ref',
+    '$anchor',
+    '$dynamicRef',
+    '$dynamicAnchor',
+    '$vocabulary',
+    '$comment',
+    '$defs',
+    // Applicator
+    'prefixItems',
+    'items',
+    'contains',
+    'additionalProperties',
+    'properties',
+    'patternProperties',
+    'dependentSchemas',
+    'propertyNames',
+    'if',
+    'then',
+    'else',
+    'allOf',
+    'anyOf',
+    'oneOf',
+    'not',
+    // Unevaluated
+    'unevaluatedItems',
+    'unevaluatedProperties',
+    // Validation
+    'type',
+    'const',
+    'enum',
+    'multipleOf',
+    'maximum',
+    'exclusiveMaximum',
+    'minimum',
+    'exclusiveMinimum',
+    'maxLength',
+    'minLength',
+    'pattern',
+    'maxItems',
+    'minItems',
+    'uniqueItems',
+    'maxContains',
+    'minContains',
+    'maxProperties',
+    'minProperties',
+    'required',
+    'dependentRequired',
+    // Format Annotation
+    'format',
+    // Content
+    'contentEncoding',
+    'contentMediaType',
+    'contentSchema',
+    // Meta-Data
+    'title',
+    'description',
+    'default',
+    'deprecated',
+    'readOnly',
+    'writeOnly',
+    'examples',
+    // This specification
+    'x-grout',
+    'configVersion',
+  ]),
+);
+
+/**
+ * Where a subschema can sit, by the shape that holds it. These are the only places the
+ * install walks descend, which is what makes a property NAME under `properties` a name and
+ * not a keyword, and keeps the values of `const`, `default`, `enum` and `examples` data.
+ *
+ * - `map`: an object whose every value is a subschema;
+ * - `array`: an array whose every member is a subschema;
+ * - `single`: the value is itself a subschema.
+ */
+export const SUBSCHEMA_POSITIONS = Object.freeze({
+  map: Object.freeze(['properties', 'patternProperties', 'dependentSchemas', '$defs']),
+  array: Object.freeze(['prefixItems', 'allOf', 'anyOf', 'oneOf']),
+  single: Object.freeze([
+    'items',
+    'contains',
+    'additionalProperties',
+    'propertyNames',
+    'if',
+    'then',
+    'else',
+    'not',
+    'unevaluatedItems',
+    'unevaluatedProperties',
+    'contentSchema',
+  ]),
+});

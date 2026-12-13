@@ -26,7 +26,10 @@ describe('a widget name at the root of a form schema', () => {
   it('is refused on a nested subschema', () => {
     const schema = baseline();
     const [first] = Object.keys(schema.properties);
-    schema.properties[first]['x-grout'] = { ...schema.properties[first]['x-grout'], name: 'w.name' };
+    schema.properties[first]['x-grout'] = {
+      ...schema.properties[first]['x-grout'],
+      name: 'w.name',
+    };
     expect(verifyFormSchema(schema).ok).toBe(false);
   });
 
@@ -41,18 +44,27 @@ describe('a widget name at the root of a form schema', () => {
 describe('what a root x-grout could say before FORM-042', () => {
   it('still installs: the cold proof annotates its root as a group, and hosts ignore that', () => {
     const proof = join(import.meta.dirname, '../../../proofs/cold-run-1');
-    for (const path of ['src/form-schema.json', 'dist/1.0.0/form-schema.json', 'dist/1.0.1/form-schema.json']) {
+    for (const path of [
+      'src/form-schema.json',
+      'dist/1.0.0/form-schema.json',
+      'dist/1.0.1/form-schema.json',
+    ]) {
       const document = JSON.parse(readFileSync(join(proof, path), 'utf8'));
-      expect({ path, verdict: verifyFormSchema(document) }).toEqual({ path, verdict: { ok: true } });
+      expect({ path, verdict: verifyFormSchema(document) }).toEqual({
+        path,
+        verdict: { ok: true },
+      });
     }
   });
 
   it('refuses a name beside the field shape', () => {
-    expect(verifyFormSchema(named({ field: 'group', label: 'w.label', name: 'w.name' })).ok).toBe(false);
+    expect(verifyFormSchema(named({ field: 'group', label: 'w.label', name: 'w.name' })).ok).toBe(
+      false,
+    );
   });
 });
 
-describe('name stays at the root through the keywords 2020-12 still compiles', () => {
+describe('the pre-2020-12 maps that could carry a nested name are refused outright (FORM-045)', () => {
   it('is refused under `dependencies`', () => {
     const schema = { ...baseline(), dependencies: { a: { 'x-grout': { name: 'w.name' } } } };
     expect(verifyFormSchema(schema).ok).toBe(false);

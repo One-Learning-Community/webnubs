@@ -113,16 +113,20 @@ describe('the two dynamic reference keywords, nested', () => {
     }
   });
 
-  it('refuses one planted where the meta-schema cannot reach, proving the walk is not redundant', () => {
-    // `definitions` is draft-07's `$defs` and is not a 2020-12 applicator
-    // position, so the meta-schema's enumeration does not descend into it. This
-    // is the case that fails if the total walk is ever deleted as duplicated
-    // work — the enumeration would report success on a document that uses the
-    // keyword, which is the fail-open the walk exists to close.
+  it('refuses one planted where the meta-schema cannot reach, at the key that put it there', () => {
+    // `definitions` is draft-07's `$defs` and is not a 2020-12 keyword, so neither the
+    // meta-schema's recursion nor the keyword walk descends into it. The document is still
+    // refused — `definitions` itself is not a keyword (FORM-045) — and the refusal points at
+    // `/definitions`, the key the author has to change. This is the case that fails if the
+    // walk ever stops checking every key: the meta-schema alone would report success on a
+    // document that carries the keyword.
     const problems = refuse(dynamicRefOutsideApplicators());
-    const named = problems.find((problem) => problem.message.startsWith('$dynamicRef'));
+    const named = problems.find((problem) => problem.instancePath === '/definitions');
     expect(named).toBeDefined();
-    expect(named.instancePath).toBe('/definitions/legacy/$dynamicRef');
+    expect(named.message).toContain('FORM-045');
+    expect(problems.some((problem) => problem.instancePath.startsWith('/definitions/'))).toBe(
+      false,
+    );
   });
 });
 
@@ -238,7 +242,8 @@ describe('every forbidden keyword carries the reason that applies to it', () => 
 
   it('renders a distinct refusal message for every one of the four', () => {
     const rendered = FORBIDDEN_KEYWORDS.map(
-      (entry) => `${entry.keyword} is not permitted in a form schema (${entry.requirement}). ${entry.reason}`,
+      (entry) =>
+        `${entry.keyword} is not permitted in a form schema (${entry.requirement}). ${entry.reason}`,
     );
     expect(new Set(rendered).size).toBe(FORBIDDEN_KEYWORDS.length);
   });
@@ -283,8 +288,9 @@ describe('the gate is not refusing everything', () => {
 describe('the closed format set', () => {
   it('refuses a format outside the implemented seventeen', () => {
     const problems = refuse(unimplementedFormat());
-    expect(problems.some((problem) => problem.instancePath === '/properties/illustration/format'))
-      .toBe(true);
+    expect(
+      problems.some((problem) => problem.instancePath === '/properties/illustration/format'),
+    ).toBe(true);
     expect(messages(problems)).toContain('must be equal to one of the allowed values');
   });
 });
@@ -292,15 +298,17 @@ describe('the closed format set', () => {
 describe('the presentation vocabulary', () => {
   it('refuses an annotation carrying a member the vocabulary does not define', () => {
     const problems = refuse(unknownAnnotationMember());
-    expect(problems.some((problem) => problem.instancePath === '/properties/title/x-grout'))
-      .toBe(true);
+    expect(problems.some((problem) => problem.instancePath === '/properties/title/x-grout')).toBe(
+      true,
+    );
     expect(messages(problems)).toContain('must NOT have additional properties');
   });
 
   it('refuses a thirteenth field-type name', () => {
     const problems = refuse(thirteenthFieldName());
-    expect(problems.some((problem) => problem.instancePath === '/properties/title/x-grout/field'))
-      .toBe(true);
+    expect(
+      problems.some((problem) => problem.instancePath === '/properties/title/x-grout/field'),
+    ).toBe(true);
     expect(messages(problems)).toContain('must be equal to one of the allowed values');
   });
 

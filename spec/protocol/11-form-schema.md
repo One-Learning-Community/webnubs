@@ -508,7 +508,11 @@ meaning within the set §8 permits, and FORM-018 does not reach that.
 
 > A host that rejects a form schema at install time because of one keyword
 > **MUST** identify that keyword's location in the document as an RFC 6901 JSON
-> Pointer to the keyword itself.
+> Pointer to the keyword itself. A host that rejects one because an `x-grout`
+> annotation breaks the shape §4 gives it **MUST** identify the location JSON
+> Schema 2020-12's output format assigns the failure: the annotation object for a
+> member it lacks or does not permit, and the member itself for a value that
+> member may not hold.
 
 **Target:** host
 

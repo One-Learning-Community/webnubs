@@ -44,7 +44,7 @@
       }
     },
     "body": {
-      "$comment": "The constraint every subschema in the document must satisfy: applied to the root by the `$ref` above, and to every nested subschema by the recursion below. THE APPLICATOR LIST IS THE SECURITY PROPERTY OF THIS DOCUMENT AND IS ENUMERATED DELIBERATELY, because a missed position is a hole that fails OPEN — the forbidden keyword sits somewhere the recursion never reaches, the document validates clean, and the gate reports success. The twenty-two positions recursed through, listed here so a reviewer can diff them against the 2020-12 applicator vocabulary rather than against the JSON below. Object-valued maps of subschemas: `properties`, `patternProperties`, `dependentSchemas`, `$defs`, and the pre-2020-12 `dependencies` and `definitions`, which the validator still compiles. Single subschema values: `additionalProperties`, `propertyNames`, `unevaluatedProperties`, `items`, `unevaluatedItems`, `contains`, `not`, `if`, `then`, `else`, `contentSchema`. Arrays of subschemas: `prefixItems`, `allOf`, `anyOf`, `oneOf`. `contentSchema` is on the list although it belongs to the content vocabulary rather than the applicator vocabulary — it holds a subschema, which is the only property that matters here. Because an enumeration can be wrong and cannot be proven complete, ../src/verify.js runs a total key walk for the two forbidden keywords as well; that walk cannot miss a position because it enumerates none. If the two ever disagree, the walk is right and this list has a hole.",
+      "$comment": "The constraint every subschema in the document must satisfy: applied to the root by the `$ref` above, and to every nested subschema by the recursion below. THE APPLICATOR LIST IS THE SECURITY PROPERTY OF THIS DOCUMENT AND IS ENUMERATED DELIBERATELY, because a missed position is a hole that fails OPEN — the forbidden keyword sits somewhere the recursion never reaches, the document validates clean, and the gate reports success. The twenty positions recursed through, listed here so a reviewer can diff them against the 2020-12 applicator vocabulary rather than against the JSON below. Object-valued maps of subschemas: `properties`, `patternProperties`, `dependentSchemas`, `$defs`. The pre-2020-12 `dependencies` and `definitions` are not recursed into: they are not 2020-12 keywords, and ../src/verify.js refuses them where they sit (FORM-045). Single subschema values: `additionalProperties`, `propertyNames`, `unevaluatedProperties`, `items`, `unevaluatedItems`, `contains`, `not`, `if`, `then`, `else`, `contentSchema`. Arrays of subschemas: `prefixItems`, `allOf`, `anyOf`, `oneOf`. `contentSchema` is on the list although it belongs to the content vocabulary rather than the applicator vocabulary — it holds a subschema, which is the only property that matters here. Because an enumeration can be wrong, ../src/verify.js also walks every subschema and checks every key against the full keyword set (FORM-045), so a forbidden keyword cannot sit anywhere this list misses without an unknown key above it being refused. If the two ever disagree, the walk is right and this list has a hole.",
       "if": {
         "$comment": "The type guard, and it is load-bearing rather than defensive. `true` and `false` are legal subschemas in 2020-12, and `\"additionalProperties\": false` is the commonest subschema anybody writes — so the constraints below must not reach a boolean instance. Guarding with `if`/`then` rather than relying on those constraints being vacuous is the correction of a real defect measured here: `{\"required\": [\"$dynamicRef\"]}` is vacuously SATISFIED by a non-object rather than vacuously failed, so the `not` below inverted into a refusal and rejected every boolean subschema in the document. Written out in full because it is a mistake that is easy to make twice.",
         "type": "object"
@@ -97,16 +97,6 @@
             "type": "object",
             "additionalProperties": { "$ref": "#/$defs/subschema" }
           },
-          "dependencies": {
-            "$comment": "Two keywords from before 2020-12 that Ajv's 2020 dialect still compiles, and so positions a subschema can sit at: `dependencies` (its schema-valued members) and `definitions` (reachable through `$ref`). Recursed into like the maps above, so FORM-044 keeps `name` to the root there too. An array member of `dependencies` names properties and is not a subschema; the `if` passes it through.",
-            "type": "object",
-            "additionalProperties": { "if": { "type": "object" }, "then": { "$ref": "#/$defs/subschema" } }
-          },
-          "definitions": {
-            "type": "object",
-            "additionalProperties": { "$ref": "#/$defs/subschema" }
-          },
-
           "additionalProperties": { "$ref": "#/$defs/subschema" },
           "propertyNames": { "$ref": "#/$defs/subschema" },
           "unevaluatedProperties": { "$ref": "#/$defs/subschema" },

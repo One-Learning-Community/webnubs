@@ -371,7 +371,9 @@ describe('the coverage join', () => {
     // four move this number; `ENVELOPE-036`, `-038` and `MODULE-031` open with a MAY.
     // 416 since widget names (2026-12-12): `FORM-043`, a host's SHOULD, and `FORM-044`, a
     // widget's MUST NOT; `FORM-042` is a MAY.
-    expect(run.stdout).toContain('416 normative');
+    // 422 since the shared validation cases (2026-12-12): `ENVELOPE-040`..`-042` and
+    // `FORM-045`..`-047`, all six normative.
+    expect(run.stdout).toContain('422 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

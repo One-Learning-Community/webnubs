@@ -141,9 +141,9 @@ export function dynamicAnchorNested() {
  * `definitions` is draft-07's name for `$defs` and is not an applicator position
  * in 2020-12, so the meta-schema's recursion does not reach it by construction.
  * It is a position a widget author genuinely arrives at, by carrying a schema
- * forward from an older draft. This fixture is the mutation check on the total
- * walk: if the walk were removed as redundant, this document would validate
- * clean, and the redundancy claim would be false.
+ * forward from an older draft. This fixture is the mutation check on the keyword
+ * walk: `definitions` is not a 2020-12 keyword, so the walk refuses it where it
+ * sits (FORM-045); if the walk were removed, the meta-schema alone would pass it.
  */
 export function dynamicRefOutsideApplicators() {
   const document = baseline();

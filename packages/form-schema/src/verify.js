@@ -27,7 +27,12 @@ import addFormats from 'ajv-formats';
 import metaSchema from '../schemas/form-schema.meta.schema.json' with { type: 'json' };
 import xWebnubsSchema from '../schemas/x-grout.schema.json' with { type: 'json' };
 import xWebnubsRootSchema from '../schemas/x-grout-root.schema.json' with { type: 'json' };
-import { FORBIDDEN_KEYWORDS, FORBIDDEN_KEYWORD_NAMES } from './vocabulary.js';
+import {
+  FORBIDDEN_KEYWORDS,
+  FORBIDDEN_KEYWORD_NAMES,
+  KNOWN_KEYWORDS,
+  SUBSCHEMA_POSITIONS,
+} from './vocabulary.js';
 
 /**
  * A 2020-12 entry point configured the one way this gate is correct.
@@ -124,78 +129,82 @@ function escapePointerToken(token) {
 }
 
 /**
- * Walk the whole parsed document and report the forbidden keywords wherever they
- * appear, each with the reason that applies to it.
+ * Walk every subschema of the document and report the keywords the gate refuses by name:
+ * the four forbidden ones (FORM-019, FORM-041), each with the reason that applies to it,
+ * and any key that is not a keyword at all (FORM-045). Every problem points at the
+ * keyword itself (FORM-046).
  *
- * WHY THIS EXISTS ALONGSIDE THE META-SCHEMA, which forbids the two dynamic
- * keywords: the meta-schema's recursion works by enumerating the applicator
- * positions a subschema can occupy, and an enumeration that misses a position
- * fails OPEN — the keyword sits somewhere the recursion never reaches, the
- * document validates clean, and the gate reports success. This walk cannot miss
- * a position because it enumerates none. If the two ever disagree, the walk is
- * right and the meta-schema has a hole.
+ * ONLY SUBSCHEMA POSITIONS ARE WALKED, and that is what makes the result correct rather
+ * than merely cautious. A property NAME under `properties` is a field name, and the values
+ * of `const`, `default`, `enum` and `examples` are data: a `$dynamicRef` key inside a
+ * `default` object is not a use of `$dynamicRef`, and a field called `mininum` is not a
+ * misspelt keyword. Refusing either would refuse documents the specification permits.
  *
- * It also produces the better message. Ajv's `not` reports `must NOT be valid`,
- * which names neither the keyword nor what to do about it; this names the
- * keyword, the pointer it appeared at, and the requirement.
+ * WHY NOTHING CAN HIDE FROM IT, which is the property the meta-schema's own recursion
+ * cannot promise: every key of every subschema is checked against `KNOWN_KEYWORDS`. A
+ * forbidden keyword can therefore sit only under a known keyword that holds subschemas —
+ * every one of which is in `SUBSCHEMA_POSITIONS` and is walked — or under a known keyword
+ * that holds data, where it is not a keyword use, or under an unknown key, which is itself
+ * refused. A draft-07 `definitions` block carrying `$dynamicRef` is refused at
+ * `/definitions`, the key that is wrong.
  *
- * The walk is total, and the cost of that is deliberate and worth stating: a
- * `default` or `const` value that happens to be an object with a key named
- * `$dynamicRef` is refused too, even though no keyword is being used. That is
- * the direction to err in. A widget author can rename a configuration key; a
- * hole in an enumeration cannot be renamed.
- *
- * Keys are read with `Object.entries` rather than by indexing with a key that
- * arrived from widget-supplied JSON. The ordering is the security property
- * rather than a stylistic preference: a string like `constructor` or
- * `__proto__` used as an index resolves to something callable on almost any
- * object, and `entries` never performs an index operation at all.
- *
- * The per-keyword reason is looked up the same way, and for the same reason.
- * Membership is tested against `FORBIDDEN_KEYWORD_NAMES` FIRST; only a key
- * proven to be one of four literal strings is used to find its entry, and the
- * lookup is a linear `find` over a frozen array rather than an index into a map
- * — a map indexed by a key from widget-supplied JSON is precisely what the
- * paragraph above forbids, and reintroducing it to save a message lookup would
- * be trading the security property for nothing.
+ * Keys are read with `Object.entries` rather than by indexing with a key that arrived from
+ * widget-supplied JSON. A string like `constructor` or `__proto__` used as an index
+ * resolves to something callable on almost any object, and `entries` never performs an
+ * index operation at all. The per-keyword reason is found by membership in
+ * `FORBIDDEN_KEYWORD_NAMES` first and a linear `find` second, for the same reason.
  *
  * @param {unknown} document
  * @returns {Array<{instancePath: string, message: string}>}
  */
-function findForbiddenKeywords(document) {
+function findKeywordProblems(document) {
   /** @type {Array<{instancePath: string, message: string}>} */
   const problems = [];
   const seen = new WeakSet();
 
   /**
-   * @param {unknown} node
+   * @param {unknown} schema
    * @param {string} pointer
    */
-  const walk = (node, pointer) => {
-    if (node === null || typeof node !== 'object') return;
-    // A parsed JSON document is acyclic, but this function is exported behaviour
-    // reachable with a hand-built object, and a gate that overflows the stack
-    // has failed in the one way it must not: by crashing instead of refusing.
-    if (seen.has(node)) return;
-    seen.add(node);
+  const walk = (schema, pointer) => {
+    // A boolean subschema has no keywords; anything else that is not an object is a shape
+    // error the meta-schema reports.
+    if (schema === null || typeof schema !== 'object' || Array.isArray(schema)) return;
+    // A parsed JSON document is acyclic, but this function is reachable with a hand-built
+    // object, and a gate that overflows the stack has crashed instead of refusing.
+    if (seen.has(schema)) return;
+    seen.add(schema);
 
-    if (Array.isArray(node)) {
-      for (const [index, child] of node.entries()) walk(child, `${pointer}/${index}`);
-      return;
-    }
+    for (const [key, value] of Object.entries(schema)) {
+      const at = `${pointer}/${escapePointerToken(key)}`;
 
-    for (const [key, child] of Object.entries(node)) {
-      const childPointer = `${pointer}/${escapePointerToken(key)}`;
-      // Membership FIRST, against the names alone. Only a key already proven to
-      // be one of the four is used to find the entry carrying its reason.
       if (FORBIDDEN_KEYWORD_NAMES.includes(key)) {
         const entry = FORBIDDEN_KEYWORDS.find((candidate) => candidate.keyword === key);
         problems.push({
-          instancePath: childPointer,
+          instancePath: at,
           message: `${key} is not permitted in a form schema (${entry.requirement}). ${entry.reason}`,
         });
+      } else if (!KNOWN_KEYWORDS.has(key)) {
+        problems.push({
+          instancePath: at,
+          message:
+            `${key} is not a JSON Schema 2020-12 keyword or one this specification defines ` +
+            '(FORM-045). A validator skips a keyword it does not know, so whatever it was meant ' +
+            'to constrain would be enforced nowhere. Check the spelling, or remove it.',
+        });
       }
-      walk(child, childPointer);
+
+      if (SUBSCHEMA_POSITIONS.map.includes(key)) {
+        if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+          for (const [name, child] of Object.entries(value)) {
+            walk(child, `${at}/${escapePointerToken(name)}`);
+          }
+        }
+      } else if (SUBSCHEMA_POSITIONS.array.includes(key)) {
+        if (Array.isArray(value)) value.forEach((child, index) => walk(child, `${at}/${index}`));
+      } else if (SUBSCHEMA_POSITIONS.single.includes(key)) {
+        walk(value, at);
+      }
     }
   };
 
@@ -239,14 +248,15 @@ function toProblems(errors) {
  * Three stages, in this order, and all three always run so that one refusal
  * does not hide the next.
  *
- * 1. The total walk above, first, because it produces the message that names
- *    the keyword.
+ * 1. The keyword walk above, first, because it names the keyword and points at
+ *    it: a forbidden keyword with its reason, and a key that is not a keyword
+ *    at all (`mininum`), at the key's own location.
  * 2. The meta-schema, as data: the version stamp, the closed `format` set, the
  *    presentation vocabulary's shape.
  * 3. The document compiled as a schema, which is the only stage that can answer
- *    FORM-005 and the only one where strict checking is observable. A
- *    misspelled standard keyword is structurally invisible to stages 1 and 2 —
- *    `mininum` is just an unknown member — and is caught here.
+ *    FORM-005. Ajv's strict mode also refuses an unknown keyword here, at the
+ *    document root; stage 1 has already named the same key where it sits, and a
+ *    reader comparing locations keeps the deeper one.
  *
  * @param {unknown} document a parsed JSON value, not a string
  * @returns {{ok: true} | {ok: false, problems: Array<{instancePath: string, message: string}>}}
@@ -266,7 +276,7 @@ export function verifyFormSchema(document) {
     };
   }
 
-  const problems = [...findForbiddenKeywords(document)];
+  const problems = [...findKeywordProblems(document)];
 
   metaValidator ??= createInstallVerifier();
   if (!metaValidator(document)) problems.push(...toProblems(metaValidator.errors));
@@ -276,10 +286,9 @@ export function verifyFormSchema(document) {
   } catch (error) {
     problems.push({
       instancePath: '',
-      message:
-        `The document is not a schema this validator will compile (FORM-005): ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+      message: `The document is not a schema this validator will compile (FORM-005): ${
+        error instanceof Error ? error.message : String(error)
+      }`,
     });
   }
 

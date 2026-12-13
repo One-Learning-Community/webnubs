@@ -6,6 +6,6 @@
 @section('body')
 <main>
 <h1>{{ $first->title }} with {{ $second->title }}</h1>
-<x-webnubs::player :contents="[$first->public_id, $second->public_id]" />
+<x-webnubs::player :contents="array_values(array_filter([$first->public_id, $second->public_id, $also]))" />
 </main>
 @endsection

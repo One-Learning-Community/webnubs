@@ -188,6 +188,71 @@ final class PlayerPageTest extends DeliveryTestCase
     }
 
     #[Test]
+    public function a_content_id_with_a_slash_is_refused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('"a/b"');
+
+        $this->page()->render(['a/b'], $this->request());
+    }
+
+    #[Test]
+    public function an_empty_or_overlong_learner_key_is_refused_naming_the_resolver(): void
+    {
+        foreach (['', str_repeat('k', 65)] as $key) {
+            $resolver = new class($key) implements LearnerResolver
+            {
+                public function __construct(private readonly string $key) {}
+
+                public function current(Request $request): string { return $this->key; }
+
+                public function known(Request $request): ?string { return $this->key; }
+            };
+            $this->app->instance(LearnerResolver::class, $resolver);
+            $this->app->forgetScopedInstances();
+
+            try {
+                $this->page()->render(['a'], $this->request());
+                $this->fail('expected UnexpectedValueException');
+            } catch (\UnexpectedValueException $e) {
+                $this->assertStringContainsString($resolver::class, $e->getMessage());
+                $this->assertStringContainsString('1 to 64', $e->getMessage());
+            }
+        }
+
+        $this->app->instance(LearnerResolver::class, new FixedLearnerResolver(str_repeat('k', 64)));
+        $this->app->forgetScopedInstances();
+        $this->assertNotNull($this->page()->render(['a'], $this->request())->placements()[0]->block);
+    }
+
+    #[Test]
+    public function frame_mode_with_no_runtime_throws_early(): void
+    {
+        config(['webnubs.delivery.isolation' => 'frame']);
+        $this->bindFrameEndpoint();
+        PrebuiltSetRecord::where('kind', 'runtime')->delete();
+        $this->app->forgetScopedInstances();
+
+        $this->expectException(RuntimeNotInstalled::class);
+        $this->page()->render(['a'], $this->request());
+    }
+
+    #[Test]
+    public function a_malformed_envelope_refuses_its_placement_only(): void
+    {
+        $this->resolveEnvelopes([
+            'a' => self::envelope('['.self::entry('one').']'),
+            'broken' => '{"schemaVersion":"one","widgets":['.self::entry('one').']}',
+        ]);
+
+        [$broken, $good] = $this->page()->render(['broken', 'a'], $this->request())->placements();
+
+        $this->assertNull($broken->block);
+        $this->assertStringContainsString('schemaVersion', (string) $broken->message);
+        $this->assertNotNull($good->block);
+    }
+
+    #[Test]
     public function a_refused_placement_is_given_no_token(): void
     {
         $before = \DB::table('webnubs_access_tokens')->count();

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ContentInstance;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 class ContentController extends Controller
@@ -38,9 +39,17 @@ class ContentController extends Controller
      * Two contents as two placements on one page (local only; routes/web.php). The page the
      * browser tests use for "each placement keeps its own state".
      */
-    public function pair(ContentInstance $content, ContentInstance $other): View
+    public function pair(Request $request, ContentInstance $content, ContentInstance $other): View
     {
-        return view('content.pair', ['first' => $content, 'second' => $other]);
+        // `?also=<id>` adds a third placement (local only, like the route): the two-placements browser
+        // test uses it for a content whose module is not installed.
+        $also = $request->query('also');
+
+        return view('content.pair', [
+            'first' => $content,
+            'second' => $other,
+            'also' => is_string($also) ? $also : null,
+        ]);
     }
 
     /**

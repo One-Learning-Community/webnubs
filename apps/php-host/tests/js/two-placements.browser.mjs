@@ -73,6 +73,16 @@ before(async () => {
   execFileSync('sqlite3', [`file:${LIVE_DB}?mode=ro&immutable=1`, `.backup '${copy}'`]);
   assert.notEqual(realpathSync(copy), realpathSync(LIVE_DB), 'the scratch copy IS the live database');
 
+  // A third content, in the scratch copy only, whose module is not installed: its placement is
+  // refused by the server and must keep the server's words.
+  execFileSync('sqlite3', [
+    copy,
+    `insert into content_instances (public_id, title, schema_version, widgets, created_at, updated_at, conformance)
+     select 'refused-demo', 'Refused demo', schema_version,
+            replace(widgets, 'widgets/webnubs-widget-mcq.js', 'widgets/not-installed.js'), created_at, updated_at, conformance
+     from content_instances where public_id = '${OTHER.id}'`,
+  ]);
+
   for (const isolation of ['inline', 'frame']) {
     const port = await freePort();
     bases[isolation] = `http://127.0.0.1:${port}`;
@@ -143,6 +153,32 @@ for (const engine of ENGINES) {
       after(async () => {
         await browser?.close();
       });
+
+      if (engine === 'chromium') {
+        it('leaves a placement the server refused with the server\'s reason, and mounts the others', async () => {
+          const context = await browser.newContext();
+          const page = await context.newPage();
+          const errors = [];
+          page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+          page.on('pageerror', (error) => errors.push(String(error)));
+          await page.goto(`${bases[isolation]}${PAGE_PATH}?also=refused-demo`);
+
+          const statuses = page.locator('[data-grout-status]');
+          assert.equal(await statuses.count(), 3);
+          const refused = page.locator('[data-grout-placement][data-grout-refused] [data-grout-status]');
+          assert.equal(await refused.count(), 1);
+          const expected = isolation === 'inline' ? [/^mounted 1 of 1/, /^mounted 2 of 2/] : [/^framed$/, /^framed$/];
+          for (const [index, pattern] of expected.entries()) {
+            await poll(() => statuses.nth(index).textContent(), (text) => pattern.test(text), `placement ${index} never reached ${pattern}`, 15000);
+          }
+          const reason = await refused.textContent();
+          assert.ok(reason.trim().length > 0, 'the refusal has no reason');
+          assert.ok(!reason.startsWith('boot failed'), `the player overwrote the reason: ${reason}`);
+          assert.equal(await refused.getAttribute('data-ok'), 'false');
+          assert.equal(errors.filter((e) => /no data block/.test(e)).length, 0);
+          await context.close();
+        });
+      }
 
       it('mounts both, with one live region, and keeps state under each content id', async () => {
         const base = bases[isolation];

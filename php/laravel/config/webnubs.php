@@ -25,6 +25,7 @@ return [
         'prefix' => 'webnubs',                // URL prefix and route-name prefix (`webnubs.state.show`)
         'bearer_middleware' => [],            // added to the bearer routes, before the package's bearer middleware
         'refresh_middleware' => ['web'],      // the token refresh route (session + CSRF)
+        'frame_middleware' => ['web'],        // the frame document route, before the frame policy header; add auth here
         'assets_url' => null,                 // base URL of the registry's public disk; null = that disk's url(module_prefix)
         'runtime_dir' => 'runtime',           // <module_prefix>/runtime/<build>/
         'player_dir' => 'player',             // <module_prefix>/player/<build>/

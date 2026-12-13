@@ -1,5 +1,5 @@
 @if ($placement->block === null)
-<div data-grout-placement>
+<div data-grout-placement data-grout-refused>
   <p data-grout-status data-ok="false">{{ $placement->message }}</p>
 </div>
 @else

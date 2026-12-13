@@ -44,6 +44,6 @@ Route::prefix($prefix)->name($prefix.'.')->group(function () use ($delivery) {
     // The frame document, in isolation `frame`: its own sandboxing policy, never the host layout.
     // The controller answers 404 in inline isolation.
     Route::get('frame/{content}', [FrameController::class, 'show'])
-        ->middleware(['web', FramePolicyHeader::class])
+        ->middleware([...(array) $delivery['frame_middleware'], FramePolicyHeader::class])
         ->name('frame');
 });

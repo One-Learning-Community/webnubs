@@ -48,6 +48,7 @@ return new class extends Migration
             $table->string('reason', 255)->nullable();
             $table->json('detail')->nullable();
             $table->timestamp('created_at')->useCurrent();
+            $table->index(['learner_key', 'content_id']);
         });
 
         Schema::create('webnubs_access_tokens', function (Blueprint $table) {

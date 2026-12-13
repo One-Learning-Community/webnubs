@@ -29,7 +29,7 @@
 // 1. FRAMING IS COMPUTED HERE, WITH TextEncoder OVER JSON.stringify, because the viewer
 //    exports no byte measurement this page can reach (@webnubs/viewer, runtime/<build>/viewer.js, exports only
 //    VIEWER_EN, buildViewerGrant and createViewer, and the import map has no
-//    @webnubs/protocol-types entry). It must match App\Grout\State\AttemptRecord::framingBytes
+//    @webnubs/protocol-types entry). It must match WebNubs\Laravel\Delivery\State\AttemptRecord::framingBytes
 //    BYTE FOR BYTE: if this under-counts, the viewer admits writes the server refuses; if it
 //    over-counts, the viewer refuses writes that would fit. The pin test runs both.
 //

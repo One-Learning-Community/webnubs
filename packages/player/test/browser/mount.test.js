@@ -93,6 +93,30 @@ describe('mountPlacements', () => {
     expect(b.querySelector('[data-grout-status]').textContent).toBe('mounted 1 of 1 widget(s)');
   });
 
+  it('leaves a placement the server refused alone, and mounts its neighbour', async () => {
+    const [good] = page([inlineBlock('two', 't2')]);
+    const refused = document.createElement('div');
+    refused.setAttribute('data-grout-placement', '');
+    refused.setAttribute('data-grout-refused', '');
+    const reason = document.createElement('p');
+    reason.setAttribute('data-grout-status', '');
+    reason.dataset.ok = 'false';
+    reason.textContent = 'module acme is not installed';
+    refused.append(reason);
+    document.body.prepend(refused);
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const deps = fakes();
+    const results = await mountPlacements({ document, region: createSharedLiveRegion(document), ...deps });
+
+    const status = refused.querySelector('[data-grout-status]');
+    expect(status.textContent).toBe('module acme is not installed');
+    expect(status.dataset.ok).toBe('false');
+    expect(results).toHaveLength(1);
+    expect(errors).not.toHaveBeenCalled();
+    expect(good.querySelector('[data-grout-status]').dataset.ok).toBe('true');
+    errors.mockRestore();
+  });
+
   it('refuses an unknown dataFormat without creating a viewer for it', async () => {
     const [a, b] = page([{ ...inlineBlock('one', 't1'), dataFormat: 2 }, inlineBlock('two', 't2')]);
     const deps = fakes();

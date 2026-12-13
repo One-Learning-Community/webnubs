@@ -157,7 +157,11 @@ async function mountFramed(placement, block, { mountFrame }) {
  * @returns {Promise<Array<{placement: Element, ok: boolean, stats?: any, error?: Error}>>}
  */
 export function mountPlacements({ document, ...deps }) {
-  const placements = [...document.querySelectorAll('[data-grout-placement]')];
+  // A placement the server refused carries `data-grout-refused` (or no data block at all): it
+  // already says why in its status line, so the player leaves it alone and reports nothing.
+  const placements = [...document.querySelectorAll('[data-grout-placement]')].filter(
+    (placement) => !placement.hasAttribute('data-grout-refused') && placement.querySelector('[data-grout-data]') !== null,
+  );
   return Promise.all(
     placements.map(async (placement) => {
       try {

@@ -2,7 +2,8 @@
 
 namespace WebNubs\Laravel\Delivery\Prebuilt;
 
-use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 use WebNubs\Laravel\Delivery\ExternalsCheck;
@@ -131,14 +132,19 @@ final class PrebuiltSet
 
     private function activate(SetKind $kind, SetManifest $manifest, string $disk, string $path, bool $known): PrebuiltSetRecord
     {
-        $record = DB::transaction(function () use ($kind, $manifest, $disk, $path) {
-            PrebuiltSetRecord::where('kind', $kind->value)->update(['active' => false]);
+        // Two installs of one kind must not interleave their deactivate and activate.
+        try {
+            $record = Cache::lock("webnubs:prebuilt:{$kind->value}", 30)->block(10, fn () => DB::transaction(function () use ($kind, $manifest, $disk, $path) {
+                PrebuiltSetRecord::where('kind', $kind->value)->update(['active' => false]);
 
-            $record = PrebuiltSetRecord::firstOrNew(['kind' => $kind->value, 'build' => $manifest->build]);
-            $record->fill(['disk' => $disk, 'path' => $path, 'manifest' => $manifest->toArray(), 'active' => true])->save();
+                $record = PrebuiltSetRecord::firstOrNew(['kind' => $kind->value, 'build' => $manifest->build]);
+                $record->fill(['disk' => $disk, 'path' => $path, 'manifest' => $manifest->toArray(), 'active' => true])->save();
 
-            return $record;
-        });
+                return $record;
+            }));
+        } catch (LockTimeoutException $e) {
+            throw new PrebuiltSetRefused("Another {$kind->value} install is activating right now. Try again in a moment; the active {$kind->value} is unchanged.", 0, $e);
+        }
         $record->outcome = $known ? 'activated' : 'installed';
 
         return $record;

@@ -4,6 +4,7 @@ namespace WebNubs\Laravel\Delivery\Page;
 
 use Illuminate\Http\Request;
 use InvalidArgumentException;
+use UnexpectedValueException;
 use WebNubs\Laravel\Delivery\Access\AccessTokens;
 use WebNubs\Laravel\Delivery\Content\ContentResolver;
 use WebNubs\Laravel\Delivery\Content\PublishedContent;
@@ -25,7 +26,8 @@ use WebNubs\Laravel\Delivery\State\StateStore;
  */
 final class PlayerPage
 {
-    private const DATA_FORMAT = 1;
+    /** The player data contract this host writes; `ExternalsCheck::assertPlayer` refuses a player that reads another. */
+    public const DATA_FORMAT = 1;
 
     public function __construct(
         private readonly ContentResolver $content,
@@ -55,17 +57,25 @@ final class PlayerPage
             if (isset($found[$id])) {
                 throw new InvalidArgumentException("Content \"{$id}\" is placed twice on one page; a placement's id is its state scope, so each id may appear once.");
             }
+            if (str_contains($id, '/')) {
+                throw new InvalidArgumentException("Content id \"{$id}\" contains a \"/\"; an id is a segment of the state URL, so it may not.");
+            }
             $found[$id] = $this->find($id);
         }
 
         $framed = Isolation::current() === Isolation::Frame;
+        // A framed outer page maps only the player, but the frames it makes need the runtime: fail
+        // here, not with a page stuck at "booting…".
         $importMap = $framed ? $this->importMap->forFramedOuterPage() : $this->importMap->forPage();
+        if ($framed) {
+            $this->active->manifest(SetKind::Runtime) ?? throw new RuntimeNotInstalled;
+        }
 
         $placements = [];
         foreach ($found as $id => $content) {
             try {
                 $placements[] = Placement::block((string) $id, $framed ? $this->framedBlock($content, $request) : $this->inlineBlock($content, $request));
-            } catch (ModuleNotInstalled|ConfigVersionMismatch $refusal) {
+            } catch (ModuleNotInstalled|ConfigVersionMismatch|InvalidArgumentException $refusal) {
                 $placements[] = Placement::refused((string) $id, $refusal->getMessage());
             }
         }
@@ -159,6 +169,12 @@ final class PlayerPage
         // The page learner is minted here if the host's scheme mints, and the token is bound to
         // it: every request the page's adapter makes then names this learner without a session.
         $learner = $this->learners->current($request);
+        if ($learner === '' || strlen($learner) > 64) {
+            throw new UnexpectedValueException(
+                get_class($this->learners).'::current() returned a learner key of '.strlen($learner)
+                .' bytes; a key is 1 to 64 characters (the learner_key columns are string(64)).'
+            );
+        }
 
         return [
             'stateUrl' => $this->endpoints->state(),

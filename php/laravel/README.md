@@ -242,6 +242,12 @@ $this->app->bind(ContentResolver::class, MyContentResolver::class);
 $this->app->bind(LearnerResolver::class, MyLearnerResolver::class);
 ```
 
+The learner key is 1 to 64 characters, because the `learner_key` columns are `string(64)`. The page
+refuses an empty key or a longer one with an exception that names your resolver class.
+
+A content id is 1 to 255 characters and holds no `/`, because it is one segment of the state URL.
+The page refuses an id with a slash.
+
 The learner key scopes every state, event and incident row. It never reaches the browser: no
 response, page or data block carries it.
 
@@ -264,6 +270,7 @@ The keys sit under `webnubs.delivery`. The package merges your values over these
 | `prefix` | `webnubs` | The URL prefix and the route-name prefix (`webnubs.state.show`). |
 | `bearer_middleware` | `[]` | Middleware added to the bearer routes, before the package's own bearer middleware. |
 | `refresh_middleware` | `['web']` | Middleware for the token refresh route. It needs a session and CSRF. |
+| `frame_middleware` | `['web']` | Middleware for the frame route, applied before `FramePolicyHeader`. Put your authentication here. |
 | `assets_url` | `null` | The base URL the module disk is served from, such as a CDN. `null` uses the module disk's own URL for `module_prefix`. |
 | `runtime_dir` | `runtime` | The folder for runtime builds, at `<module_prefix>/runtime/<build>/`. |
 | `player_dir` | `player` | The folder for player builds, at `<module_prefix>/player/<build>/`. |
@@ -286,17 +293,21 @@ With `routes` set to `true`, the package registers these. Each name is prefixed 
 | `POST /{prefix}/events` | `events.store` | Bearer |
 | `POST /{prefix}/incidents` | `incidents.store` | Bearer |
 | `POST /{prefix}/tokens` | `tokens.store` | `refresh_middleware` |
-| `GET /{prefix}/frame/{content}` | `frame` | `web`, `FramePolicyHeader` |
+| `GET /{prefix}/frame/{content}` | `frame` | `frame_middleware`, `FramePolicyHeader` |
 
 The frame route answers 404 unless `isolation` is `frame`.
 
 The bearer routes run without a session, without CSRF and without the session's error sharing. The
 token is their only credential, and it is good for one learner and one content id. `{content}` is
-the raw string id, never a bound model. Rate limiting is yours: add a throttle to
-`bearer_middleware` and `refresh_middleware`.
+the raw string id, never a bound model. The package's routes ship with no throttle. Rate limiting
+is yours: add one through `bearer_middleware` and `refresh_middleware`.
 
-Only the token refresh uses the session. It checks the session's learner with `known()` and answers
-with a fresh token for the content id the old one named.
+Only the token refresh uses the session. The page posts the content id (`contentInstanceId`) and
+the token being replaced in the request body, and sends the CSRF token as the `X-CSRF-TOKEN`
+header, not in the body. The refresh works out the learner in this order. First, the learner of the
+replaced token, if it is unexpired or expired within `token_refresh_grace`. Then `known()`. If
+neither gives a learner, the answer is 401: a refresh never creates one. The fresh token is for the
+content id in the body.
 
 ### Calling the services from your own routes
 
@@ -463,6 +474,10 @@ render the document with `PlayerPage::frame($contentId)` and `PlayerPolicy::fram
 Set `assets_url` to the base URL the module disk is served from, such as a CDN or a mirror. The
 widgets, the runtime and the player all sit beneath it. The import map's URLs, the policy's sources
 and the frame document's policy all name that origin, and every file keeps its integrity value.
+
+In frame mode the frame document's origin is opaque, so the viewer's fetches from inside it carry
+`Origin: null`. The CDN must answer them with `Access-Control-Allow-Origin: *` (or allow the
+`null` origin), or the frame cannot load the widgets.
 
 ### Pruning tokens
 

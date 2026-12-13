@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use WebNubs\Laravel\Delivery\Access\AccessTokens;
+use WebNubs\Laravel\Delivery\Http\IncidentIntake;
 use WebNubs\Laravel\Delivery\Http\Refusal;
 
 /**
@@ -37,7 +38,8 @@ final class Bearer
         if ($named !== null && ! is_string($named)) {
             return Refusal::forbidden()->render();
         }
-        $named ??= $request->json('contentInstanceId');
+        // An oversized body is never decoded here: the intake refuses it by its raw length.
+        $named ??= strlen($request->getContent()) > self::bodyCap() ? null : $request->json('contentInstanceId');
 
         if (is_string($named) && ! hash_equals($token->contentId, $named)) {
             return Refusal::forbidden()->render();
@@ -47,5 +49,11 @@ final class Bearer
         $request->attributes->set(self::CONTENT, $token->contentId);
 
         return $next($request);
+    }
+
+    /** The larger of the events and incidents body caps. */
+    private static function bodyCap(): int
+    {
+        return max((int) config('webnubs.delivery.max_event_bytes'), IncidentIntake::MAX_BODY_BYTES);
     }
 }

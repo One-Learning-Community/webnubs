@@ -9,5 +9,10 @@ namespace WebNubs\Laravel\Delivery\Content;
  */
 interface ContentResolver
 {
+    /**
+     * An id is 1 to 255 characters and holds no `/`: it is a segment of the state URL
+     * (`state/{content}/{widget}`), and an encoded slash is decoded before routing. `PlayerPage`
+     * refuses an id with a `/`.
+     */
     public function find(string $contentId): ?PublishedContent;
 }

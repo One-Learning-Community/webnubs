@@ -13,7 +13,10 @@ use Illuminate\Http\Request;
  */
 interface LearnerResolver
 {
-    /** The page learner, minting one if the host's scheme does. */
+    /**
+     * The page learner, minting one if the host's scheme does. The key is 1 to 64 characters
+     * (the `learner_key` columns are `string(64)`); `PlayerPage` refuses any other.
+     */
     public function current(Request $request): string;
 
     /** The page learner only if one already exists. A token refresh must never mint one. */

@@ -98,19 +98,19 @@ final class WebNubsServiceProvider extends ServiceProvider
      */
     private function registerDelivery(): void
     {
-        $this->app->scoped(ActiveSets::class);
-        $this->app->scoped(RuntimeImportMap::class);
-        $this->app->scoped(PlayerPage::class);
-        $this->app->scoped(PageRenders::class);
-        $this->app->scoped(CspNonce::class, RandomCspNonce::class);
-        $this->app->bind(HostThemes::class, NoHostThemes::class);
-        $this->app->bind(PlayerEndpoints::class, RouteEndpoints::class);
-        $this->app->bind(ExternalsCheck::class, fn ($app) => new ExternalsCheck($app->make(ActiveSets::class)));
+        $this->app->scopedIf(ActiveSets::class);
+        $this->app->scopedIf(RuntimeImportMap::class);
+        $this->app->scopedIf(PlayerPage::class);
+        $this->app->scopedIf(PageRenders::class);
+        $this->app->scopedIf(CspNonce::class, RandomCspNonce::class);
+        $this->app->bindIf(HostThemes::class, NoHostThemes::class);
+        $this->app->bindIf(PlayerEndpoints::class, RouteEndpoints::class);
+        $this->app->bindIf(ExternalsCheck::class, fn ($app) => new ExternalsCheck($app->make(ActiveSets::class)));
 
-        $this->app->bind(ContentResolver::class, fn () => throw MissingBinding::for(ContentResolver::class));
-        $this->app->bind(LearnerResolver::class, fn () => throw MissingBinding::for(LearnerResolver::class));
+        $this->app->bindIf(ContentResolver::class, fn () => throw MissingBinding::for(ContentResolver::class));
+        $this->app->bindIf(LearnerResolver::class, fn () => throw MissingBinding::for(LearnerResolver::class));
 
-        $this->app->bind(StateStore::class, function ($app) {
+        $this->app->bindIf(StateStore::class, function ($app) {
             $capacity = (int) $app['config']->get('webnubs.delivery.capacity_bytes');
 
             return new EloquentStateStore(
@@ -120,13 +120,13 @@ final class WebNubsServiceProvider extends ServiceProvider
                 $app->make(IncidentLog::class),
             );
         });
-        $this->app->bind(EventSink::class, EloquentEventSink::class);
-        $this->app->bind(IncidentLog::class, EloquentIncidentLog::class);
-        $this->app->bind(AccessTokens::class, fn ($app) => new EloquentAccessTokens(
+        $this->app->bindIf(EventSink::class, EloquentEventSink::class);
+        $this->app->bindIf(IncidentLog::class, EloquentIncidentLog::class);
+        $this->app->bindIf(AccessTokens::class, fn ($app) => new EloquentAccessTokens(
             (int) $app['config']->get('webnubs.delivery.token_ttl'),
             (int) $app['config']->get('webnubs.delivery.token_refresh_grace'),
         ));
-        $this->app->bind(EventIntake::class, fn ($app) => new EventIntake(
+        $this->app->bindIf(EventIntake::class, fn ($app) => new EventIntake(
             $app->make(LearnerScope::class),
             $app->make(EventSink::class),
             (int) $app['config']->get('webnubs.delivery.max_event_bytes'),

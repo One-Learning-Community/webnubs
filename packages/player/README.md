@@ -83,8 +83,10 @@ A page holds one import map and one boot script, then a placement for each piece
 ```
 
 `boot.js` mounts every `[data-grout-placement]`. A placement that fails says so in its own status
-line, and the others still mount. A host can write a refusal the same way: a placement with only
-a `[data-grout-status]` line and no data block. An unknown `dataFormat` is refused, never guessed
+line, and the others still mount. A host can write a refusal the same way: a placement marked
+`data-grout-refused` with only a `[data-grout-status]` line and no data block. The player skips a
+placement that has that attribute or no `[data-grout-data]`, and leaves its status text and
+`data-ok` exactly as written. It logs nothing for it. An unknown `dataFormat` is refused, never guessed
 at.
 
 The block shapes:
@@ -102,7 +104,8 @@ capacityBytes, capacityProvenance}`.
 - `token` is a bearer token for one learner and one content id. Every request sends it.
 - `tokenRefreshUrl` answers an expired token. The page posts the refused token, the content id and
   `csrfToken` to it with the page's session, and gets a new token back. `csrfToken` is spent only
-  on that.
+  on that. A request with no session has no token to give, so `csrfToken` is left out of
+  `persistence` then.
 - `capacityBytes` and `capacityProvenance` say how much state the host will store, and where that
   number came from.
 

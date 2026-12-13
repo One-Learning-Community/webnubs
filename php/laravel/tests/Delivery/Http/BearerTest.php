@@ -130,4 +130,13 @@ class BearerTest extends DeliveryTestCase
 
         $this->raw('GET', '/unguarded/estimation-demo/'.self::NUB)->assertUnauthorized();
     }
+
+    #[Test]
+    public function an_oversized_events_body_is_refused_without_being_decoded(): void
+    {
+        $this->useBearer('estimation-demo');
+        $big = '{"contentInstanceId":"estimation-demo","pad":"'.str_repeat('x', 70000);   // not even valid JSON
+
+        $this->raw('POST', '/webnubs/events', $big)->assertStatus(413);
+    }
 }

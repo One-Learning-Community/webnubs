@@ -2,6 +2,7 @@
 
 namespace WebNubs\Laravel\Delivery;
 
+use WebNubs\Laravel\Delivery\Page\PlayerPage;
 use WebNubs\Laravel\Delivery\Prebuilt\ActiveSets;
 use WebNubs\Laravel\Delivery\Prebuilt\PrebuiltSetRefused;
 use WebNubs\Laravel\Delivery\Prebuilt\SetKind;
@@ -88,9 +89,9 @@ final class ExternalsCheck
      */
     public function assertPlayer(SetManifest $player): void
     {
-        if ($player->dataFormat !== 1) {
+        if ($player->dataFormat !== PlayerPage::DATA_FORMAT) {
             throw new PrebuiltSetRefused(
-                'This player reads dataFormat '.json_encode($player->dataFormat).', and this host writes dataFormat 1. '
+                'This player reads dataFormat '.json_encode($player->dataFormat).', and this host writes dataFormat '.PlayerPage::DATA_FORMAT.'. '
                 .'Install a player built for this host. The active player is unchanged.'
             );
         }

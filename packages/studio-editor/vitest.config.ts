@@ -46,6 +46,7 @@ export default defineConfig({
       'test/publish-gate.test.js',
       'test/preview.test.js',
       'test/theme-section.test.js',
+      'test/exposed-check.test.js',
     ],
     browser: {
       enabled: true,

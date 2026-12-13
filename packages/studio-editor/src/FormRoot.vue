@@ -318,7 +318,7 @@ export default defineComponent({
     checkConfig: { type: Function, default: null },
   },
   emits: ['change', 'content', 'submit', 'refused', 'tokens', 'themeInvalid'],
-  setup(props, { emit }) {
+  setup(props, { emit, expose }) {
     const editor = createEditorContext({
       // A getter, so the context reads the live prop rather than the object that
       // happened to be passed at mount.
@@ -450,25 +450,20 @@ export default defineComponent({
      */
     const publishing = ref(false);
 
-    async function onSubmit() {
-      // BEFORE THE VALIDATION PASS, AND ONLY ON THE PUBLISHABLE PATH. An editor with no
-      // publish transaction (`publish === null`) runs no transaction to re-enter, never
-      // sets this flag, and must keep submitting whatever `publishing` happens to hold.
-      if (props.publish !== null && publishing.value) return;
-
+    /**
+     * THE PUBLISH GATES, ON THEIR OWN, so an embedder with no Publish bar can ask them
+     * (`check`, exposed below) and a Publish attempt asks the very same function. They
+     * validate every mounted field first (A-5's other permitted moment), then run in the
+     * order the comments inside give, and render the same refusal either way. They send
+     * nothing: what happens on a pass is the caller's.
+     *
+     * @returns {{ok: true, config: unknown} | {ok: false, reason: 'needs-attention' | 'invalid' | 'widget', entries?: Array<object>, widget?: Array<object>}}
+     */
+    function runGates() {
       // A-5's other permitted moment: every mounted field is validated, so a field
       // nobody has blurred shows its error for the first time here.
       editor.submit();
-
-      if (props.publish === null) {
-        emit('submit', { state: editor.state });
-        return;
-      }
-
-      publishing.value = true;
-
-      try {
-        const config = editor.materialise('');
+      const config = editor.materialise('');
 
         /*
          * THE GATE, AND IT RUNS BEFORE ANYTHING IS WRITTEN (MIGRATE-044). Derived
@@ -490,7 +485,7 @@ export default defineComponent({
           // The attempt, not the episode. See `refusalAttempt` where it is declared.
           refusalAttempt.value += 1;
           emit('refused', { entries, invalid: false });
-          return;
+          return { ok: false, reason: 'needs-attention', entries };
         }
 
         /*
@@ -509,7 +504,7 @@ export default defineComponent({
          */
         if (Object.keys(editor.state.errors).length > 0) {
           emit('refused', { entries: [], invalid: true });
-          return;
+          return { ok: false, reason: 'invalid' };
         }
 
         /*
@@ -523,8 +518,30 @@ export default defineComponent({
           refusal.value = describeWidgetProblems(widgetProblems, props.formSchema);
           refusalAttempt.value += 1;
           emit('refused', { entries: [], invalid: false, widget: widgetProblems });
-          return;
+          return { ok: false, reason: 'widget', widget: widgetProblems };
         }
+
+        return { ok: true, config };
+    }
+
+    async function onSubmit() {
+      // BEFORE THE VALIDATION PASS, AND ONLY ON THE PUBLISHABLE PATH. An editor with no
+      // publish transaction (`publish === null`) runs no transaction to re-enter, never
+      // sets this flag, and must keep submitting whatever `publishing` happens to hold.
+      if (props.publish !== null && publishing.value) return;
+
+      if (props.publish === null) {
+        editor.submit();
+        emit('submit', { state: editor.state });
+        return;
+      }
+
+      publishing.value = true;
+
+      try {
+        const verdict = runGates();
+        if (!verdict.ok) return;
+        const config = verdict.config;
 
         const outcome = await props.publish({ config, state: editor.state });
         // Only the OUTCOME is announced. The refusal announces itself, on mount, so
@@ -535,6 +552,17 @@ export default defineComponent({
         publishing.value = false;
       }
     }
+
+    /*
+     * WHAT AN EMBEDDER WITH NO PUBLISH BAR MAY CALL, through a template ref. `check` runs the
+     * publish gates above and renders their refusal, exactly as a Publish attempt would, and
+     * resolves to the verdict; it publishes nothing. `announce` speaks through the form's one
+     * live region, so an embedder that saved on its own still has a single place to say so.
+     */
+    expose({
+      check: async () => runGates(),
+      announce: (text) => editor.announce(text),
+    });
 
     /** The Theme section's values, passed on to the embedder unchanged. */
     const onTokens = (next) => emit('tokens', next);

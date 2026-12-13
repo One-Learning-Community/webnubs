@@ -72,6 +72,13 @@ picker that rejects writes nothing; the text control is still there.
   Each problem is listed in the refusal against the field its pointer reaches
   (`describeWidgetProblems`), and activating it moves focus there. A throw or an answer in
   any other shape refuses too; `refused` then carries `widget`, the problems.
+- `check()` and `announce(text)` are exposed for an embedder that owns its own save and passes
+  `publish: null`, so there is no Publish bar. Reach them through a template ref. `check()` runs
+  the same gates a Publish attempt runs, in the same order (fields that need a value, invalid
+  values, the widget's own check), renders the same refusal, and resolves to
+  `{ok: true, config}` or `{ok: false, reason}`, where `reason` is `'needs-attention'`,
+  `'invalid'` or `'widget'`. It saves nothing. `announce` speaks through the form's one live
+  region, so the embedder can say "saved" in the same place the form speaks.
 - `layout` is `'stacked'` (the default) or `'side-by-side'`. Stacked puts the preview
   beside the form only when the editor's own container is at least 1152px wide, so the form
   keeps its full measure. Side by side does it from 60rem, for a page whose point is

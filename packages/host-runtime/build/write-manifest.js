@@ -2,6 +2,7 @@
 // with it (the determinism gate runs a bare `vite build`): copy the viewer in beside the runtime, then write dist/runtime.json
 // from the bytes actually in dist/. A row whose file the build did not emit is refused here,
 // naming it, so a stale table and a fresh dist cannot publish a manifest that points nowhere.
+import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';

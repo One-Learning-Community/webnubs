@@ -78,13 +78,19 @@ async function save() {
 | `preview` | What the preview hands the viewer: `{origins, manifest, tokens?, content}`, the same inputs a learner page's viewer gets, with `content` holding this one instance. |
 | `tokens` | Optional. Turns on the Theme section: `{declarations, values, host, authorTheming, group}`. Leave it out and there is no Theme section and no tokens are handed back. |
 | `pickAsset` | Optional. Your media library's picker, so authors can choose images and files. It returns a promise of `{outcome: 'chosen', source}` or `{outcome: 'cancelled'}`. Without it, the "Choose an asset" button stays disabled. |
-| `problems` | Optional. Your server's last refusal: `{message, problems: [{pointer, message}]}`. `message` is your own sentence. The editor lists each problem under a "Not saved" heading, named the way the form names that field, and activating one moves focus to it. |
+| `problems` | Optional. Your server's last refusal: `{message, problems: [{pointer, message}]}`. `message` is your own sentence. The editor lists each problem under a "Not saved" heading, named the way the form names that field, and activating one moves focus to it. The next `check()` hides it, since it was about the attempt before; set a new value to show a new refusal. |
+
+The editor opens what these props describe. If you point it at different inputs (another asset,
+say, in a single-page app), it opens them afresh: it compares them by value, so writing them as
+inline objects in your template is fine. `problems` is the one prop it reads live.
 
 ### What it gives back
 
 - **`content`**, an event, once when the settings open and after every edit after that:
   `{config, configVersion}`, the whole document. With theming on it also carries `tokens` and
-  `themeInvalid`.
+  `themeInvalid`. If the settings could not be brought up to the installed version (one of the
+  widget's upgrade steps failed), the editor shows that it could not open them, and sends no
+  `content` at all: those settings are at no version the widget describes.
 - **`check()`**, through a template ref. Call it before you save. It runs, in order:
   1. the settings are open, and every upgrade step applied (a step that failed leaves settings
      no version of the widget describes, so they are never handed back as valid);

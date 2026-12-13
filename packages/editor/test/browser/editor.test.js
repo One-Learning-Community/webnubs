@@ -22,14 +22,14 @@ const realViewer = () => import('@webnubs/viewer');
 const CLEAN = Object.freeze({ title: 'Photosynthesis', audience: 'learner' });
 
 /** The preview inputs, the shape grout-host's ViewerInputs::previewFor builds. */
-const previewFor = (config, configVersion = 2) => ({
+const previewFor = (config, configVersion = 2, widgetId = 'w1') => ({
   origins: { primary: REMOTE },
   content: {
     schemaVersion: 1,
     contentInstanceId: 'editor-test',
     widgets: [
       {
-        widgetId: 'w1',
+        widgetId,
         module: { origin: 'primary', path: 'widget.js', integrity: INTEGRITY },
         config,
         configVersion,
@@ -115,16 +115,21 @@ describe('WebNubsEditor', () => {
   });
 
   it('a throwing upgrade step leaves nothing to save', async () => {
-    const { editor } = mount({
+    const { editor, emitted } = mount({
       config: { heading: 'Old title', audience: 'learner' },
       configVersion: 1,
       migrations: fixture('migrations-throws.js'),
     });
-    await opened();
+    // The could-not-open state, naming the step that failed, and no editable form.
+    await expect.poll(() => document.querySelector('.wn-unbuilt-form')?.textContent ?? '', { timeout: 5000 }).toContain(
+      'this step cannot read the old shape',
+    );
+    expect(control('/title')).toBeNull();
+    // Nothing is handed out as a document at the installed version.
+    expect(emitted.content).toEqual([]);
     const verdict = await editor.value.check();
     expect(verdict).toEqual({ ok: false, reason: 'not-upgraded' });
     await nextTick();
-    expect(refusalHeading()).not.toBeNull();
     expect(document.activeElement).toBe(refusalHeading());
   });
 
@@ -206,6 +211,47 @@ describe('WebNubsEditor', () => {
     await expect.poll(() => document.activeElement).toBe(control('/title'));
   });
 
+  it("a host's old refusal is hidden once check() runs again, until the host sends a new one", async () => {
+    const { editor, problems } = mount({ config: { title: 'Photosynthesis' } });
+    await opened();
+    problems.value = { message: 'The server refused this. Nothing was saved.', problems: [{ pointer: '/title', message: 'Too short.' }] };
+    await expect.poll(() => refusalHeading()).not.toBeNull();
+    // The author changes something and presses the host's Save again: the editor's own gate
+    // (a required field) refuses, and the server's old sentence must not stay beside it.
+    const verdict = await editor.value.check();
+    expect(verdict.reason).toBe('needs-attention');
+    await nextTick();
+    expect(document.body.textContent).not.toContain('The server refused this.');
+    problems.value = { message: 'A second refusal. Nothing was saved.', problems: [] };
+    await expect.poll(() => document.body.textContent).toContain('A second refusal.');
+  });
+
+  it('opening another instance in the same component shows and checks that instance', async () => {
+    const current = ref({ widgetId: 'w1', module: 'editor-test-card', config: CLEAN, configVersion: 2 });
+    const editor = ref(null);
+    const Harness = defineComponent({
+      setup: () => () =>
+        h(WebNubsEditor, {
+          ref: editor,
+          widget: current.value,
+          module: { path: 'editor-test-card', configVersion: 2, customFieldTags: [] },
+          files: { formSchema: fixture('form-schema.json'), catalog: fixture('catalog.json'), migrations: null },
+          locale: 'en',
+          preview: previewFor(current.value.config, 2, current.value.widgetId),
+          loadViewer: realViewer,
+        }),
+    });
+    const screen = render(Harness);
+    unmounts.push(() => screen.unmount());
+    await opened();
+    expect(control('/title').value).toBe('Photosynthesis');
+    current.value = { widgetId: 'w2', module: 'editor-test-card', config: { title: 'Respiration', audience: 'instructor' }, configVersion: 2 };
+    await expect.poll(() => control('/title')?.value, { timeout: 5000 }).toBe('Respiration');
+    await expect
+      .poll(async () => (await editor.value.check()).config?.title ?? null, { timeout: 5000 })
+      .toBe('Respiration');
+  });
+
   it('problems with an unknown pointer are listed by pointer', async () => {
     const { problems } = mount();
     await opened();
@@ -278,6 +324,33 @@ describe('WebNubsEditor', () => {
     expect(save).not.toBeNull();
     expect(form.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(save.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("the form's look reaches the actions slot and stops at the preview", async () => {
+    const Harness = defineComponent({
+      setup: () => () =>
+        h(
+          WebNubsEditor,
+          {
+            widget: { widgetId: 'w1', module: 'editor-test-card', config: CLEAN, configVersion: 2 },
+            module: { path: 'editor-test-card', configVersion: 2, customFieldTags: [] },
+            files: { formSchema: fixture('form-schema.json'), catalog: null, migrations: null },
+            locale: 'en',
+            preview: previewFor(CLEAN),
+            loadViewer: realViewer,
+          },
+          { actions: () => h('button', { type: 'button', id: 'host-save', class: 'wn-button' }, 'Save') },
+        ),
+    });
+    const screen = render(Harness);
+    unmounts.push(() => screen.unmount());
+    await opened();
+    const save = document.getElementById('host-save');
+    // The form's tokens apply: the 44px target floor is the studio's --wn-target-min.
+    expect(getComputedStyle(save).minBlockSize).toBe('44px');
+    // The preview sees none of them, as learners' pages do not.
+    const stage = document.querySelector('.wn-editor-preview__root');
+    expect(getComputedStyle(stage).getPropertyValue('--wn-target-min').trim()).toBe('');
   });
 
   it('without tokens there is no theme section', async () => {

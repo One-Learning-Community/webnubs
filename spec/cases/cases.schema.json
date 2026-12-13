@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grout:spec:cases",
+  "title": "Grout validation cases",
+  "description": "The format of every file under spec/cases/. A file is an array of groups; which group shape applies is given by the folder the file sits in (settings, envelope, form-schema). See README.md.",
+  "$defs": {
+    "requirement": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[A-Z0-9]+-[0-9]{3}$" }
+    },
+    "pointer": {
+      "type": "string",
+      "description": "An RFC 6901 JSON Pointer.",
+      "pattern": "^(/([^~/]|~[01])*)*$"
+    },
+    "description": { "type": "string", "minLength": 1 },
+    "verdict": {
+      "description": "valid: false requires a non-empty error list; valid: true forbids one.",
+      "if": { "properties": { "valid": { "const": false } } },
+      "then": { "anyOf": [{ "required": ["errors"] }, { "required": ["faults"] }] },
+      "else": { "not": { "anyOf": [{ "required": ["errors"] }, { "required": ["faults"] }] } }
+    },
+
+    "settingsFile": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "schema", "tests"],
+        "properties": {
+          "description": { "$ref": "#/$defs/description" },
+          "schema": { "description": "A form subschema, exactly as a widget's form schema would hold it." },
+          "metadata": { "type": "object", "description": "The content document's metadata block, for asset references." },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["description", "requirement", "value", "valid"],
+              "$ref": "#/$defs/verdict",
+              "properties": {
+                "description": { "$ref": "#/$defs/description" },
+                "requirement": { "$ref": "#/$defs/requirement" },
+                "value": { "description": "The settings value checked against the group's schema." },
+                "valid": { "type": "boolean" },
+                "errors": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["pointer"],
+                    "properties": {
+                      "pointer": { "$ref": "#/$defs/pointer" },
+                      "check": { "enum": ["url", "asset-ref", "markdown", "markdown-inline"] }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "envelopeFile": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "tests"],
+        "properties": {
+          "description": { "$ref": "#/$defs/description" },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["description", "requirement", "envelope", "valid"],
+              "$ref": "#/$defs/verdict",
+              "properties": {
+                "description": { "$ref": "#/$defs/description" },
+                "requirement": { "$ref": "#/$defs/requirement" },
+                "envelope": { "type": "object", "description": "A whole content document, valid in shape." },
+                "valid": { "type": "boolean" },
+                "faults": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["pointer", "code"],
+                    "properties": {
+                      "pointer": { "$ref": "#/$defs/pointer" },
+                      "code": {
+                        "enum": [
+                          "duplicate-widget-id",
+                          "duplicate-slot-id",
+                          "dangling-slot",
+                          "self-claim",
+                          "container-claims-container",
+                          "double-claim"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "formSchemaFile": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "tests"],
+        "properties": {
+          "description": { "$ref": "#/$defs/description" },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["description", "requirement", "schema", "valid"],
+              "$ref": "#/$defs/verdict",
+              "properties": {
+                "description": { "$ref": "#/$defs/description" },
+                "requirement": { "$ref": "#/$defs/requirement" },
+                "schema": { "description": "A whole form-schema.json document, as a widget publishes it." },
+                "valid": { "type": "boolean" },
+                "errors": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["pointer"],
+                    "properties": { "pointer": { "$ref": "#/$defs/pointer" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

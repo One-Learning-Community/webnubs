@@ -1,0 +1,21 @@
+[
+  {
+    "description": "a url field accepts only an allowed scheme",
+    "schema": { "type": "string", "x-grout": { "field": "url", "label": "w.site" } },
+    "tests": [
+      {
+        "description": "an https url",
+        "requirement": ["FORM-022"],
+        "value": "https://example.org/a",
+        "valid": true
+      },
+      {
+        "description": "an http url",
+        "requirement": ["FORM-022"],
+        "value": "http://example.org/a",
+        "valid": false,
+        "errors": [{ "pointer": "", "check": "url" }]
+      }
+    ]
+  }
+]

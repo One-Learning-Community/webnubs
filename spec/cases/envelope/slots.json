@@ -1,0 +1,54 @@
+[
+  {
+    "description": "a slot names exactly one other entry",
+    "tests": [
+      {
+        "description": "a container holding one widget",
+        "requirement": ["ENVELOPE-031"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": { "url": "https://cdn.example.test/w.js", "integrity": "sha256-x" },
+              "slots": [{ "slotId": "one", "childWidgetId": "quiz", "label": "Step 1" }],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "quiz",
+              "configVersion": 1,
+              "config": {},
+              "module": { "url": "https://cdn.example.test/w.js", "integrity": "sha256-x" }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a slot naming a widget no entry carries",
+        "requirement": ["ENVELOPE-031"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": { "url": "https://cdn.example.test/w.js", "integrity": "sha256-x" },
+              "slots": [{ "slotId": "one", "childWidgetId": "missing", "label": "Step 1" }],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [{ "pointer": "/widgets/0/slots/0/childWidgetId", "code": "dangling-slot" }]
+      }
+    ]
+  }
+]

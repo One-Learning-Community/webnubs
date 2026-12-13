@@ -1,0 +1,30 @@
+[
+  {
+    "description": "a form schema may not constrain a string with a regular expression",
+    "tests": [
+      {
+        "description": "a string field with no pattern",
+        "requirement": ["FORM-005"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": { "title": { "type": "string", "x-grout": { "label": "w.title", "field": "string" } } }
+        },
+        "valid": true
+      },
+      {
+        "description": "a string field constrained with pattern",
+        "requirement": ["FORM-041"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "title": { "type": "string", "pattern": "^a", "x-grout": { "label": "w.title", "field": "string" } }
+          }
+        },
+        "valid": false,
+        "errors": [{ "pointer": "/properties/title/pattern" }]
+      }
+    ]
+  }
+]

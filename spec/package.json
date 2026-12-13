@@ -8,6 +8,7 @@
     "requirements.json",
     "requirements.schema.json",
     "questions",
+    "cases",
     "README.md",
     "LICENSE"
   ]

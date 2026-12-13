@@ -4,10 +4,8 @@ namespace App\Providers;
 
 use App\Grout\Access\AccessTokens;
 use App\Grout\Authoring\AuthoringFiles;
-use App\Grout\Authoring\WidgetName;
-use App\Grout\Authoring\ContentCheck;
 use App\Grout\Authoring\MigrationRunner;
-use App\Grout\Authoring\StructureCheck;
+use App\Grout\Authoring\WidgetName;
 use App\Grout\Csp\CspNonce;
 use App\Grout\Installer\FormSchemaGate;
 use App\Grout\Installer\ModuleInstaller;
@@ -39,13 +37,6 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(CspNonce::class);
 
-        // The form schema install gate runs the workspace's @webnubs/form-schema with node. Only
-        // an install that lists a form schema calls it.
-        $this->app->bind(FormSchemaGate::class, fn () => new FormSchemaGate(
-            base_path('scripts/check-form-schema.mjs'),
-            (string) config('grout.workspace'),
-        ));
-
         $this->app->bind(ModuleInstaller::class, fn ($app) => new ModuleInstaller(
             public_path(config('grout.public_path')),
             config('grout.widgets_dir'),
@@ -76,42 +67,17 @@ class AppServiceProvider extends ServiceProvider
         // FORM-043: the name a widget is shown by, memoised for one request.
         $this->app->scoped(WidgetName::class, fn ($app) => new WidgetName($app->make(AuthoringFiles::class)));
 
-        // The author page's save re-runs the browser's needs-attention derivation and validator
-        // in node (FORM-026, MIGRATE-044). Only a save calls it.
-        // Which node that is: GROUT_NODE, else the one a build command recorded, else PATH.
+        // The server-side migration runner is the one place this host still runs node. Which node
+        // that is: GROUT_NODE, else the one a build command recorded, else PATH. The install gate,
+        // the save check and the structure check are webnubs/laravel's, resolved by the container.
         $this->app->bind(NodeBinary::class, fn () => new NodeBinary(
             (string) config('grout.node_record'),
             config('grout.node'),
         ));
 
-        $this->app->bind(ContentCheck::class, function ($app) {
-            ['binary' => $binary, 'reason' => $reason] = $app->make(NodeBinary::class)->resolve();
-
-            return new ContentCheck(
-                base_path('scripts/check-content.mjs'),
-                (string) config('grout.workspace'),
-                node: $binary,
-                nodeReason: $reason,
-            );
-        });
-
-        // The composition page's whole-envelope check (quick task 260928-g4h): content-validate's
-        // validateEnvelopeStructure and the viewer's checkGates, in node, bound exactly as
-        // ContentCheck is. Only a composition write calls it.
-        $this->app->bind(StructureCheck::class, function ($app) {
-            ['binary' => $binary, 'reason' => $reason] = $app->make(NodeBinary::class)->resolve();
-
-            return new StructureCheck(
-                base_path('scripts/check-structure.mjs'),
-                (string) config('grout.workspace'),
-                node: $binary,
-                nodeReason: $reason,
-            );
-        });
-
         // The editor's open path (openEntry over the records recordsFrom takes, from
         // @webnubs/editor's built open.js), run with node under its permission model. The
-        // conformance adapters call it; the same node resolution as ContentCheck.
+        // conformance adapters call it.
         $this->app->bind(MigrationRunner::class, function ($app) {
             ['binary' => $binary, 'reason' => $reason] = $app->make(NodeBinary::class)->resolve();
 

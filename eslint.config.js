@@ -81,6 +81,8 @@ export default [
       // `vendor/` — the app's authored `scripts/build-runtime.mjs` stays under the
       // published rules.
       'apps/php-host/vendor/**',
+      // The same for the Laravel package's own `composer install` (php/laravel holds no JS).
+      'php/laravel/vendor/**',
       // Every line in here is a deliberate violation; ban-rules.test.js lints it
       // through the ESLint Node API, which does not consult this list.
       'packages/eslint-config/test/fixtures/**',

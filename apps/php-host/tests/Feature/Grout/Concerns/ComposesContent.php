@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Grout\Concerns;
 
+use App\Grout\Authoring\ContentCheckFailed;
 use App\Grout\Authoring\StructureCheck;
 use App\Grout\Installer\FileRole;
 use App\Grout\Installer\ModuleInstaller;
@@ -10,6 +11,7 @@ use App\Models\InstalledModule;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
 
 /**
  * The composition page's world (quick task 260928-g4h), on top of AuthorsContent's: raw
@@ -110,13 +112,16 @@ trait ComposesContent
         $this->storeFile($module, FileRole::ElementManifest, '', $bytes);
     }
 
-    /** A StructureCheck over a stand-in script, for the fail-closed cases. */
-    protected function standInStructureCheck(string $source, int $timeout = 30): StructureCheck
+    /** A StructureCheck that cannot run, for the fail-closed cases. */
+    protected function failingStructureCheck(): StructureCheck
     {
-        $script = "{$this->authorBase}/stand-in-".bin2hex(random_bytes(3)).'.mjs';
-        file_put_contents($script, $source);
-
-        return new StructureCheck($script, (string) config('grout.workspace'), $timeout);
+        return new readonly class(new EnvelopeCheck) extends StructureCheck
+        {
+            public function check(array $widgets): array
+            {
+                throw new ContentCheckFailed("The server's structure check could not run, so nothing was saved: a stand-in.");
+            }
+        };
     }
 
     protected function enforceCsrf(): void

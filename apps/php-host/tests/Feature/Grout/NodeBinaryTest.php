@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Authoring\ContentCheck;
-use App\Grout\Authoring\ContentCheckFailed;
+use App\Grout\Authoring\MigrationRunFailed;
+use App\Grout\Authoring\MigrationRunner;
 use App\Grout\Support\NodeBinary;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
@@ -145,12 +145,12 @@ class NodeBinaryTest extends TestCase
         $gone = "{$this->base}/deleted-node";
         // PATH is stood in by a name that resolves to nothing, as under Herd's PHP-FPM.
         $resolved = (new NodeBinary($this->recordOf($gone), null, 'grout-no-such-node'))->resolve();
-        $check = new ContentCheck(base_path('scripts/check-content.mjs'), (string) config('grout.workspace'), node: $resolved['binary'], nodeReason: $resolved['reason']);
+        $runner = new MigrationRunner(base_path('scripts/run-migrations.mjs'), (string) config('grout.workspace'), node: $resolved['binary'], nodeReason: $resolved['reason']);
 
         try {
-            $check->check((object) ['a' => 'x'], '{"configVersion":1,"type":"object"}');
+            $runner->run(null, (object) ['a' => 'x'], 1, 2);
             $this->fail('a node that cannot run produced a verdict');
-        } catch (ContentCheckFailed $e) {
+        } catch (MigrationRunFailed $e) {
             $this->assertStringContainsString('"grout-no-such-node" could not be run', $e->getMessage());
             $this->assertStringContainsString('PATH', $e->getMessage());
             $this->assertStringContainsString($gone, $e->getMessage());

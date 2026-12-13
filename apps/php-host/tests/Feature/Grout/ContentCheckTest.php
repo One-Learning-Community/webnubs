@@ -5,9 +5,7 @@ namespace Tests\Feature\Grout;
 use App\Grout\Authoring\ContentCheck;
 use App\Grout\Authoring\ContentCheckFailed;
 use Illuminate\Support\Facades\File;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
 
 /**
@@ -94,71 +92,26 @@ class ContentCheckTest extends TestCase
         $this->assertFalse(app(ContentCheck::class)->check([], self::schema('container'))['valid'], '[] is not {}');
     }
 
-    /** @return array<string, array{string}> */
-    public static function brokenScripts(): array
-    {
-        return [
-            'exit 1' => ['process.exit(1);'],
-            'not JSON' => ["process.stdout.write('ok');"],
-            'valid with errors' => ["process.stdout.write(JSON.stringify({needsAttention: [], valid: true, errors: [{pointer: '', keyword: 'x', message: 'm'}]}));"],
-            'invalid without errors' => ['process.stdout.write(JSON.stringify({needsAttention: [], valid: false, errors: []}));'],
-            'needsAttention not a list' => ["process.stdout.write(JSON.stringify({needsAttention: {pointer: '/a'}, valid: true, errors: []}));"],
-            'a pointer that is not a string' => ['process.stdout.write(JSON.stringify({needsAttention: [{pointer: 1}], valid: true, errors: []}));'],
-            'a missing member' => ['process.stdout.write(JSON.stringify({needsAttention: [], valid: true}));'],
-            'an extra member' => ['process.stdout.write(JSON.stringify({needsAttention: [], valid: true, errors: [], ok: true}));'],
-        ];
-    }
-
     #[Test]
-    #[DataProvider('brokenScripts')]
-    public function a_check_whose_run_is_not_a_verdict_fails_closed(string $script): void
+    public function a_form_schema_that_is_not_json_fails_closed(): void
     {
-        $check = $this->standIn("for await (const _ of process.stdin);\n{$script}\n");
-
         $this->expectException(ContentCheckFailed::class);
-        $check->check(self::mcq(), self::schema('mcq'));
+        app(ContentCheck::class)->check(self::mcq(), '{"configVersion":');
     }
 
     #[Test]
-    public function a_check_that_times_out_fails_closed(): void
+    public function a_form_schema_that_is_not_an_object_fails_closed(): void
     {
-        $check = $this->standIn('await new Promise((resolve) => setTimeout(resolve, 5000));', 1);
-
         $this->expectException(ContentCheckFailed::class);
-        $check->check(self::mcq(), self::schema('mcq'));
+        app(ContentCheck::class)->check(self::mcq(), '[]');
     }
 
     #[Test]
-    public function a_check_with_no_validator_to_run_fails_closed(): void
+    public function the_check_needs_no_node(): void
     {
-        $check = new ContentCheck(base_path('scripts/check-content.mjs'), $this->base);
+        $schema = self::schema('mcq');
+        config(['grout.node' => "{$this->base}/no-such-node", 'grout.workspace' => $this->base]);
 
-        $this->expectException(ContentCheckFailed::class);
-        $this->expectExceptionMessage('content-validate');
-        $check->check(self::mcq(), self::schema('mcq'));
-    }
-
-    #[Test]
-    public function the_node_binary_is_configurable_and_a_missing_one_fails_closed_naming_the_setting(): void
-    {
-        config(['grout.node' => "{$this->base}/no-such-node"]);
-
-        try {
-            app(ContentCheck::class)->check(self::mcq(), self::schema('mcq'));
-            $this->fail('a missing node binary produced a verdict');
-        } catch (ContentCheckFailed $e) {
-            $this->assertStringContainsString('GROUT_NODE', $e->getMessage());
-        }
-
-        config(['grout.node' => PHP_OS_FAMILY === 'Windows' ? 'node' : (string) (new ExecutableFinder)->find('node')]);
-        $this->assertTrue(app(ContentCheck::class)->check(self::mcq(), self::schema('mcq'))['valid'], 'an absolute node path works');
-    }
-
-    private function standIn(string $js, int $timeoutSeconds = 30): ContentCheck
-    {
-        $script = "{$this->base}/stand-in-check.mjs";
-        file_put_contents($script, $js);
-
-        return new ContentCheck($script, (string) config('grout.workspace'), $timeoutSeconds);
+        $this->assertTrue(app(ContentCheck::class)->check(self::mcq(), $schema)['valid']);
     }
 }

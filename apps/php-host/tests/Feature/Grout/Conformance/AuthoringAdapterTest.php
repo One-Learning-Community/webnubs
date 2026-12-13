@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
+use WebNubs\Laravel\Validation\NeedsAttention;
+use WebNubs\Laravel\Validation\Settings\SettingsCheck;
 
 /**
  * `grout:conformance:authoring` (D-06): the author page's open (MigrationRunner), its
@@ -110,9 +112,13 @@ class AuthoringAdapterTest extends TestCase
     #[Test]
     public function the_adapter_asks_the_containers_content_check(): void
     {
-        $script = "{$this->base}/stand-in-check.mjs";
-        file_put_contents($script, "for await (const _ of process.stdin);\nprocess.stdout.write(JSON.stringify({needsAttention: [{pointer: '/stand-in-sentinel'}], valid: true, errors: []}));\n");
-        $this->app->bind(ContentCheck::class, fn () => new ContentCheck($script, (string) config('grout.workspace')));
+        $this->app->bind(ContentCheck::class, fn () => new readonly class(new SettingsCheck, new NeedsAttention) extends ContentCheck
+        {
+            public function check(mixed $config, string $schemaText): array
+            {
+                return ['needsAttention' => [['pointer' => '/stand-in-sentinel']], 'valid' => true, 'errors' => []];
+            }
+        });
 
         [, $answer] = $this->adapter([
             'ask' => 'needsAttention',

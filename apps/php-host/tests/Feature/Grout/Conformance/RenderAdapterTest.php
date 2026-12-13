@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
+use WebNubs\Laravel\Validation\FormSchema\FormSchemaCheck;
 
 /**
  * `grout:conformance:render` (D-07): the content page's own ViewerConfiguration, over a
@@ -78,14 +79,13 @@ class RenderAdapterTest extends TestCase
     #[Test]
     public function the_installed_revision_is_the_containers_form_schema_gate_verdict(): void
     {
-        $script = "{$this->base}/stand-in-gate.mjs";
-        file_put_contents($script, <<<'JS'
-            const chunks = [];
-            for await (const chunk of process.stdin) chunks.push(chunk);
-            const items = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-            process.stdout.write(JSON.stringify(items.map((item) => ({ label: item.label, ok: true, configVersion: 7, problems: [] }))));
-            JS);
-        $this->app->bind(FormSchemaGate::class, fn () => new FormSchemaGate($script, (string) config('grout.workspace')));
+        $this->app->bind(FormSchemaGate::class, fn () => new readonly class(new FormSchemaCheck) extends FormSchemaGate
+        {
+            protected function run(array $items): array
+            {
+                return array_map(fn () => ['ok' => true, 'configVersion' => 7, 'problems' => []], $items);
+            }
+        });
 
         [$status, $answer] = $this->adapter(4, 4);
 

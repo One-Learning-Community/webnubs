@@ -227,14 +227,17 @@ different bytes already at a digest path are refused. Old versions stay on disk.
 recorded in `installed_module_files` with its role, locale, integrity, stored path and source
 path.
 
-**The form schema install gate.** `FormSchemaGate` runs `node scripts/check-form-schema.mjs`
-against the workspace's `packages/form-schema/src/verify.js`. It passes the schemas on stdin, as
-one batch across the whole install. Every rule runs in that package's `verifyFormSchema`, and the
-script only labels each problem with its rule. A schema is refused if it:
+**The form schema install gate.** `FormSchemaGate` runs `webnubs/laravel`'s `FormSchemaCheck`
+(`php/laravel`, required through a Composer path repository) on each schema's bytes. The rules are
+the package's, held to the spec's shared cases in `spec/cases/form-schema/`. A schema is refused if
+it:
 
 - uses `pattern` or `patternProperties` anywhere (FORM-041);
 - uses `$dynamicRef` or `$dynamicAnchor` (FORM-019);
 - declares a `format` outside §8.1 (FORM-020);
+- uses a keyword that is not JSON Schema 2020-12's or the spec's (FORM-045), an `$anchor` or a
+  `$ref` that is not a same-document pointer to a subschema (FORM-048), or a keyword with no effect
+  where it sits (FORM-051);
 - is not a valid JSON Schema 2020-12 document (FORM-005);
 - lacks an integer top-level `configVersion` of at least 1 (FORM-004).
 
@@ -244,9 +247,7 @@ Each problem is one line:
 <file> of <module>: <rule> at <JSON pointer, or "(document root)">: <message>
 ```
 
-The gate fails closed. If it cannot run (no verifier, a non-zero exit, a timeout, or output that
-is not one well-formed verdict per schema), the install is refused and nothing is installed. A
-module-only install never invokes it. A catalog must be a flat key-to-string JSON object
+A module-only install never invokes it. Neither needs node or the workspace. A catalog must be a flat key-to-string JSON object
 (FORM-028), refused in the same line format.
 
 **The custom-field tag set** (AUTHORING-004) is derived from the verified element manifest's
@@ -369,15 +370,10 @@ mode. The server decides in this order, and each refusal writes nothing:
    one literal, saved through `AsContentWidgets` in one UPDATE. The answer is exactly
    `{"ok":true}`.
 
-Steps 3 and 4 run `scripts/check-content.mjs` in node (`ContentCheck`), against the form schema's
-bytes re-verified against the install record. This runs inside the web server, whose PATH may have
-no `node` (Herd's PHP-FPM has none). So the host configures itself: `grout:runtime` and
-`grout:studio`, run from a shell, record the node that ran them in `storage/app/grout/node.json`
-(`{"binary": "<realpath>", "version": "<process.version>"}`, rewritten only when it changes). The
-check uses `GROUT_NODE` if set, else that record if it names an executable file, else `node` on
-PATH. If node still cannot start, every save answers 503 and writes nothing, and the log names the
-binary chosen and why. A check that cannot run, times out or answers
-anything but the exact verdict shape, or schema bytes that no longer match, answer 503
+Steps 3 and 4 run in PHP (`ContentCheck`): `webnubs/laravel`'s `NeedsAttention` and
+`SettingsCheck`, which reach the browser's verdicts (`spec/cases/settings/`), against the form
+schema's bytes re-verified against the install record. A form schema that is not a JSON object, or
+schema bytes that no longer match, answer 503
 `{"ok":false,"reason":"unavailable"}`. A refusal is `{"ok":false,"reason":...,"problems":[{"pointer","message"}]}`.
 A missing CSRF token, or `Sec-Fetch-Site: cross-site`, answers 419. The page lists each refused
 field by its catalog label; activating one moves focus to its control. Two authors saving one
@@ -527,13 +523,12 @@ the whole resulting widget list before writing it:
    module that is not the conformance probe (`host:module-not-installed`, `host:probe-module`); an
    integer `configVersion` of at least 1 (`ENVELOPE-029`); policies and gates only on an entry
    with `slots` (`host:container-keys-without-slots`); and the container rules below;
-2. `StructureCheck`, which runs `scripts/check-structure.mjs` in node: `@webnubs/content-validate`'s
-   `validateEnvelopeStructure` (`ENVELOPE-007` for a duplicate widgetId; `ENVELOPE-031` for a
-   dangling, doubly claimed or self-claimed child or a repeated slotId; `host:one-nesting-level`
-   for a container in a container, the viewer's one-level bound) and the reference viewer's own
-   `checkGates` (`CONTAINER-028` for an aspect outside the set, `ENVELOPE-035` for everything else
-   in the gate grammar). One rule set, so the composer refuses exactly what the learner page
-   would refuse.
+2. `StructureCheck`, which runs `webnubs/laravel`'s `EnvelopeCheck`: the structure faults of
+   `ENVELOPE-042` (a duplicate widgetId or slotId; a dangling, doubly claimed or self-claimed
+   child; a container in a container, the one-level bound) and the gate faults of `ENVELOPE-043`
+   and the gate grammar (`ENVELOPE-035`, `CONTAINER-028`). The same verdicts as content-validate
+   and the viewer's `checkGates`, held to `spec/cases/envelope/`, so the composer refuses exactly
+   what the learner page would refuse.
 
 A refusal writes nothing. A structure check that cannot run, times out or answers anything but
 `{"faults":[{code, pointer, message}]}` writes nothing and answers 503.
@@ -656,7 +651,7 @@ places it; a widget's position in the list does not change where a container sho
 | Where a module's bytes are served | `installed_modules.served_path`, derived by `ModuleInstaller::servedPath()`. Never a key |
 | A distribution's authoring inputs | `installed_module_files` table, `InstalledModuleFile` model; the bytes under `storage/app/grout/authoring/<hex16>/` (`config/grout.php` `authoring_root`) |
 | The installed schema's version and the tag set | `installed_modules.config_version` and `custom_field_tags` |
-| The form schema install gate | `app/Grout/Installer/FormSchemaGate`, running `scripts/check-form-schema.mjs` against the workspace's `@webnubs/form-schema` |
+| The form schema install gate | `app/Grout/Installer/FormSchemaGate`, running `webnubs/laravel`'s `FormSchemaCheck` |
 | AUTHORING-004's tag set | `app/Grout/Installer/ElementManifest` |
 | MIGRATE-035 on the render path | `ViewerConfiguration`, refusing with `app/Grout/Viewer/ConfigVersionMismatch` (the 503) |
 | Content | `content_instances` table, `ContentInstance` model. Inert JSON that names modules by installed path |
@@ -677,7 +672,7 @@ places it; a widget's position in the list does not change where a container sho
 | Its gate | `app/Http/Middleware/AuthoringEnabled`, `config/grout.php` `authoring.enabled` |
 | Its build and `studio.json` | `grout:studio`, `scripts/build-studio.mjs`, a second `RuntimeBuilds` bound as `grout.studio.builds` |
 | Its authoring files | `Grout\AuthoringFileController`, `app/Grout/Authoring/AuthoringFiles` (lookup, URL, verify-on-serve) |
-| The save's server check | `app/Grout/Authoring/ContentCheck`, running `scripts/check-content.mjs` |
+| The save's server check | `app/Grout/Authoring/ContentCheck`, running `webnubs/laravel`'s `SettingsCheck` and `NeedsAttention` |
 | The preview's viewer inputs | `ViewerConfiguration::previewFor` |
 | The save's gates and one write | `app/Grout/Authoring/EntryPublisher`, shared by `AuthorController::update` and the authoring adapter |
 | The open path on the server | `app/Grout/Authoring/MigrationRunner`, running `scripts/run-migrations.mjs` (`resolveBundle`, `recordsFrom`, `openEntry`, from `@webnubs/editor`'s built `dist/open.js`) under node's permission model |
@@ -685,7 +680,7 @@ places it; a widget's position in the list does not change where a container sho
 | The composition pages | `Grout\CompositionController`, `resources/views/author/{index,compose,container}.blade.php`, `public/grout/compose.js` |
 | Every structural operation | `app/Grout/Authoring/ContentComposer` |
 | The working copy | `content_instances.draft_widgets`, read and written only through `ContentInstance` (`authoringWidgets`, `hasDraft`, `replaceAuthoringWidgets`, `writeDraft`, `publishDraft`, `discardDraft`) and `ContentComposer` |
-| The whole-envelope structure check | `app/Grout/Authoring/StructureCheck`, running `scripts/check-structure.mjs` (content-validate's `validateEnvelopeStructure`, the viewer's `checkGates`) |
+| The whole-envelope structure check | `app/Grout/Authoring/StructureCheck`, running `webnubs/laravel`'s `EnvelopeCheck` |
 | Generated ids and the id policy | `app/Grout/Authoring/WidgetIds` |
 
 ## Commands
@@ -1195,7 +1190,7 @@ No `validateEnvelope` command is declared: grout-host has no envelope validation
 
 ## Tests
 
-`php artisan test` runs 435 tests, covering: each INTEGRITY requirement, fail-closed on a mismatch
+`php artisan test` runs 540 tests, covering: each INTEGRITY requirement, fail-closed on a mismatch
 partway through a set, path traversal, the manifest round-trip, the per-path export verifying a
 single-module reinstall while the whole record is still refused for it, the `webnubs-estimate`
 publisher manifest's drift guard, the verified install of that nub, the import-map nonce matching
@@ -1273,10 +1268,12 @@ element manifest all 404), tampered bytes never served, a publish, the MIGRATE-0
 preview block, a container's children, links only when enabled, and one locale. `AuthorSaveTest`
 holds CSRF, malformed and oversized bodies, needs-attention before validation, `{}` preserved,
 other entries byte-identical, a fault after the UPDATE leaving both members old, exactly one
-UPDATE, and tampered schema bytes. `ContentCheckTest` runs the node check for real and proves it
-fails closed with stand-in scripts. `NodeBinaryTest` holds the node resolution order (GROUT_NODE,
-then the record, then PATH), the record written once, and a recorded node that has gone failing
-closed with the choice named. `StudioBuildTest` runs `grout:studio` twice in one place and
+UPDATE, and tampered schema bytes. `ContentCheckTest` runs the save check for real, with no node,
+and proves a form schema that is not a JSON object fails closed. `NodeBinaryTest` holds the node
+resolution order for the migration runner, the one place this host still runs node (GROUT_NODE,
+then the node `grout:runtime` or `grout:studio` recorded in `storage/app/grout/node.json`, then
+PATH), the record written once, and a recorded node that has gone failing closed with the choice
+named. `StudioBuildTest` runs `grout:studio` twice in one place and
 once in another for one id, and checks that `@webnubs/viewer` survives as a bare specifier; it
 skips, saying why, without `node`, the workspace's `node_modules` or the harness's `vite`.
 `DistributionInstallTest` also holds MIGRATE-011 with authoring on.

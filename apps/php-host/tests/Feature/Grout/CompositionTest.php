@@ -9,7 +9,6 @@ use App\Models\InstalledModule;
 use Database\Seeders\ConformanceContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Feature\Grout\Concerns\ComposesContent;
@@ -393,25 +392,12 @@ class CompositionTest extends TestCase
         }
     }
 
-    /** @return array<string, array{string}> */
-    public static function brokenStructureChecks(): array
-    {
-        return [
-            'exit 1' => ['process.exit(1);'],
-            'not JSON' => ["process.stdout.write('ok');"],
-            'the wrong shape' => ["process.stdout.write(JSON.stringify({faults: [{code: 'x'}]}));"],
-            'an extra member' => ['process.stdout.write(JSON.stringify({faults: [], ok: true}));'],
-            'a fault that is not a list' => ["process.stdout.write(JSON.stringify({faults: {code: 'x', pointer: '', message: ''}}));"],
-        ];
-    }
-
     #[Test]
-    #[DataProvider('brokenStructureChecks')]
-    public function a_structure_check_whose_run_is_not_a_verdict_fails_closed(string $script): void
+    public function a_structure_check_that_cannot_run_fails_closed(): void
     {
         $publicId = $this->createContent();
         $this->addWidget($publicId, self::ESTIMATE);
-        $this->app->instance(StructureCheck::class, $this->standInStructureCheck("for await (const _ of process.stdin);\n{$script}\n"));
+        $this->app->instance(StructureCheck::class, $this->failingStructureCheck());
         $before = self::columns($publicId);
 
         $this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])
@@ -420,30 +406,6 @@ class CompositionTest extends TestCase
             ->assertStatus(503)->assertExactJson(['ok' => false, 'reason' => 'unavailable']);
 
         $this->assertSame($before, self::columns($publicId));
-    }
-
-    #[Test]
-    public function a_structure_check_that_times_out_fails_closed(): void
-    {
-        $publicId = $this->createContent();
-        $this->app->instance(StructureCheck::class, $this->standInStructureCheck('await new Promise((resolve) => setTimeout(resolve, 5000));', 1));
-        $before = self::columns($publicId);
-
-        $this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])
-            ->assertStatus(503)->assertExactJson(['ok' => false, 'reason' => 'unavailable']);
-
-        $this->assertSame($before, self::columns($publicId));
-    }
-
-    #[Test]
-    public function a_structure_check_with_nothing_to_run_fails_closed(): void
-    {
-        $publicId = $this->createContent();
-        $this->app->instance(StructureCheck::class, new StructureCheck(base_path('scripts/check-structure.mjs'), $this->authorBase));
-
-        $this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertStatus(503);
-
-        $this->assertSame(['widgets' => '[]', 'draft_widgets' => '[]'], self::columns($publicId));
     }
 
     // The module list -----------------------------------------------------------------------

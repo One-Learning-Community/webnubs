@@ -87,13 +87,14 @@ final class SettingsCheck
         return array_merge(...array_map(self::leaves(...), $subs));
     }
 
-    /** A deep copy with every `x-grout` removed: the library is handed plain JSON Schema. */
+    /** A deep copy with every `x-grout` and `$schema` removed: the library is handed plain 2020-12. */
     private static function withoutAnnotations(mixed $node): mixed
     {
         if (is_object($node)) {
             $copy = new \stdClass;
             foreach (get_object_vars($node) as $k => $v) {
-                if ($k !== 'x-grout') {
+                // `$schema` too: a form schema is judged as 2020-12 whatever it says (FORM-052).
+                if ($k !== 'x-grout' && $k !== '$schema') {
                     $copy->{$k} = self::withoutAnnotations($v);
                 }
             }

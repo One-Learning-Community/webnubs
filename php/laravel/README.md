@@ -83,6 +83,13 @@ vendor/bin/phpunit
 
 The tests read the cases from this repository's `spec/cases/`, two folders up.
 
+## A known difference
+
+PHP's WHATWG URL parser and the browser's disagree on a few rare hosts: one containing a
+zero-width joiner, and an empty Punycode label such as `https://xn--.com`. PHP accepts them and
+browsers refuse them. Nothing unsafe reaches a learner, because the browser refuses the widget
+when it renders. But an author can save a link here that the learner's page then won't accept.
+
 ## Requirements
 
 - PHP 8.5 or later. The package relies on PHP 8.5's built-in WHATWG URL parser (`Uri\WhatWg\Url`)

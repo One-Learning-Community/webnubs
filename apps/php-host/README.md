@@ -31,9 +31,8 @@ php artisan serve
 
 The sample widgets are built by the workspace (`pnpm build`); their `dist/` directories are
 gitignored build outputs. A sample installs as a whole distribution: its module, element
-manifest, form schema and `en` catalog (see Authoring inputs). Installing the form schema needs
-`node` and the workspace's `@webnubs/form-schema`. A module-only install, such as webnubs-estimate's,
-is unchanged and needs no node.
+manifest, form schema and `en` catalog (see Authoring inputs). The form schema is checked in PHP,
+by `webnubs/laravel`, so installing needs no node.
 
 Then open `http://localhost:8000/`. Use **localhost, not a LAN IP**: the viewer digests bytes
 with SubtleCrypto, which only works in a secure context.

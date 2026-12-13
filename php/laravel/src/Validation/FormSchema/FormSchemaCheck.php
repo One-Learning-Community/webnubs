@@ -56,7 +56,7 @@ final class FormSchemaCheck
             return self::refused($problems);
         }
 
-        return new FormSchemaVerdict(true, $document->configVersion, []);
+        return new FormSchemaVerdict(true, (int) $document->configVersion, []);
     }
 
     /** @param list<FormSchemaProblem> $problems */
@@ -75,6 +75,10 @@ final class FormSchemaCheck
 
         $validator = new CompliantValidator(max_errors: PHP_INT_MAX, stop_at_first_error: false);
         $validator->parser()->setOption('defaultDraft', '2020-12');
+        // The 2020-12 meta-schema's `format` annotations ($ref's uri-reference and the rest) are
+        // not asserted, as the reference gate does not assert them: a pointer naming `a b` or
+        // `é` is read after percent-decoding (FORM-048).
+        $validator->parser()->setOption('allowFormats', false);
         $resolver = $validator->resolver();
         $dir = dirname(__DIR__, 3).'/resources/schemas';
         $resolver->registerFile(self::GROUT_META, "{$dir}/form-schema.meta.schema.json");

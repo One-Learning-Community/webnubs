@@ -97,8 +97,10 @@ way to obtain it.
 #### FORM-004
 
 > A `form-schema.json` document **MUST** carry a top-level `configVersion`
-> property whose value is an integer greater than zero, identifying the revision
-> of the widget's config schema that this document describes.
+> property whose value is an integer greater than zero and no greater than
+> 9007199254740991 (2^53 − 1, the largest integer every JSON reader holds
+> exactly), identifying the revision of the widget's config schema that this
+> document describes.
 
 **Target:** widget
 
@@ -199,7 +201,10 @@ expected, so neither is checked.
 
 > A host **MUST** reject at install time a form schema containing `$anchor`, or a
 > `$ref` whose value is neither `#` nor a fragment holding a JSON Pointer to a
-> position in the same document where a subschema is expected.
+> position in the same document where a subschema is expected, or a `$ref` that,
+> followed through `$ref` alone, comes back to the subschema holding it. The
+> pointer is read after percent-decoding, so a name with a space or a non-ASCII
+> character may be written as it is.
 
 **Target:** host
 
@@ -215,6 +220,21 @@ refused for the same reason: nothing at install has checked what it holds.
 A pointer is the only reference form, so `$anchor` has nothing to do and is
 refused with it. That leaves one way to resolve a reference, which is one fewer
 place for two hosts to disagree.
+
+#### FORM-052
+
+> A host **MUST** reject at install time a form schema carrying `$schema`, at any
+> depth, with a value other than `https://json-schema.org/draft/2020-12/schema`,
+> identifying that `$schema`. A host **MUST** judge settings against a form schema
+> as JSON Schema 2020-12 whatever `$schema` says.
+
+**Target:** host
+
+Rationale (non-normative): copying a `$schema` line from an older example is a
+common habit, and a validator that honours it reads the rest of the document
+under different rules: under draft-07, for one, a keyword beside `$ref` is
+ignored. One host honouring it and another not would reach two verdicts on one
+value, so the dialect is fixed and a document that says otherwise is refused.
 
 #### FORM-051
 

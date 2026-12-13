@@ -485,5 +485,275 @@
         ]
       }
     ]
+  },
+  {
+    "description": "a form schema is written in JSON Schema 2020-12 and says no other dialect",
+    "tests": [
+      {
+        "description": "$schema naming JSON Schema 2020-12",
+        "requirement": ["FORM-052"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          },
+          "$schema": "https://json-schema.org/draft/2020-12/schema"
+        },
+        "valid": true
+      },
+      {
+        "description": "$schema naming draft-07",
+        "requirement": ["FORM-052"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          },
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/$schema"
+          }
+        ]
+      },
+      {
+        "description": "$schema naming draft-07 inside a subschema",
+        "requirement": ["FORM-052"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "$schema": "http://json-schema.org/draft-07/schema#",
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/$schema"
+          }
+        ]
+      },
+      {
+        "description": "$schema that is not a string",
+        "requirement": ["FORM-052"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          },
+          "$schema": 5
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/$schema"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a $ref must arrive somewhere",
+    "tests": [
+      {
+        "description": "a $ref that names its own subschema",
+        "requirement": ["FORM-048"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "$ref": "#/properties/a"
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/$ref"
+          }
+        ]
+      },
+      {
+        "description": "two $refs that name each other",
+        "requirement": ["FORM-048"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/x"
+            }
+          },
+          "$defs": {
+            "x": {
+              "$ref": "#/$defs/y"
+            },
+            "y": {
+              "$ref": "#/$defs/x"
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/$defs/x/$ref"
+          },
+          {
+            "pointer": "/$defs/y/$ref"
+          }
+        ]
+      },
+      {
+        "description": "a recursive group, which descends through properties, is not a loop",
+        "requirement": ["FORM-048"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/node"
+            }
+          },
+          "$defs": {
+            "node": {
+              "type": "object",
+              "properties": {
+                "child": {
+                  "$ref": "#/$defs/node"
+                }
+              },
+              "x-grout": {
+                "field": "group",
+                "label": "w.n"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a pointer with a space in a name",
+        "requirement": ["FORM-048"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/a b"
+            }
+          },
+          "$defs": {
+            "a b": {
+              "type": "string",
+              "x-grout": {
+                "field": "string",
+                "label": "w.s"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a pointer with a non-ASCII name",
+        "requirement": ["FORM-048"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/é"
+            }
+          },
+          "$defs": {
+            "é": {
+              "type": "string",
+              "x-grout": {
+                "field": "string",
+                "label": "w.s"
+              }
+            }
+          }
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "configVersion is a safe integer",
+    "tests": [
+      {
+        "description": "configVersion at the largest safe integer",
+        "requirement": ["FORM-004"],
+        "schema": {
+          "configVersion": 9007199254740991,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "configVersion past the largest safe integer",
+        "requirement": ["FORM-004"],
+        "schema": {
+          "configVersion": 9007199254740992,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/configVersion"
+          }
+        ]
+      }
+    ]
   }
 ]

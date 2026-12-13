@@ -80,6 +80,13 @@ final class SettingsCheckTest extends TestCase
         $this->assertSame('', $verdict->errors[0]->pointer);
     }
 
+    public function test_a_schema_is_judged_as_2020_12_whatever_its_schema_keyword_says(): void
+    {
+        // Under draft-07 a keyword beside $ref is ignored; under 2020-12 it applies (FORM-052).
+        $schema = self::schema('{"$schema":"http://json-schema.org/draft-07/schema#","$defs":{"s":{"type":"string"}},"$ref":"#/$defs/s","maxLength":1}');
+        $this->assertFalse((new SettingsCheck)->check('xyz', $schema)->valid);
+    }
+
     public function test_a_schema_the_library_cannot_load_is_an_error_not_an_exception(): void
     {
         $verdict = (new SettingsCheck)->check('x', self::schema('{"type":"string","minLength":"x"}'));

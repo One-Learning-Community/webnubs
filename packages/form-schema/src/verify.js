@@ -112,6 +112,9 @@ function createDocumentCompiler() {
 }
 
 /** Lazily compiled once: the meta-schema is fixed, and compiling it is not free. */
+/** The one dialect a form schema is written in (FORM-005, FORM-052). */
+const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
+
 let metaValidator;
 
 /** @type {import('ajv/dist/2020.js').default | undefined} */
@@ -168,6 +171,8 @@ function findKeywordProblems(document) {
   const seen = new WeakSet();
   /** Every pointer the walk reached as a subschema: the places a `$ref` may land. */
   const subschemaAt = new Set();
+  /** The subschema at each of those pointers, so a chain of references can be followed. */
+  const subschemaObjects = new Map();
   /** @type {Array<{at: string, ref: unknown}>} */
   const refs = [];
 
@@ -184,11 +189,20 @@ function findKeywordProblems(document) {
     if (seen.has(schema)) return;
     seen.add(schema);
     subschemaAt.add(pointer);
+    subschemaObjects.set(pointer, schema);
     problems.push(...noEffectProblems(schema, pointer));
 
     for (const [key, value] of Object.entries(schema)) {
       const at = `${pointer}/${escapePointerToken(key)}`;
-      if (key === '$ref') refs.push({ at, ref: value });
+      if (key === '$ref') refs.push({ at, ref: value, holder: pointer });
+      if (key === '$schema' && value !== DIALECT) {
+        problems.push({
+          instancePath: at,
+          message:
+            `$schema names ${JSON.stringify(value)}, but a form schema is JSON Schema 2020-12 ` +
+            `throughout (FORM-052). Write "${DIALECT}", or leave $schema out.`,
+        });
+      }
       if (key === '$anchor') {
         problems.push({
           instancePath: at,
@@ -237,8 +251,19 @@ function findKeywordProblems(document) {
   // carries, and none of them was checked. So a reference must land where the walk went:
   // the root or a subschema position, named by a JSON Pointer. Anything else is refused at
   // the `$ref` (FORM-048).
-  for (const { at, ref } of refs) {
-    if (landsOnSubschema(ref, subschemaAt)) continue;
+  for (const { at, ref, holder } of refs) {
+    if (landsOnSubschema(ref, subschemaAt)) {
+      if (refLoopsBack(holder, subschemaObjects)) {
+        problems.push({
+          instancePath: at,
+          message:
+            `This $ref (${JSON.stringify(ref)}), followed through $ref alone, comes back to the ` +
+            'subschema that holds it (FORM-048). A reference that never reaches a schema that ' +
+            'says anything leaves every value unjudged.',
+        });
+      }
+      continue;
+    }
     problems.push({
       instancePath: at,
       message:
@@ -307,6 +332,38 @@ function noEffectProblems(schema, pointer) {
     refuse('enum', 'An empty "enum" is a rule no value can satisfy');
   }
   return out;
+}
+
+/** The pointer a same-document `$ref` names, or undefined. */
+function refTarget(ref) {
+  if (typeof ref !== 'string' || !ref.startsWith('#')) return undefined;
+  try {
+    return decodeURIComponent(ref.slice(1));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Whether following `$ref` from the subschema at `holder`, through each target's own `$ref`,
+ * comes back to `holder`. A recursive group is not such a loop: it descends through
+ * `properties` or `items` between references, which this follows no further than `$ref`.
+ *
+ * @param {string} holder
+ * @param {Map<string, unknown>} subschemas
+ */
+function refLoopsBack(holder, subschemas) {
+  const seen = new Set();
+  let current = holder;
+  for (;;) {
+    const schema = /** @type {any} */ (subschemas.get(current));
+    const next = refTarget(schema?.$ref);
+    if (next === undefined || !subschemas.has(next)) return false;
+    if (next === holder) return true;
+    if (seen.has(next)) return false;
+    seen.add(next);
+    current = next;
+  }
 }
 
 function landsOnSubschema(ref, subschemaAt) {
@@ -392,7 +449,19 @@ export function verifyFormSchema(document) {
   // FORM-005, with locations: the document against the JSON Schema 2020-12 meta-schema, each
   // failure at the place in the document it names.
   documentCompiler ??= createDocumentCompiler();
-  if (!documentCompiler.validateSchema(document)) {
+  let validSchema;
+  try {
+    validSchema = documentCompiler.validateSchema(document);
+  } catch (error) {
+    problems.push({
+      instancePath: '',
+      message: `This could not be checked as JSON Schema 2020-12 (FORM-005): ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    });
+    validSchema = true;
+  }
+  if (!validSchema) {
     for (const error of documentCompiler.errors ?? []) {
       problems.push({
         instancePath: error.instancePath,

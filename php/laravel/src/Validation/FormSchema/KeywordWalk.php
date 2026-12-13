@@ -24,20 +24,26 @@ final class KeywordWalk
         $seen = [];
         $subschemaAt = [];
         $refs = [];
+        $objects = [];
 
-        $walk = function (mixed $schema, string $pointer) use (&$walk, &$problems, &$seen, &$subschemaAt, &$refs): void {
+        $walk = function (mixed $schema, string $pointer) use (&$walk, &$problems, &$seen, &$subschemaAt, &$refs, &$objects): void {
             if (! is_object($schema) || isset($seen[spl_object_id($schema)])) {
                 return;
             }
             $seen[spl_object_id($schema)] = true;
             $subschemaAt[$pointer] = true;
+            $objects[$pointer] = $schema;
             array_push($problems, ...self::noEffect($schema, $pointer));
 
             foreach (get_object_vars($schema) as $key => $value) {
                 $key = (string) $key;
                 $at = Pointer::append($pointer, $key);
                 if ($key === '$ref') {
-                    $refs[] = [$at, $value];
+                    $refs[] = [$at, $value, $pointer];
+                }
+                if ($key === '$schema' && $value !== self::DIALECT) {
+                    $problems[] = new FormSchemaProblem('FORM-052', $at, '$schema names '.json_encode($value, JSON_UNESCAPED_SLASHES)
+                        .', but a form schema is JSON Schema 2020-12 throughout (FORM-052). Write "'.self::DIALECT.'", or leave $schema out.');
                 }
                 if ($key === '$anchor') {
                     $problems[] = new FormSchemaProblem('FORM-048', $at, '$anchor is not permitted in a form schema (FORM-048). '
@@ -71,7 +77,15 @@ final class KeywordWalk
         };
         $walk($document, '');
 
-        foreach ($refs as [$at, $ref]) {
+        foreach ($refs as [$at, $ref, $holder]) {
+            if (self::landsOnSubschema($ref, $subschemaAt)) {
+                if (self::loopsBack($holder, $objects)) {
+                    $problems[] = new FormSchemaProblem('FORM-048', $at, 'This $ref ('.json_encode($ref, JSON_UNESCAPED_SLASHES).'), followed '
+                        .'through $ref alone, comes back to the subschema that holds it (FORM-048).');
+                }
+
+                continue;
+            }
             if (! self::landsOnSubschema($ref, $subschemaAt)) {
                 $problems[] = new FormSchemaProblem('FORM-048', $at, 'This $ref ('.json_encode($ref, JSON_UNESCAPED_SLASHES).') does not '
                     .'point at a subschema of this document (FORM-048). A form schema may refer only to its own root or, by a JSON '
@@ -80,6 +94,52 @@ final class KeywordWalk
         }
 
         return $problems;
+    }
+
+    /** The one dialect a form schema is written in (FORM-005, FORM-052). */
+    public const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
+
+    /** The pointer a same-document `$ref` names, or null. */
+    private static function target(mixed $ref): ?string
+    {
+        if (! is_string($ref) || ! str_starts_with($ref, '#')) {
+            return null;
+        }
+        $fragment = substr($ref, 1);
+        if (preg_match('/%(?![0-9A-Fa-f]{2})/', $fragment) === 1) {
+            return null;
+        }
+        $fragment = rawurldecode($fragment);
+
+        return mb_check_encoding($fragment, 'UTF-8') ? $fragment : null;
+    }
+
+    /**
+     * Whether following `$ref` from the subschema at `$holder`, through each target's own `$ref`,
+     * comes back to `$holder` (FORM-048). A recursive group descends through `properties` or
+     * `items` between references, which this does not follow, so it is not a loop.
+     *
+     * @param  array<string, object>  $objects
+     */
+    private static function loopsBack(string $holder, array $objects): bool
+    {
+        $seen = [];
+        $current = $holder;
+        while (true) {
+            $schema = $objects[$current] ?? null;
+            $next = $schema !== null && property_exists($schema, '$ref') ? self::target($schema->{'$ref'}) : null;
+            if ($next === null || ! array_key_exists($next, $objects)) {
+                return false;
+            }
+            if ($next === $holder) {
+                return true;
+            }
+            if (isset($seen[$next])) {
+                return false;
+            }
+            $seen[$next] = true;
+            $current = $next;
+        }
     }
 
     /** @param array<string, true> $subschemaAt */

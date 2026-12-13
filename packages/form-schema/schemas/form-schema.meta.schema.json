@@ -10,7 +10,8 @@
     "configVersion": {
       "$comment": "FORM-004: the revision of THIS widget's own config schema that this document describes — the target a migration chain converges on, and the value ENVELOPE-029 on a content envelope's widget entry is compared against. An integer rather than a range, because a chain resolved against a range has no answer. It is NOT the envelope-format revision: that is the envelope's top-level `schemaVersion` (ENVELOPE-002, ENVELOPE-003), a different fact moving on a different schedule under different authority, and the two must not be conflated. Required here rather than optional so the schema and the revision it describes cannot be distributed apart — a version recorded in a second place is a version that can be bumped without the schema changing, or a schema that can change without the version moving, and neither failure is visible until content is already being migrated against the wrong target.",
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "maximum": 9007199254740991
     }
   },
   "$ref": "#/$defs/root",

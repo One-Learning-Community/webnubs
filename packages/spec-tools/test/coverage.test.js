@@ -376,9 +376,9 @@ describe('the coverage join', () => {
     // subschema), from the same branch's final review.
     // 424 with `FORM-049` (a format is judged by §8.1's definition), 425 with `FORM-050`
     // (where the field checks reach), 426 with `FORM-051` (what else an install gate
-    // refuses), 427 with `ENVELOPE-043` (gate faults), from the Laravel package's validation
-    // branch.
-    expect(run.stdout).toContain('427 normative');
+    // refuses), 427 with `ENVELOPE-043` (gate faults), 428 with `FORM-052` (one dialect), from
+    // the Laravel package's validation branch.
+    expect(run.stdout).toContain('428 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

@@ -155,6 +155,15 @@ final class NeedsAttentionTest extends TestCase
         $this->assertSame([], (new NeedsAttention)->derive($config, self::recursive()));
     }
 
+    public function test_a_ref_through_an_array_position_is_followed(): void
+    {
+        $withDefault = self::json('{"type":"object","required":["a"],"$defs":{"list":{"prefixItems":[{"type":"string","default":"x"}]}},"properties":{"a":{"$ref":"#/$defs/list/prefixItems/0"}}}');
+        $this->assertSame([], (new NeedsAttention)->derive(new \stdClass, $withDefault));
+
+        $group = self::json('{"type":"object","allOf":[{"type":"object","required":["z"],"x-grout":{"field":"group","label":"g"},"properties":{"z":{"type":"string"}}}],"properties":{"g":{"$ref":"#/allOf/0"}}}');
+        $this->assertSame(['/g/z'], self::pointers((new NeedsAttention)->derive(self::json('{"g":{}}'), $group)));
+    }
+
     public function test_a_self_referencing_ref_terminates(): void
     {
         $schema = self::json('{"$defs":{"a":{"$ref":"#/$defs/b"},"b":{"$ref":"#/$defs/a"}},"type":"object","required":["p"],"properties":{"p":{"$ref":"#/$defs/a"}}}');

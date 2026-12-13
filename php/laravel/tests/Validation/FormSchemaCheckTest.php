@@ -34,6 +34,19 @@ final class FormSchemaCheckTest extends TestCase
         $this->assertSame(3, $verdict->configVersion);
     }
 
+    public function test_a_config_version_written_as_a_whole_float_is_an_integer(): void
+    {
+        $verdict = (new FormSchemaCheck)->check(str_replace('"configVersion":3', '"configVersion":3.0', self::GOOD));
+        $this->assertTrue($verdict->ok);
+        $this->assertSame(3, $verdict->configVersion);
+    }
+
+    public function test_a_config_version_past_the_safe_range_is_refused_not_thrown(): void
+    {
+        $verdict = (new FormSchemaCheck)->check(str_replace('"configVersion":3', '"configVersion":9223372036854775808', self::GOOD));
+        $this->assertFalse($verdict->ok);
+    }
+
     public function test_each_stage_labels_its_rule(): void
     {
         $rule = fn (string $json) => array_values(array_unique(array_map(fn ($p) => $p->rule, (new FormSchemaCheck)->check($json)->problems)));

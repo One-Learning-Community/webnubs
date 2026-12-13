@@ -144,7 +144,11 @@ final class NeedsAttention
             $target = $root;
             foreach ($ref === '#' ? [] : explode('/', substr($ref, 2)) as $token) {
                 $token = str_replace(['~1', '~0'], ['/', '~'], rawurldecode($token));
-                $target = is_object($target) && property_exists($target, $token) ? $target->{$token} : null;
+                $target = match (true) {
+                    is_object($target) => property_exists($target, $token) ? $target->{$token} : null,
+                    is_array($target) && array_is_list($target) && ctype_digit($token) => $target[(int) $token] ?? null,
+                    default => null,
+                };
             }
             if (! is_object($target) || isset($seen[spl_object_id($target)])) {
                 return null;

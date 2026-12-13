@@ -67,7 +67,7 @@ one message for the list:
 | `pattern`, `patternProperties` | FORM-041 | A regular expression is a program, and this one would be compiled from the widget's string and run against author input on every keystroke |
 
 **The compatibility consequence: a widget may no longer constrain a string field
-with a regular expression.** Use one of the seventeen `format` values FORM-020
+with a regular expression.** Use one of the six `format` values FORM-020
 permits, or enforce the constraint in the widget's own code, where it is code and
 is reviewed as code. The rationale — including why the prohibition is total
 rather than a bounded-complexity check on the pattern's shape — is in

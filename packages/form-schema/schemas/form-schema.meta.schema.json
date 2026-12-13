@@ -24,7 +24,10 @@
         "properties": {
           "x-grout": {
             "$comment": "FORM-042: either the root's own shape, `name` alone and closed, or the field shape a root could carry before FORM-042 (the cold proof annotates its root as a `group`; hosts read nothing from it). Never both (FORM-044): the field shape refuses `name`, and the root shape refuses every field member.",
-            "anyOf": [{ "$ref": "urn:grout:schemas:x-grout-root" }, { "$ref": "urn:grout:schemas:x-grout" }]
+            "anyOf": [
+              { "$ref": "urn:grout:schemas:x-grout-root" },
+              { "$ref": "urn:grout:schemas:x-grout" }
+            ]
           }
         }
       }
@@ -38,7 +41,7 @@
         "properties": {
           "x-grout": {
             "$comment": "FORM-006, FORM-007: the single reserved presentation object. The reference is what makes the vocabulary's shape part of the install gate rather than something checked later, if at all — without it a malformed annotation is first noticed by an author, as a label that failed to render, at the point where nobody is positioned to fix it. The field shape refuses `name` (FORM-044 keeps it to the root).",
-          "$ref": "urn:grout:schemas:x-grout"
+            "$ref": "urn:grout:schemas:x-grout"
           }
         }
       }
@@ -58,26 +61,8 @@
         },
         "properties": {
           "format": {
-            "$comment": "FORM-020, FORM-021, §8.1: a CLOSED set of seventeen, identical to IMPLEMENTED_FORMATS in ../src/vocabulary.js and to the normative table in §8.1. Closed, and the contrast with the deliberately OPEN `requiredCapabilities` set in the content envelope is the argument rather than an inconsistency: an unknown capability name is REFUSED by the host at render time, so leaving that set open costs nothing and buys forward compatibility. An unknown `format` is SKIPPED by the render-time validator — every assertion is guarded on membership of a hard-coded table, so the value validates clean — and a constraint enforced nowhere, in a schema that reads as though it were enforced everywhere, is worse than no constraint at all. The same open-set reasoning therefore produces the opposite answer here. FORM-018 is scoped and does not reach this: a widget writing `\"format\": \"email\"` for that keyword's standard meaning, within this set, is untouched.",
-            "enum": [
-              "date",
-              "time",
-              "date-time",
-              "duration",
-              "uri",
-              "uri-reference",
-              "uri-template",
-              "url",
-              "email",
-              "hostname",
-              "ipv4",
-              "ipv6",
-              "regex",
-              "uuid",
-              "json-pointer",
-              "json-pointer-uri-fragment",
-              "relative-json-pointer"
-            ]
+            "$comment": "FORM-020, FORM-021, §8.1: a CLOSED set of six, identical to IMPLEMENTED_FORMATS in ../src/vocabulary.js and to the normative table in §8.1. Closed, and the contrast with the deliberately OPEN `requiredCapabilities` set in the content envelope is the argument rather than an inconsistency: an unknown capability name is REFUSED by the host at render time, so leaving that set open costs nothing and buys forward compatibility. An unknown `format` is SKIPPED by the render-time validator — every assertion is guarded on membership of a hard-coded table, so the value validates clean — and a constraint enforced nowhere, in a schema that reads as though it were enforced everywhere, is worse than no constraint at all. The same open-set reasoning therefore produces the opposite answer here. FORM-018 is scoped and does not reach this: a widget writing `\"format\": \"email\"` for that keyword's standard meaning, within this set, is untouched.",
+            "enum": ["date", "time", "date-time", "email", "uri", "uuid"]
           },
 
           "properties": {

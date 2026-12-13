@@ -89,7 +89,7 @@ top-level code into the install-time gate — the one step in this protocol that
 is meant to happen before anybody has decided to trust those bytes. It also
 makes the schema unreadable to every tool that is not a JavaScript runtime,
 starting with the translation tooling §12 depends on. A widget may of course
-*also* import its own schema at runtime; what it may not do is make that the only
+_also_ import its own schema at runtime; what it may not do is make that the only
 way to obtain it.
 
 ## 2. The version stamp
@@ -129,7 +129,8 @@ under different authority.
 
 #### FORM-005
 
-> A `form-schema.json` document **MUST** be a valid JSON Schema 2020-12 document.
+> A `form-schema.json` document **MUST** be a valid JSON Schema 2020-12 document:
+> one the JSON Schema 2020-12 meta-schema accepts.
 
 **Target:** widget
 
@@ -141,7 +142,7 @@ object, specified in §4 — carries presentation. Both live in the same documen
 attached to the same subschema, so a field's constraint and a field's label
 cannot be separated by an edit. And a conformant JSON Schema validator **ignores
 keywords it does not recognise**, which means the presentation vocabulary is
-inert to validation *by construction* rather than by a stripping step. That
+inert to validation _by construction_ rather than by a stripping step. That
 distinction is the whole argument: a stripping step is something a host can
 forget, implement inconsistently, or skip in one of two code paths, and the
 failure would be silent. Ignoring unknown keywords is a property of the schema
@@ -189,7 +190,7 @@ gate is where a widget's document is reviewed before anyone trusts it, so that
 is where a misspelling is refused, and refusing it there takes nothing away from
 the render tier, which never sees a keyword the gate did not accept.
 
-The rule reaches keywords, not names. A property *called* `mininum` under
+The rule reaches keywords, not names. A property _called_ `mininum` under
 `properties` is a field name, and an object inside a `const`, `default`, `enum`
 or `examples` value is data. Neither is in a position where a subschema is
 expected, so neither is checked.
@@ -214,6 +215,26 @@ refused for the same reason: nothing at install has checked what it holds.
 A pointer is the only reference form, so `$anchor` has nothing to do and is
 refused with it. That leaves one way to resolve a reference, which is one fewer
 place for two hosts to disagree.
+
+#### FORM-051
+
+> A host **MUST** reject at install time a form schema that the JSON Schema
+> 2020-12 meta-schema refuses, identifying each refusal at the location in the
+> document the meta-schema names. A host **MUST** also reject one that uses a
+> keyword with no effect where it sits, or one no value can satisfy, identifying
+> the keyword: `if` with neither `then` nor `else`; `then` or `else` without
+> `if`; `minContains` or `maxContains` without `contains`; `minContains` of `0`
+> with `contains` and no `maxContains` (at `minContains`); `minContains` greater
+> than `maxContains` (at `minContains`); and an empty `enum`.
+
+**Target:** host
+
+Rationale (non-normative): a JSON Schema validator ignores the first four and
+always fails the last two, silently either way, so a widget author who wrote one
+meant a constraint the form will not enforce, or wrote a field no author can
+fill in. The list is exactly what the reference implementation's validator
+refuses in strict mode for the keywords FORM-045 permits, written down so a host
+in another language refuses the same documents and says where.
 
 ## 4. The presentation vocabulary
 
@@ -548,14 +569,33 @@ pointed at the keyword about the same document.
 
 ### 8.1 The permitted `format` values
 
-| | | |
-|---|---|---|
-| `date` | `time` | `date-time` |
-| `duration` | `uri` | `uri-reference` |
-| `uri-template` | `url` | `email` |
-| `hostname` | `ipv4` | `ipv6` |
-| `regex` | `uuid` | `json-pointer` |
-| `json-pointer-uri-fragment` | `relative-json-pointer` | |
+| Name        | A value conforms when it matches                                                                                                                                  |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `date`      | RFC 3339 §5.6 `full-date`, naming a day that exists (§5.7: the month's length, and February 29th only in a leap year)                                             |
+| `time`      | RFC 3339 §5.6 `full-time`: an offset is required, written `Z` or `±hh:mm`; a second of `60` is accepted wherever it falls                                         |
+| `date-time` | RFC 3339 §5.6 `date-time`, the date part as for `date`                                                                                                            |
+| `email`     | RFC 5321 §4.1.2 `Mailbox` with a `Dot-string` local part and a `Domain`: no quoted local part and no address literal; the length limits of §4.5.3 are not applied |
+| `uri`       | RFC 3986 §3 `URI`: a scheme is required, and every character is ASCII                                                                                             |
+| `uuid`      | RFC 4122 §3's string form: 8-4-4-4-12 hexadecimal digits, either case, with no prefix                                                                             |
+
+The `T` and `Z` of RFC 3339 are matched in either case, as its §5.6 note permits.
+
+#### FORM-049
+
+> A host **MUST** judge a string against a permitted `format` by the definition
+> §8.1 gives it, and by no other.
+
+**Target:** host
+
+Rationale (non-normative): a `format` is the one standard keyword whose meaning
+libraries choose for themselves. JSON Schema names a standard for each format and
+leaves conformance to it optional, so two validators routinely disagree about a
+leap second, a missing offset or a quoted local part, and FORM-026 breaks without
+either side being wrong by its own lights. Defining each name here, and holding
+every implementation to the shared cases, makes the verdict the specification's.
+The `email` definition is narrower than RFC 5321 on purpose: quoted local parts
+and address literals are rare in course content, and each is a large grammar two
+implementations would have to agree on.
 
 Rationale (non-normative): a keyword that one tier enforces and the other
 silently ignores is the divergence of §7 with extra steps, and both of these are
@@ -564,16 +604,19 @@ that keyword.
 `$dynamicRef` and `$dynamicAnchor` are 2020-12's runtime-resolved reference
 mechanism, and the render-time validator implements neither — it does not error
 on them, it does not resolve them, and the subschema they point at is simply not
-applied. A widget author who needs a dynamically resolved reference in a *form*
+applied. A widget author who needs a dynamically resolved reference in a _form_
 schema is, in any case, describing a form nobody can render: the fields that
 appear would depend on a resolution the renderer performed, which is the opposite
 of a static description of a form. Forbidding them costs nothing anyone wanted.
 
-The `format` set is enumerated rather than described because "the formats the
-render-time validator implements" is not a sentence an implementer in another
-language can act on. Seventeen names, listed, is. The list is the closed
-intersection: every name a conformant host is required to enforce, and no name
-outside it.
+The `format` set is enumerated and each name defined, because "the formats the
+validator implements" is not a sentence an implementer in another language can
+act on. It was seventeen names until 2026-12: the ones the reference render-time
+validator happened to implement, by its own patterns. Those patterns strayed from
+the standards, `regex` could not agree between JavaScript and PHP at all, and no
+widget used any of them. The six left are the ones a form ordinarily needs, and
+the list is closed: every name a conformant host is required to enforce, and no
+name outside it.
 
 FORM-041 is refused for a different reason, and the difference matters to the
 administrator who reads the refusal. A regular expression is a program. The
@@ -601,15 +644,14 @@ provable property, not a list somebody maintains.
 
 The compatibility consequence, stated plainly: a widget may no longer constrain a
 string field with a regular expression. The precedent is FORM-020, which narrows
-`format` to the seventeen names of §8.1 for the same class of reason, and that
-set — `email`, `uri`, `uuid`, `date`, `date-time`, `hostname`, `ipv4`, `ipv6`,
-and the rest — covers what a form field ordinarily needs to say about a string.
+`format` to the six names of §8.1 for the same class of reason, and that
+set — `date`, `time`, `date-time`, `email`, `uri` and `uuid` — covers what a form
+field ordinarily needs to say about a string.
 A constraint outside it belongs in the widget's own code, where it is code and is
 reviewed as code, rather than in a document the model classifies as inert data.
-Note that `regex` remains a permitted `format` value: it asserts that the
-author's value *is* a well-formed regular expression, which compiles that value
-once and never executes it against a subject. Compiling is linear. Matching is
-what backtracks.
+`regex` was once a permitted `format` value and no longer is: what counts as a
+well-formed regular expression differs between JavaScript and every other
+language's engine, so two hosts could not agree on it.
 
 Note where these fail and where they do not. All three prohibitions fail
 **closed**, in Node, at install — which is a deliberate, auditable administrative
@@ -665,6 +707,26 @@ was relative to. A relative reference, a protocol-relative one
 therefore refused, as TEXT-009 refuses them in Markdown and FORM-024 refuses them
 in an `asset-ref` field.
 
+#### FORM-050
+
+> A host **MUST** apply the `url`, `asset-ref`, `markdown` and `markdown-inline`
+> field checks at every location the form presents a field: through `properties`,
+> `items` and `prefixItems`, following a same-document `$ref` to its target. A
+> host **MUST NOT** apply them to a subschema reached only through `allOf`,
+> `anyOf`, `oneOf`, `if`, `then`, `else`, `not`, `dependentSchemas`, `contains` or
+> `additionalProperties`.
+
+**Target:** host
+
+Rationale (non-normative): the field checks judge what an author typed into a
+control, so they belong exactly where the form draws one. A form follows a
+reference, because a reference is how a schema names one shape and uses it
+twice; it does not draw a control for each branch of an `anyOf`, because a branch
+is a constraint on the value, not a field. A check that reached into the
+applicators would refuse values in a branch the value never took, and two hosts
+that drew the line in different places would refuse different content. The
+standard keywords still apply everywhere, as JSON Schema says they do.
+
 #### FORM-023
 
 > A value in a `markdown-inline` field that contains block-level Markdown syntax
@@ -690,7 +752,7 @@ thing to build: it closes the silent-loss failure this project objects to
 elsewhere. What it must never become is a validity outcome. An authoring
 affordance that could fail would make the two sides of the SCHEMA parity
 guarantee disagree — the studio refusing what the renderer accepts — and it would
-blame an author for a tier the *widget* chose. The tier is a property of the
+blame an author for a tier the _widget_ chose. The tier is a property of the
 field, not a mistake the author made.
 
 ## 10. Asset references
@@ -856,7 +918,7 @@ Consider what each outcome tells the person looking at it. A raw key in a form �
 is missing and exactly what to add, in a string they can search their catalog
 for. A blank label tells nobody anything, and the field looks like a design
 decision. And a fallback to a string in another locale is the worst of the three,
-because it looks *finished*: a French form with three English labels reads as a
+because it looks _finished_: a French form with three English labels reads as a
 completed translation to everyone except the three people who notice, and no
 process will ever flag it. FORM-033 exists to close exactly that door.
 

@@ -1,0 +1,254 @@
+[
+  {
+    "description": "a url field behind a $ref",
+    "schema": {
+      "type": "object",
+      "$defs": {
+        "site": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.site"
+          }
+        }
+      },
+      "properties": {
+        "site": {
+          "$ref": "#/$defs/site"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "an https url",
+        "requirement": ["FORM-050"],
+        "value": {
+          "site": "https://a.example/"
+        },
+        "valid": true
+      },
+      {
+        "description": "an http url",
+        "requirement": ["FORM-050"],
+        "value": {
+          "site": "http://a.example/"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/site",
+            "check": "url"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a markdown field in a repeat whose items is a $ref",
+    "schema": {
+      "type": "object",
+      "$defs": {
+        "card": {
+          "type": "object",
+          "properties": {
+            "body": {
+              "type": "string",
+              "x-grout": {
+                "field": "markdown",
+                "label": "w.body"
+              }
+            }
+          },
+          "x-grout": {
+            "field": "group",
+            "label": "w.card"
+          }
+        }
+      },
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card"
+          },
+          "x-grout": {
+            "field": "repeat",
+            "label": "w.cards"
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "every link https",
+        "requirement": ["FORM-050"],
+        "value": {
+          "cards": [
+            {
+              "body": "[a](https://a.example/)"
+            },
+            {
+              "body": "plain"
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "an http link in the second card",
+        "requirement": ["FORM-050"],
+        "value": {
+          "cards": [
+            {
+              "body": "plain"
+            },
+            {
+              "body": "[a](http://a.example/)"
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/cards/1/body",
+            "check": "markdown"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a url field reached only through anyOf is not a form field",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "site": {
+          "anyOf": [
+            {
+              "type": "string",
+              "x-grout": {
+                "field": "url",
+                "label": "w.site"
+              }
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "an http url passes: the protocol checks do not look inside anyOf",
+        "requirement": ["FORM-050"],
+        "value": {
+          "site": "http://a.example/"
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "a $ref chain two deep",
+    "schema": {
+      "type": "object",
+      "$defs": {
+        "a": {
+          "$ref": "#/$defs/b"
+        },
+        "b": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.site"
+          }
+        }
+      },
+      "properties": {
+        "site": {
+          "$ref": "#/$defs/a"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "an https url",
+        "requirement": ["FORM-050"],
+        "value": {
+          "site": "https://a.example/"
+        },
+        "valid": true
+      },
+      {
+        "description": "an http url",
+        "requirement": ["FORM-050"],
+        "value": {
+          "site": "http://a.example/"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/site",
+            "check": "url"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a recursive group through $ref",
+    "schema": {
+      "type": "object",
+      "$defs": {
+        "node": {
+          "type": "object",
+          "properties": {
+            "site": {
+              "type": "string",
+              "x-grout": {
+                "field": "url",
+                "label": "w.site"
+              }
+            },
+            "child": {
+              "$ref": "#/$defs/node"
+            }
+          },
+          "x-grout": {
+            "field": "group",
+            "label": "w.node"
+          }
+        }
+      },
+      "properties": {
+        "root": {
+          "$ref": "#/$defs/node"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "an http url three levels down",
+        "requirement": ["FORM-050"],
+        "value": {
+          "root": {
+            "site": "https://a.example/",
+            "child": {
+              "child": {
+                "site": "http://a.example/"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/root/child/child/site",
+            "check": "url"
+          }
+        ]
+      }
+    ]
+  }
+]

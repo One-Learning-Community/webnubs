@@ -45,6 +45,7 @@
 
 import { Validator } from '@cfworker/json-schema';
 import { checkConstraints } from './constraints/index.js';
+import { installFormats } from './formats.js';
 import { ABSENT, normalise } from './normalise.js';
 
 /**
@@ -83,6 +84,7 @@ const SHORT_CIRCUIT = false;
  *   function does not throw.
  */
 export function validate(value, schema, context) {
+  installFormats();
   const normalised = normalise(value);
 
   // JSON has no representation for an absent value at the top level of a

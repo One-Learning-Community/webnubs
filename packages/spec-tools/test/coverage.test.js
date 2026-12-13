@@ -374,7 +374,11 @@ describe('the coverage join', () => {
     // 422 since the shared validation cases (2026-12-12): `ENVELOPE-040`..`-042` and
     // `FORM-045`..`-047`, all six normative. 423 with `FORM-048` (a `$ref` must land on a
     // subschema), from the same branch's final review.
-    expect(run.stdout).toContain('423 normative');
+    // 424 with `FORM-049` (a format is judged by §8.1's definition), 425 with `FORM-050`
+    // (where the field checks reach), 426 with `FORM-051` (what else an install gate
+    // refuses), 427 with `ENVELOPE-043` (gate faults), from the Laravel package's validation
+    // branch.
+    expect(run.stdout).toContain('427 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

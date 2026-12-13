@@ -1,0 +1,489 @@
+[
+  {
+    "description": "a form schema is a valid JSON Schema 2020-12 document",
+    "tests": [
+      {
+        "description": "a type name that does not exist",
+        "requirement": ["FORM-005", "FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "strang",
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/type"
+          }
+        ]
+      },
+      {
+        "description": "minimum that is not a number",
+        "requirement": ["FORM-005", "FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "number",
+              "minimum": "x",
+              "x-grout": {
+                "field": "number",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/minimum"
+          }
+        ]
+      },
+      {
+        "description": "required that is not an array",
+        "requirement": ["FORM-005", "FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "required": "a",
+          "properties": {}
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/required"
+          }
+        ]
+      },
+      {
+        "description": "required naming a property twice",
+        "requirement": ["FORM-005", "FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "required": ["a", "a"],
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/required"
+          }
+        ]
+      },
+      {
+        "description": "a negative minLength",
+        "requirement": ["FORM-005", "FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "minLength": -1,
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/minLength"
+          }
+        ]
+      },
+      {
+        "description": "a well-formed document",
+        "requirement": ["FORM-005", "FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "a keyword with no effect where it sits, or one no value can satisfy",
+    "tests": [
+      {
+        "description": "if with neither then nor else",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "if": {
+                "minLength": 1
+              },
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/if"
+          }
+        ]
+      },
+      {
+        "description": "if with then",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "if": {
+                "minLength": 1
+              },
+              "then": {
+                "maxLength": 5
+              },
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "if with else only",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "if": {
+                "minLength": 1
+              },
+              "else": {
+                "maxLength": 5
+              },
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "then without if",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "then": {
+                "minLength": 1
+              },
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/then"
+          }
+        ]
+      },
+      {
+        "description": "else without if",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "else": {
+                "minLength": 1
+              },
+              "x-grout": {
+                "field": "string",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/else"
+          }
+        ]
+      },
+      {
+        "description": "minContains without contains",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minContains": 1,
+              "x-grout": {
+                "field": "repeat",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/minContains"
+          }
+        ]
+      },
+      {
+        "description": "maxContains without contains",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxContains": 1,
+              "x-grout": {
+                "field": "repeat",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/maxContains"
+          }
+        ]
+      },
+      {
+        "description": "minContains and maxContains with contains",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "contains": {
+                "type": "string"
+              },
+              "minContains": 1,
+              "maxContains": 2,
+              "x-grout": {
+                "field": "repeat",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "minContains 0 without maxContains, which makes contains do nothing",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "contains": {
+                "type": "string"
+              },
+              "minContains": 0,
+              "x-grout": {
+                "field": "repeat",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/minContains"
+          }
+        ]
+      },
+      {
+        "description": "minContains 0 with maxContains",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "contains": {
+                "type": "string"
+              },
+              "minContains": 0,
+              "maxContains": 2,
+              "x-grout": {
+                "field": "repeat",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "minContains greater than maxContains, which no value satisfies",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "contains": {
+                "type": "string"
+              },
+              "minContains": 3,
+              "maxContains": 1,
+              "x-grout": {
+                "field": "repeat",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/minContains"
+          }
+        ]
+      },
+      {
+        "description": "an empty enum, which no value satisfies",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "string",
+              "enum": [],
+              "x-grout": {
+                "field": "enum",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/enum"
+          }
+        ]
+      },
+      {
+        "description": "a stray then nested in a repeat item",
+        "requirement": ["FORM-051"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "then": {
+                  "minLength": 1
+                }
+              },
+              "x-grout": {
+                "field": "repeat",
+                "label": "w.a"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/items/then"
+          }
+        ]
+      }
+    ]
+  }
+]

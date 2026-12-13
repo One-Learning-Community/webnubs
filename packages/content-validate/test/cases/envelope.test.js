@@ -7,8 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Validator } from '@cfworker/json-schema';
 import { describe, expect, it } from 'vitest';
-import { validateEnvelopeStructure } from '../../src/envelope-structure.js';
-import { REPO_ROOT, agree, readCaseFiles, toExpectedMap } from './harness.js';
+import { REPO_ROOT, agree, envelopeFaults, readCaseFiles, toExpectedMap } from './harness.js';
 
 const ENVELOPE_SCHEMA = JSON.parse(
   readFileSync(
@@ -33,10 +32,10 @@ for (const { file, groups } of readCaseFiles('envelope')) {
       describe(group.description, () => {
         for (const test of group.tests) {
           it(test.description, () => {
-            const verdict = validateEnvelopeStructure(test.envelope);
-            expect(verdict.valid, JSON.stringify(verdict.faults)).toBe(test.valid);
+            const faults = envelopeFaults(test.envelope);
+            expect(faults.length === 0, JSON.stringify(faults)).toBe(test.valid);
             if (!test.valid) {
-              const result = agree(actualMap(verdict.faults), toExpectedMap(test.faults));
+              const result = agree(actualMap(faults), toExpectedMap(test.faults));
               expect(result.ok, result.detail).toBe(true);
             }
           });

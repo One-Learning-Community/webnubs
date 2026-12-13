@@ -1,0 +1,598 @@
+[
+  {
+    "description": "the date format",
+    "schema": {
+      "type": "string",
+      "format": "date",
+      "x-grout": {
+        "field": "string",
+        "label": "w.f"
+      }
+    },
+    "tests": [
+      {
+        "description": "\"2026-12-12\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-12-12",
+        "valid": true
+      },
+      {
+        "description": "\"2024-02-29\"",
+        "requirement": ["FORM-049"],
+        "value": "2024-02-29",
+        "valid": true
+      },
+      {
+        "description": "\"2000-02-29\"",
+        "requirement": ["FORM-049"],
+        "value": "2000-02-29",
+        "valid": true
+      },
+      {
+        "description": "\"2026-13-01\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-13-01",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"2025-02-29\"",
+        "requirement": ["FORM-049"],
+        "value": "2025-02-29",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"1900-02-29\"",
+        "requirement": ["FORM-049"],
+        "value": "1900-02-29",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"2026-02-30\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-02-30",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"2026-1-01\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-1-01",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"20261212\"",
+        "requirement": ["FORM-049"],
+        "value": "20261212",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "the time format",
+    "schema": {
+      "type": "string",
+      "format": "time",
+      "x-grout": {
+        "field": "string",
+        "label": "w.f"
+      }
+    },
+    "tests": [
+      {
+        "description": "\"23:59:60Z\"",
+        "requirement": ["FORM-049"],
+        "value": "23:59:60Z",
+        "valid": true
+      },
+      {
+        "description": "\"08:30:00+05:30\"",
+        "requirement": ["FORM-049"],
+        "value": "08:30:00+05:30",
+        "valid": true
+      },
+      {
+        "description": "\"08:30:00.5Z\"",
+        "requirement": ["FORM-049"],
+        "value": "08:30:00.5Z",
+        "valid": true
+      },
+      {
+        "description": "\"08:30:00z\"",
+        "requirement": ["FORM-049"],
+        "value": "08:30:00z",
+        "valid": true
+      },
+      {
+        "description": "\"08:30:00\"",
+        "requirement": ["FORM-049"],
+        "value": "08:30:00",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"24:00:00Z\"",
+        "requirement": ["FORM-049"],
+        "value": "24:00:00Z",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"08:30Z\"",
+        "requirement": ["FORM-049"],
+        "value": "08:30Z",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"08:30:00+0530\"",
+        "requirement": ["FORM-049"],
+        "value": "08:30:00+0530",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"08:30:00.Z\"",
+        "requirement": ["FORM-049"],
+        "value": "08:30:00.Z",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"08:30:00+24:00\"",
+        "requirement": ["FORM-049"],
+        "value": "08:30:00+24:00",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "the date-time format",
+    "schema": {
+      "type": "string",
+      "format": "date-time",
+      "x-grout": {
+        "field": "string",
+        "label": "w.f"
+      }
+    },
+    "tests": [
+      {
+        "description": "\"2026-12-12T08:30:00Z\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-12-12T08:30:00Z",
+        "valid": true
+      },
+      {
+        "description": "\"2026-12-12t08:30:00z\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-12-12t08:30:00z",
+        "valid": true
+      },
+      {
+        "description": "\"2026-12-12T08:30:00.123-07:00\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-12-12T08:30:00.123-07:00",
+        "valid": true
+      },
+      {
+        "description": "\"2026-12-12 08:30:00Z\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-12-12 08:30:00Z",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"2026-12-12T08:30:00\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-12-12T08:30:00",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"2026-02-30T08:30:00Z\"",
+        "requirement": ["FORM-049"],
+        "value": "2026-02-30T08:30:00Z",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "the email format",
+    "schema": {
+      "type": "string",
+      "format": "email",
+      "x-grout": {
+        "field": "string",
+        "label": "w.f"
+      }
+    },
+    "tests": [
+      {
+        "description": "\"a@example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "a@example.org",
+        "valid": true
+      },
+      {
+        "description": "\"first.last+tag@sub.example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "first.last+tag@sub.example.org",
+        "valid": true
+      },
+      {
+        "description": "\"a@localhost\"",
+        "requirement": ["FORM-049"],
+        "value": "a@localhost",
+        "valid": true
+      },
+      {
+        "description": "\"\\\"a b\\\"@example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "\"a b\"@example.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"a@[192.168.0.1]\"",
+        "requirement": ["FORM-049"],
+        "value": "a@[192.168.0.1]",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"a@\"",
+        "requirement": ["FORM-049"],
+        "value": "a@",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"@example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "@example.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"a b@example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "a b@example.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"a..b@example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "a..b@example.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\".a@example.org\"",
+        "requirement": ["FORM-049"],
+        "value": ".a@example.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"a@-example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "a@-example.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"a@example..org\"",
+        "requirement": ["FORM-049"],
+        "value": "a@example..org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "the uri format",
+    "schema": {
+      "type": "string",
+      "format": "uri",
+      "x-grout": {
+        "field": "string",
+        "label": "w.f"
+      }
+    },
+    "tests": [
+      {
+        "description": "\"https://example.org/a?b#c\"",
+        "requirement": ["FORM-049"],
+        "value": "https://example.org/a?b#c",
+        "valid": true
+      },
+      {
+        "description": "\"urn:isbn:0451450523\"",
+        "requirement": ["FORM-049"],
+        "value": "urn:isbn:0451450523",
+        "valid": true
+      },
+      {
+        "description": "\"mailto:a@example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "mailto:a@example.org",
+        "valid": true
+      },
+      {
+        "description": "\"https://[::1]:8080/\"",
+        "requirement": ["FORM-049"],
+        "value": "https://[::1]:8080/",
+        "valid": true
+      },
+      {
+        "description": "\"https://example.org/%C3%A9\"",
+        "requirement": ["FORM-049"],
+        "value": "https://example.org/%C3%A9",
+        "valid": true
+      },
+      {
+        "description": "\"/relative/path\"",
+        "requirement": ["FORM-049"],
+        "value": "/relative/path",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"//example.org\"",
+        "requirement": ["FORM-049"],
+        "value": "//example.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"https://exa mple.org\"",
+        "requirement": ["FORM-049"],
+        "value": "https://exa mple.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"ex ample:x\"",
+        "requirement": ["FORM-049"],
+        "value": "ex ample:x",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"https://example.org/é\"",
+        "requirement": ["FORM-049"],
+        "value": "https://example.org/é",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"https://example.org/%zz\"",
+        "requirement": ["FORM-049"],
+        "value": "https://example.org/%zz",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "the uuid format",
+    "schema": {
+      "type": "string",
+      "format": "uuid",
+      "x-grout": {
+        "field": "string",
+        "label": "w.f"
+      }
+    },
+    "tests": [
+      {
+        "description": "\"123e4567-e89b-12d3-a456-426614174000\"",
+        "requirement": ["FORM-049"],
+        "value": "123e4567-e89b-12d3-a456-426614174000",
+        "valid": true
+      },
+      {
+        "description": "\"123E4567-E89B-12D3-A456-426614174000\"",
+        "requirement": ["FORM-049"],
+        "value": "123E4567-E89B-12D3-A456-426614174000",
+        "valid": true
+      },
+      {
+        "description": "\"123e4567e89b12d3a456426614174000\"",
+        "requirement": ["FORM-049"],
+        "value": "123e4567e89b12d3a456426614174000",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"123e4567-e89b-12d3-a456-42661417400\"",
+        "requirement": ["FORM-049"],
+        "value": "123e4567-e89b-12d3-a456-42661417400",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"123e4567-e89b-12d3-a456-42661417400g\"",
+        "requirement": ["FORM-049"],
+        "value": "123e4567-e89b-12d3-a456-42661417400g",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "\"urn:uuid:123e4567-e89b-12d3-a456-426614174000\"",
+        "requirement": ["FORM-049"],
+        "value": "urn:uuid:123e4567-e89b-12d3-a456-426614174000",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a format outside the set is reported at render, not skipped",
+    "schema": {
+      "type": "string",
+      "format": "hostname",
+      "x-grout": {
+        "field": "string",
+        "label": "w.f"
+      }
+    },
+    "tests": [
+      {
+        "description": "a valid hostname is still refused, because the schema names a format no host enforces",
+        "requirement": ["FORM-020"],
+        "value": "example.org",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  }
+]

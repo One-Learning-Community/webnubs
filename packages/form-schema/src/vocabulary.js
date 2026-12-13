@@ -30,9 +30,9 @@
  * `custom`, is the escape hatch, and it is the only member that requires a
  * widget to ship code.
  *
- * `date` and `color` are absent because each is a `string` with a `format`, and
- * both formats are in `IMPLEMENTED_FORMATS` below — a host that wants a date
- * picker for such a field may render one. Adding them here would create two ways
+ * `date` is absent because it is a `string` with `format: "date"`, which is in
+ * `IMPLEMENTED_FORMATS` below — a host that wants a date picker for such a field
+ * may render one. There is no `color` format, and no colour field type. Adding them here would create two ways
  * to say one thing and the two ways would then be validated differently.
  * `richtext` is absent because it is what `markdown` is. `file` and `image` are
  * absent because both are `asset-ref` narrowed by the standard keywords beside
@@ -59,39 +59,24 @@ export const FIELD_TYPES = Object.freeze([
 ]);
 
 /**
- * The seventeen `format` names a form schema may declare (FORM-020, §8.1).
+ * The six `format` names a form schema may declare (FORM-020, §8.1).
  *
- * WHERE THIS LIST COMES FROM: it is the render-time validator's hard-coded
- * format table, read from `@cfworker/json-schema`'s published source rather than
- * from its documentation. That validator holds formats in a closed map and
- * guards every assertion on membership of it, so the table is the whole of what
- * a browser can enforce. The specification then enumerates those same seventeen
- * names in a normative table (§8.1) rather than describing them, because "the
- * formats the render-time validator implements" is not a sentence an implementer
- * in another language can act on. All seventeen are also implemented by
- * `ajv-formats`, which is what lets the install tier assert the same names.
+ * WHY SIX, AND WHY DEFINED. Until 2026-12 this was the seventeen names the render-time
+ * validator, `@cfworker/json-schema`, happened to implement, checked by that library's own
+ * patterns. Those patterns stray from the standards (a `time` with no offset passes, a
+ * `uuid` with a `urn:uuid:` prefix passes), a PHP host using another library strays
+ * elsewhere, and `regex` cannot agree between JavaScript and PCRE at all. A format two tiers
+ * judge differently is FORM-026 broken along the keyword that looks most standard. So the
+ * set was narrowed to the six a form ordinarily needs, §8.1 defines each by its standard,
+ * `@webnubs/content-validate`'s `formats.js` implements those definitions in place of
+ * cfworker's, and `spec/cases/settings/format.json` holds every implementation to them.
  *
- * WHAT HAPPENS IF THE TWO DRIFT, and why this constant exists rather than two
- * literal lists: the render-time validator **skips** a `format` it does not
- * recognise. It does not reject it, and the value validates clean. So a name
- * present in the meta-schema and absent from the render-time table is a value
- * that passes in a browser and refuses at install; a name present in the table
- * and absent from the meta-schema is a constraint an author may write, that
- * installs, and that nothing enforces. Both are the author-time versus
- * render-time divergence FORM-026 exists to forbid, arriving through the
- * keyword that looks most like the standard one.
+ * WHAT HAPPENS TO A NAME OUTSIDE THE SET: the install gate refuses it (FORM-021), and the
+ * render tier reports it rather than skipping it (content-validate's `checkFormat`), because
+ * a constraint that reads as enforced and is enforced nowhere is worse than none.
  *
- * `@webnubs/content-validate` imports this constant rather than restating it.
- * That is what keeps the two lists one list: a set the two tiers must agree on
- * cannot be written down twice, because two copies is precisely the arrangement
- * in which they come to disagree.
- *
- * Note the contrast with `requiredCapabilities` in the content envelope, which
- * is deliberately an OPEN set with no `enum`. The reasoning there runs the other
- * way and produces the opposite answer: an unknown capability name is refused by
- * the host at render time, so leaving the set open costs nothing and buys
- * forward compatibility. An unknown `format` is skipped rather than refused, so
- * leaving this set open would buy nothing and cost the guarantee.
+ * `@webnubs/content-validate` imports this constant rather than restating it, so the two
+ * tiers hold one list.
  *
  * Order is the specification's §8.1 reading order, and a test asserts it.
  */
@@ -99,20 +84,9 @@ export const IMPLEMENTED_FORMATS = Object.freeze([
   'date',
   'time',
   'date-time',
-  'duration',
-  'uri',
-  'uri-reference',
-  'uri-template',
-  'url',
   'email',
-  'hostname',
-  'ipv4',
-  'ipv6',
-  'regex',
+  'uri',
   'uuid',
-  'json-pointer',
-  'json-pointer-uri-fragment',
-  'relative-json-pointer',
 ]);
 
 /**
@@ -171,7 +145,7 @@ export const FORBIDDEN_KEYWORDS = Object.freeze([
       '— on each revalidation, and a field already carrying an error is ' +
       'revalidated on every keystroke. A pattern whose backtracking is ' +
       'catastrophic therefore stops the authoring tool rather than rejecting a ' +
-      'value. Constrain a string with one of the seventeen permitted format ' +
+      'value. Constrain a string with one of the six permitted format ' +
       "values, or enforce the constraint in the widget's own code, where it is " +
       'reviewed as code.',
   }),
@@ -185,7 +159,7 @@ export const FORBIDDEN_KEYWORDS = Object.freeze([
       '— on each revalidation, and a field already carrying an error is ' +
       'revalidated on every keystroke. A pattern whose backtracking is ' +
       'catastrophic therefore stops the authoring tool rather than rejecting a ' +
-      'value. Constrain a string with one of the seventeen permitted format ' +
+      'value. Constrain a string with one of the six permitted format ' +
       "values, or enforce the constraint in the widget's own code, where it is " +
       'reviewed as code.',
   }),

@@ -570,18 +570,15 @@ describe('the install gate refuses a deliberately defective copy', () => {
     ).toBe(true);
   });
 
-  it('refuses a misspelled standard keyword, which the first two stages cannot see', () => {
-    // `minLenght` is structurally invisible to the forbidden-keyword walk and to the meta-schema
-    // — it is just an unknown member. Only compiling the document as a schema under strict
-    // checking catches it, and that stage is the one FORM-005 is about. On this schema the
-    // misspelling that matters is on the identifier: a `minLenght` where `minLength` was meant is
-    // an empty group key that installs, and an empty group key collides with every other one.
+  it('refuses a misspelled standard keyword, named where it sits', () => {
+    // A misspelled keyword is an unknown member, which a validator skips. The keyword walk
+    // refuses it by name and location (FORM-045, FORM-046).
     const tampered = copy();
     tampered.properties.itemId.minLenght = 1;
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
-    expect(result.problems.some((problem) => problem.message.includes('FORM-005'))).toBe(true);
+    expect(result.problems.some((problem) => problem.message.includes('FORM-045'))).toBe(true);
   });
 });
 

@@ -17,23 +17,23 @@ scheme.
 
 ## 1. Field summary (non-normative)
 
-| Field | Type | Carries |
-|---|---|---|
-| `schemaVersion` | integer ≥ 1 | The envelope format revision. Monotonic; unrelated to any package version |
-| `contentInstanceId` | non-empty string | Authoring-time identity of this content instance |
-| `widgets` | array | One entry per widget in the content |
-| `widgets[].widgetId` | non-empty string | Authoring-time identity of one widget, unique within the envelope |
-| `widgets[].module.url` | absolute `https` URL | Where the widget's code is pinned |
-| `widgets[].module.integrity` | hash-prefixed digest | What the widget's code must hash to |
-| `widgets[].config` | inert JSON | The widget's authored configuration |
-| `widgets[].configVersion` | integer ≥ 1 | The revision of that widget's own config schema its `config` was authored against |
-| `requiredCapabilities` | array of strings | Capability names the content was published against |
-| `metadata` | object | Reserved block: `title`, `license`, `author`, `source`, `assets` |
-| `widgets[].slots` | array | A container's ordered slot list: one member per child, each naming the slot, the child, and the child's label |
-| `widgets[].aggregationPolicy` | one of four named values | How a container's aggregate score is derived from its children's |
-| `widgets[].unattemptedChildPolicy` | one of two named values | What a child the learner never touched does to that derivation |
-| `widgets[].gates` | array | The conditions under which a container's child becomes available |
-| `widgets[].tokens` | object of strings | The author's theme values for the widget's declared tokens |
+| Field                              | Type                     | Carries                                                                                                       |
+| ---------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`                    | integer ≥ 1              | The envelope format revision. Monotonic; unrelated to any package version                                     |
+| `contentInstanceId`                | non-empty string         | Authoring-time identity of this content instance                                                              |
+| `widgets`                          | array                    | One entry per widget in the content                                                                           |
+| `widgets[].widgetId`               | non-empty string         | Authoring-time identity of one widget, unique within the envelope                                             |
+| `widgets[].module.url`             | absolute `https` URL     | Where the widget's code is pinned                                                                             |
+| `widgets[].module.integrity`       | hash-prefixed digest     | What the widget's code must hash to                                                                           |
+| `widgets[].config`                 | inert JSON               | The widget's authored configuration                                                                           |
+| `widgets[].configVersion`          | integer ≥ 1              | The revision of that widget's own config schema its `config` was authored against                             |
+| `requiredCapabilities`             | array of strings         | Capability names the content was published against                                                            |
+| `metadata`                         | object                   | Reserved block: `title`, `license`, `author`, `source`, `assets`                                              |
+| `widgets[].slots`                  | array                    | A container's ordered slot list: one member per child, each naming the slot, the child, and the child's label |
+| `widgets[].aggregationPolicy`      | one of four named values | How a container's aggregate score is derived from its children's                                              |
+| `widgets[].unattemptedChildPolicy` | one of two named values  | What a child the learner never touched does to that derivation                                                |
+| `widgets[].gates`                  | array                    | The conditions under which a container's child becomes available                                              |
+| `widgets[].tokens`                 | object of strings        | The author's theme values for the widget's declared tokens                                                    |
 
 The first ten rows are the whole of a widget entry for a widget that holds no
 other widget. The next four are §11's, and only a container carries them. The
@@ -81,7 +81,7 @@ Rationale (non-normative): the envelope's format and a package's release
 cadence are unrelated facts, and tying them together makes both worse. A patch
 release of a reader would imply a migration that does not exist; conversely, a
 real format change could be hidden inside a version bump nobody reads as one.
-Version *ranges* make it worse still: a migration chain is resolved by asking
+Version _ranges_ make it worse still: a migration chain is resolved by asking
 "which migrations lie between the version this document was written at and the
 version I understand", and that question has no answer if the answer is a range.
 An integer has a predecessor and a successor and nothing else.
@@ -201,7 +201,7 @@ intermittent bug to everyone else. The tuple costs nothing and closes it.
 **Target:** host
 
 Rationale (non-normative): the envelope's `contentInstanceId` records which
-content this is. The host's context records which *use* of that content this is —
+content this is. The host's context records which _use_ of that content this is —
 which learner, which attempt, which placement in which course. Those are
 different facts, and only the second one is guaranteed distinct between two
 copies, because the copy carries the original's authored identifier verbatim (see
@@ -269,7 +269,7 @@ which origin answered. The moment an origin is trusted rather than checked, the
 mirror stops being a first-class deployment and becomes a downgrade, and an
 attacker who controls any trusted origin controls the code.
 
-The mechanics of *performing* that verification — when it happens, what fails
+The mechanics of _performing_ that verification — when it happens, what fails
 closed, and what is defence in depth — are specified in
 [`03-module-topology.md`](./03-module-topology.md) under the `INTEGRITY` prefix.
 This section specifies only what the envelope carries.
@@ -496,7 +496,7 @@ becomes observable when adding the field fails: `additionalProperties` is `false
 at the top level and inside every widget entry, so an envelope carrying `index`,
 `order`, or `position` is rejected by the published schema rather than accepted
 and ignored. The conformance assertion for `ENVELOPE-027` is therefore a
-*rejection* test, not an inspection of the schema's properties.
+_rejection_ test, not an inspection of the schema's properties.
 
 `ENVELOPE-028` is unchanged by §11 and is not weakened by it. The set of
 properties this specification defines is now larger by the four §11 names, and a
@@ -516,8 +516,8 @@ container's business, expressed as named slots — §11 of this document says wh
 those slots are written, and [`09-container.md`](./09-container.md) says what a
 container does with them. It is not a property of the widget being laid out.
 
-**§11 is why `ENVELOPE-027` names *the widget whose entry carries it* rather than
-*a widget*.** A container's slot list is an ordering, and it is written on the
+**§11 is why `ENVELOPE-027` names _the widget whose entry carries it_ rather than
+_a widget_.** A container's slot list is an ordering, and it is written on the
 container's own entry — the one entry from which no child can read it. The host
 assigns a child to a named slot and tells the child nothing about where that slot
 sits, and `CONTAINER-024` forbids the container telling it either. So the
@@ -538,7 +538,7 @@ a container is a widget in every other respect: it has a `widgetId`, a pinned
 module verified by its own `module.integrity`, its own `config`, and its own
 `configVersion`, and nothing in this section changes any of them.
 
-What a container then *does* with this structure — instantiating children,
+What a container then _does_ with this structure — instantiating children,
 deriving an aggregate score, evaluating a gate — is specified in
 [`09-container.md`](./09-container.md). This section specifies only what the
 envelope carries.
@@ -756,7 +756,7 @@ sanctioned and therefore nobody looks at it. What that set contains, and how a
 host derives its members, is container surface rather than envelope surface and
 is specified in [`09-container.md`](./09-container.md).
 
-What a host *does* with a condition — when it is evaluated, and how the affected
+What a host _does_ with a condition — when it is evaluated, and how the affected
 child is told it is gated — is `CONTAINER-020` and `CONTAINER-021`. This record
 specifies only what the envelope carries, on the division §6 already draws
 between what the envelope records about a module and what
@@ -880,6 +880,34 @@ outright cannot meaningfully be called a second claim.
 The location rule uses the entry's and slot's positions, not their identifiers,
 because a fault about a duplicate identifier cannot be located by that
 identifier.
+
+#### ENVELOPE-043
+
+> A validator that refuses a `gates` member of an entry carrying `slots`
+> (`ENVELOPE-035`) because a condition names a slot that entry does not declare,
+> observes its own slot, or governs a slot another condition already governs,
+> **MUST** report it at `/widgets/<i>/gates` with exactly one of these codes:
+> `gate-slot-not-declared`, for a `slotId` no slot of the entry carries;
+> `gate-observed-slot-not-declared`, for an `observedSlotId` no slot of the entry
+> carries; `gate-slot-observes-itself`, for a condition whose `slotId` equals its
+> `observedSlotId`; and `gate-slot-conditioned-twice`, for a condition whose
+> `slotId` an earlier condition already governs. It **MUST** report at most one
+> gate fault per entry: the first, taking the conditions in `gates` order and,
+> within one condition, `gate-slot-not-declared`, then
+> `gate-observed-slot-not-declared`, then `gate-slot-observes-itself`; a condition
+> that passes those three is then checked for `gate-slot-conditioned-twice`. Gate
+> faults are reported after every fault of `ENVELOPE-042`, in entry order.
+
+**Target:** host
+
+Rationale (non-normative): a gate decides whether a learner can reach a step, so
+a host that read a broken one differently from another host would lock or open
+different steps on the same content. The shape of a condition (four keys, an
+observable aspect, a boolean) is already the content-envelope schema's to refuse;
+what the schema cannot see is whether the slots a condition names belong to its
+own container, and that is what these four codes cover. One fault per entry,
+because a gate set with a broken condition decides nothing for any of the
+container's children, and the first fault is enough to say why.
 
 ## 12. Theming tokens on a widget entry
 

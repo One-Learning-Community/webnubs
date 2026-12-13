@@ -74,10 +74,10 @@ after a round trip through storage. It does not call `toJSON` and does not read
 accessor properties: both execute code supplied with the config, and content is
 inert JSON, never a code carrier.
 
-## Known scope limit
+## Where the field checks reach
 
-The constraint walk descends through `properties`, `items`, and `prefixItems`. It
-does **not** resolve `$ref`, so a constraint-bearing field reachable only through
-a reference is validated by its JSON Schema keywords but not by the protocol
-constraints. This is a real gap rather than a design position, and it is recorded
-here rather than left to be discovered.
+The constraint walk descends through `properties`, `items` and `prefixItems`, and
+follows a same-document `$ref` to its target, which is every place a form draws a
+field (FORM-050). It does not look inside `allOf`, `anyOf`, `oneOf`,
+`if`/`then`/`else`, `not`, `dependentSchemas`, `contains` or
+`additionalProperties`: a value there is judged by its JSON Schema keywords only.

@@ -1,0 +1,749 @@
+[
+  {
+    "description": "gate conditions name this container's own slots, each governed at most once",
+    "tests": [
+      {
+        "description": "a gated step that waits for the step before it",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-0",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "two steps each gated on a different earlier step",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                },
+                {
+                  "slotId": "slot-2",
+                  "childWidgetId": "q3",
+                  "label": "Step 3"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-0",
+                  "aspect": "complete",
+                  "equals": true
+                },
+                {
+                  "slotId": "slot-2",
+                  "observedSlotId": "slot-1",
+                  "aspect": "responded",
+                  "equals": false
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q3",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a gate governing a slot the container does not declare",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-9",
+                  "observedSlotId": "slot-0",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-slot-not-declared"
+          }
+        ]
+      },
+      {
+        "description": "a gate observing a slot the container does not declare",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-9",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-observed-slot-not-declared"
+          }
+        ]
+      },
+      {
+        "description": "a slot gated on its own state",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-slot-observes-itself"
+          }
+        ]
+      },
+      {
+        "description": "two conditions governing one slot",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                },
+                {
+                  "slotId": "slot-2",
+                  "childWidgetId": "q3",
+                  "label": "Step 3"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-2",
+                  "observedSlotId": "slot-0",
+                  "aspect": "complete",
+                  "equals": true
+                },
+                {
+                  "slotId": "slot-2",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q3",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-slot-conditioned-twice"
+          }
+        ]
+      },
+      {
+        "description": "a condition naming an undeclared slot and observing itself reports the slot first",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-9",
+                  "observedSlotId": "slot-9",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-slot-not-declared"
+          }
+        ]
+      },
+      {
+        "description": "two faulty conditions in one entry report only the first",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                },
+                {
+                  "slotId": "slot-9",
+                  "observedSlotId": "slot-0",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-slot-observes-itself"
+          }
+        ]
+      },
+      {
+        "description": "faults in two containers are both reported",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "a",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "b",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q3",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q4",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-7",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q3",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q4",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-slot-observes-itself"
+          },
+          {
+            "pointer": "/widgets/1/gates",
+            "code": "gate-observed-slot-not-declared"
+          }
+        ]
+      },
+      {
+        "description": "a structure fault and a gate fault in one document are both reported",
+        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "steps",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "missing",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/1/childWidgetId",
+            "code": "dangling-slot"
+          },
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-slot-observes-itself"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1385,8 +1385,8 @@
         "valid": true
       },
       {
-        "description": "the regex format, which compiles a value and never matches with it",
-        "requirement": ["FORM-041", "FORM-020"],
+        "description": "the regex format, no longer permitted: refused as a format, not as a pattern",
+        "requirement": ["FORM-020"],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -1515,7 +1515,12 @@
             }
           }
         },
-        "valid": true
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/title/format"
+          }
+        ]
       }
     ]
   },

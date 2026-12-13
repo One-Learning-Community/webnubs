@@ -26,7 +26,7 @@ const SHAPES = /** @type {const} */ ({
  * The fewest tests each kind may hold. A folder that empties out, or a glob that stops
  * matching, goes red here rather than passing with nothing to check.
  */
-const FLOORS = /** @type {const} */ ({ settings: 45, envelope: 20, 'form-schema': 35 });
+const FLOORS = /** @type {const} */ ({ settings: 100, envelope: 20, 'form-schema': 70 });
 
 for (const [kind, shape] of Object.entries(SHAPES)) {
   const files = readCaseFiles(/** @type {keyof typeof SHAPES} */ (kind));

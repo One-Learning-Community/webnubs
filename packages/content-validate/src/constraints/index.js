@@ -16,7 +16,7 @@
 // canonical statement of the pattern.
 //
 // The `format` check here is the render-time half of a rule the install gate
-// also enforces, and the seventeen names are IMPORTED rather than restated. A
+// also enforces, and the six names are IMPORTED rather than restated. A
 // set the two tiers must agree on cannot be written down twice, because two
 // copies is precisely the arrangement in which they come to disagree.
 
@@ -78,7 +78,7 @@ const KNOWN_FIELDS = Object.freeze(new Set(FIELD_TYPES));
  */
 export function checkConstraints(value, schema, context) {
   const errors = [];
-  walk(schema, value, '', context, errors, new Set());
+  walk(schema, value, '', context, errors, new Map(), schema);
   return errors;
 }
 
@@ -88,11 +88,12 @@ export function checkConstraints(value, schema, context) {
  * @param {string} path
  * @param {{metadata?: unknown} | undefined} context
  * @param {Array<{instancePath: string, keyword: string, value: unknown, message: string}>} errors
- * @param {Set<object>} onPath Schema objects between the root and here. A schema
- *   is authored data and may be circular; without this a hostile one would hang
- *   the walk rather than being reported.
+ * @param {Map<object, Set<unknown>>} onPath Each schema between the root and here,
+ *   with the values it met there. A schema is authored data and may be circular;
+ *   without this a hostile one would hang the walk rather than being reported.
+ * @param {unknown} root The whole form subschema, for resolving `$ref`.
  */
-function walk(schema, value, path, context, errors, onPath) {
+function walk(schema, value, path, context, errors, onPath, root) {
   if (schema === null || typeof schema !== 'object' || Array.isArray(schema)) return;
 
   // AN ABSENT VALUE IS NOT THIS LAYER'S BUSINESS. `required` is a keyword and the
@@ -121,22 +122,36 @@ function walk(schema, value, path, context, errors, onPath) {
   // index and nothing to iterate — so returning here loses no traversal.
   if (value === undefined) return;
 
-  if (onPath.has(schema)) return;
-  onPath.add(schema);
+  // A CYCLE IS THE SAME SCHEMA MEETING THE SAME VALUE AGAIN ON ONE PATH. Keyed on the pair,
+  // not the schema alone, because a recursive group (`node.child` -> `$ref: node`) meets the
+  // same schema once per level of a finite value and must keep checking each level; a `$ref`
+  // loop with no descent, or a cyclic value, repeats the pair and stops.
+  const seen = onPath.get(schema);
+  if (seen !== undefined && seen.has(value)) return;
+  if (seen === undefined) onPath.set(schema, new Set([value]));
+  else seen.add(value);
 
   try {
     checkFormat(schema, value, path, errors);
     checkField(schema, value, path, context, errors);
-    descend(schema, value, path, context, errors, onPath);
+    descend(schema, value, path, context, errors, onPath, root);
+
+    // FORM-050: a field behind a same-document `$ref` is a field the form presents (the
+    // studio's form resolves the reference), so the field checks follow it, with the same
+    // value and location.
+    const target = resolveLocalRef(root, readOwn(schema, '$ref'));
+    if (target !== undefined) walk(target, value, path, context, errors, onPath, root);
   } finally {
-    onPath.delete(schema);
+    const set = onPath.get(schema);
+    set.delete(value);
+    if (set.size === 0) onPath.delete(schema);
   }
 }
 
 /**
  * Report a `format` the render tier cannot enforce.
  *
- * FORM-020 permits only the seventeen names in `IMPLEMENTED_FORMATS`, and the
+ * FORM-020 permits only the six names in `IMPLEMENTED_FORMATS`, and the
  * install gate refuses a schema declaring any other. This is the same rule at
  * render time, and it is not redundant: content reaches a renderer by routes
  * that never passed an install gate — imported, migrated, or written by hand.
@@ -198,25 +213,34 @@ function checkField(schema, value, path, context, errors) {
  * Descend into the positions that hold a subschema and a corresponding value.
  *
  * `properties`, `items`, and `prefixItems` — which is what `group` and `repeat`
- * are built from. `$ref` is NOT resolved: a constraint-bearing field reachable
- * only through a reference is checked by its JSON Schema keywords and not by
- * these constraints. That is a real gap rather than a design position, and it is
- * recorded in the README rather than left to be discovered.
+ * are built from — and, through `walk`, a same-document `$ref` (FORM-050). Not
+ * `allOf`, `anyOf`, `oneOf`, `if`/`then`/`else`, `not`, `dependentSchemas`,
+ * `contains` or `additionalProperties`: a subschema reached only through those is
+ * not a field the form presents, and FORM-050 keeps the field checks out of it.
  *
  * @param {object} schema
  * @param {unknown} value
  * @param {string} path
  * @param {{metadata?: unknown} | undefined} context
  * @param {Array<{instancePath: string, keyword: string, value: unknown, message: string}>} errors
- * @param {Set<object>} onPath
+ * @param {Map<object, Set<unknown>>} onPath
+ * @param {unknown} root
  */
-function descend(schema, value, path, context, errors, onPath) {
+function descend(schema, value, path, context, errors, onPath, root) {
   const properties = readOwn(schema, 'properties');
   if (properties !== null && typeof properties === 'object' && value !== null) {
     for (const key of Object.keys(properties)) {
       const child = readOwn(value, key);
       if (child === undefined) continue;
-      walk(readOwn(properties, key), child, `${path}/${escapeToken(key)}`, context, errors, onPath);
+      walk(
+        readOwn(properties, key),
+        child,
+        `${path}/${escapeToken(key)}`,
+        context,
+        errors,
+        onPath,
+        root,
+      );
     }
   }
 
@@ -225,7 +249,7 @@ function descend(schema, value, path, context, errors, onPath) {
   const prefixItems = readOwn(schema, 'prefixItems');
   if (Array.isArray(prefixItems)) {
     for (let index = 0; index < prefixItems.length && index < value.length; index += 1) {
-      walk(prefixItems[index], value[index], `${path}/${index}`, context, errors, onPath);
+      walk(prefixItems[index], value[index], `${path}/${index}`, context, errors, onPath, root);
     }
   }
 
@@ -233,9 +257,41 @@ function descend(schema, value, path, context, errors, onPath) {
   if (items !== null && typeof items === 'object' && !Array.isArray(items)) {
     const start = Array.isArray(prefixItems) ? prefixItems.length : 0;
     for (let index = start; index < value.length; index += 1) {
-      walk(items, value[index], `${path}/${index}`, context, errors, onPath);
+      walk(items, value[index], `${path}/${index}`, context, errors, onPath, root);
     }
   }
+}
+
+/**
+ * Resolve a same-document `$ref` (`#` or `#/...`) against the root schema. Anything else —
+ * not a string, another document, an anchor, a pointer that lands on nothing or on a
+ * non-object — resolves to nothing: the install gate refuses such a reference (FORM-048),
+ * and content reaching a renderer by another route gets no field checks through it rather
+ * than a guess.
+ *
+ * @param {unknown} root
+ * @param {unknown} ref
+ * @returns {object | undefined}
+ */
+function resolveLocalRef(root, ref) {
+  if (typeof ref !== 'string' || !ref.startsWith('#')) return undefined;
+  let pointer;
+  try {
+    pointer = decodeURIComponent(ref.slice(1));
+  } catch {
+    return undefined;
+  }
+  if (pointer !== '' && !pointer.startsWith('/')) return undefined;
+  let current = root;
+  if (pointer !== '') {
+    for (const encoded of pointer.slice(1).split('/')) {
+      current = readOwn(current, encoded.replaceAll('~1', '/').replaceAll('~0', '~'));
+      if (current === undefined) return undefined;
+    }
+  }
+  return current !== null && typeof current === 'object' && !Array.isArray(current)
+    ? current
+    : undefined;
 }
 
 /**

@@ -114,6 +114,9 @@ function createDocumentCompiler() {
 /** Lazily compiled once: the meta-schema is fixed, and compiling it is not free. */
 let metaValidator;
 
+/** @type {import('ajv/dist/2020.js').default | undefined} */
+let documentCompiler;
+
 /**
  * Escape one JSON Pointer reference token (RFC 6901).
  *
@@ -181,6 +184,7 @@ function findKeywordProblems(document) {
     if (seen.has(schema)) return;
     seen.add(schema);
     subschemaAt.add(pointer);
+    problems.push(...noEffectProblems(schema, pointer));
 
     for (const [key, value] of Object.entries(schema)) {
       const at = `${pointer}/${escapePointerToken(key)}`;
@@ -254,6 +258,57 @@ function findKeywordProblems(document) {
  * @param {unknown} ref
  * @param {Set<string>} subschemaAt RFC 6901 pointers, as the walk wrote them
  */
+/**
+ * FORM-051: keywords that do nothing where they sit, or that no value can satisfy.
+ *
+ * Each is something a JSON Schema validator silently ignores or always fails, so a widget
+ * author who wrote it meant a constraint they are not getting. Ajv's strict mode refuses all
+ * of them at compile time, but names no location; this names the keyword, as FORM-046
+ * requires, and states the rule where a host in another language can read it.
+ *
+ * @param {Record<string, unknown>} schema
+ * @param {string} pointer
+ * @returns {Array<{instancePath: string, message: string}>}
+ */
+function noEffectProblems(schema, pointer) {
+  const has = (key) => Object.hasOwn(schema, key);
+  const at = (key) => `${pointer}/${key}`;
+  const out = [];
+  const refuse = (key, why) =>
+    out.push({
+      instancePath: at(key),
+      message: `${why} (FORM-051). Remove it, or add what it needs.`,
+    });
+
+  if (has('if') && !has('then') && !has('else')) {
+    refuse('if', '"if" with neither "then" nor "else" has no effect');
+  }
+  for (const key of ['then', 'else']) {
+    if (has(key) && !has('if')) refuse(key, `"${key}" without "if" has no effect`);
+  }
+  for (const key of ['minContains', 'maxContains']) {
+    if (has(key) && !has('contains')) refuse(key, `"${key}" without "contains" has no effect`);
+  }
+  if (has('contains') && schema.minContains === 0 && !has('maxContains')) {
+    refuse('minContains', '"minContains": 0 with no "maxContains" makes "contains" have no effect');
+  }
+  if (
+    has('contains') &&
+    typeof schema.minContains === 'number' &&
+    typeof schema.maxContains === 'number' &&
+    schema.minContains > schema.maxContains
+  ) {
+    refuse(
+      'minContains',
+      '"minContains" greater than "maxContains" is a rule no value can satisfy',
+    );
+  }
+  if (Array.isArray(schema.enum) && schema.enum.length === 0) {
+    refuse('enum', 'An empty "enum" is a rule no value can satisfy');
+  }
+  return out;
+}
+
 function landsOnSubschema(ref, subschemaAt) {
   if (typeof ref !== 'string' || !ref.startsWith('#')) return false;
   let fragment;
@@ -334,6 +389,21 @@ export function verifyFormSchema(document) {
   metaValidator ??= createInstallVerifier();
   if (!metaValidator(document)) problems.push(...toProblems(metaValidator.errors));
 
+  // FORM-005, with locations: the document against the JSON Schema 2020-12 meta-schema, each
+  // failure at the place in the document it names.
+  documentCompiler ??= createDocumentCompiler();
+  if (!documentCompiler.validateSchema(document)) {
+    for (const error of documentCompiler.errors ?? []) {
+      problems.push({
+        instancePath: error.instancePath,
+        message: `This is not valid JSON Schema 2020-12 (FORM-005): ${error.message ?? 'refused'}.`,
+      });
+    }
+  }
+
+  // The compile is a backstop for anything the stages above did not name, so it runs only on
+  // a document they all accepted; its failure has no location.
+  if (problems.length > 0) return { ok: false, problems };
   try {
     createDocumentCompiler().compile(document);
   } catch (error) {

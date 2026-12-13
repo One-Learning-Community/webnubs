@@ -114,7 +114,11 @@
                           "dangling-slot",
                           "self-claim",
                           "container-claims-container",
-                          "double-claim"
+                          "double-claim",
+                          "gate-slot-not-declared",
+                          "gate-observed-slot-not-declared",
+                          "gate-slot-observes-itself",
+                          "gate-slot-conditioned-twice"
                         ]
                       }
                     }

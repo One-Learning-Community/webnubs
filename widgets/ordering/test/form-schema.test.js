@@ -701,19 +701,15 @@ describe('the install gate refuses a deliberately defective copy', () => {
     ).toBe(true);
   });
 
-  it('refuses a misspelled standard keyword, which the first two stages cannot see', () => {
-    // `minItmes` is structurally invisible to the forbidden-keyword walk and to the meta-schema —
-    // it is just an unknown member. Only compiling the document as a schema under strict checking
-    // catches it, and that stage is the one FORM-005 is about. On this schema the misspelling that
-    // matters is the item floor: a `minItmes` where `minItems` was meant admits a one-item list,
-    // which has exactly one arrangement, cannot be got wrong, and makes `src/score.js` divide by a
-    // maximum-inversion count of zero.
+  it('refuses a misspelled standard keyword, named where it sits', () => {
+    // A misspelled keyword is an unknown member, which a validator skips. The keyword walk
+    // refuses it by name and location (FORM-045, FORM-046).
     const tampered = copy();
     tampered.properties.items.minItmes = 2;
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
-    expect(result.problems.some((problem) => problem.message.includes('FORM-005'))).toBe(true);
+    expect(result.problems.some((problem) => problem.message.includes('FORM-045'))).toBe(true);
   });
 });
 

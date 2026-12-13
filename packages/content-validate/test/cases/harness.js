@@ -14,6 +14,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkGates } from '../../../viewer/src/gating.js';
+import { validateEnvelopeStructure } from '../../src/envelope-structure.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -113,4 +115,36 @@ export function agree(actual, expected) {
     }
   }
   return { ok: true, detail: '' };
+}
+
+/**
+ * The envelope check the `envelope/` cases describe: the container-structure faults, then each
+ * container's gate fault (ENVELOPE-043), in entry order. The same combination grout-host's
+ * structure check runs. `checkGates` is the viewer's and is read by path, the way
+ * form-schema's runner reads this harness: the cases are the contract, and this file only
+ * puts the two checks that answer them side by side.
+ *
+ * @param {unknown} envelope
+ * @returns {Array<{pointer: string, code: string}>}
+ */
+export function envelopeFaults(envelope) {
+  const faults = validateEnvelopeStructure(envelope).faults.map(({ pointer, code }) => ({
+    pointer,
+    code,
+  }));
+  const widgets = /** @type {any} */ (envelope)?.widgets;
+  if (!Array.isArray(widgets)) return faults;
+  for (const [index, entry] of widgets.entries()) {
+    if (!Array.isArray(entry?.slots)) continue;
+    const slotIds = entry.slots
+      .filter((slot) => typeof slot?.slotId === 'string')
+      .map((slot) => slot.slotId);
+    try {
+      checkGates({ containerWidgetId: String(entry.widgetId), slotIds, gates: entry.gates });
+    } catch (error) {
+      if (typeof (/** @type {any} */ (error)?.code) !== 'string') throw error;
+      faults.push({ pointer: `/widgets/${index}/gates`, code: /** @type {any} */ (error).code });
+    }
+  }
+  return faults;
 }

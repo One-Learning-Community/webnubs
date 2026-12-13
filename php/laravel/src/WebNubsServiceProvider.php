@@ -3,6 +3,19 @@
 namespace WebNubs\Laravel;
 
 use Illuminate\Support\ServiceProvider;
+use WebNubs\Laravel\Delivery\Access\AccessTokens;
+use WebNubs\Laravel\Delivery\Access\EloquentAccessTokens;
+use WebNubs\Laravel\Delivery\Content\ContentResolver;
+use WebNubs\Laravel\Delivery\Events\EloquentEventSink;
+use WebNubs\Laravel\Delivery\Events\EventSink;
+use WebNubs\Laravel\Delivery\Http\EventIntake;
+use WebNubs\Laravel\Delivery\Http\LearnerScope;
+use WebNubs\Laravel\Delivery\Incidents\EloquentIncidentLog;
+use WebNubs\Laravel\Delivery\Incidents\IncidentLog;
+use WebNubs\Laravel\Delivery\Learner\LearnerResolver;
+use WebNubs\Laravel\Delivery\State\EloquentStateStore;
+use WebNubs\Laravel\Delivery\State\StateStore;
+use WebNubs\Laravel\Delivery\Support\MissingBinding;
 use WebNubs\Laravel\Console\InstallCommand;
 use WebNubs\Laravel\Console\ManifestCommand;
 use WebNubs\Laravel\Registry\AuthoringFiles;
@@ -30,6 +43,10 @@ final class WebNubsServiceProvider extends ServiceProvider
         $config = $this->app['config'];
         $config->set('webnubs.registry', array_replace($defaults['registry'], (array) $config->get('webnubs.registry', [])));
 
+        $config->set('webnubs.delivery', array_replace($defaults['delivery'], (array) $config->get('webnubs.delivery', [])));
+
+        $this->registerDelivery();
+
         $this->app->singleton(SettingsCheck::class);
         $this->app->singleton(EnvelopeCheck::class);
         $this->app->singleton(FormSchemaCheck::class);
@@ -52,9 +69,45 @@ final class WebNubsServiceProvider extends ServiceProvider
         ));
     }
 
+    /**
+     * The delivery contracts. The host binds `ContentResolver` and `LearnerResolver`; until it does,
+     * resolving either throws an error that names the interface. The rest default to Eloquent.
+     */
+    private function registerDelivery(): void
+    {
+        $this->app->bind(ContentResolver::class, fn () => throw MissingBinding::for(ContentResolver::class));
+        $this->app->bind(LearnerResolver::class, fn () => throw MissingBinding::for(LearnerResolver::class));
+
+        $this->app->bind(StateStore::class, function ($app) {
+            $capacity = (int) $app['config']->get('webnubs.delivery.capacity_bytes');
+
+            return new EloquentStateStore(
+                $capacity,
+                (string) $app['config']->get('webnubs.delivery.capacity_provenance'),
+                4 * $capacity,
+                $app->make(IncidentLog::class),
+            );
+        });
+        $this->app->bind(EventSink::class, EloquentEventSink::class);
+        $this->app->bind(IncidentLog::class, EloquentIncidentLog::class);
+        $this->app->bind(AccessTokens::class, fn ($app) => new EloquentAccessTokens(
+            (int) $app['config']->get('webnubs.delivery.token_ttl'),
+            (int) $app['config']->get('webnubs.delivery.token_refresh_grace'),
+        ));
+        $this->app->bind(EventIntake::class, fn ($app) => new EventIntake(
+            $app->make(LearnerScope::class),
+            $app->make(EventSink::class),
+            (int) $app['config']->get('webnubs.delivery.max_event_bytes'),
+        ));
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+
+        if ($this->app['config']->get('webnubs.delivery.routes')) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/delivery.php');
+        }
 
         if ($this->app->runningInConsole()) {
             $this->commands([InstallCommand::class, ManifestCommand::class]);

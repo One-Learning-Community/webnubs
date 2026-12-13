@@ -19,4 +19,20 @@ return [
         'max_archive_bytes' => 10 * 1024 * 1024,
         'max_entry_bytes' => 5 * 1024 * 1024,
     ],
+
+    'delivery' => [
+        'routes' => false,                    // register the default routes
+        'prefix' => 'webnubs',                // URL prefix and route-name prefix (`webnubs.state.show`)
+        'bearer_middleware' => [],            // added to the bearer routes, before the package's bearer middleware
+        'refresh_middleware' => ['web'],      // the token refresh route (session + CSRF)
+        'assets_url' => null,                 // base URL of the registry's public disk; null = that disk's url(module_prefix)
+        'runtime_dir' => 'runtime',           // <module_prefix>/runtime/<build>/
+        'player_dir' => 'player',             // <module_prefix>/player/<build>/
+        'isolation' => 'inline',              // 'inline' | 'frame'
+        'token_ttl' => 7200,
+        'token_refresh_grace' => 86400,
+        'capacity_bytes' => 65536,            // >= 4096 (STATE-010) or construction throws
+        'capacity_provenance' => 'webnubs-laravel-database',
+        'max_event_bytes' => 16384,
+    ],
 ];

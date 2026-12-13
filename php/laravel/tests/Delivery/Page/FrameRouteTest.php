@@ -189,6 +189,6 @@ final class FrameRouteTest extends DeliveryTestCase
 
         $this->get('/webnubs/frame/orphan')->assertNotFound();
 
-        Log::shouldHaveReceived('info')->once()->withArgs(fn ($message) => str_contains($message, 'orphan') && str_contains($message, 'widgets/gone.js'));
+        Log::shouldHaveReceived('info')->once()->withArgs(fn ($message, $context) => $context === ['content' => 'orphan'] && str_contains($message, 'widgets/gone.js'));
     }
 }

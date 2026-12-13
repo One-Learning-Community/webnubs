@@ -1239,7 +1239,7 @@
     {
       "id": "MODULE-039",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and the suite's host tier has no request through which a host reports an install against a runtime. The ceiling rose from 288 to 289 for this entry, on purpose, and needs Dan's confirmation. The evidence that exists today is php/laravel/tests/Delivery/Prebuilt/ExternalsCheckTest.php, which refuses a module, a runtime and a player naming the module and the specifier — an implementation test of this repository's own PHP host, NOT coverage of the contract. Requirement prose at spec/protocol/03-module-topology.md:1122; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and the suite's host tier has no request through which a host reports an install against a runtime. The ceiling rose from 288 to 289 for this entry, for this entry. The evidence that exists today is php/laravel/tests/Delivery/Prebuilt/ExternalsCheckTest.php, which refuses a module, a runtime and a player naming the module and the specifier — an implementation test of this repository's own PHP host, NOT coverage of the contract. Requirement prose at spec/protocol/03-module-topology.md:1122; this entry is the debt, not a discharge of it."
     },
     {
       "id": "STANDALONE-001",

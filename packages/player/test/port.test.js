@@ -1,4 +1,4 @@
-// tests/js/port.test.mjs — node --test tests/js/port.test.mjs (from apps/php-host)
+// The player's port adapter, run in a real browser: pnpm exec vitest run --project=player
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createPortTransport } from '@webnubs/widget-base';

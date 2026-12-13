@@ -26,7 +26,7 @@ final class FrameController
         } catch (InvalidArgumentException) {
             abort(404);
         } catch (ModuleNotInstalled|ConfigVersionMismatch $refusal) {
-            Log::info("webnubs: frame for content \"{$content}\" not served: {$refusal->getMessage()}");
+            Log::info("webnubs: frame not served: {$refusal->getMessage()}", ['content' => $content]);
             abort(404);
         }
 

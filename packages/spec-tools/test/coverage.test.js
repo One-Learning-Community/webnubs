@@ -379,8 +379,9 @@ describe('the coverage join', () => {
     // refuses), 427 with `ENVELOPE-043` (gate faults), 428 with `FORM-052` (one dialect), from
     // the Laravel package's validation branch. 437 with the distribution descriptor and the
     // install manifest (`MODULE-033`..`-038`, `INTEGRITY-012`..`-014`), all nine normative, from
-    // the registry branch.
-    expect(run.stdout).toContain('437 normative');
+    // the registry branch. 438 with `MODULE-039` (a runtime supplies each module's externals),
+    // from the learner delivery branch.
+    expect(run.stdout).toContain('438 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

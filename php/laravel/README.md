@@ -5,9 +5,9 @@ is a custom element, and a piece of content is plain JSON that says which widget
 with what settings. This package gives a PHP host the checks it runs on that material, with the
 same verdicts the browser reaches, and with no Node anywhere on the server.
 
-The package has two parts so far: **validation**, which checks settings, content and form
-schemas, and **the widget registry**, which verifies, installs and records widgets. Learner
-delivery (serving installed widgets to learners) comes next.
+The package has three parts: **validation**, which checks settings, content and form schemas;
+**the widget registry**, which verifies, installs and records widgets; and **learner delivery**,
+which shows installed widgets to learners and keeps their state, events and incidents.
 
 ## What it checks
 
@@ -205,6 +205,287 @@ The package loads its migrations itself. To copy them into your app instead, run
 | `webnubs_installed_module_files` | One row per authoring file of a module: `role` (element manifest, form schema, catalog or migrations), `locale` (empty unless a catalog), `integrity`, `stored_path`, `source_path`. At most one per module, role and locale. Deleted with its module. |
 
 The models are `WebNubs\Laravel\Registry\Models\InstalledModule` and `InstalledModuleFile`.
+
+## Learner delivery
+
+Learner delivery puts published content on a page and keeps what the learner does there. It has
+three parts:
+
+- A page builder. It turns a list of content ids into one import map, one boot script and a block
+  of inert JSON per piece of content. The prebuilt player (`@webnubs/player`) reads those blocks in
+  the browser and mounts each widget.
+- Learner endpoints for state, events, incidents and token refresh. They are optional routes, and
+  each one is a service you can call from your own routes instead.
+- Two prebuilt sets, the runtime and the player. You install them with Artisan commands, the way
+  you install a widget. Nothing on the server runs Node.
+
+The package knows nothing about courses, users or authentication. It asks you two questions
+through two interfaces.
+
+### The two bindings
+
+| Interface | The question it answers |
+| --- | --- |
+| `Delivery\Content\ContentResolver` | `find(string $contentId): ?PublishedContent`. What does this id mean, and which envelope is live for it? |
+| `Delivery\Learner\LearnerResolver` | `current(Request): string` and `known(Request): ?string`. Who is the learner, as an opaque key? |
+
+The package binds neither, because only your application knows what a content id means or who a
+learner is. If you ask for either before binding it, the error names the interface and says how
+to bind it.
+
+`PublishedContent` holds the id, the envelope decoded in object mode, and an optional `title`.
+The title is the display title you supply, and the frame's title uses it. When you give none, the
+content id stands in.
+
+```php
+$this->app->bind(ContentResolver::class, MyContentResolver::class);
+$this->app->bind(LearnerResolver::class, MyLearnerResolver::class);
+```
+
+The learner key scopes every state, event and incident row. It never reaches the browser: no
+response, page or data block carries it.
+
+`current()` may create a learner if your scheme does. `known()` only reports one that already
+exists. The token refresh uses `known()`, so a refresh never creates a learner.
+
+`SessionLearnerResolver` is a ready-made binding for an anonymous learner per browser session. It
+keeps a random 128-bit key in the session, under `grout.learner_key`. The key is not the session
+id, so regenerating the session doesn't lose the learner's state. Its `known()` needs a session
+and accepts only a 32-character lowercase hex key. When the session expires, the learner's rows
+stay but nothing can reach them.
+
+### Config
+
+The keys sit under `webnubs.delivery`. The package merges your values over these defaults.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `routes` | `false` | Register the package's routes. |
+| `prefix` | `webnubs` | The URL prefix and the route-name prefix (`webnubs.state.show`). |
+| `bearer_middleware` | `[]` | Middleware added to the bearer routes, before the package's own bearer middleware. |
+| `refresh_middleware` | `['web']` | Middleware for the token refresh route. It needs a session and CSRF. |
+| `assets_url` | `null` | The base URL the module disk is served from, such as a CDN. `null` uses the module disk's own URL for `module_prefix`. |
+| `runtime_dir` | `runtime` | The folder for runtime builds, at `<module_prefix>/runtime/<build>/`. |
+| `player_dir` | `player` | The folder for player builds, at `<module_prefix>/player/<build>/`. |
+| `isolation` | `inline` | `inline` runs the viewer in the page. `frame` runs each piece of content in a sandboxed iframe. |
+| `token_ttl` | `7200` | Seconds a bearer token is valid. |
+| `token_refresh_grace` | `86400` | Seconds after expiry that an old token can still prove its learner to a refresh. |
+| `capacity_bytes` | `65536` | The most one attempt's state may take. It must be at least 4096, or construction throws. |
+| `capacity_provenance` | `webnubs-laravel-database` | A label recording where the capacity came from. |
+| `max_event_bytes` | `16384` | The largest event the events endpoint accepts. |
+
+State requests are capped at four times `capacity_bytes`.
+
+### Routes
+
+With `routes` set to `true`, the package registers these. Each name is prefixed with `{prefix}.`.
+
+| Route | Name | Middleware |
+| --- | --- | --- |
+| `GET`, `PUT /{prefix}/state/{content}/{widget}` | `state.show`, `state.update` | Bearer |
+| `POST /{prefix}/events` | `events.store` | Bearer |
+| `POST /{prefix}/incidents` | `incidents.store` | Bearer |
+| `POST /{prefix}/tokens` | `tokens.store` | `refresh_middleware` |
+| `GET /{prefix}/frame/{content}` | `frame` | `web`, `FramePolicyHeader` |
+
+The frame route answers 404 unless `isolation` is `frame`.
+
+The bearer routes run without a session, without CSRF and without the session's error sharing. The
+token is their only credential, and it is good for one learner and one content id. `{content}` is
+the raw string id, never a bound model. Rate limiting is yours: add a throttle to
+`bearer_middleware` and `refresh_middleware`.
+
+Only the token refresh uses the session. It checks the session's learner with `known()` and answers
+with a fresh token for the content id the old one named.
+
+### Calling the services from your own routes
+
+Leave `routes` off and the package registers nothing. The same services are in the container, and a
+route of yours can call them. This route runs the state endpoint under the bearer middleware:
+
+```php
+Route::middleware(Bearer::class)
+    ->put('/my/state/{content}/{widget}', fn (Request $request, string $content, string $widget) => response()->json(
+        app(StateEndpoint::class)->write(
+            app(LearnerScope::class)->forState($request, $content, $widget),
+            $request->getContent(),
+        ),
+    ))->where('widget', '.+');
+```
+
+The services are `StateEndpoint`, `EventIntake`, `IncidentIntake` and `TokenRefresh`, in
+`WebNubs\Laravel\Delivery\Http`. A refusal one of them throws renders itself, so your route needs
+no handling for it.
+
+Pages still need to tell the browser where the endpoints are. They get that from
+`PlayerEndpoints`, which has `state()`, `events()`, `incidents()`, `tokenRefresh()` and
+`frame($contentId)`. The default implementation finds the package's routes by name. A host that
+routes the services itself binds its own:
+
+```php
+$this->app->bind(PlayerEndpoints::class, MyEndpoints::class);
+```
+
+### Installing the runtime and the player
+
+Learners need two prebuilt sets on the module disk. The runtime is `@webnubs/host-runtime`: the
+viewer and the host-provided modules (Lit among them) that widgets import by bare name. The player
+is `@webnubs/player`: the page glue. Each comes with a descriptor, `runtime.json` or `player.json`,
+that names every file and its integrity.
+
+```bash
+php artisan webnubs:runtime path/to/host-runtime/dist
+php artisan webnubs:player  path/to/player/dist
+
+# or from a tarball made by `pnpm pack`, pinned by its integrity value
+php artisan webnubs:runtime --archive=webnubs-host-runtime-0.0.0.tgz --integrity=sha512-...
+php artisan webnubs:player  --archive=webnubs-player-0.0.0.tgz      --integrity=sha512-...
+```
+
+The command verifies every file against the descriptor, places the set as an immutable build at
+`<module_prefix>/<runtime_dir or player_dir>/<build>/`, and makes it the active one. The build name
+is a digest of the whole set. Running the command again with the same set prints "unchanged" and
+rewrites nothing. A set that is already placed but not active becomes active.
+
+The command refuses, and leaves the active set as it was, when:
+
+- you give both a folder and `--archive`, or neither;
+- you give `--archive` without `--integrity`, or `--integrity` without `--archive`;
+- a file is missing, or its bytes differ from the descriptor, or the tarball doesn't match its
+  integrity value;
+- the player's `dataFormat` isn't the one this package writes (1).
+
+A widget's `externals` are the bare specifiers it imports and doesn't carry. The runtime's import
+map has to supply every one (MODULE-039). The package checks this at three moments, and each
+refusal names the module (or the player) and the specifier:
+
+- Installing a widget, against the active runtime. With no runtime active there is nothing to check
+  against, so the widget installs.
+- Activating a runtime, against every installed widget and the active player.
+- Activating a player, against the active runtime.
+
+### Putting content on a page
+
+Two Blade components do it. Put the head component in your layout's `<head>`, and the player where
+the content goes:
+
+```blade
+<head>
+    <x-webnubs::player-head :contents="['intro-quiz', 'lesson-2']" />
+</head>
+<body>
+    <x-webnubs::player :contents="['intro-quiz', 'lesson-2']" />
+</body>
+```
+
+`player-head` writes the import map. `player` writes one placement per content id, then the boot
+script. If you don't use `player-head`, `player` writes the import map itself, which is valid in
+the body as long as it comes before the first module script. Either way the page carries one
+import map, and asking for the same list twice mints one token per placement, not two.
+
+An id may appear once per page. A placement's id is its state scope, so a second placement of the
+same content would share state with the first. The page builder throws `InvalidArgumentException`
+if you list one twice, or list an id your `ContentResolver` doesn't know.
+
+A placement can fail without taking the page down. If content names a module that isn't installed,
+or names a `configVersion` the module's form schema isn't at, that placement shows the reason in its
+own status line and the rest still mount. If the runtime or the player isn't installed, the page
+throws `RuntimeNotInstalled` or `PlayerNotInstalled`.
+
+To write the markup yourself, ask `PlayerPage` for the data:
+
+```php
+$data = app(PlayerPage::class)->render(['intro-quiz'], $request);
+
+$data->importMap();       // ['imports' => [...], 'integrity' => [...]]
+$data->placements();      // list<Placement>; each has a block or a refusal message
+$data->bootUrl();         // and bootIntegrity()
+$data->nonce();           // for the inline scripts
+$data->policy();          // the Content-Security-Policy directives
+```
+
+The player's data contract, which the placements follow, is in `packages/player/README.md`. Import
+maps use top-level `imports` and `integrity` only, never `scopes`.
+
+### The content security policy
+
+`PlayerPolicy::directives()` returns the page's policy as `array<string, list<string>>`, and
+`header(array $directives)` joins them into a header value. Two entries in `script-src` matter. The
+viewer imports each widget from a `blob:` URL built from bytes it has just verified, so `blob:` is
+required. The import map is an inline script, so it needs the page's nonce. Without the nonce the
+browser drops the map without saying so, and every widget then fails with "Failed to resolve module
+specifier". Don't use `'unsafe-inline'` to get around that.
+
+If your application already sets its own policy, merge these directives into it, source by source,
+instead of replacing yours:
+
+```php
+$policy = app(PlayerPolicy::class);
+
+foreach ($policy->directives() as $directive => $sources) {
+    $mine[$directive] = array_values(array_unique([...($mine[$directive] ?? []), ...$sources]));
+}
+```
+
+If it doesn't, add the `PlayerPolicyHeader` middleware to the routes that show the player. It
+reads the nonce after the page is built, so the header carries the nonce the page used. The
+middleware isn't registered globally.
+
+```php
+Route::get('/learn', LearnController::class)->middleware(PlayerPolicyHeader::class);
+```
+
+Some pages run the viewer inline whatever the learners' isolation is, such as an editor's preview.
+Give those the `inline` parameter, `PlayerPolicyHeader::class.':inline'`, and they get the inline
+policy even when `isolation` is `frame`.
+
+When the assets come from another origin, that origin is added to `script-src` and `connect-src`
+(and to the style and image sources in frame mode).
+
+### Frame mode
+
+With `isolation` set to `frame`, each piece of content runs in its own sandboxed iframe with an
+opaque origin, behind `grout-embed.js`. The outer page holds the bearer token and the endpoints and
+none of the content. Its import map holds only the player's entries, and its policy drops `blob:`
+and allows framing only your own origin.
+
+The frame document comes from the `frame` route. `FramePolicyHeader` gives it a policy that
+repeats the iframe's `sandbox allow-scripts`, so the document is sandboxed even if someone opens
+it directly. The frame answers 404 for an id your resolver doesn't know and for content the
+player would refuse. A refusal is logged at info level, with the content id as context, and the
+outer page has already shown the reason.
+
+If you route the frame yourself, bind a `PlayerEndpoints` whose `frame()` points at your route, and
+render the document with `PlayerPage::frame($contentId)` and `PlayerPolicy::frameDirectives()`.
+
+### Assets on another origin
+
+Set `assets_url` to the base URL the module disk is served from, such as a CDN or a mirror. The
+widgets, the runtime and the player all sit beneath it. The import map's URLs, the policy's sources
+and the frame document's policy all name that origin, and every file keeps its integrity value.
+
+### Pruning tokens
+
+Expired bearer tokens stay in `webnubs_access_tokens` until you remove them. `AccessTokens::prune()`
+deletes the ones that expired beyond the refresh grace, and returns how many it deleted. The
+package doesn't schedule it. Schedule it yourself:
+
+```php
+Schedule::call(fn () => app(AccessTokens::class)->prune())->daily();
+```
+
+### Learner delivery tables
+
+| Table | Holds |
+| --- | --- |
+| `webnubs_learner_states` | One row per learner, content id and widget: that widget's saved state. |
+| `webnubs_learning_events` | The events the page reports. |
+| `webnubs_state_incidents` | Failed or refused state writes, such as a budget refusal or a transport failure. |
+| `webnubs_access_tokens` | Bearer tokens, stored hashed, each for one learner and one content id. |
+| `webnubs_prebuilt_sets` | The installed runtime and player builds, and which of each is active. |
+
+A state write that did not commit is never answered `ok`. If the store fails, the package records
+a `transport` incident and rethrows.
 
 ## How you know it agrees with the browser
 

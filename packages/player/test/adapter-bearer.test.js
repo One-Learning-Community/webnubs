@@ -1,4 +1,4 @@
-// tests/js/adapter-bearer.test.mjs — run from apps/php-host: node --test tests/js/adapter-bearer.test.mjs
+// The player's bearer adapter, run in a real browser: pnpm exec vitest run --project=player
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { createGroutHostAdapter } from '../src/adapter.js';

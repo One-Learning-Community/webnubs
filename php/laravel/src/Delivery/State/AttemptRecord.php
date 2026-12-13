@@ -12,7 +12,7 @@ use JsonException;
  * The write path, the operator page and the framing pin all measure through this class, so
  * the figure an operator reads is the figure the store refused on (STATE-018).
  *
- * The browser adapter (the player's `adapter.js`) computes the same framing with
+ * The browser adapter (packages/player/src/adapter.js) computes the same framing with
  * `TextEncoder` over `JSON.stringify`, and the framing pin test runs that file in `node` to
  * hold the two equal. The flags below are what make PHP write what `JSON.stringify` writes.
  *

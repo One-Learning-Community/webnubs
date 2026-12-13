@@ -11,7 +11,7 @@
 // place a URL is chosen, and it carries the build's digest and each file's integrity. A specifier
 // resolved against this file's own URL would silently drop both.
 //
-// IMPORTED INSIDE THE TRY, NOT AT THE TOP. A static import that fails (a fetch error, or a byte
+// IMPORTED THROUGH load.js, WHICH HOLDS THE TRY, NOT AT THE TOP. A static import that fails (a fetch error, or a byte
 // that does not match the import map's integrity) fails the whole module before any of it runs,
 // so nothing would ever report it and every placement would sit at "booting…". A dynamic import of
 // the same bare specifier is resolved through the same map, integrity included, and its failure

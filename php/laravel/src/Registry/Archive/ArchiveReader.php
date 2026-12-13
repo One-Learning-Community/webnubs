@@ -25,7 +25,8 @@ use WebNubs\Laravel\Registry\IntegrityMismatch;
  *     (never in one call), so a decompression bomb stops where it passes the cap.
  *  3. The ustar stream is parsed. Regular files are kept (by offset); directories are skipped;
  *     links, devices, FIFOs, GNU long-name headers and PAX global headers are refused. A PAX
- *     extended header may carry `path` and `size` and nothing else. Every header checksum is
+ *     extended header's `path` and `size` are honoured; timestamps, ownership, `comment` and
+ *     `SCHILY.*` / `LIBARCHIVE.*` keys are skipped; any other key is refused. Every header checksum is
  *     checked, and the archive must end with two zero blocks.
  *  4. Every name must be relative, with no `..` segment, and each may appear once. The
  *     descriptor sits at the root or under exactly one top-level directory.

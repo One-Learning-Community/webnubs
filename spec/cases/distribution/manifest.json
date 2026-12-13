@@ -143,6 +143,35 @@
           ]
         },
         "valid": true
+      },
+      {
+        "description": "one path listed twice with one integrity value, once in base64 and once in hex",
+        "requirement": ["INTEGRITY-013"],
+        "manifest": {
+          "modules": [
+            {
+              "descriptorVersion": 1,
+              "name": "@example/widget-mcq",
+              "title": "Multiple choice question",
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+              },
+              "catalogs": {
+                "en": {
+                  "path": "i18n/shared.json",
+                  "integrity": "sha256-n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
+                },
+                "fr": {
+                  "path": "i18n/shared.json",
+                  "integrity": "sha256-9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                }
+              },
+              "externals": []
+            }
+          ]
+        },
+        "valid": true
       }
     ]
   },
@@ -532,6 +561,64 @@
         },
         "valid": false,
         "faults": [{ "pointer": "/modules/1/module/integrity", "code": "bad-integrity" }]
+      },
+      {
+        "description": "one path listed under two roles with two integrity values, located at the later one",
+        "requirement": ["INTEGRITY-013"],
+        "manifest": {
+          "modules": [
+            {
+              "descriptorVersion": 1,
+              "name": "@example/widget-mcq",
+              "title": "Multiple choice question",
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+              },
+              "elementManifest": {
+                "path": "meta/shared.json",
+                "integrity": "sha256-n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
+              },
+              "formSchema": {
+                "path": "meta/shared.json",
+                "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+              },
+              "externals": []
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [{ "pointer": "/modules/0/formSchema/integrity", "code": "bad-integrity" }]
+      },
+      {
+        "description": "one path listed for two locales with two integrity values, located at the later one",
+        "requirement": ["INTEGRITY-013"],
+        "manifest": {
+          "modules": [
+            {
+              "descriptorVersion": 1,
+              "name": "@example/widget-mcq",
+              "title": "Multiple choice question",
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+              },
+              "catalogs": {
+                "en": {
+                  "path": "i18n/shared.json",
+                  "integrity": "sha256-n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
+                },
+                "fr": {
+                  "path": "i18n/shared.json",
+                  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+                }
+              },
+              "externals": []
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [{ "pointer": "/modules/0/catalogs/fr/integrity", "code": "bad-integrity" }]
       }
     ]
   }

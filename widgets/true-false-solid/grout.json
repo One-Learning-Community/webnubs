@@ -3,7 +3,7 @@
   "name": "@webnubs/widget-true-false-solid",
   "title": "True or false, on Solid",
   "module": "dist/webnubs-widget-true-false-solid.js",
-  "elementManifest": "custom-elements.json",
+  "elementManifest": "dist/custom-elements.json",
   "formSchema": "form-schema.json",
   "catalogs": {
     "en": "authoring/en.json"

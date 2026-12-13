@@ -11,7 +11,8 @@ return [
         'authoring_disk' => 'local',
         'authoring_prefix' => 'webnubs/authoring',
 
-        // Where an uploaded archive waits while it is checked.
+        // Where a local placement stages bytes before hard-linking them into place. An archive is
+        // read in memory and never waits here.
         'staging' => storage_path('app/webnubs/install-incoming'),
 
         // Size limits on an archive and on each file inside it, in bytes.

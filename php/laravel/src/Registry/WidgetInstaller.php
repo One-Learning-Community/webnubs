@@ -30,35 +30,64 @@ final class WidgetInstaller
     ) {}
 
     /**
-     * Install a widget from a gzip-compressed tar archive, read in memory and never extracted.
+     * Install a widget from a gzip-compressed tar archive on this server's disk, read in memory
+     * and never extracted.
      *
-     * @param  string  $pathOrBytes  a path to an existing file, or the archive's bytes; the argument is a path only
-     *                               when such a file exists and the string holds no NUL byte
+     * The path is a plain file path. One with a scheme (`ftp://`, `phar://`, `data://`, ...) is
+     * refused before anything is opened, so a stream wrapper is never reached from here.
+     *
+     * @param  string  $path  a path to the archive file
      * @param  string  $integrity  the archive's integrity, `<algorithm>-<digest>` in base64 or hex
      * @return list<InstalledModule>
      *
      * @throws InstallRefused
      */
-    public function installArchive(string $pathOrBytes, string $integrity): array
+    public function installArchiveFile(string $path, string $integrity): array
     {
         $maxArchive = (int) $this->config['max_archive_bytes'];
 
-        if (! str_contains($pathOrBytes, "\0") && strlen($pathOrBytes) < 4096 && is_file($pathOrBytes)) {
-            $label = basename($pathOrBytes);
-            $size = (int) @filesize($pathOrBytes);
-            if ($size > $maxArchive) {
-                throw new InstallRefused(InstallRefused::line(
-                    $label, 'this distribution', 'INTEGRITY-012', '',
-                    "The archive is {$size} bytes, over the {$maxArchive}-byte limit. It was refused before it was read.",
-                ));
-            }
-            $bytes = @file_get_contents($pathOrBytes, false, null, 0, $maxArchive + 1);
-            if ($bytes === false) {
-                throw new InstallRefused("Could not read \"{$pathOrBytes}\".");
-            }
-        } else {
-            [$bytes, $label] = [$pathOrBytes, 'the archive'];
+        if (str_contains($path, '://') || str_contains($path, "\0")) {
+            throw new InstallRefused('"'.addcslashes(substr($path, 0, 200), "\0..\37").'" is not a plain file path: an archive file is named by a path with no scheme.');
         }
+        if (! is_file($path)) {
+            throw new InstallRefused("Could not read \"{$path}\".");
+        }
+
+        $label = basename($path);
+        $size = (int) @filesize($path);
+        if ($size > $maxArchive) {
+            throw new InstallRefused(InstallRefused::line(
+                $label, 'this distribution', 'INTEGRITY-012', '',
+                "The archive is {$size} bytes, over the {$maxArchive}-byte limit. It was refused before it was read.",
+            ));
+        }
+        $bytes = @file_get_contents($path, false, null, 0, $maxArchive + 1);
+        if ($bytes === false) {
+            throw new InstallRefused("Could not read \"{$path}\".");
+        }
+
+        return $this->installBytes($bytes, $label, $integrity);
+    }
+
+    /**
+     * Install a widget from the bytes of a gzip-compressed tar archive, already in memory.
+     * The bytes are never taken for a path.
+     *
+     * @param  string  $bytes  the archive's bytes
+     * @param  string  $integrity  the archive's integrity, `<algorithm>-<digest>` in base64 or hex
+     * @return list<InstalledModule>
+     *
+     * @throws InstallRefused
+     */
+    public function installArchiveBytes(string $bytes, string $integrity): array
+    {
+        return $this->installBytes($bytes, 'the archive', $integrity);
+    }
+
+    /** @return list<InstalledModule> */
+    private function installBytes(string $bytes, string $label, string $integrity): array
+    {
+        $maxArchive = (int) $this->config['max_archive_bytes'];
 
         try {
             $pin = Integrity::parse($integrity);

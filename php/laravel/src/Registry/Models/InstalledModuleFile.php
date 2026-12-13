@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * One hash-verified, non-module file of an installed widget distribution: its element manifest,
  * form schema, a locale catalog or its migrations entry. The bytes sit under the PRIVATE
- * authoring root (`config('grout.authoring_root')`), content-addressed and never overwritten.
+ * authoring root (`config('webnubs.registry.authoring_disk')` under `authoring_prefix`), content-addressed and never overwritten.
  *
  * The render path never reads this table (MIGRATE-011): the viewer reads only
  * `webnubs_installed_modules` columns.

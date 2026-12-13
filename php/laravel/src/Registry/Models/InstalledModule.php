@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $source the module's path inside the install's `--from`, exactly as given; null when the
  *                               manifest or flags named none, so the basename of `path` was used
  * @property string|null $served_path where the bytes are served, e.g. "widgets/ebfec892542704dd/webnubs-widget-mcq.js".
- *                                    A derived detail of `path` and the bytes (ModuleInstaller::servedPath), never a key.
+ *                                    A derived detail of `path` and the bytes (Installer::servedPath), never a key.
  * @property Integrity $integrity
  * @property string $title
  * @property int|null $config_version the installed form schema's `configVersion`; null when the module was installed

@@ -86,7 +86,7 @@ final class WidgetInstallerTest extends PackageTestCase
     {
         $gz = self::tarball(self::distribution());
 
-        $rows = $this->service()->installArchive($gz, self::pin($gz));
+        $rows = $this->service()->installArchiveBytes($gz, self::pin($gz));
 
         $this->assertCount(1, $rows);
         $row = InstalledModule::firstWhere('name', '@acme/w');
@@ -111,7 +111,7 @@ final class WidgetInstallerTest extends PackageTestCase
         $file = "{$this->base}/w-1.0.0.tgz";
         file_put_contents($file, $gz);
 
-        $this->service()->installArchive($file, self::pin($gz));
+        $this->service()->installArchiveFile($file, self::pin($gz));
 
         $this->assertSame('1.0.0', InstalledModule::firstWhere('name', '@acme/w')->version);
     }
@@ -125,7 +125,7 @@ final class WidgetInstallerTest extends PackageTestCase
         config(['webnubs.registry.max_archive_bytes' => 100]);
 
         try {
-            $this->service()->installArchive($file, self::pin($gz));
+            $this->service()->installArchiveFile($file, self::pin($gz));
             $this->fail('Expected a refusal.');
         } catch (InstallRefused $e) {
             $this->assertStringContainsString('w.tgz', $e->getMessage());
@@ -135,12 +135,40 @@ final class WidgetInstallerTest extends PackageTestCase
     }
 
     #[Test]
-    public function a_string_that_names_no_file_is_taken_for_bytes(): void
+    public function a_path_that_names_no_file_is_refused_as_unreadable(): void
     {
         $this->expectException(InstallRefused::class);
-        $this->expectExceptionMessage('INTEGRITY-002');
+        $this->expectExceptionMessage('Could not read');
 
-        $this->service()->installArchive("{$this->base}/missing.tgz", 'sha512-'.str_repeat('0', 128));
+        $this->service()->installArchiveFile("{$this->base}/missing.tgz", 'sha512-'.str_repeat('0', 128));
+    }
+
+    #[Test]
+    public function a_path_with_a_scheme_is_refused_before_anything_is_opened(): void
+    {
+        foreach (['ftp://host/x.tgz', 'phar:///tmp/x.phar/y', 'data://text/plain;base64,AAAA', 'file:///etc/hosts'] as $path) {
+            try {
+                $this->service()->installArchiveFile($path, 'sha512-'.str_repeat('0', 128));
+                $this->fail("Expected {$path} to be refused.");
+            } catch (InstallRefused $e) {
+                $this->assertStringContainsString('plain file path', $e->getMessage(), $path);
+            }
+        }
+        $this->assertNothingInstalledRows();
+    }
+
+    #[Test]
+    public function bytes_are_never_read_as_a_server_path(): void
+    {
+        $e = null;
+        try {
+            $this->service()->installArchiveBytes('/etc/hosts', 'sha512-'.str_repeat('0', 128));
+        } catch (InstallRefused $e) {
+        }
+
+        $this->assertNotNull($e);
+        $this->assertStringContainsString('INTEGRITY-002', $e->getMessage());
+        $this->assertStringNotContainsString(substr(hash('sha512', (string) @file_get_contents('/etc/hosts')), 0, 16), $e->getMessage(), 'the refusal prints no digest of a server file');
     }
 
     #[Test]
@@ -149,7 +177,7 @@ final class WidgetInstallerTest extends PackageTestCase
         $gz = self::tarball(self::distribution());
 
         try {
-            $this->service()->installArchive($gz, Integrity::ofBytes('other', HashAlgorithm::Sha512)->toSri());
+            $this->service()->installArchiveBytes($gz, Integrity::ofBytes('other', HashAlgorithm::Sha512)->toSri());
             $this->fail('Expected a refusal.');
         } catch (InstallRefused $e) {
             $this->assertStringContainsString('INTEGRITY-002', $e->getMessage());
@@ -164,7 +192,7 @@ final class WidgetInstallerTest extends PackageTestCase
 
         $this->expectException(InstallRefused::class);
         $this->expectExceptionMessage('INTEGRITY-014');
-        $this->service()->installArchive($gz, 'not an integrity value');
+        $this->service()->installArchiveBytes($gz, 'not an integrity value');
     }
 
     #[Test]
@@ -174,7 +202,7 @@ final class WidgetInstallerTest extends PackageTestCase
 
         $this->expectException(InstallRefused::class);
         $this->expectExceptionMessage('INTEGRITY-003');
-        $this->service()->installArchive($gz, 'md5-'.base64_encode(md5($gz, true)));
+        $this->service()->installArchiveBytes($gz, 'md5-'.base64_encode(md5($gz, true)));
     }
 
     #[Test]
@@ -183,7 +211,7 @@ final class WidgetInstallerTest extends PackageTestCase
         $gz = TarBuilder::new()->file('package/grout.json', '{}')->symlink('package/x', '/etc/passwd')->gz();
 
         try {
-            $this->service()->installArchive($gz, self::pin($gz));
+            $this->service()->installArchiveBytes($gz, self::pin($gz));
             $this->fail('Expected a refusal.');
         } catch (InstallRefused) {
         }
@@ -199,9 +227,9 @@ final class WidgetInstallerTest extends PackageTestCase
         $two = self::tarball(self::distribution('1.1.0', 'export const w = 2;'));
         $service = $this->service();
 
-        $service->installArchive($one, self::pin($one));
+        $service->installArchiveBytes($one, self::pin($one));
         $first = InstalledModule::firstWhere('name', '@acme/w')->served_path;
-        $service->installArchive($two, self::pin($two));
+        $service->installArchiveBytes($two, self::pin($two));
 
         $this->assertSame(1, InstalledModule::count());
         $row = InstalledModule::firstWhere('name', '@acme/w');
@@ -276,7 +304,7 @@ final class WidgetInstallerTest extends PackageTestCase
     public function authoring_files_are_found_by_row_identity_and_served_only_when_they_still_hash(): void
     {
         $gz = self::tarball(self::distribution());
-        $this->service()->installArchive($gz, self::pin($gz));
+        $this->service()->installArchiveBytes($gz, self::pin($gz));
         $row = InstalledModule::firstWhere('name', '@acme/w');
         $files = $this->app->make(AuthoringFiles::class);
 
@@ -297,7 +325,7 @@ final class WidgetInstallerTest extends PackageTestCase
     public function an_authoring_file_that_is_gone_is_not_served(): void
     {
         $gz = self::tarball(self::distribution());
-        $this->service()->installArchive($gz, self::pin($gz));
+        $this->service()->installArchiveBytes($gz, self::pin($gz));
         $row = InstalledModule::firstWhere('name', '@acme/w');
         $files = $this->app->make(AuthoringFiles::class);
         $schema = $files->file($row, FileRole::FormSchema);
@@ -313,7 +341,7 @@ final class WidgetInstallerTest extends PackageTestCase
     public function a_row_whose_stored_path_is_not_canonical_is_never_opened(): void
     {
         $gz = self::tarball(self::distribution());
-        $this->service()->installArchive($gz, self::pin($gz));
+        $this->service()->installArchiveBytes($gz, self::pin($gz));
         $row = InstalledModule::firstWhere('name', '@acme/w');
         $files = $this->app->make(AuthoringFiles::class);
         $schema = $files->file($row, FileRole::FormSchema);

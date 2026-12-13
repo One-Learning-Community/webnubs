@@ -91,6 +91,23 @@ function isIntegrity(value) {
 }
 
 /**
+ * The algorithm and digest of a valid integrity value in one form, so a value in base64 and the
+ * same digest in hex compare equal.
+ *
+ * @param {string} value A value `isIntegrity` accepted.
+ */
+function digestOf(value) {
+  const dash = value.indexOf('-');
+  const algorithm = value.slice(0, dash);
+  const digest = value.slice(dash + 1);
+  const forms = DIGESTS[/** @type {keyof typeof DIGESTS} */ (algorithm)];
+  const hex = forms.hex.test(digest)
+    ? digest
+    : Array.from(atob(digest), (char) => char.charCodeAt(0).toString(16).padStart(2, '0')).join('');
+  return `${algorithm}-${hex}`;
+}
+
+/**
  * @param {Fault[]} faults
  * @param {string} pointer
  * @param {string} code
@@ -108,8 +125,10 @@ function fault(faults, pointer, code, requirement) {
  * @param {unknown} value
  * @param {string} extension
  * @param {boolean} listed
+ * @param {Map<string, string>} [seen] In a listed entry, each path met so far and its digest
+ *   (INTEGRITY-013: one path carries one integrity value wherever it is listed).
  */
-function checkFile(faults, pointer, value, extension, listed) {
+function checkFile(faults, pointer, value, extension, listed, seen) {
   if (!listed) {
     if (typeof value !== 'string') fault(faults, pointer, 'wrong-type', 'MODULE-034');
     else if (!isPath(value, extension)) fault(faults, pointer, 'bad-path', 'MODULE-035');
@@ -124,14 +143,22 @@ function checkFile(faults, pointer, value, extension, listed) {
       fault(faults, `${pointer}/${escapeKey(key)}`, 'unknown-member', 'INTEGRITY-013');
     }
   }
+  const before = faults.length;
   if (!('path' in value)) fault(faults, `${pointer}/path`, 'missing-member', 'INTEGRITY-013');
   else checkFile(faults, `${pointer}/path`, value.path, extension, false);
+  const pathOk = faults.length === before && typeof value.path === 'string';
   if (!('integrity' in value)) {
     fault(faults, `${pointer}/integrity`, 'missing-member', 'INTEGRITY-013');
   } else if (typeof value.integrity !== 'string') {
     fault(faults, `${pointer}/integrity`, 'wrong-type', 'INTEGRITY-014');
   } else if (!isIntegrity(value.integrity)) {
     fault(faults, `${pointer}/integrity`, 'bad-integrity', 'INTEGRITY-014');
+  } else if (pathOk && seen) {
+    const digest = digestOf(value.integrity);
+    const earlier = seen.get(value.path);
+    if (earlier !== undefined && earlier !== digest) {
+      fault(faults, `${pointer}/integrity`, 'bad-integrity', 'INTEGRITY-013');
+    } else seen.set(value.path, digest);
   }
 }
 
@@ -149,6 +176,7 @@ function checkMembers(faults, base, doc, listed) {
     return;
   }
   const at = (/** @type {string} */ key) => `${base}/${escapeKey(key)}`;
+  const seen = listed ? new Map() : undefined;
 
   if ('descriptorVersion' in doc) {
     const version = doc.descriptorVersion;
@@ -182,7 +210,7 @@ function checkMembers(faults, base, doc, listed) {
     }
   }
   for (const [key, extension] of Object.entries(FILE_MEMBERS)) {
-    if (key in doc) checkFile(faults, at(key), doc[key], extension, listed);
+    if (key in doc) checkFile(faults, at(key), doc[key], extension, listed, seen);
   }
   if ('catalogs' in doc) {
     const catalogs = doc.catalogs;
@@ -191,7 +219,7 @@ function checkMembers(faults, base, doc, listed) {
       for (const [tag, value] of Object.entries(catalogs)) {
         const pointer = `${at('catalogs')}/${escapeKey(tag)}`;
         if (!LOCALE.test(tag)) fault(faults, pointer, 'bad-locale', 'MODULE-035');
-        checkFile(faults, pointer, value, '.json', listed);
+        checkFile(faults, pointer, value, '.json', listed, seen);
       }
     }
   }

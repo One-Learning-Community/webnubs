@@ -138,13 +138,24 @@ final readonly class Descriptor
 
         if (array_key_exists('descriptorVersion', $members)) {
             $v = $members['descriptorVersion'];
+            // An integer-valued float is an integer here, as in JSON (1.0 is 1). Compare before
+            // casting: a float past the int range has no int to become, and is just another
+            // version this host does not read.
+            $shown = null;
             if (is_float($v) && is_finite($v) && floor($v) === $v) {
-                $v = (int) $v;
+                if ($v === 1.0) {
+                    $v = 1;
+                } elseif (abs($v) < 9.0e18) {
+                    $v = (int) $v;
+                } else {
+                    $shown = sprintf('%.0f', $v);
+                    $v = 0;
+                }
             }
             if (! is_int($v)) {
                 $add($at('descriptorVersion'), 'wrong-type', 'MODULE-034', '"descriptorVersion" must be an integer.');
             } elseif ($v !== 1) {
-                $add($at('descriptorVersion'), 'unsupported-version', 'MODULE-034', "Descriptor version {$v} is not one this host reads (1).");
+                $add($at('descriptorVersion'), 'unsupported-version', 'MODULE-034', 'Descriptor version '.($shown ?? $v).' is not one this host reads (1).');
 
                 return null;
             }

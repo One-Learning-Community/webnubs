@@ -79,22 +79,23 @@ migrations). The Grout specification's section 8.7, "Distributions and install m
 
 ### Installing
 
-`WebNubs\Laravel\Registry\WidgetInstaller` has three install methods. Take it from the container.
+`WebNubs\Laravel\Registry\WidgetInstaller` has four install methods. Take it from the container.
 Each returns `list<InstalledModule>` and throws `InstallRefused` when it refuses. The message of an
 `InstallRefused` is one readable line: `{file} of {module}: {rule} at {pointer}: {message}`.
 
 | Method | Installs from | What it refuses |
 | --- | --- | --- |
-| `installArchive(string $pathOrBytes, string $integrity)` | A `.tgz` widget tarball, given as a path or as the archive's bytes, and the integrity value that pins it. | An archive over the size limit; a malformed or unsupported integrity value; bytes that do not hash to the integrity value; any archive the rules below refuse; a descriptor, file or form schema that fails its check. |
+| `installArchiveFile(string $path, string $integrity)` | A `.tgz` widget tarball on this server's disk, and the integrity value that pins it. | A path with a scheme (`ftp://`, `phar://`, ...) or one that is not a readable file; an archive over the size limit; the refusals below. |
+| `installArchiveBytes(string $bytes, string $integrity)` | The bytes of a `.tgz` widget tarball already in memory, and the integrity value that pins it. The bytes are never taken for a path. | An archive over the size limit; a malformed or unsupported integrity value; bytes that do not hash to the integrity value; any archive the rules below refuse; a descriptor, file or form schema that fails its check. |
 | `installFolder(string $dir, string $manifestFile)` | A folder, and a listed manifest (a JSON file) that gives the integrity of every file. | An unreadable or malformed manifest; a file missing from the folder, or whose bytes differ from the manifest; the same descriptor and file checks. |
 | `trustFolder(string $dir)` | A folder whose own `grout.json` names its files. | A folder without a regular-file `grout.json`; a bad descriptor; the same file checks. |
 
 `trustFolder` is trust on first install. It records the digests it finds and checks none of them
-against anything, so it discharges no integrity requirement. Use it to bootstrap, then export a
-manifest and install from that. `trustDescriptor(string $dir, Descriptor $descriptor)` does the
+against anything, so it discharges no integrity requirement. `webnubs:manifest` prints a listed
+manifest of what it recorded, and `installFolder` installs from such a manifest. `trustDescriptor(string $dir, Descriptor $descriptor)` does the
 same for a folder with no `grout.json`, using a descriptor you build.
 
-`installArchive` takes an integrity value as `<algorithm>-<digest>`, in base64 or hex. `sha512-` in
+`installArchiveFile` and `installArchiveBytes` take an integrity value as `<algorithm>-<digest>`, in base64 or hex. `sha512-` in
 base64, the form npm and `pnpm pack` report, verifies, and so does `sha256-` in hex.
 
 An install is all or nothing. A refusal leaves no record, and removes only the files that run
@@ -112,7 +113,9 @@ An archive is read in memory and never extracted to disk. The rules run in this 
 4. The tar is read in memory. It is refused if it holds a symbolic or hard link, a device or
    FIFO, a GNU long-name header, a PAX global header, a name with `..` or an absolute name, a
    duplicate name, a bad header checksum, or a file over `max_entry_bytes`. A PAX extended header
-   may carry a `path` and a `size`, and nothing else.
+   carries a `path` and a `size`, which are honoured. It may also carry timestamps, ownership, a
+   `comment`, and `SCHILY.*` or `LIBARCHIVE.*` vendor keys, which are skipped. Any other PAX key is
+   refused.
 5. Files may sit in any order. `grout.json` may sit at the root or under exactly one top-level
    folder, such as the `package/` that `npm pack` and `pnpm pack` write. Mode bits and modified
    times are ignored.
@@ -139,7 +142,7 @@ already taken is refused, and the message names the widget that holds it.
 | Disk | Holds | Why |
 | --- | --- | --- |
 | Module disk | The module files, under `module_prefix`. | Learners load these, so it has to be reachable from the web. |
-| Authoring disk | The element manifest, form schema, catalogs and migrations files, under `authoring_prefix`, in a folder named for the digest. | Only authors read them. The editor loads them as code or data, and they must come from the page's own origin. Keep this disk private. |
+| Authoring disk | The element manifest, form schema, catalogs and migrations files, under `authoring_prefix`, in a folder named for the digest. | Only authors read them. The editor loads them as code or data, and they must come from the page's own origin. The host serves authoring files itself; this disk is not meant to be public. |
 
 Either disk may be a local disk or any other Laravel filesystem driver. A local disk is written by
 hard link from a staging folder. Any other disk is written through the filesystem contract.
@@ -155,7 +158,7 @@ exits non-zero when it refuses.
 
 | Form | What it does |
 | --- | --- |
-| `webnubs:install --archive=<file> --integrity=<value>` | `installArchive`. Stands alone: it takes no folder and no other flag. |
+| `webnubs:install --archive=<file> --integrity=<value>` | `installArchiveFile`. Stands alone: it takes no folder and no other flag. |
 | `webnubs:install <folder> --manifest=<file>` | `installFolder`, every file verified. |
 | `webnubs:install <folder> --trust-on-first-install` | `trustFolder` when the folder has a `grout.json`. Digests are recorded, not checked. |
 
@@ -187,7 +190,7 @@ Publish it with `php artisan vendor:publish --tag=webnubs-config`. The keys sit 
 | `widgets_dir` | `widgets` | The folder inside the prefix that holds modules. |
 | `authoring_disk` | `local` | The private disk for authoring files. |
 | `authoring_prefix` | `webnubs/authoring` | The folder on that disk. |
-| `staging` | `storage/app/webnubs/install-incoming` | Where a local placement stages bytes while checking them. Keep it outside the web root. |
+| `staging` | `storage/app/webnubs/install-incoming` | Where a local placement stages bytes before hard-linking them into place. It has to sit outside the web root. An archive is read in memory and never waits here. |
 | `max_archive_bytes` | 10 MiB | The largest archive accepted. |
 | `max_entry_bytes` | 5 MiB | The largest single file inside an archive. |
 

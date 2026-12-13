@@ -74,6 +74,21 @@ test('a packed @webnubs/widget-mcq tarball installs through webnubs:install --ar
         );
         assert.equal(installed.status, 0, installed.stdout + installed.stderr);
         assert.match(installed.stdout, /verified/i);
+
+        // The descriptor names the build's element manifest, the copy that carries the theming
+        // tokens, so the install records them (the widget theme page lists what is recorded).
+        const row = spawnSync(
+            'php',
+            [
+                '-r',
+                '$p = new PDO("sqlite:" . $argv[1]); echo $p->query("select tokens from webnubs_installed_modules")->fetchColumn();',
+                database,
+            ],
+            { encoding: 'utf8' },
+        );
+        assert.equal(row.status, 0, row.stderr);
+        const tokens = JSON.parse(row.stdout);
+        assert.ok(Array.isArray(tokens) && tokens.length > 0, `tokens are ${row.stdout}`);
     } finally {
         rmSync(scratch, { recursive: true, force: true });
     }

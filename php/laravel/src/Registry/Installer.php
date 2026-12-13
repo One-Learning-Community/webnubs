@@ -2,6 +2,7 @@
 
 namespace WebNubs\Laravel\Registry;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use JsonException;
 use stdClass;
@@ -12,6 +13,8 @@ use WebNubs\Laravel\Registry\Distribution\Distribution;
 use WebNubs\Laravel\Registry\Distribution\DistributionFile;
 use WebNubs\Laravel\Registry\Distribution\DistributionModule;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
+use WebNubs\Laravel\Registry\Placement\Placement;
 use WebNubs\Laravel\Registry\Placement\PlacementFactory;
 
 /**
@@ -101,6 +104,7 @@ final class Installer
         $this->assertOneInstall($verified);
 
         $verified = $this->check($verified);
+        $this->assertFitsColumns($verified);
 
         // Refuse a taken module file before any byte is placed; the record transaction asserts it
         // again, because a concurrent install can take it in between.
@@ -134,6 +138,38 @@ final class Installer
             }
             $names[$module->name] = true;
             $paths[$module->path] = $module->name;
+        }
+    }
+
+    /** The width of the string columns the record is written to. */
+    private const COLUMN_WIDTH = 255;
+
+    /**
+     * Refuse, before anything is placed, a value the record's columns cannot hold. The
+     * descriptor puts no limit on a path (MODULE-035), so the width is this host's.
+     *
+     * @param  list<VerifiedModule>  $modules
+     *
+     * @throws InstallRefused
+     */
+    private function assertFitsColumns(array $modules): void
+    {
+        foreach ($modules as $module) {
+            $values = [
+                'name' => $module->name, 'module path' => $module->path, 'source' => (string) $module->sourcePath,
+                'served path' => $module->servedPath, 'title' => $module->title,
+            ];
+            foreach ($module->files as $file) {
+                $values["source of {$file->role->value}"] = $file->sourcePath;
+            }
+            foreach ($values as $what => $value) {
+                if (mb_strlen($value, 'UTF-8') > self::COLUMN_WIDTH) {
+                    throw new InstallRefused(
+                        "Module \"{$module->name}\": the {$what} is ".mb_strlen($value, 'UTF-8').' characters long, over the '
+                        .self::COLUMN_WIDTH.'-character width this host records. Shorten it.'
+                    );
+                }
+            }
         }
     }
 
@@ -340,6 +376,8 @@ final class Installer
         $moduleDisk = (string) $this->config['module_disk'];
         $staging = (string) $this->config['staging'];
 
+        // What each put() made, kept per served path: names are content-addressed, so another
+        // install may use the same file, and a rollback must be able to leave that one alone.
         $created = ['modules' => [], 'authoring' => []];
         $moduleFiles = null;
         $authoringFiles = null;
@@ -349,58 +387,106 @@ final class Installer
             $authoringFiles = $this->placements->for((string) $this->config['authoring_disk'], (string) $this->config['authoring_prefix'], $staging);
 
             foreach ($modules as $module) {
-                $moduleFiles->put($module->servedPath, $module->bytes, $module->sha256, $created['modules']);
+                $created['modules'][$module->servedPath] ??= [];
+                $moduleFiles->put($module->servedPath, $module->bytes, $module->sha256, $created['modules'][$module->servedPath]);
 
                 foreach ($module->files as $file) {
-                    $authoringFiles->put($file->storedPath, $file->bytes, $file->sha256, $created['authoring']);
+                    $created['authoring'][$file->storedPath] ??= [];
+                    $authoringFiles->put($file->storedPath, $file->bytes, $file->sha256, $created['authoring'][$file->storedPath]);
                 }
             }
 
-            return DB::transaction(function () use ($modules, $moduleDisk) {
-                $rows = [];
+            try {
+                return $this->record($modules, $moduleDisk);
+            } catch (UniqueConstraintViolationException $e) {
+                // The early check saw a free slot and a concurrent install took it. The
+                // transaction has rolled back, so the slot's holder is committed and can be named.
                 foreach ($modules as $module) {
                     $this->assertSlot($module);
-
-                    $row = InstalledModule::updateOrCreate(
-                        ['name' => $module->name],
-                        [
-                            'disk' => $moduleDisk,
-                            'path' => $module->path,
-                            'source' => $module->sourcePath,
-                            'integrity' => $module->integrity,
-                            'title' => $module->title,
-                            'served_path' => $module->servedPath,
-                            'externals' => $module->externals,
-                            'archive_integrity' => $module->archiveIntegrity,
-                            'version' => $module->version,
-                            'config_version' => $module->configVersion,
-                            'custom_field_tags' => $module->customFieldTags,
-                            'tokens' => $module->tokens,
-                        ],
-                    );
-
-                    // Exactly what this install verified. Old stored files stay on disk, as a
-                    // module's old digests do.
-                    $row->files()->delete();
-                    foreach ($module->files as $file) {
-                        $row->files()->create([
-                            'role' => $file->role,
-                            'locale' => $file->locale,
-                            'integrity' => $file->integrity,
-                            'stored_path' => $file->storedPath,
-                            'source_path' => $file->sourcePath,
-                        ]);
-                    }
-                    $rows[] = $row;
                 }
-
-                return $rows;
-            });
+                throw new InstallRefused(
+                    'Another install recorded one of these widgets at the same moment. Run this install again. (MODULE-038)', 0, $e,
+                );
+            }
         } catch (Throwable $e) {
-            $moduleFiles?->remove($created['modules']);
-            $authoringFiles?->remove($created['authoring']);
+            $this->rollBack($moduleFiles, $created['modules'], 'served_path', InstalledModule::class);
+            $this->rollBack($authoringFiles, $created['authoring'], 'stored_path', InstalledModuleFile::class);
 
             throw $e;
         }
+    }
+
+    /**
+     * Remove what this run created, except a file a committed row now points at: another install
+     * of the same bytes may have recorded it between this run's write and its failure.
+     *
+     * @param  array<string, array<string, mixed>>  $created  by path, as each put() recorded it
+     * @param  class-string<\Illuminate\Database\Eloquent\Model>  $model
+     */
+    private function rollBack(?Placement $placement, array $created, string $column, string $model): void
+    {
+        if ($placement === null) {
+            return;
+        }
+
+        try {
+            $held = $created === [] ? [] : $model::whereIn($column, array_keys($created))->pluck($column)->all();
+        } catch (Throwable) {
+            return; // can't tell what is in use: leave the files, an orphan is harmless
+        }
+
+        foreach ($created as $path => $record) {
+            if (! in_array((string) $path, $held, true)) {
+                $placement->remove($record);
+            }
+        }
+    }
+
+    /**
+     * @param  list<VerifiedModule>  $modules
+     * @return list<InstalledModule>
+     */
+    private function record(array $modules, string $moduleDisk): array
+    {
+        return DB::transaction(function () use ($modules, $moduleDisk) {
+            $rows = [];
+            foreach ($modules as $module) {
+                $this->assertSlot($module);
+
+                $row = InstalledModule::updateOrCreate(
+                    ['name' => $module->name],
+                    [
+                        'disk' => $moduleDisk,
+                        'path' => $module->path,
+                        'source' => $module->sourcePath,
+                        'integrity' => $module->integrity,
+                        'title' => $module->title,
+                        'served_path' => $module->servedPath,
+                        'externals' => $module->externals,
+                        'archive_integrity' => $module->archiveIntegrity,
+                        'version' => $module->version,
+                        'config_version' => $module->configVersion,
+                        'custom_field_tags' => $module->customFieldTags,
+                        'tokens' => $module->tokens,
+                    ],
+                );
+
+                // Exactly what this install verified. Old stored files stay on disk, as a
+                // module's old digests do.
+                $row->files()->delete();
+                foreach ($module->files as $file) {
+                    $row->files()->create([
+                        'role' => $file->role,
+                        'locale' => $file->locale,
+                        'integrity' => $file->integrity,
+                        'stored_path' => $file->storedPath,
+                        'source_path' => $file->sourcePath,
+                    ]);
+                }
+                $rows[] = $row;
+            }
+
+            return $rows;
+        });
     }
 }

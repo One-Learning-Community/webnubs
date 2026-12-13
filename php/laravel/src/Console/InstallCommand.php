@@ -74,7 +74,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        return $this->perform(fn () => $installer->installArchive($archive, (string) $integrity), verified: true);
+        return $this->perform(fn () => $installer->installArchiveFile($archive, (string) $integrity), verified: true);
     }
 
     private function fromFolder(WidgetInstaller $installer, string $from): int

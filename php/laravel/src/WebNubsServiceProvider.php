@@ -24,6 +24,11 @@ final class WebNubsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/webnubs.php', 'webnubs');
+        // mergeConfigFrom is shallow: a host that published `registry` before a key existed would
+        // lose that key's default. Put the package's registry defaults under the host's.
+        $defaults = require __DIR__.'/../config/webnubs.php';
+        $config = $this->app['config'];
+        $config->set('webnubs.registry', array_replace($defaults['registry'], (array) $config->get('webnubs.registry', [])));
 
         $this->app->singleton(SettingsCheck::class);
         $this->app->singleton(EnvelopeCheck::class);

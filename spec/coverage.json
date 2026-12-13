@@ -834,12 +834,12 @@
     {
       "id": "INTEGRITY-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1138."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1142."
     },
     {
       "id": "INTEGRITY-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1149."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1157."
     },
     {
       "id": "LIFECYCLE-001",

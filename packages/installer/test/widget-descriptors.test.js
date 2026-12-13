@@ -93,6 +93,24 @@ describe('widgets/*/grout.json', () => {
       }
       const built = join(dir, descriptor.module);
       expect(existsSync(built), `${descriptor.module} is not built (run pnpm build)`).toBe(true);
+      // The theming tokens are added only to the build's copy of the element manifest
+      // (build-config's withTokens), so a widget with tokens.json must name that copy: the
+      // root source copy would install with no tokens.
+      if (existsSync(join(dir, 'tokens.json'))) {
+        const manifestPath = descriptor.elementManifest;
+        expect(manifestPath, 'a widget with tokens.json names an element manifest').toBeTypeOf(
+          'string',
+        );
+        const named = join(dir, manifestPath);
+        expect(existsSync(named), `${manifestPath} is not built (run pnpm build)`).toBe(true);
+        const declared = read(named).modules.flatMap((/** @type {any} */ m) =>
+          (m.declarations ?? []).flatMap((/** @type {any} */ d) => d.cssProperties ?? []),
+        );
+        expect(
+          declared.length,
+          `${manifestPath} declares no cssProperties; the descriptor names a copy without the tokens`,
+        ).toBeGreaterThan(0);
+      }
       const imported = [...bareImports(readFileSync(built, 'utf8'))].sort();
       expect([...descriptor.externals].sort()).toEqual(imported);
       for (const specifier of imported) expect(isExternal(specifier)).toBe(true);

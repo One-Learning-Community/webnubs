@@ -261,6 +261,117 @@ final class InstallerTest extends PackageTestCase
     }
 
     #[Test]
+    public function a_failed_install_does_not_delete_a_file_a_committed_row_now_uses(): void
+    {
+        // Two overlapping installs of one widget place one content-addressed file. This run
+        // placed it; the other run committed a row that points at it; then this run fails.
+        $served = Installer::servedPath('widgets/w.js', hash('sha256', self::MODULE));
+        $this->app->bind(PlacementFactory::class, fn () => new class($served) extends PlacementFactory
+        {
+            public function __construct(private readonly string $served) {}
+
+            public function for(string $disk, string $prefix, string $staging): Placement
+            {
+                $real = parent::for($disk, $prefix, $staging);
+
+                return new class($real, $this->served) implements Placement
+                {
+                    public function __construct(private readonly Placement $real, private readonly string $served) {}
+
+                    public function put(string $path, string $bytes, string $sha256, array &$created): void
+                    {
+                        $this->real->put($path, $bytes, $sha256, $created);
+                        if ($path === $this->served) {
+                            InstalledModule::create([
+                                'name' => '@other/run', 'disk' => 'wn', 'path' => 'widgets/other.js', 'served_path' => $path,
+                                'integrity' => 'sha256-'.hash('sha256', 'other'), 'title' => 'Other', 'externals' => [],
+                            ]);
+                        }
+                    }
+
+                    public function remove(array $created): void
+                    {
+                        $this->real->remove($created);
+                    }
+                };
+            }
+        });
+        InstalledModule::creating(function (InstalledModule $row) {
+            if ($row->name === '@acme/w') {
+                throw new \RuntimeException('the record failed');
+            }
+        });
+
+        try {
+            $this->installListed([self::descriptor('@acme/w', 'w.js')]);
+            $this->fail('expected the install to fail');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('the record failed', $e->getMessage());
+        }
+
+        $this->assertSame(['@other/run'], InstalledModule::pluck('name')->all());
+        $this->assertSame(self::MODULE, file_get_contents("{$this->publicRoot}/grout/{$served}"), 'the file the other row points at survives');
+        $this->assertSame([], self::entriesUnder($this->staging));
+    }
+
+    #[Test]
+    public function a_failed_install_still_removes_what_no_committed_row_uses(): void
+    {
+        InstalledModule::creating(function (InstalledModule $row) {
+            throw new \RuntimeException('the record failed');
+        });
+
+        try {
+            $this->installListed([self::descriptor('@acme/w', 'w.js')]);
+            $this->fail('expected the install to fail');
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertSame([], self::entriesUnder($this->publicRoot));
+        $this->assertSame([], self::entriesUnder($this->staging));
+    }
+
+    #[Test]
+    public function losing_the_race_for_a_module_file_is_the_MODULE_038_refusal_not_a_query_error(): void
+    {
+        // A rival commits the same logical path after the early check and before our insert. The
+        // rival's insert inside our transaction makes the unique index fire; because that insert
+        // is rolled back with ours, the listener commits it again, as the rival's own run did.
+        $rival = fn () => \Illuminate\Support\Facades\DB::table('webnubs_installed_modules')->insert([
+            'name' => '@rival/w', 'disk' => 'wn', 'path' => 'widgets/w.js', 'integrity' => 'sha256-'.hash('sha256', 'x'),
+            'title' => 'Rival', 'externals' => '[]', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        InstalledModule::creating(function (InstalledModule $row) use ($rival) {
+            if ($row->name === '@acme/w') {
+                $rival();
+            }
+        });
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\TransactionRolledBack::class, $rival);
+
+        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js')]));
+
+        $this->assertSame(
+            'widgets/w.js is already installed as "@rival/w"; "@acme/w" can\'t take its place. Rename its module file. (MODULE-038)',
+            $e->getMessage(),
+        );
+        $this->assertSame(['@rival/w'], InstalledModule::pluck('name')->all());
+        $this->assertSame([], self::entriesUnder($this->publicRoot));
+    }
+
+    #[Test]
+    public function a_path_or_source_wider_than_its_column_is_refused_before_anything_is_placed(): void
+    {
+        $long = str_repeat('d/', 130).'w.js';
+        $this->write($long, 'export const w = 1;');
+
+        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', $long)]));
+
+        $this->assertStringContainsString('255', $e->getMessage());
+        $this->assertStringContainsString('source', $e->getMessage());
+        $this->assertNothingInstalled();
+    }
+
+    #[Test]
     public function two_modules_with_one_name_in_one_install_are_refused(): void
     {
         $this->write('b/b.js', 'export const b = 1;');

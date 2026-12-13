@@ -1127,7 +1127,11 @@ widgets cannot share one.
 > or under exactly one top-level directory. A host **MUST** refuse an archive
 > that holds a link, device or FIFO entry, an absolute name, a name with a
 > `..` segment, or two entries of one name, and **MUST NOT** write any entry
-> before the archive has verified.
+> before the archive has verified. The tar is POSIX ustar. A host **MUST**
+> honour the `path` and `size` of a PAX extended header, **MAY** ignore PAX
+> keys that only describe metadata (timestamps, ownership, a comment, or a
+> vendor's own keys), and **MAY** refuse a GNU long-name header, a PAX global
+> header and any other PAX key.
 
 **Target:** host
 
@@ -1142,7 +1146,11 @@ refusal, never a half-extracted directory.
 > every path is replaced by an object `{"path", "integrity"}` (a catalog maps its
 > language tag to that object). Each file is verified against its own integrity value. A host **MUST** refuse a
 > listed manifest that does not have this shape, and **MUST** install all of its
-> modules or none.
+> modules or none. A path listed more than once in one entry **MUST** carry the
+> same integrity value every time (the same algorithm and digest, whether
+> written in base64 or in hex), whether it is listed under two roles or for two
+> locales. A host **MUST** refuse a manifest in which it does not, as
+> `bad-integrity` at the later occurrence's integrity.
 
 **Target:** host
 

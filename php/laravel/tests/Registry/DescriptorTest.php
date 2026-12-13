@@ -94,6 +94,19 @@ final class DescriptorTest extends TestCase
         }
     }
 
+    public function test_a_huge_integer_valued_version_is_an_unsupported_version_not_a_warning(): void
+    {
+        foreach (['1e22', '-1e22', '2.0', '9007199254740993'] as $number) {
+            try {
+                Descriptor::fromJson('{"descriptorVersion":'.$number.',"name":"w","title":"W","module":"a.js","externals":[]}');
+                $this->fail("expected {$number} to be refused");
+            } catch (DescriptorRefused $e) {
+                $this->assertSame('unsupported-version', $e->faults[0]->code, $number);
+            }
+        }
+        $this->assertSame('w', Descriptor::fromJson('{"descriptorVersion":1.0,"name":"w","title":"W","module":"a.js","externals":[]}')->name);
+    }
+
     public function test_the_refusal_message_has_one_line_per_fault(): void
     {
         try {

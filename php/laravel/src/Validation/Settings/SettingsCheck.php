@@ -1,0 +1,109 @@
+<?php
+
+namespace WebNubs\Laravel\Validation\Settings;
+
+use Opis\JsonSchema\Errors\ErrorFormatter;
+use Opis\JsonSchema\Errors\ValidationError;
+use Opis\JsonSchema\CompliantValidator;
+use Throwable;
+use WebNubs\Laravel\Support\Pointer;
+use WebNubs\Laravel\Validation\Fields\AssetRefCheck;
+use WebNubs\Laravel\Validation\Fields\MarkdownCheck;
+use WebNubs\Laravel\Validation\Fields\UrlCheck;
+use WebNubs\Laravel\Validation\Markdown\MarkdownTier;
+
+/**
+ * Whether a widget's settings value satisfies its form subschema: the JSON Schema 2020-12
+ * keywords, the six formats of §8.1, and the protocol's own field checks (FORM-022 to FORM-025,
+ * FORM-047, FORM-050). The verdict a browser running `@webnubs/content-validate` reaches on the
+ * same value, as `spec/cases/settings/` defines it.
+ *
+ * Values and schemas are JSON decoded in object mode (`json_decode($text, false)`), so `{}` is a
+ * `stdClass` and `[]` is a list. This never throws on any such value or schema, and never
+ * changes the value: opis/json-schema runs in its standards-only mode (CompliantValidator), so
+ * its own extensions (defaults written into the data, `$data`, filters, templates) are off, as
+ * they are absent from the browser's validator.
+ */
+final class SettingsCheck
+{
+    public function check(mixed $value, object $schema, ?object $metadata = null): SettingsVerdict
+    {
+        $errors = [];
+
+        try {
+            $validator = new CompliantValidator(max_errors: PHP_INT_MAX, stop_at_first_error: false);
+            $validator->parser()->setOption('defaultDraft', '2020-12');
+            $validator->parser()->setFormatResolver(new Formats);
+            $result = $validator->validate($value, self::withoutAnnotations($schema));
+            if ($result->error() !== null) {
+                $formatter = new ErrorFormatter;
+                foreach (self::leaves($result->error()) as $leaf) {
+                    $pointer = '';
+                    foreach ($leaf->data()->fullPath() as $token) {
+                        $pointer = Pointer::append($pointer, $token);
+                    }
+                    $errors[] = new SettingsError($pointer, $leaf->keyword(), null, $formatter->formatErrorMessage($leaf));
+                }
+            }
+        } catch (Throwable) {
+            return new SettingsVerdict(false, [
+                new SettingsError('', 'validator', null, 'This value could not be checked against the schema.'),
+            ]);
+        }
+
+        foreach (FieldWalk::visit($schema, $value) as $place) {
+            $error = $place['kind'] === 'format'
+                ? new SettingsError($place['pointer'], 'format', null, "The schema declares the format \"{$place['name']}\", which no host enforces, so the constraint would not be enforced.")
+                : $this->field($place['name'], $place['value'], $place['pointer'], $metadata);
+            if ($error !== null) {
+                $errors[] = $error;
+            }
+        }
+
+        return new SettingsVerdict($errors === [], $errors);
+    }
+
+    private function field(string $field, mixed $value, string $pointer, ?object $metadata): ?SettingsError
+    {
+        $why = match ($field) {
+            'url' => UrlCheck::check($value),
+            'asset-ref' => AssetRefCheck::check($value, $metadata),
+            'markdown' => MarkdownCheck::check($value, MarkdownTier::Block),
+            'markdown-inline' => MarkdownCheck::check($value, MarkdownTier::Inline),
+            default => null,
+        };
+
+        return $why === null ? null : new SettingsError($pointer, $field, $field, $why);
+    }
+
+    /** @return list<ValidationError> the errors with no sub-errors: where each failure sits */
+    private static function leaves(ValidationError $error): array
+    {
+        $subs = $error->subErrors();
+        if ($subs === []) {
+            return [$error];
+        }
+
+        return array_merge(...array_map(self::leaves(...), $subs));
+    }
+
+    /** A deep copy with every `x-grout` removed: the library is handed plain JSON Schema. */
+    private static function withoutAnnotations(mixed $node): mixed
+    {
+        if (is_object($node)) {
+            $copy = new \stdClass;
+            foreach (get_object_vars($node) as $k => $v) {
+                if ($k !== 'x-grout') {
+                    $copy->{$k} = self::withoutAnnotations($v);
+                }
+            }
+
+            return $copy;
+        }
+        if (is_array($node)) {
+            return array_map(self::withoutAnnotations(...), $node);
+        }
+
+        return $node;
+    }
+}

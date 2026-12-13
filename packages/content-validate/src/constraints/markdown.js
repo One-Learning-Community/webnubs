@@ -114,7 +114,14 @@ export function checkMarkdown(value, instancePath, tier) {
 }
 
 /**
- * Every URL the tree carries, in document order.
+ * Every URL the tree carries, in document order, except a link reference definition whose
+ * label an earlier definition already carries.
+ *
+ * THAT ONE EXCEPTION MATCHES THE RENDERER. CommonMark says the first definition of a label
+ * wins, `@webnubs/markdown-dom` resolves references that way, and a later duplicate is never
+ * rendered anywhere. Checking it would refuse content for an address no learner can reach, and
+ * a host parsing with a library that keeps only the first definition (most do) could not see it
+ * to agree. Every other definition is checked, used or not.
  *
  * @param {unknown} node
  * @returns {string[]}
@@ -122,18 +129,33 @@ export function checkMarkdown(value, instancePath, tier) {
 function urlsIn(node) {
   /** @type {string[]} */
   const found = [];
+  /** @type {Set<string>} */
+  const defined = new Set();
   /** @type {unknown[]} */
-  const queue = [node];
+  const stack = [node];
 
-  while (queue.length > 0) {
-    const current = queue.pop();
+  while (stack.length > 0) {
+    const current = stack.pop();
     if (current === null || typeof current !== 'object') continue;
 
-    const url = /** @type {{url?: unknown}} */ (current).url;
-    if (typeof url === 'string') found.push(url);
+    const record =
+      /** @type {{type?: unknown, url?: unknown, identifier?: unknown, children?: unknown}} */ (
+        current
+      );
+    const url = record.url;
+    let counted = true;
+    if (record.type === 'definition') {
+      const identifier =
+        typeof record.identifier === 'string' ? record.identifier.toLowerCase() : '';
+      counted = !defined.has(identifier);
+      defined.add(identifier);
+    }
+    if (counted && typeof url === 'string') found.push(url);
 
-    const children = /** @type {{children?: unknown}} */ (current).children;
-    if (Array.isArray(children)) queue.push(...children);
+    const children = record.children;
+    if (Array.isArray(children)) {
+      for (let index = children.length - 1; index >= 0; index -= 1) stack.push(children[index]);
+    }
   }
 
   return found;

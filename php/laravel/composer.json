@@ -1,0 +1,38 @@
+{
+    "name": "webnubs/laravel",
+    "description": "A Grout host for Laravel: the checks a host runs on widgets and authored content, in PHP, with the same verdicts as the browser.",
+    "type": "library",
+    "license": "Apache-2.0",
+    "keywords": ["grout", "webnubs", "laravel", "learning content", "json schema"],
+    "require": {
+        "php": "^8.5",
+        "illuminate/support": "^13.0",
+        "league/commonmark": "^2.8",
+        "opis/json-schema": "^2.6"
+    },
+    "require-dev": {
+        "illuminate/container": "^13.0",
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "WebNubs\\Laravel\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "WebNubs\\Laravel\\WebNubsServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable"
+}

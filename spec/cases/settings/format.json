@@ -223,9 +223,9 @@
         "valid": true
       },
       {
-        "description": "\"2026-12-12T08:30:00.123-07:00\"",
+        "description": "\"2026-12-12T08:30:15-07:00\"",
         "requirement": ["FORM-049"],
-        "value": "2026-12-12T08:30:00.123-07:00",
+        "value": "2026-12-12T08:30:15-07:00",
         "valid": true
       },
       {
@@ -370,9 +370,9 @@
         ]
       },
       {
-        "description": "\"a@-example.org\"",
+        "description": "\"a@-x.example.org\"",
         "requirement": ["FORM-049"],
-        "value": "a@-example.org",
+        "value": "a@-x.example.org",
         "valid": false,
         "errors": [
           {

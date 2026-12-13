@@ -221,3 +221,29 @@ jobs:
       # breaks outsiders, and fails here first.
       - name: Cold third-party proof
         run: pnpm gate:cold-proof
+
+  # The Laravel package (php/laravel): its PHP tests, which run every file in spec/cases/
+  # against the PHP checks. A separate job because it needs PHP and no Node, which is also
+  # the point of the package: a PHP host reaches the same verdicts as the browser without one.
+  php-package:
+    name: webnubs/laravel, on PHP 8.5
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          tools: composer
+          coverage: none
+
+      - name: Install the package's dependencies
+        working-directory: php/laravel
+        run: composer install --no-interaction --no-progress
+
+      - name: Package tests, every spec case included
+        working-directory: php/laravel
+        run: vendor/bin/phpunit

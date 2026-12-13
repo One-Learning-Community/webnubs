@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grout:schemas:x-grout",
+  "title": "WebNubs presentation annotation",
+  "description": "The executable form of spec/protocol/11-form-schema.md §4 and §5 — the single reserved object a subschema carries its presentation meaning in. Every property below traces to a FORM-NNN requirement, named in the $comment beside it.",
+  "$comment": "FORM-006, FORM-007: one object, one key to reserve, one place to look. `additionalProperties` is false, and that is the load-bearing line in this document rather than tidiness: it is what makes a misspelled annotation — `labl`, `feild`, `ordering` — a refused install naming the offending member, instead of a member no host reads, a label that never renders, and a missing-key fallback an author is left to explain. The refusal happens in Node, at a deliberate administrative action, which is the only tier where anybody is positioned to fix it. Note the asymmetry in `required`: `description` may be absent (FORM-009 constrains it only where present, because a required description produces filler), while `label` may not (FORM-008), because a field with no label has no accessible name and that is an accessibility failure rather than a stylistic one.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["label", "field"],
+  "properties": {
+    "label": {
+      "$comment": "FORM-008, FORM-027: required, and a catalog key rather than a display string — §13 specifies what a host resolves it against and what it renders when resolution fails. `minLength: 1` because an empty key resolves to nothing and renders as nothing, which is the blank label FORM-034 forbids arriving one step earlier.",
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "$comment": "FORM-009, FORM-027: optional, a string wherever present, and a catalog key on the same terms as `label`.",
+      "type": "string",
+      "minLength": 1
+    },
+    "field": {
+      "$comment": "FORM-010, FORM-013, FORM-014: required, and one of a CLOSED set of twelve. The enum is the same list, in the same order, as FIELD_TYPES in ../src/vocabulary.js — the layout adapter dispatches on these names, so a thirteenth accepted here is a name one host renders and another does not. Adding a member is a specification minor and not an edit to this file.",
+      "enum": [
+        "string",
+        "text",
+        "markdown",
+        "markdown-inline",
+        "number",
+        "boolean",
+        "enum",
+        "url",
+        "asset-ref",
+        "group",
+        "repeat",
+        "custom"
+      ]
+    },
+    "order": {
+      "$comment": "FORM-011, FORM-012: an ordering key, not a position index — authors should leave gaps, so inserting a field later does not renumber the ones after it. No minimum and no uniqueness: equal values and absent values are both legal and both break on declaration order, which is the only tie-break already present in the document.",
+      "type": "integer"
+    }
+  }
+}

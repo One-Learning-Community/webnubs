@@ -165,5 +165,65 @@
         ]
       }
     ]
+  },
+  {
+    "description": "a label defined twice: the first definition is the one that renders",
+    "schema": {
+      "type": "string",
+      "x-grout": {
+        "field": "markdown",
+        "label": "w.body"
+      }
+    },
+    "tests": [
+      {
+        "description": "a bad second definition is never rendered, so it is not checked",
+        "requirement": ["TEXT-009"],
+        "value": "[x][a]\n\n[a]: https://example.org/a\n[a]: http://example.org/b",
+        "valid": true
+      },
+      {
+        "description": "a bad first definition is the one that renders",
+        "requirement": ["TEXT-009"],
+        "value": "[x][a]\n\n[a]: http://example.org/a\n[a]: https://example.org/b",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "labels match without regard to case",
+        "requirement": ["TEXT-009"],
+        "value": "[x][a]\n\n[A]: https://example.org/a\n[a]: http://example.org/b",
+        "valid": true
+      },
+      {
+        "description": "an unused definition is still checked",
+        "requirement": ["TEXT-009"],
+        "value": "Just prose.\n\n[unused]: http://example.org/a",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "a definition after raw-HTML-looking text is still a definition",
+        "requirement": ["TEXT-009"],
+        "value": "<div>\n[x](http://example.org/a)",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      }
+    ]
   }
 ]

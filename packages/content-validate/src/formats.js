@@ -8,7 +8,7 @@
 // render time) is broken along the keyword that looks most standard. So the protocol owns the
 // six checks, written as plain patterns over ASCII that read the same in JavaScript and PCRE,
 // and every implementation runs the shared cases in `spec/cases/settings/format.json`.
-// `webnubs/laravel` carries these same pattern strings, and a test there compares them.
+// `webnubs/laravel` builds the same patterns from the same parts (`Settings\Formats`).
 //
 // HOW THEY ARE INSTALLED. cfworker reads its format table, the exported `format` object, at
 // the moment it checks a string. `installFormats` replaces the six entries in that table and

@@ -1,7 +1,7 @@
 // tests/js/adapter-bearer.test.mjs — run from apps/php-host: node --test tests/js/adapter-bearer.test.mjs
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { createGroutHostAdapter } from '../../public/grout/adapter.js';
+import { createGroutHostAdapter } from '../src/adapter.js';
 
 const SCOPE = Object.freeze({ contentInstanceId: 'c', widgetId: 'w' });
 const response = (status, body) =>

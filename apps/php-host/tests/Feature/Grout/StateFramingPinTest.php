@@ -58,11 +58,11 @@ class StateFramingPinTest extends TestCase
 
         $result = Process::run([
             'node', '--input-type=module', '-e', self::SCRIPT,
-            public_path('grout/adapter.js'),
+            dirname(base_path(), 2).'/packages/player/src/adapter.js',
             json_encode($sets, JSON_THROW_ON_ERROR),
         ]);
 
-        $this->assertSame(0, $result->exitCode(), "node could not run public/grout/adapter.js. node is already a prerequisite of this host (grout:runtime builds with it), so this is a failure, not a skip.\n".$result->errorOutput());
+        $this->assertSame(0, $result->exitCode(), "node could not run packages/player/src/adapter.js. node is already a prerequisite of this host (grout:runtime builds with it), so this is a failure, not a skip.\n".$result->errorOutput());
 
         $client = json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR);
         $server = array_map(fn (array $ids) => AttemptRecord::framingBytes($ids), $sets);

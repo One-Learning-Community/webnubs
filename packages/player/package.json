@@ -1,0 +1,36 @@
+{
+  "name": "@webnubs/player",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The learner page's glue, prebuilt: boot.js mounts every placement on a page from inert JSON blocks, frame-boot.js does the same inside a sandboxed frame, the fetch and port adapters carry state, and grout-embed.js hosts a frame. player.json names every file and its integrity so a host in any language can write its import map without building anything.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "packages/player"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    "./player.json": "./dist/player.json",
+    "./dist/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/viewer": "workspace:*",
+    "@webnubs/widget-base": "workspace:*",
+    "playwright": "1.62.1",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

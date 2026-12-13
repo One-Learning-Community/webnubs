@@ -1,10 +1,10 @@
 // tests/js/port.test.mjs — node --test tests/js/port.test.mjs (from apps/php-host)
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { createPortTransport } from '../../../../packages/widget-base/src/transport/port.js';
-import { createPortAdapter } from '../../public/grout/port-adapter.js';
-import { servePort } from '../../resources/embed/port-host.js';
-import { createGroutHostAdapter } from '../../public/grout/adapter.js';
+import { createPortTransport } from '@webnubs/widget-base';
+import { createPortAdapter } from '../src/port-adapter.js';
+import { servePort } from '../src/embed/port-host.js';
+import { createGroutHostAdapter } from '../src/adapter.js';
 
 const SCOPE = Object.freeze({ contentInstanceId: 'c', widgetId: 'w' });
 const tick = () => new Promise((r) => setTimeout(r, 0));

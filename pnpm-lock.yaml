@@ -534,6 +534,27 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
 
+  packages/player:
+    devDependencies:
+      '@vitest/browser-playwright':
+        specifier: 4.1.10
+        version: 4.1.10(playwright@1.62.1)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vitest@4.1.10)
+      '@webnubs/viewer':
+        specifier: workspace:*
+        version: link:../viewer
+      '@webnubs/widget-base':
+        specifier: workspace:*
+        version: link:../widget-base
+      playwright:
+        specifier: 1.62.1
+        version: 1.62.1
+      vite:
+        specifier: 8.2.1
+        version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
+      vitest:
+        specifier: 4.1.10
+        version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
+
   packages/protocol-types:
     devDependencies:
       ajv:

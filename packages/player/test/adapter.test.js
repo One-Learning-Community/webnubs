@@ -1,15 +1,15 @@
-// public/grout/adapter.js under a fake fetch.
+// packages/player/src/adapter.js under a fake fetch.
 //
-// Run from apps/php-host: node --test tests/js/adapter.test.mjs
+// Run with: pnpm vitest run --project node packages/player
 //
 // The adapter's promises to the viewer: readState/writeState never throw and map every
 // failure to `transport`; recordEvent is fire-and-forget; attribution comes only from the
 // viewer's sink; framing is the same arithmetic as App\Grout\State\AttemptRecord.
 
-import { test } from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 
-import { createGroutHostAdapter, createOperatorLogger, measureRecordFraming } from '../../public/grout/adapter.js';
+import { createGroutHostAdapter, createOperatorLogger, measureRecordFraming } from '../src/adapter.js';
 
 const SCOPE = Object.freeze({ contentInstanceId: 'estimation demo', widgetId: 'unit/é' });
 

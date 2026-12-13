@@ -1,4 +1,4 @@
-// The framed page's boot: boot.js with two substitutions. The adapter is the
+// The framed page's boot: boot.js's inline path with two substitutions. The adapter is the
 // port adapter, and the viewer's live region is a stand-in whose writes cross to the outer page's
 // one region. Nothing boots until the port arrives: a widget that ran discovery before its host
 // existed would adopt the no-op host for good (CHANNEL-006).
@@ -8,10 +8,18 @@
 // same bare specifier is resolved through the same map, integrity included, and its failure lands
 // in start()'s caller, which reports it in #status.
 
+import { readFrameBlock, reportFrameFailure } from './frame-block.js';
+
 const VERSION = 1;
-const { origins, manifest, tokens, content, frame } = JSON.parse(document.getElementById('grout-data').textContent);
-const root = document.getElementById('viewer');
-const status = document.getElementById('status');
+const root = document.querySelector('[data-grout-viewer]');
+const status = document.querySelector('[data-grout-status]');
+
+const read = readFrameBlock(document);
+if (!read.ok) {
+  reportFrameFailure(status, read.error);
+  throw read.error;
+}
+const { origins, manifest, tokens, content, frame } = read.block;
 let started = false;
 
 window.addEventListener('message', (event) => {
@@ -22,8 +30,7 @@ window.addEventListener('message', (event) => {
   if (port === undefined) return;
   started = true;
   start(port).catch((error) => {
-    status.textContent = `boot failed: ${error.message}`;
-    status.dataset.ok = 'false';
+    reportFrameFailure(status, error);
   });
 });
 
@@ -34,8 +41,8 @@ async function start(port) {
     await Promise.all([
       import('@webnubs/viewer'),
       import('@webnubs/widget-base'),
-      import('grout-host/adapter'),
-      import('grout-host/port-adapter'),
+      import('@webnubs/player/adapter'),
+      import('@webnubs/player/port-adapter'),
     ]);
   const link = createPortAdapter({
     transport: createPortTransport(port),

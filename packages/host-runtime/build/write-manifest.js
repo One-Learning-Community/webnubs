@@ -58,7 +58,7 @@ export function viewerBytes(bundle) {
 }
 
 /** @param {Buffer} bytes */
-const sri = (bytes) => `sha384-${createHash('sha384').update(bytes).digest('base64')}`;
+export const sri = (bytes) => `sha384-${createHash('sha384').update(bytes).digest('base64')}`;
 
 /**
  * Copy the viewer in and write `runtime.json`.

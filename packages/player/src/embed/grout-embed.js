@@ -11,7 +11,8 @@
 // this iframe's contentWindow, and carrying nothing the frame is not meant to have: five calls for
 // one learner and one content instance, which the server scopes on every request.
 import { createPortTransport } from '@webnubs/widget-base';
-import { createGroutHostAdapter } from '../../public/grout/adapter.js';
+import { createGroutHostAdapter } from '../adapter.js';
+import { regionFor, writerFor } from '../live-region.js';
 import { servePort } from './port-host.js';
 
 export const FRAME_PROTOCOL_VERSION = 1;
@@ -23,71 +24,6 @@ const MAX_HEIGHT_CHANGES_PER_SECOND = 20;
 
 /** How long the height must be still before a stopped frame is followed again. */
 const HEIGHT_QUIET_MS = 1000;
-
-/**
- * One writer per region, shared by every frame that writes to it.
- *
- * ONE WRITE PER TASK, AND A BLANK BEFORE A REPEAT. Each frame's announcer already separates its
- * own writes and blanks its own repeats, but it compares against its own last text, not the
- * region's: frame A saying "Correct" and then frame B saying "Correct" would rewrite the region
- * with the text it already holds, which the accessibility tree does not see as a change, so the
- * second is never spoken (A11Y-007; packages/viewer/src/announce.js measured this). So the outer
- * page keeps the same discipline for the region it owns: writes are queued, one per task, and a
- * text equal to what the region holds is preceded by a blank in a task of its own.
- */
-const writers = new WeakMap();
-
-function writerFor(region, view) {
-  let write = writers.get(region);
-  if (write === undefined) {
-    const queue = [];
-    let scheduled = false;
-    const step = () => {
-      scheduled = false;
-      const next = queue.shift();
-      if (next === undefined) return;
-      if (next !== '' && region.textContent === next) {
-        queue.unshift(next);
-        region.textContent = '';
-      } else {
-        region.textContent = next;
-      }
-      if (queue.length > 0) schedule();
-    };
-    const schedule = () => {
-      if (scheduled) return;
-      scheduled = true;
-      view.setTimeout(step, 0);
-    };
-    write = (text) => {
-      queue.push(text);
-      schedule();
-    };
-    writers.set(region, write);
-  }
-  return write;
-}
-
-/** One region per outer document, shared by every frame mounted in it. */
-const regions = new WeakMap();
-
-function regionFor(doc, adopted) {
-  if (adopted !== undefined) return adopted;
-  let region = regions.get(doc);
-  if (region === undefined) {
-    region = doc.createElement('div');
-    region.setAttribute('aria-live', 'polite');
-    region.setAttribute('aria-atomic', 'true');
-    region.setAttribute('data-grout-live-region', '');
-    for (const [property, value] of [
-      ['position', 'absolute'], ['inline-size', '1px'], ['block-size', '1px'], ['margin', '-1px'],
-      ['padding', '0'], ['border', '0'], ['overflow', 'hidden'], ['clip-path', 'inset(50%)'], ['white-space', 'nowrap'],
-    ]) region.style.setProperty(property, value);
-    doc.body.append(region);
-    regions.set(doc, region);
-  }
-  return region;
-}
 
 export function mountGroutFrame({
   container, frameUrl, title, hostOrigin, token, endpoints, contentInstanceId,

@@ -3,6 +3,9 @@
 namespace WebNubs\Laravel;
 
 use Illuminate\Support\ServiceProvider;
+use WebNubs\Laravel\Registry\FormSchemaGate;
+use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Placement\PlacementFactory;
 use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
 use WebNubs\Laravel\Validation\FormSchema\FormSchemaCheck;
 use WebNubs\Laravel\Validation\NeedsAttention;
@@ -22,6 +25,12 @@ final class WebNubsServiceProvider extends ServiceProvider
         $this->app->singleton(EnvelopeCheck::class);
         $this->app->singleton(FormSchemaCheck::class);
         $this->app->singleton(NeedsAttention::class);
+
+        $this->app->bind(Installer::class, fn ($app) => new Installer(
+            $app->make(PlacementFactory::class),
+            $app->make(FormSchemaGate::class),
+            $app['config']->get('webnubs.registry'),
+        ));
     }
 
     public function boot(): void

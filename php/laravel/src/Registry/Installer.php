@@ -1,0 +1,406 @@
+<?php
+
+namespace WebNubs\Laravel\Registry;
+
+use Illuminate\Support\Facades\DB;
+use JsonException;
+use stdClass;
+use Throwable;
+use WebNubs\Laravel\Integrity\HashAlgorithm;
+use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Distribution\Distribution;
+use WebNubs\Laravel\Registry\Distribution\DistributionFile;
+use WebNubs\Laravel\Registry\Distribution\DistributionModule;
+use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Registry\Placement\PlacementFactory;
+
+/**
+ * Install-time, server-side verification and placement of widget modules.
+ *
+ *   INTEGRITY-001  verify each module's content hash against the manifest BEFORE install
+ *   INTEGRITY-002  reject an install whose computed hash differs, and report the mismatch
+ *   INTEGRITY-003  reject a hash algorithm this host does not implement (see HashAlgorithm)
+ *
+ * A module arrives as a widget DISTRIBUTION: the module plus its element manifest, form
+ * schema, locale catalogs and an optional migrations entry (FileRole). Every one of those files
+ * is hash-covered exactly like the module (FORM-002, FORM-029, AUTHORING-004, MIGRATE-010, each
+ * with INTEGRITY-002), and a mismatch on any one of them refuses the whole install.
+ *
+ * The flow is verify all, then check all, then place, then record:
+ *
+ *  1. Every module and every file is verified before any byte is written, so a bad file 2 never
+ *     leaves file 1 half-installed. A reader (FolderReader, or an archive reader) has already
+ *     read each file ONCE into a string; that string is what is hashed, checked, staged,
+ *     re-hashed and placed.
+ *  1b. The verified bytes are checked: an element manifest yields AUTHORING-004's tag set
+ *     (ElementManifest), a catalog must be a flat key-to-string object (FORM-028), and every
+ *     form schema across the whole install goes through the install gate (FormSchemaGate) in one
+ *     batch, its `configVersion` taken from the gate's verdict. A migrations entry has no content
+ *     check: it is code, it is hash-covered, and it is authoring-only.
+ *  2. Each module is placed at an immutable, content-addressed path,
+ *     `widgets/<first 16 hex of sha256>/<file>` (see servedPath()). A placed name is never
+ *     overwritten (ENVELOPE-015): identical bytes already there are a no-op, and different
+ *     bytes there are a refusal (see Placement). Distribution files are placed the same way on
+ *     the PRIVATE authoring disk, at `<first 16 hex of sha256>/<canonical name>`
+ *     (FileRole::storedName), so no URL for them exists (MIGRATE-011) and old versions stay.
+ *  3. The install record is written in one transaction. The logical path stays the row's
+ *     identity for content; the widget's name is its identity across versions; the served path
+ *     is derived from the logical path and the bytes. A module's file rows are replaced by
+ *     exactly the files this install verified. MODULE-038 holds here: a logical path held by a
+ *     widget of a different name is refused.
+ *
+ * If placing or recording fails, the files THIS run created are removed. A file that existed
+ * before the run is never deleted, because a cached page may still reference it.
+ *
+ * Not the same check the viewer does. The viewer verifies bytes at LOAD time
+ * in the browser; that has no install to reject, so it does not discharge
+ * these three. Only this tier is the audit artifact.
+ */
+final class Installer
+{
+    private const SAFE_FILENAME = '/^[A-Za-z0-9][A-Za-z0-9._-]*\.js$/';
+
+    /** A catalog locale: the only distribution value that reaches a stored name (`<locale>.json`). */
+    private const LOCALE = '/^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/D';
+
+    /**
+     * @param  array<string, mixed>  $config  `config('webnubs.registry')`
+     */
+    public function __construct(
+        private readonly PlacementFactory $placements,
+        private readonly FormSchemaGate $formSchemaGate,
+        private readonly array $config,
+    ) {}
+
+    public function widgetsDir(): string
+    {
+        return (string) $this->config['widgets_dir'];
+    }
+
+    /**
+     * Where the bytes of a logical module path are served: the one place this rule lives.
+     * `widgets/x.js` with sha256 `85c8d985…` is served at `widgets/85c8d9852f53d6ac/x.js`.
+     */
+    public static function servedPath(string $logicalPath, string $sha256Hex): string
+    {
+        return dirname($logicalPath).'/'.substr($sha256Hex, 0, 16).'/'.basename($logicalPath);
+    }
+
+    /**
+     * @return list<InstalledModule> the rows this install wrote
+     *
+     * @throws InstallRefused nothing new is left on disk and nothing was recorded
+     */
+    public function install(Distribution $distribution): array
+    {
+        if ($distribution->modules === []) {
+            throw new InstallRefused('Nothing to install.');
+        }
+
+        $verified = array_map(fn (DistributionModule $module) => $this->verify($module), $distribution->modules);
+        $this->assertOneInstall($verified);
+
+        $verified = $this->check($verified);
+
+        // Refuse a taken module file before any byte is placed; the record transaction asserts it
+        // again, because a concurrent install can take it in between.
+        foreach ($verified as $module) {
+            $this->assertSlot($module);
+        }
+
+        return $this->commit($verified);
+    }
+
+    /**
+     * MODULE-038, within one install: two modules may not share a name, and two may not share a
+     * module file name, because they would take one logical path.
+     *
+     * @param  list<VerifiedModule>  $modules
+     *
+     * @throws InstallRefused
+     */
+    private function assertOneInstall(array $modules): void
+    {
+        $names = [];
+        $paths = [];
+        foreach ($modules as $module) {
+            if (isset($names[$module->name])) {
+                throw new InstallRefused("This install carries \"{$module->name}\" twice. (MODULE-038)");
+            }
+            if (isset($paths[$module->path])) {
+                throw new InstallRefused(
+                    "\"{$paths[$module->path]}\" and \"{$module->name}\" both bring {$module->path}. Rename the module file of one. (MODULE-038)"
+                );
+            }
+            $names[$module->name] = true;
+            $paths[$module->path] = $module->name;
+        }
+    }
+
+    /**
+     * MODULE-038: a logical path is held by one widget name. Another name may not take it.
+     *
+     * @throws InstallRefused naming the widget that holds the path
+     */
+    private function assertSlot(VerifiedModule $module): void
+    {
+        $holder = InstalledModule::where('path', $module->path)->where('name', '!=', $module->name)->first();
+        if ($holder !== null) {
+            throw new InstallRefused(
+                "{$module->path} is already installed as \"{$holder->name}\"; \"{$module->name}\" can't take its place. "
+                .'Rename its module file. (MODULE-038)'
+            );
+        }
+    }
+
+    /**
+     * Content checks on the VERIFIED bytes. They run after every hash check has passed and
+     * before anything is placed.
+     *
+     * @param  list<VerifiedModule>  $modules
+     * @return list<VerifiedModule>
+     *
+     * @throws InstallRefused
+     */
+    private function check(array $modules): array
+    {
+        $items = [];
+        $owners = [];
+        $tags = [];
+        $tokens = [];
+        foreach ($modules as $m => $module) {
+            foreach ($module->files as $file) {
+                match ($file->role) {
+                    FileRole::ElementManifest => [$tags[$m], $tokens[$m]] = [
+                        ElementManifest::customFieldTags($file->bytes, $file->sourcePath, $module->path),
+                        ElementManifest::tokens($file->bytes),
+                    ],
+                    FileRole::Catalog => self::checkCatalog($file, $module->path),
+                    FileRole::FormSchema => null,
+                    FileRole::Migrations => null,
+                };
+
+                if ($file->role === FileRole::FormSchema) {
+                    $items[] = ['file' => $file->sourcePath, 'module' => $module->path, 'text' => $file->bytes];
+                    $owners[] = $m;
+                }
+            }
+        }
+
+        $configVersions = [];
+        if ($items !== []) {
+            foreach ($this->formSchemaGate->check($items) as $i => $verdict) {
+                $configVersions[$owners[$i]] = $verdict['configVersion'];
+            }
+        }
+
+        return array_map(
+            fn (int $m) => $modules[$m]->withChecks($configVersions[$m] ?? null, $tags[$m] ?? null, $tokens[$m] ?? null),
+            array_keys($modules),
+        );
+    }
+
+    /**
+     * FORM-028: one flat key-to-string JSON catalog. Decoded in OBJECT mode, so `{"0":"z"}` stays
+     * an object and is never taken for a list.
+     *
+     * @throws InstallRefused naming the file, FORM-028 and the pointer of the first offending key
+     */
+    private static function checkCatalog(VerifiedFile $file, string $module): void
+    {
+        try {
+            $catalog = json_decode($file->bytes, false, 64, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw InstallRefused::atPointer($file->sourcePath, $module, 'FORM-028', '', "not valid JSON: {$e->getMessage()}");
+        }
+
+        if (! $catalog instanceof stdClass) {
+            throw InstallRefused::atPointer($file->sourcePath, $module, 'FORM-028', '', 'a catalog must be a flat JSON object mapping each key to a string');
+        }
+
+        foreach (get_object_vars($catalog) as $key => $value) {
+            if (! is_string($value)) {
+                throw InstallRefused::atPointer(
+                    $file->sourcePath, $module, 'FORM-028', InstallRefused::pointer((string) $key),
+                    'every catalog value must be a string (a flat key-to-string map)',
+                );
+            }
+        }
+    }
+
+    /**
+     * Hash every byte string against the integrity the distribution pins, before anything is
+     * placed. A value the distribution does not pin is recorded as sha256 instead.
+     *
+     * @throws InstallRefused
+     */
+    private function verify(DistributionModule $module): VerifiedModule
+    {
+        $descriptor = $module->descriptor;
+        $path = $this->widgetsDir().'/'.basename($descriptor->module);
+        if (preg_match(self::SAFE_FILENAME, basename($path)) !== 1) {
+            throw new InstallRefused(
+                "Module \"{$descriptor->name}\": \"{$descriptor->module}\" must be a plain .js file name."
+            );
+        }
+
+        $this->assertDistributionShape($module);
+
+        $sha256 = hash('sha256', $module->moduleBytes);
+        $integrity = $module->moduleIntegrity;
+        if ($integrity !== null && ! $integrity->matchesBytes($module->moduleBytes)) {
+            throw new IntegrityMismatch(
+                $path, "{$module->sourceLabel}: {$descriptor->module}", $integrity, Integrity::ofBytes($module->moduleBytes, $integrity->algorithm),
+            );
+        }
+
+        $files = array_map(fn (DistributionFile $file) => $this->verifyFile($module, $path, $file), $module->files);
+
+        return new VerifiedModule(
+            name: $descriptor->name, path: $path,
+            integrity: $integrity ?? new Integrity(HashAlgorithm::Sha256, $sha256),
+            title: $descriptor->title, bytes: $module->moduleBytes, recordedOnly: $integrity === null,
+            servedPath: self::servedPath($path, $sha256), sha256: $sha256, files: $files,
+            externals: $descriptor->externals, archiveIntegrity: $module->archiveIntegrity, version: $module->version,
+            sourcePath: $descriptor->module,
+        );
+    }
+
+    /** @throws InstallRefused */
+    private function verifyFile(DistributionModule $module, string $modulePath, DistributionFile $file): VerifiedFile
+    {
+        $label = $file->label($modulePath);
+        $sha256 = hash('sha256', $file->bytes);
+
+        if ($file->integrity !== null && ! $file->integrity->matchesBytes($file->bytes)) {
+            throw new IntegrityMismatch(
+                $label, "{$module->sourceLabel}: {$file->path}", $file->integrity,
+                Integrity::ofBytes($file->bytes, $file->integrity->algorithm),
+                $file->role->hashRequirement(),
+            );
+        }
+
+        return new VerifiedFile(
+            role: $file->role,
+            locale: $file->locale,
+            integrity: $file->integrity ?? new Integrity(HashAlgorithm::Sha256, $sha256),
+            sha256: $sha256,
+            sourcePath: $file->path,
+            storedPath: substr($sha256, 0, 16).'/'.$file->role->storedName($file->locale),
+            bytes: $file->bytes,
+            recordedOnly: $file->integrity === null,
+        );
+    }
+
+    /**
+     * The per-module rules that need no hashing: every catalog locale is a plain language tag,
+     * and a module has at most one element manifest, one form schema and one migrations entry,
+     * and at most one catalog per locale. A Descriptor already holds these; a Distribution is
+     * built by readers, so the installer does not rely on it.
+     *
+     * @throws InstallRefused
+     */
+    private function assertDistributionShape(DistributionModule $module): void
+    {
+        $modulePath = $this->widgetsDir().'/'.basename($module->descriptor->module);
+        $seen = [];
+        foreach ($module->files as $file) {
+            if ($file->role === FileRole::Catalog && preg_match(self::LOCALE, $file->locale) !== 1) {
+                throw new InstallRefused(
+                    "Module \"{$modulePath}\": catalog {$file->path} has locale ".self::show($file->locale).', which is not a '
+                    .'language tag this host stores: a lowercase language of 2 or 3 letters, then optional "-" subtags '
+                    .'of up to 8 letters or digits (e.g. en, pt-BR).'
+                );
+            }
+
+            $key = "{$file->role->value} {$file->locale}";
+            if (isset($seen[$key])) {
+                throw new InstallRefused("Module \"{$modulePath}\" lists more than one ".(
+                    $file->role === FileRole::Catalog ? "catalog for locale \"{$file->locale}\"" : $file->role->value
+                )." ({$seen[$key]} and {$file->path}).");
+            }
+            $seen[$key] = $file->path;
+        }
+    }
+
+    private static function show(string $value): string
+    {
+        return (string) json_encode($value, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    /**
+     * Place every module at its served path, then record them together. On any failure,
+     * remove only what this run created.
+     *
+     * @param  list<VerifiedModule>  $modules
+     * @return list<InstalledModule>
+     */
+    private function commit(array $modules): array
+    {
+        $moduleDisk = (string) $this->config['module_disk'];
+        $staging = (string) $this->config['staging'];
+
+        $created = ['modules' => [], 'authoring' => []];
+        $moduleFiles = null;
+        $authoringFiles = null;
+
+        try {
+            $moduleFiles = $this->placements->for($moduleDisk, (string) $this->config['module_prefix'], $staging);
+            $authoringFiles = $this->placements->for((string) $this->config['authoring_disk'], (string) $this->config['authoring_prefix'], $staging);
+
+            foreach ($modules as $module) {
+                $moduleFiles->put($module->servedPath, $module->bytes, $module->sha256, $created['modules']);
+
+                foreach ($module->files as $file) {
+                    $authoringFiles->put($file->storedPath, $file->bytes, $file->sha256, $created['authoring']);
+                }
+            }
+
+            return DB::transaction(function () use ($modules, $moduleDisk) {
+                $rows = [];
+                foreach ($modules as $module) {
+                    $this->assertSlot($module);
+
+                    $row = InstalledModule::updateOrCreate(
+                        ['name' => $module->name],
+                        [
+                            'disk' => $moduleDisk,
+                            'path' => $module->path,
+                            'source' => $module->sourcePath,
+                            'integrity' => $module->integrity,
+                            'title' => $module->title,
+                            'served_path' => $module->servedPath,
+                            'externals' => $module->externals,
+                            'archive_integrity' => $module->archiveIntegrity,
+                            'version' => $module->version,
+                            'config_version' => $module->configVersion,
+                            'custom_field_tags' => $module->customFieldTags,
+                            'tokens' => $module->tokens,
+                        ],
+                    );
+
+                    // Exactly what this install verified. Old stored files stay on disk, as a
+                    // module's old digests do.
+                    $row->files()->delete();
+                    foreach ($module->files as $file) {
+                        $row->files()->create([
+                            'role' => $file->role,
+                            'locale' => $file->locale,
+                            'integrity' => $file->integrity,
+                            'stored_path' => $file->storedPath,
+                            'source_path' => $file->sourcePath,
+                        ]);
+                    }
+                    $rows[] = $row;
+                }
+
+                return $rows;
+            });
+        } catch (Throwable $e) {
+            $moduleFiles?->remove($created['modules']);
+            $authoringFiles?->remove($created['authoring']);
+
+            throw $e;
+        }
+    }
+}

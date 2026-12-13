@@ -1,6 +1,6 @@
 # Validation cases
 
-Plain JSON test cases for the three checks a Grout host runs on authored material. Run them
+Plain JSON test cases for the four checks a Grout host runs on authored and distributed material. Run them
 against your implementation, in any language, and you can show that it reaches the verdicts
 this specification requires — and the same verdicts as any other implementation that passes
 them. That is how "the same verdict at author time and at render time" (FORM-026) becomes
@@ -10,13 +10,14 @@ The cases are part of the specification and are versioned with it. Every test na
 requirements it exercises; the expected verdicts were set from the requirement text, not from
 running any implementation.
 
-## The three checks
+## The four checks
 
-| Folder         | What the check decides                                                                                                                                                                                                                                                                                                                                      | Its input                                                                         |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `settings/`    | Whether a widget's settings value satisfies the widget's form subschema: the JSON Schema 2020-12 keywords, plus the protocol's own field checks (`url`, `asset-ref`, `markdown`, `markdown-inline`).                                                                                                                                                        | a form subschema, a value, and optionally the content document's `metadata` block |
-| `envelope/`    | Whether a content document's container structure holds together: identifiers unique, every slot naming exactly one other entry, no widget claimed twice, no container inside a container, and every gate naming its own container's slots, each governed once. Shape is not checked here; every case document is valid against the content-envelope schema. | a whole content document                                                          |
-| `form-schema/` | Whether a host may install a widget's `form-schema.json`: a valid 2020-12 document using only the keywords, `format` values and presentation vocabulary this specification permits.                                                                                                                                                                         | a whole form-schema document                                                      |
+| Folder          | What the check decides                                                                                                                                                                                                                                                                                                                                      | Its input                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `settings/`     | Whether a widget's settings value satisfies the widget's form subschema: the JSON Schema 2020-12 keywords, plus the protocol's own field checks (`url`, `asset-ref`, `markdown`, `markdown-inline`).                                                                                                                                                        | a form subschema, a value, and optionally the content document's `metadata` block |
+| `envelope/`     | Whether a content document's container structure holds together: identifiers unique, every slot naming exactly one other entry, no widget claimed twice, no container inside a container, and every gate naming its own container's slots, each governed once. Shape is not checked here; every case document is valid against the content-envelope schema. | a whole content document                                                          |
+| `form-schema/`  | Whether a host may install a widget's `form-schema.json`: a valid 2020-12 document using only the keywords, `format` values and presentation vocabulary this specification permits.                                                                                                                                                                         | a whole form-schema document                                                      |
+| `distribution/` | Whether a host may read a widget distribution's `grout.json` descriptor, or a listed install manifest: the members, paths, name, title, language tags, externals and integrity values that §8.7 of the module-topology chapter permits.                                                                                                                     | a whole descriptor, or a whole listed manifest                                    |
 
 ## The file format
 
@@ -24,7 +25,7 @@ Every file is a JSON array of **groups**, in the manner of the official JSON Sch
 suite. A group has a `description`, whatever input its tests share, and `tests`. Every test
 has a `description`, `requirement` (one or more requirement identifiers), its own input,
 `valid`, and — when `valid` is `false` — the errors it expects. `cases.schema.json` is the
-format, and every file validates against it; the folder a file sits in says which of its three
+format, and every file validates against it; the folder a file sits in says which of its four
 group shapes applies.
 
 ### settings
@@ -98,6 +99,46 @@ ENVELOPE-042, and the four gate faults of ENVELOPE-043.
 
 A test gives `schema`. An error is a pointer into that document.
 
+### distribution
+
+```json
+{
+  "description": "a path that is not a path inside the distribution",
+  "requirement": ["MODULE-035"],
+  "descriptor": {
+    "descriptorVersion": 1,
+    "name": "widget-mcq",
+    "title": "Multiple choice question",
+    "module": "../x.js",
+    "externals": []
+  },
+  "valid": false,
+  "faults": [{ "pointer": "/module", "code": "bad-path" }]
+}
+```
+
+A test gives exactly one of `descriptor` (a whole `grout.json`) or `manifest` (a whole listed
+install manifest). A fault is a pointer and one of these codes, at the deepest location that
+is wrong:
+
+| Code                  | When                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `missing-member`      | a required member is absent, at the member's own pointer; an empty `modules` list, at `/modules` |
+| `unknown-member`      | a member the section does not define, at that member                                             |
+| `wrong-type`          | a value of the wrong JSON type, including a document that is not an object                       |
+| `bad-path`            | a path that breaks MODULE-035, at the path                                                       |
+| `bad-name`            | a `name` that breaks MODULE-036                                                                  |
+| `bad-title`           | a `title` that breaks MODULE-036                                                                 |
+| `bad-locale`          | a `catalogs` key that is not a language tag, at `/catalogs/<key>`                                |
+| `bad-specifier`       | an `externals` entry that is not a bare specifier, at that entry                                 |
+| `bad-integrity`       | an integrity value that is not INTEGRITY-014's, at the value                                     |
+| `unsupported-version` | a `descriptorVersion` other than `1`; the other members of that document are not judged          |
+
+A manifest entry's file members are objects, so their pointers run through the object:
+`/modules/0/module/integrity`. The cases take an integrity value in lowercase hex as valid,
+which INTEGRITY-014 lets a host accept and does not require; a host that refuses hex fails
+those tests by choice. The archive form (INTEGRITY-012) has no cases here.
+
 ## When an implementation agrees with a case
 
 1. `valid` matches.
@@ -113,7 +154,7 @@ A test gives `schema`. An error is a pointer into that document.
    it judges. Pointers are plain RFC 6901, not URI-encoded: a property named `a b` is `/a b`.
 
 3. For `settings`, the protocol check names reported at each kept pointer must equal the case's
-   as a set. For `envelope`, the fault codes at each pointer must equal the case's as a set.
+   as a set. For `envelope` and `distribution`, the fault codes at each pointer must equal the case's as a set.
 
 Nothing else counts: not message wording, not order, not repeats, and not which JSON Schema
 keyword produced an error. Libraries legitimately differ on those, and on the wrapper errors

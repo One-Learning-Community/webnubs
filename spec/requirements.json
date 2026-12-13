@@ -2934,7 +2934,7 @@
     "text": "A host MUST verify the content hash of each widget module against the manifest before that module is installed.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 846
+      "line": 849
     }
   },
   {
@@ -2947,7 +2947,7 @@
     "text": "A host MUST reject an install in which a computed module hash does not equal the hash recorded in the manifest, and report the mismatch to the administrator.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 853
+      "line": 856
     }
   },
   {
@@ -2960,7 +2960,7 @@
     "text": "A host MUST reject an install whose manifest records a hash in an algorithm the host does not implement, rather than proceeding without verifying that module.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 867
+      "line": 870
     }
   },
   {
@@ -2973,7 +2973,7 @@
     "text": "A host MAY additionally emit import-map integrity entries for the modules it supplies to the page.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 884
+      "line": 887
     }
   },
   {
@@ -2986,7 +2986,7 @@
     "text": "A host MUST NOT describe import-map integrity as the guarantee that widget modules are verified, because a browser without support for the integrity key ignores that key silently and loads the module anyway.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 895
+      "line": 898
     }
   },
   {
@@ -2999,7 +2999,7 @@
     "text": "An implementation MUST NOT describe a hash that no step in its pipeline verifies as either install-time verification or browser-enforced integrity.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 912
+      "line": 915
     }
   },
   {
@@ -3012,7 +3012,7 @@
     "text": "A host that claims browser-enforced integrity for lazily loaded widget modules MUST emit its import map from a blocking classic script that runs before the host module loads.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 927
+      "line": 930
     }
   },
   {
@@ -3025,7 +3025,7 @@
     "text": "A widget module URL recorded in a manifest MUST be absolute, immutable, and use the https scheme.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 950
+      "line": 953
     }
   },
   {
@@ -3038,7 +3038,7 @@
     "text": "A manifest MUST NOT pin the origin from which a widget module is served.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 963
+      "line": 966
     }
   },
   {
@@ -3051,7 +3051,7 @@
     "text": "A host MUST resolve widget module origins from configuration, with no origin written into implementation code.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 976
+      "line": 979
     }
   },
   {
@@ -3064,7 +3064,46 @@
     "text": "An integrity guarantee stated by an implementation or by this specification MUST name the point at which it is enforced and the behaviour when the mechanism is absent.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 990
+      "line": 993
+    }
+  },
+  {
+    "id": "INTEGRITY-012",
+    "section": "INTEGRITY",
+    "ordinal": 12,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "In archive form, a distribution is one gzip-compressed tar file and one integrity value. Verifying the archive's bytes verifies every file the descriptor names. The descriptor MUST sit at the archive's root, or under exactly one top-level directory. A host MUST refuse an archive that holds a link, device or FIFO entry, an absolute name, a name with a .. segment, or two entries of one name, and MUST NOT write any entry before the archive has verified.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1122
+    }
+  },
+  {
+    "id": "INTEGRITY-013",
+    "section": "INTEGRITY",
+    "ordinal": 13,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "In listed form, a distribution is installed from {\"modules\": [ … ]}, a non-empty array in which each entry has the shape of a descriptor, except that every path is replaced by an object {\"path\", \"integrity\"} (a catalog maps its language tag to that object). Each file is verified against its own integrity value. A host MUST refuse a listed manifest that does not have this shape, and MUST install all of its modules or none.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1138
+    }
+  },
+  {
+    "id": "INTEGRITY-014",
+    "section": "INTEGRITY",
+    "ordinal": 14,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "An integrity value MUST be <algorithm>-<digest>, where the algorithm is sha256, sha384 or sha512, in lowercase, and the digest is the base64 form of the hash, the syntax of Subresource Integrity: the standard alphabet (A–Z a–z 0–9 + /), = padding, and exactly the length the algorithm's digest has (44, 64 and 88 characters). A host MAY also accept a digest in hexadecimal, which is then lowercase and exactly 64, 96 or 128 characters.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1149
     }
   },
   {
@@ -4338,7 +4377,7 @@
     "text": "A widget module MUST NOT call customElements.define() at any point during its evaluation, nor register any element in the global CustomElementRegistry as a side effect of being imported.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 610
+      "line": 613
     }
   },
   {
@@ -4351,7 +4390,7 @@
     "text": "A widget module MUST export the widget's element class under the name WidgetClass and a suggested tag name, as a string, under the name suggestedTagName.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 627
+      "line": 630
     }
   },
   {
@@ -4364,7 +4403,7 @@
     "text": "A suggested tag name MUST carry a vendor prefix.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 651
+      "line": 654
     }
   },
   {
@@ -4377,7 +4416,7 @@
     "text": "A widget not published by this project MUST NOT use the webnubs- prefix in its suggested tag name.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 662
+      "line": 665
     }
   },
   {
@@ -4390,7 +4429,7 @@
     "text": "A host MUST reject a widget module whose exported suggested tag name is absent, empty, or contains only whitespace, and report the rejection as a named failure.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 673
+      "line": 676
     }
   },
   {
@@ -4403,7 +4442,7 @@
     "text": "A host MUST compare tag names as ASCII code-point equality over the platform's valid custom element name production, applying no Unicode normalisation, case folding, or other equivalence.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 688
+      "line": 691
     }
   },
   {
@@ -4416,7 +4455,7 @@
     "text": "A host MUST be the only party that registers a widget's element with the global custom element registry.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 707
+      "line": 710
     }
   },
   {
@@ -4429,7 +4468,7 @@
     "text": "A host MUST key its element registration cache by the widget's pinned module URL rather than by tag name.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 714
+      "line": 717
     }
   },
   {
@@ -4442,7 +4481,7 @@
     "text": "A host MUST perform at most one dynamic import and at most one element registration per pinned module URL for the lifetime of a page.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 733
+      "line": 736
     }
   },
   {
@@ -4455,7 +4494,7 @@
     "text": "Content, style selectors, and conformance assertions MUST NOT depend on the resolved tag name of a widget element.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 740
+      "line": 743
     }
   },
   {
@@ -4468,7 +4507,7 @@
     "text": "A widget element MUST attach its shadow root with attachShadow({ mode: 'open' }).",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 756
+      "line": 759
     }
   },
   {
@@ -4481,7 +4520,7 @@
     "text": "A host MUST NOT depend on scoped custom element registries for the coexistence behaviour required by this section.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 800
+      "line": 803
     }
   },
   {
@@ -4598,7 +4637,7 @@
     "text": "A widget MUST function when its element is inserted into a shadow root that the widget does not own, exactly as it functions when its element is inserted into a document's light tree.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 772
+      "line": 775
     }
   },
   {
@@ -4611,7 +4650,7 @@
     "text": "A widget distribution MAY declare, in its element manifest (custom-elements.json), the CSS custom properties its styles read, as cssProperties on the custom element's declaration, each with a name beginning with --, a syntax that is one of <color>, <length>, <time>, <number> or <family-name>#, and a default. A host MUST NOT apply a theme value to a token the widget does not declare.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1007
+      "line": 1166
     }
   },
   {
@@ -4624,7 +4663,85 @@
     "text": "A host MUST NOT honour token declarations from an element manifest whose bytes its install record does not cover by digest.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1024
+      "line": 1183
+    }
+  },
+  {
+    "id": "MODULE-033",
+    "section": "MODULE",
+    "ordinal": 33,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A widget distribution MUST carry a file named grout.json at its root, conforming to this section.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1045
+    }
+  },
+  {
+    "id": "MODULE-034",
+    "section": "MODULE",
+    "ordinal": 34,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST refuse a descriptor that lacks a required member (descriptorVersion, name, title, module, externals), that has a member of the wrong type, that has a member this section does not define, or whose externals holds an entry that is not a bare specifier. The value of descriptorVersion is 1. A host that finds any other integer there MUST refuse the descriptor as an unsupported version, report only that, and judge nothing else in it.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1052
+    }
+  },
+  {
+    "id": "MODULE-035",
+    "section": "MODULE",
+    "ordinal": 35,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Every path in a descriptor MUST be relative and /-separated, and each of its segments MUST match ^[A-Za-z0-9][A-Za-z0-9._-]*$. The module and migrations paths MUST end in .js; the other paths MUST end in .json. Each key of catalogs MUST be a language tag matching ^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$. A host MUST refuse a descriptor that breaks any of this.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1068
+    }
+  },
+  {
+    "id": "MODULE-036",
+    "section": "MODULE",
+    "ordinal": 36,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A descriptor's name MUST be a valid npm package name: it matches ^(@[a-z0-9-~][a-z0-9-._~]*/)?[a-z0-9-~][a-z0-9-._~]*$ and is at most 214 characters. Its title MUST be a non-empty string of at most 200 characters, with no control characters (Unicode general category Cc: U+0000–U+001F and U+007F–U+009F). A host MUST refuse a descriptor that breaks either.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1083
+    }
+  },
+  {
+    "id": "MODULE-037",
+    "section": "MODULE",
+    "ordinal": 37,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The file named by module MUST be the whole widget module: it MUST NOT import anything by relative specifier.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1098
+    }
+  },
+  {
+    "id": "MODULE-038",
+    "section": "MODULE",
+    "ordinal": 38,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Installing a distribution whose name is already installed MUST replace that widget. A host MUST refuse a distribution whose module file name (the last segment of module) is held by a widget of a different name, and the refusal MUST say which widget holds it.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1110
     }
   },
   {

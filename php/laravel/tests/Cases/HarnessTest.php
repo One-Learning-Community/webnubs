@@ -70,6 +70,6 @@ final class HarnessTest extends TestCase
         $files = CaseFiles::read('settings');
         $this->assertArrayHasKey('url.json', $files);
         $this->assertIsObject($files['url.json'][0]);
-        $this->assertSame(['envelope', 'form-schema', 'settings'], CaseFiles::kinds());
+        $this->assertSame(['distribution', 'envelope', 'form-schema', 'settings'], CaseFiles::kinds());
     }
 }

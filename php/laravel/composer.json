@@ -6,12 +6,17 @@
     "keywords": ["grout", "webnubs", "laravel", "learning content", "json schema"],
     "require": {
         "php": "^8.5",
+        "illuminate/console": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/filesystem": "^13.0",
         "illuminate/support": "^13.0",
         "league/commonmark": "^2.8",
         "opis/json-schema": "^2.6"
     },
     "require-dev": {
         "illuminate/container": "^13.0",
+        "league/flysystem-memory": "^3.0",
+        "orchestra/testbench": "^11.0",
         "phpunit/phpunit": "^12.5"
     },
     "autoload": {

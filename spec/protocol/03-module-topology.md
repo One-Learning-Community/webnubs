@@ -605,6 +605,9 @@ compare the declared specifiers against what the deployment supplies and find
 the mismatch before a learner does, instead of discovering an unresolvable bare
 specifier as a blank widget in production.
 
+The declaration is the descriptor's `externals` member (§8.7): an array of bare
+specifiers, where `[]` declares none.
+
 ## 5. Clause 4 — a widget module never registers an element
 
 #### MODULE-010
@@ -1001,6 +1004,162 @@ exhaustive. A new mechanism will be added, and the question that must be asked
 of it is not whether it improves security but where it is checked and what
 happens when it is not there. Any answer of the form "the browser handles it"
 fails this requirement, because it names neither.
+
+### 8.7 Distributions and install manifests
+
+A widget distribution is the set of files a host installs for one widget. This
+section says how a distribution names its files, and what "the manifest" of
+§8.1 is. It adds no new trust: the bytes are verified exactly as §8.1 says. A host reads
+the manifest in one of two forms, an archive or a list of files (INTEGRITY-012
+and INTEGRITY-013), and wherever §8.1 says "the manifest", either is meant.
+
+A distribution carries `grout.json`, its **descriptor**, at its root:
+
+```json
+{
+  "descriptorVersion": 1,
+  "name": "@example/widget-mcq",
+  "title": "Multiple choice question",
+  "module": "dist/widget-mcq.js",
+  "elementManifest": "custom-elements.json",
+  "formSchema": "form-schema.json",
+  "catalogs": { "en": "authoring/en.json" },
+  "migrations": "dist/migrations.js",
+  "externals": ["lit", "@example/widget-base"]
+}
+```
+
+`descriptorVersion`, `name`, `title`, `module` and `externals` are required. The
+other members name the optional files of a distribution: `elementManifest`,
+`formSchema`, `catalogs` (a map from language tag to catalog file) and
+`migrations`. Each `externals` entry is a bare specifier: not empty, not
+beginning `.` or `/`, and not beginning with a URL scheme (matching
+`^[A-Za-z][A-Za-z0-9+.-]*:`, so `node:fs` and `data:` are not bare).
+
+Every pattern in this section must match the entire value: a trailing newline
+is not allowed to slip past a `$`. Lengths count Unicode code points.
+
+The values in a descriptor are paths inside the distribution. They are not
+module URLs, so INTEGRITY-008 does not apply to them.
+
+#### MODULE-033
+
+> A widget distribution **MUST** carry a file named `grout.json` at its root,
+> conforming to this section.
+
+**Target:** widget
+
+#### MODULE-034
+
+> A host **MUST** refuse a descriptor that lacks a required member
+> (`descriptorVersion`, `name`, `title`, `module`, `externals`), that has a
+> member of the wrong type, that has a member this section does not define, or
+> whose `externals` holds an entry that is not a bare specifier. The value of
+> `descriptorVersion` is `1`. A host that finds any other integer there
+> **MUST** refuse the descriptor as an unsupported version, report only that,
+> and judge nothing else in it.
+
+**Target:** host
+
+Rationale (non-normative): a later descriptor version may add members. A host
+that ignored members it did not know would install a widget it had only half
+read, so an unknown member is a refusal, as it is in a form schema (FORM-051).
+
+#### MODULE-035
+
+> Every path in a descriptor **MUST** be relative and `/`-separated, and each
+> of its segments **MUST** match `^[A-Za-z0-9][A-Za-z0-9._-]*$`. The `module`
+> and `migrations` paths **MUST** end in `.js`; the other paths **MUST** end in
+> `.json`. Each key of `catalogs` **MUST** be a language tag matching
+> `^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$`. A host **MUST** refuse a descriptor that
+> breaks any of this.
+
+**Target:** host
+
+Rationale (non-normative): a segment cannot be empty, `.` or `..`, and a path
+cannot be rooted, so a descriptor can name nothing outside its own
+distribution.
+
+#### MODULE-036
+
+> A descriptor's `name` **MUST** be a valid npm package name: it matches
+> `^(@[a-z0-9-~][a-z0-9-._~]*/)?[a-z0-9-~][a-z0-9-._~]*$` and is at most 214
+> characters. Its `title` **MUST** be a non-empty string of at most 200
+> characters, with no control characters (Unicode general category Cc: U+0000–U+001F and
+> U+007F–U+009F). A host **MUST** refuse a descriptor
+> that breaks either.
+
+**Target:** host
+
+Rationale (non-normative): the `name` is the widget's identity. By convention it
+is the package name, but a host reads it from the descriptor and never from
+`package.json`. The `title` is what administration and authoring screens show.
+
+#### MODULE-037
+
+> The file named by `module` **MUST** be the whole widget module: it
+> **MUST NOT** import anything by relative specifier.
+
+**Target:** widget
+
+Rationale (non-normative): a host places only the files the descriptor names, so
+a bundle split into chunks would install and then fail to load. A later
+descriptor version may add a member that lists chunks. A host does not read the
+module to check this; it is a requirement on the widget.
+
+#### MODULE-038
+
+> Installing a distribution whose `name` is already installed **MUST** replace
+> that widget. A host **MUST** refuse a distribution whose module file name (the
+> last segment of `module`) is held by a widget of a different `name`, and the
+> refusal **MUST** say which widget holds it.
+
+**Target:** host
+
+Rationale (non-normative): content refers to a module by its file name, so two
+widgets cannot share one.
+
+#### INTEGRITY-012
+
+> In archive form, a distribution is one gzip-compressed tar file and one
+> integrity value. Verifying the archive's bytes verifies every
+> file the descriptor names. The descriptor **MUST** sit at the archive's root,
+> or under exactly one top-level directory. A host **MUST** refuse an archive
+> that holds a link, device or FIFO entry, an absolute name, a name with a
+> `..` segment, or two entries of one name, and **MUST NOT** write any entry
+> before the archive has verified.
+
+**Target:** host
+
+Rationale (non-normative): the single top-level directory is what `npm pack`
+makes (`package/`). Refusing before writing means a hostile archive is a
+refusal, never a half-extracted directory.
+
+#### INTEGRITY-013
+
+> In listed form, a distribution is installed from `{"modules": [ … ]}`, a
+> non-empty array in which each entry has the shape of a descriptor, except that
+> every path is replaced by an object `{"path", "integrity"}` (a catalog maps its
+> language tag to that object). Each file is verified against its own integrity value. A host **MUST** refuse a
+> listed manifest that does not have this shape, and **MUST** install all of its
+> modules or none.
+
+**Target:** host
+
+#### INTEGRITY-014
+
+> An integrity value **MUST** be `<algorithm>-<digest>`, where the algorithm is
+> `sha256`, `sha384` or `sha512`, in lowercase, and the digest is the base64 form
+> of the hash, the syntax of Subresource Integrity: the standard alphabet
+> (`A–Z a–z 0–9 + /`), `=` padding, and exactly the length the algorithm's digest
+> has (44, 64 and 88 characters). A host **MAY** also accept a digest in
+> hexadecimal, which is then lowercase and exactly 64, 96 or 128 characters.
+
+**Target:** host
+
+Rationale (non-normative): base64 is what npm records for a package, so the
+value in a registry's own metadata is already one. INTEGRITY-003 still governs
+an algorithm a host does not implement.
 
 ## 9. Declaring theming tokens
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use PHPUnit\Framework\TestCase;
 use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
@@ -15,6 +16,7 @@ final class ServiceProviderTest extends TestCase
     public function test_each_check_is_bound_once(): void
     {
         $app = new Container;
+        $app->instance('config', new Repository);
         (new WebNubsServiceProvider($app))->register();
 
         foreach ([SettingsCheck::class, EnvelopeCheck::class, FormSchemaCheck::class, NeedsAttention::class] as $class) {

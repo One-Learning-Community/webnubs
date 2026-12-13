@@ -3,3 +3,4 @@
 export { SUPPORTED_ALGORITHMS, computeDigest, parseIntegrity, verifyBytes } from './integrity.js';
 export { checkExternals } from './externals.js';
 export { install } from './install.js';
+export { checkDescriptor, checkListedManifest } from './descriptor.js';

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:grout:spec:cases",
   "title": "Grout validation cases",
-  "description": "The format of every file under spec/cases/. A file is an array of groups; which group shape applies is given by the folder the file sits in (settings, envelope, form-schema). See README.md.",
+  "description": "The format of every file under spec/cases/. A file is an array of groups; which group shape applies is given by the folder the file sits in (settings, envelope, form-schema, distribution). See README.md.",
   "$defs": {
     "requirement": {
       "type": "array",
@@ -119,6 +119,67 @@
                           "gate-observed-slot-not-declared",
                           "gate-slot-observes-itself",
                           "gate-slot-conditioned-twice"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "distributionFile": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "tests"],
+        "properties": {
+          "description": { "$ref": "#/$defs/description" },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["description", "requirement", "valid"],
+              "$ref": "#/$defs/verdict",
+              "oneOf": [{ "required": ["descriptor"] }, { "required": ["manifest"] }],
+              "properties": {
+                "description": { "$ref": "#/$defs/description" },
+                "requirement": { "$ref": "#/$defs/requirement" },
+                "descriptor": {
+                  "description": "A whole grout.json document, as a distribution carries it."
+                },
+                "manifest": {
+                  "description": "A whole listed install manifest, {\"modules\": [ … ]}."
+                },
+                "valid": { "type": "boolean" },
+                "faults": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["pointer", "code"],
+                    "properties": {
+                      "pointer": { "$ref": "#/$defs/pointer" },
+                      "code": {
+                        "enum": [
+                          "missing-member",
+                          "unknown-member",
+                          "wrong-type",
+                          "bad-path",
+                          "bad-name",
+                          "bad-title",
+                          "bad-locale",
+                          "bad-specifier",
+                          "bad-integrity",
+                          "unsupported-version"
                         ]
                       }
                     }

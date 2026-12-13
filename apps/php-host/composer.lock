@@ -6234,13 +6234,16 @@
         },
         {
             "name": "webnubs/laravel",
-            "version": "dev-laravel-validation",
+            "version": "dev-laravel-registry",
             "dist": {
                 "type": "path",
                 "url": "../../php/laravel",
-                "reference": "a1fb2726e23fe43476da9e065fcadad11ad6ca5a"
+                "reference": "d8710cdab9b6498be7c5a063bc42072da53706f5"
             },
             "require": {
+                "illuminate/console": "^13.0",
+                "illuminate/database": "^13.0",
+                "illuminate/filesystem": "^13.0",
                 "illuminate/support": "^13.0",
                 "league/commonmark": "^2.8",
                 "opis/json-schema": "^2.6",
@@ -6248,6 +6251,8 @@
             },
             "require-dev": {
                 "illuminate/container": "^13.0",
+                "league/flysystem-memory": "^3.0",
+                "orchestra/testbench": "^11.0",
                 "phpunit/phpunit": "^12.5"
             },
             "type": "library",

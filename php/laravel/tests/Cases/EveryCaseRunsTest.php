@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 final class EveryCaseRunsTest extends TestCase
 {
     private const RUNNERS = [
+        'distribution' => DistributionCasesTest::class,
         'envelope' => EnvelopeCasesTest::class,
         'form-schema' => FormSchemaCasesTest::class,
         'settings' => SettingsCasesTest::class,

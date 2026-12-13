@@ -25,7 +25,7 @@ export const REPO_ROOT = resolve(HERE, '../../../..');
 /** The absolute path of `spec/cases`. Read by path: `spec/` is not a workspace package. */
 export const CASES_ROOT = join(REPO_ROOT, 'spec', 'cases');
 
-/** @typedef {'settings' | 'envelope' | 'form-schema'} CaseKind */
+/** @typedef {'settings' | 'envelope' | 'form-schema' | 'distribution'} CaseKind */
 
 /**
  * Every case file of one kind, sorted by name, parsed.

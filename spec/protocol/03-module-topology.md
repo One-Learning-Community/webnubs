@@ -1119,6 +1119,23 @@ module to check this; it is a requirement on the widget.
 Rationale (non-normative): content refers to a module by its file name, so two
 widgets cannot share one.
 
+#### MODULE-039
+
+> A host **MUST** refuse to install a module, and **MUST** refuse to activate a
+> runtime, when a specifier the module declares in `externals` is not one the
+> runtime's import map supplies. The refusal **MUST** name the module and the
+> specifier.
+
+**Target:** host
+
+Rationale (non-normative): a module declares its `externals` under MODULE-009 so
+that the host can tell, before any page loads it, whether the page can run it.
+Checking at the two moments the answer can change closes both holes: a module
+installed against a runtime that lacks something it imports, and a runtime
+swapped for one that drops something an installed module imports. Either way
+the failure is a bare-specifier error in a learner's browser; the host that
+holds the install record can say it once, to an administrator, with the names.
+
 #### INTEGRITY-012
 
 > In archive form, a distribution is one gzip-compressed tar file and one

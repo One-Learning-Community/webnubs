@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 288,
+  "notYetAssertedCeiling": 289,
   "entries": [
     {
       "id": "A11Y-001",
@@ -829,17 +829,17 @@
     {
       "id": "INTEGRITY-012",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Archive rules have no cases here yet; the JS reference installer has no tar reader. Requirement prose at spec/protocol/03-module-topology.md:1122; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Archive rules have no cases here yet; the JS reference installer has no tar reader. Requirement prose at spec/protocol/03-module-topology.md:1139; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1142."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1159."
     },
     {
       "id": "INTEGRITY-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1157."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1174."
     },
     {
       "id": "LIFECYCLE-001",
@@ -1235,6 +1235,11 @@
       "id": "MODULE-038",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing asserts it yet. The JS reference installer does not keep an install record; the PHP package pins it when it lands. Requirement prose at spec/protocol/03-module-topology.md:1110; this entry is the debt, not a discharge of it."
+    },
+    {
+      "id": "MODULE-039",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier, and the suite's host tier has no request through which a host reports an install against a runtime. The ceiling rose from 288 to 289 for this entry, on purpose, and needs Dan's confirmation. The evidence that exists today is php/laravel/tests/Delivery/Prebuilt/ExternalsCheckTest.php, which refuses a module, a runtime and a player naming the module and the specifier — an implementation test of this repository's own PHP host, NOT coverage of the contract. Requirement prose at spec/protocol/03-module-topology.md:1122; this entry is the debt, not a discharge of it."
     },
     {
       "id": "STANDALONE-001",

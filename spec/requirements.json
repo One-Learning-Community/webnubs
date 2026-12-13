@@ -3077,7 +3077,7 @@
     "text": "In archive form, a distribution is one gzip-compressed tar file and one integrity value. Verifying the archive's bytes verifies every file the descriptor names. The descriptor MUST sit at the archive's root, or under exactly one top-level directory. A host MUST refuse an archive that holds a link, device or FIFO entry, an absolute name, a name with a .. segment, or two entries of one name, and MUST NOT write any entry before the archive has verified. The tar is POSIX ustar. A host MUST honour the path and size of a PAX extended header, MAY ignore PAX keys that only describe metadata (timestamps, ownership, a comment, or a vendor's own keys), and MAY refuse a GNU long-name header, a PAX global header and any other PAX key.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1122
+      "line": 1139
     }
   },
   {
@@ -3090,7 +3090,7 @@
     "text": "In listed form, a distribution is installed from {\"modules\": [ … ]}, a non-empty array in which each entry has the shape of a descriptor, except that every path is replaced by an object {\"path\", \"integrity\"} (a catalog maps its language tag to that object). Each file is verified against its own integrity value. A host MUST refuse a listed manifest that does not have this shape, and MUST install all of its modules or none. A path listed more than once in one entry MUST carry the same integrity value every time (the same algorithm and digest, whether written in base64 or in hex), whether it is listed under two roles or for two locales. A host MUST refuse a manifest in which it does not, as bad-integrity at the later occurrence's integrity.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1142
+      "line": 1159
     }
   },
   {
@@ -3103,7 +3103,7 @@
     "text": "An integrity value MUST be <algorithm>-<digest>, where the algorithm is sha256, sha384 or sha512, in lowercase, and the digest is the base64 form of the hash, the syntax of Subresource Integrity: the standard alphabet (A–Z a–z 0–9 + /), = padding, and exactly the length the algorithm's digest has (44, 64 and 88 characters). A host MAY also accept a digest in hexadecimal, which is then lowercase and exactly 64, 96 or 128 characters.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1157
+      "line": 1174
     }
   },
   {
@@ -4650,7 +4650,7 @@
     "text": "A widget distribution MAY declare, in its element manifest (custom-elements.json), the CSS custom properties its styles read, as cssProperties on the custom element's declaration, each with a name beginning with --, a syntax that is one of <color>, <length>, <time>, <number> or <family-name>#, and a default. A host MUST NOT apply a theme value to a token the widget does not declare.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1174
+      "line": 1191
     }
   },
   {
@@ -4663,7 +4663,7 @@
     "text": "A host MUST NOT honour token declarations from an element manifest whose bytes its install record does not cover by digest.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1191
+      "line": 1208
     }
   },
   {
@@ -4742,6 +4742,19 @@
     "source": {
       "file": "spec/protocol/03-module-topology.md",
       "line": 1110
+    }
+  },
+  {
+    "id": "MODULE-039",
+    "section": "MODULE",
+    "ordinal": 39,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST refuse to install a module, and MUST refuse to activate a runtime, when a specifier the module declares in externals is not one the runtime's import map supplies. The refusal MUST name the module and the specifier.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1122
     }
   },
   {

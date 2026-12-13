@@ -52,22 +52,7 @@ final class ArchiveReader
      */
     public static function read(string $bytes, Integrity $integrity, int $maxArchive, int $maxEntry, string $label = 'the archive'): DistributionModule
     {
-        $refuse = fn (string $rule, string $pointer, string $message) => new InstallRefused(
-            InstallRefused::line($label, self::WHO, $rule, $pointer, $message)
-        );
-
-        if (strlen($bytes) > $maxArchive) {
-            throw $refuse('INTEGRITY-012', '', 'The archive is '.strlen($bytes)." bytes, over the {$maxArchive}-byte limit. It was refused before it was read.");
-        }
-
-        $actual = Integrity::ofBytes($bytes, $integrity->algorithm);
-        if (! $integrity->matchesBytes($bytes)) {
-            throw new IntegrityMismatch($label, $label, $integrity, $actual, 'INTEGRITY-001');
-        }
-
-        $tar = self::inflate($bytes, $maxArchive * 4, $refuse);
-        $entries = self::entries($tar, $refuse);
-        $prefix = self::rootOf($entries, $refuse);
+        [$refuse, $tar, $entries, $prefix] = self::open($bytes, $integrity, $maxArchive, $label);
 
         $grout = $entries[$prefix.'grout.json'] ?? null;
         if ($grout === null && $prefix === '') {
@@ -122,6 +107,56 @@ final class ArchiveReader
             archiveIntegrity: (string) $integrity,
             version: self::version($entries[$prefix.'package.json'] ?? null, $tar, $maxEntry),
         );
+    }
+
+    /**
+     * Every file of an archive that is rooted at one top folder (or at nothing), by its path
+     * relative to that folder. The same checks as read(): the pin first, then the bounded
+     * inflate, the strict tar parse and the name rules. Each file is held to $maxEntry.
+     *
+     * @return array<string, string> path => bytes
+     *
+     * @throws InstallRefused
+     */
+    public static function files(string $bytes, Integrity $integrity, int $maxArchive, int $maxEntry, string $label = 'the archive'): array
+    {
+        [$refuse, $tar, $entries, $prefix] = self::open($bytes, $integrity, $maxArchive, $label);
+
+        $files = [];
+        foreach ($entries as $name => $entry) {
+            self::assertSize($entry, $maxEntry, InstallRefused::pointer($name), $refuse);
+            $files[substr($name, strlen($prefix))] = substr($tar, $entry->offset, $entry->size);
+        }
+
+        return $files;
+    }
+
+    /**
+     * The shared front of read() and files().
+     *
+     * @return array{callable(string, string, string): InstallRefused, string, array<string, TarEntry>, string} refuse, tar, entries, prefix
+     *
+     * @throws InstallRefused
+     */
+    private static function open(string $bytes, Integrity $integrity, int $maxArchive, string $label): array
+    {
+        $refuse = fn (string $rule, string $pointer, string $message) => new InstallRefused(
+            InstallRefused::line($label, self::WHO, $rule, $pointer, $message)
+        );
+
+        if (strlen($bytes) > $maxArchive) {
+            throw $refuse('INTEGRITY-012', '', 'The archive is '.strlen($bytes)." bytes, over the {$maxArchive}-byte limit. It was refused before it was read.");
+        }
+
+        $actual = Integrity::ofBytes($bytes, $integrity->algorithm);
+        if (! $integrity->matchesBytes($bytes)) {
+            throw new IntegrityMismatch($label, $label, $integrity, $actual, 'INTEGRITY-001');
+        }
+
+        $tar = self::inflate($bytes, $maxArchive * 4, $refuse);
+        $entries = self::entries($tar, $refuse);
+
+        return [$refuse, $tar, $entries, self::rootOf($entries, $refuse)];
     }
 
     /** @param callable(string, string, string): InstallRefused $refuse */

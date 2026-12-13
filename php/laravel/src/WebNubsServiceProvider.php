@@ -18,6 +18,11 @@ use WebNubs\Laravel\Delivery\State\StateStore;
 use WebNubs\Laravel\Delivery\Support\MissingBinding;
 use WebNubs\Laravel\Console\InstallCommand;
 use WebNubs\Laravel\Console\ManifestCommand;
+use WebNubs\Laravel\Console\PlayerCommand;
+use WebNubs\Laravel\Console\RuntimeCommand;
+use WebNubs\Laravel\Delivery\ExternalsCheck;
+use WebNubs\Laravel\Delivery\Prebuilt\ActiveSets;
+use WebNubs\Laravel\Delivery\Prebuilt\PrebuiltSet;
 use WebNubs\Laravel\Registry\AuthoringFiles;
 use WebNubs\Laravel\Registry\FormSchemaGate;
 use WebNubs\Laravel\Registry\Installer;
@@ -56,6 +61,14 @@ final class WebNubsServiceProvider extends ServiceProvider
             $app->make(PlacementFactory::class),
             $app->make(FormSchemaGate::class),
             $app['config']->get('webnubs.registry'),
+            $app->make(ExternalsCheck::class),
+        ));
+
+        $this->app->bind(PrebuiltSet::class, fn ($app) => new PrebuiltSet(
+            $app->make(PlacementFactory::class),
+            $app->make(ExternalsCheck::class),
+            $app->make(ActiveSets::class),
+            $app['config']->get('webnubs.registry'),
         ));
 
         $this->app->bind(WidgetInstaller::class, fn ($app) => new WidgetInstaller(
@@ -75,6 +88,9 @@ final class WebNubsServiceProvider extends ServiceProvider
      */
     private function registerDelivery(): void
     {
+        $this->app->scoped(ActiveSets::class);
+        $this->app->bind(ExternalsCheck::class, fn ($app) => new ExternalsCheck($app->make(ActiveSets::class)));
+
         $this->app->bind(ContentResolver::class, fn () => throw MissingBinding::for(ContentResolver::class));
         $this->app->bind(LearnerResolver::class, fn () => throw MissingBinding::for(LearnerResolver::class));
 
@@ -110,7 +126,7 @@ final class WebNubsServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallCommand::class, ManifestCommand::class]);
+            $this->commands([InstallCommand::class, ManifestCommand::class, RuntimeCommand::class, PlayerCommand::class]);
 
             $this->publishes([__DIR__.'/../config/webnubs.php' => config_path('webnubs.php')], 'webnubs-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'webnubs-migrations');

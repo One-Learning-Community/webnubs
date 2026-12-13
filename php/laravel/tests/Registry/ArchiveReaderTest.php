@@ -421,4 +421,32 @@ final class ArchiveReaderTest extends TestCase
             $this->assertSame('@acme/w', $this->read($gz, $integrity)->descriptor->name);
         }
     }
+
+    #[Test]
+    public function files_returns_every_file_relative_to_the_single_top_folder(): void
+    {
+        $gz = self::tar()->gz();
+        $files = ArchiveReader::files($gz, Integrity::ofBytes($gz), self::MAX_ARCHIVE, self::MAX_ENTRY);
+
+        $this->assertSame('export const w = 1;', $files['dist/w.js']);
+        $names = array_keys($files);
+        sort($names);
+        $this->assertSame(['custom-elements.json', 'dist/w.js', 'grout.json', 'package.json'], $names);
+    }
+
+    #[Test]
+    public function files_holds_each_file_to_the_entry_limit_and_the_pin(): void
+    {
+        $gz = self::tar()->gz();
+
+        try {
+            ArchiveReader::files($gz, Integrity::ofBytes($gz), self::MAX_ARCHIVE, 10);
+            $this->fail('Expected a refusal.');
+        } catch (InstallRefused $e) {
+            $this->assertStringContainsString('over the 10-byte limit', $e->getMessage());
+        }
+
+        $this->expectException(\WebNubs\Laravel\Registry\IntegrityMismatch::class);
+        ArchiveReader::files($gz, Integrity::ofBytes('other'), self::MAX_ARCHIVE, self::MAX_ENTRY);
+    }
 }

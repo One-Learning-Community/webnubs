@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use JsonException;
 use stdClass;
 use Throwable;
+use WebNubs\Laravel\Delivery\ExternalsCheck;
 use WebNubs\Laravel\Integrity\HashAlgorithm;
 use WebNubs\Laravel\Integrity\Integrity;
 use WebNubs\Laravel\Registry\Distribution\Distribution;
@@ -73,6 +74,7 @@ final class Installer
         private readonly PlacementFactory $placements,
         private readonly FormSchemaGate $formSchemaGate,
         private readonly array $config,
+        private readonly ?ExternalsCheck $externals = null,
     ) {}
 
     public function widgetsDir(): string
@@ -104,6 +106,7 @@ final class Installer
         $this->assertOneInstall($verified);
 
         $verified = $this->check($verified);
+        $this->assertSuppliedExternals($verified);
         $this->assertFitsColumns($verified);
 
         // Refuse a taken module file before any byte is placed; the record transaction asserts it
@@ -138,6 +141,21 @@ final class Installer
             }
             $names[$module->name] = true;
             $paths[$module->path] = $module->name;
+        }
+    }
+
+    /**
+     * MODULE-039: when a runtime is active, every specifier a module declares in `externals` is one
+     * its import map supplies. With no active runtime there is nothing to check against.
+     *
+     * @param  list<VerifiedModule>  $modules
+     *
+     * @throws InstallRefused naming the module and the specifier
+     */
+    private function assertSuppliedExternals(array $modules): void
+    {
+        foreach ($modules as $module) {
+            $this->externals?->assertModule($module->path, $module->externals, $module->name);
         }
     }
 

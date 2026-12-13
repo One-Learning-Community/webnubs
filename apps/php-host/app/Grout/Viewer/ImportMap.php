@@ -3,6 +3,7 @@
 namespace App\Grout\Viewer;
 
 use App\Grout\Runtime\RuntimeBuilds;
+use App\Grout\Runtime\RuntimeManifest;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use Illuminate\Support\Facades\Log;
 
@@ -19,6 +20,9 @@ use Illuminate\Support\Facades\Log;
  * adding them grants a widget nothing it could not already import by
  * same-origin URL.
  *
+ * The specifiers and files come from the build's own runtime.json (@webnubs/host-runtime), so the
+ * map describes the bytes published under that build and nothing kept beside them.
+ *
  * Entries are TOP-LEVEL `imports`, never `scopes`. A widget module is
  * imported from a blob: URL, which has an opaque path, so a `scopes` key will
  * never match it. The same opacity is why a widget cannot import a sibling by
@@ -33,9 +37,9 @@ final class ImportMap
      */
     private ?string $build = null;
 
-    /** @param array<string, array{file: string, resolve_via?: string, substrate?: array{range: string, lowest: string, highest: string}}> $runtimeModules */
+    private ?RuntimeManifest $manifest = null;
+
     public function __construct(
-        private readonly array $runtimeModules,
         private readonly string $publicPath,
         private readonly RuntimeBuilds $runtime,
         private readonly HostAsset $assets,
@@ -45,6 +49,24 @@ final class ImportMap
     private function build(): string
     {
         return $this->build ??= $this->runtime->active();
+    }
+
+    /**
+     * The active build's runtime.json, read once with the build. A build published before the
+     * runtime came from @webnubs/host-runtime has none, and is no build a page can use.
+     *
+     * @throws RuntimeNotBuilt
+     */
+    private function manifest(): RuntimeManifest
+    {
+        if ($this->manifest !== null) {
+            return $this->manifest;
+        }
+        try {
+            return $this->manifest = RuntimeManifest::fromFile($this->runtime->fileOf($this->build(), 'runtime.json'));
+        } catch (\RuntimeException $e) {
+            throw new RuntimeNotBuilt("the active build has no usable runtime.json: {$e->getMessage()}");
+        }
     }
 
     private function buildUrl(string $file): string
@@ -63,24 +85,24 @@ final class ImportMap
      */
     public function toArray(): array
     {
+        $manifest = $this->manifest();
         $imports = [];
-        foreach ($this->runtimeModules as $specifier => $module) {
-            $imports[$specifier] = $this->buildUrl("{$module['file']}.js");
+        foreach ($manifest->imports() as $specifier => $file) {
+            $imports[$specifier] = $this->buildUrl($file);
         }
-        $imports['@webnubs/viewer'] = $this->buildUrl('viewer.js');
+        $imports['@webnubs/viewer'] = $this->buildUrl($manifest->viewer());
         $imports['grout-host/adapter'] = $this->assets->url('adapter.js');
 
         // Every module file of the build, the shared chunks included: a mapped module imports its
-        // chunks by relative URL, and a URL with no key of its own loads unchecked.
+        // chunks by relative URL, and a URL with no key of its own loads unchecked. An opt-in set's
+        // files (maths) are not mapped here, so they get no entry; grout-embed.js is loaded by the
+        // embedding page, not through this map.
+        $skip = [...$manifest->optionalFiles(), 'grout-embed.js'];
         $integrity = [];
-        foreach ($this->runtimeModules as $module) {
-            $this->addIntegrity($integrity, $this->buildUrl("{$module['file']}.js"), "{$module['file']}.js");
-        }
-        $this->addIntegrity($integrity, $imports['@webnubs/viewer'], 'viewer.js');
-        foreach ($this->runtime->moduleFilesOf($this->build()) as $file) {
-            $url = $this->buildUrl($file);
-            if (! isset($integrity[$url]) && $file !== 'grout-embed.js') {
-                $this->addIntegrity($integrity, $url, $file);
+        $mapped = [...array_values($manifest->imports()), $manifest->viewer()];
+        foreach (array_unique([...$mapped, ...$this->runtime->moduleFilesOf($this->build())]) as $file) {
+            if (! in_array($file, $skip, true)) {
+                $this->addIntegrity($integrity, $this->buildUrl($file), $file);
             }
         }
         $integrity[$imports['grout-host/adapter']] = $this->assets->integrity('adapter.js');

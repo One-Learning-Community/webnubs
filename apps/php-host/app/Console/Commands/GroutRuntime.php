@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Grout\Runtime\RuntimeBuilds;
+use App\Grout\Runtime\RuntimeManifest;
 use App\Grout\Support\NodeBinary;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -12,14 +13,18 @@ use Illuminate\Support\Facades\Process;
 use RuntimeException;
 
 #[Signature('grout:runtime')]
-#[Description('Build the host-provided runtime modules and the viewer, and publish them as an immutable build')]
+#[Description('Publish @webnubs/host-runtime\'s prebuilt runtime, checked against its runtime.json, as an immutable build')]
 class GroutRuntime extends Command
 {
     /**
-     * Run once, on a machine with Node. The output is static files PHP serves
-     * forever; nothing here runs at request time.
+     * The runtime arrives prebuilt (`grout.host_runtime`, @webnubs/host-runtime's dist/). It is
+     * copied into staging and every file is checked against its runtime.json before anything is
+     * published: a changed byte, a listed file that is missing, or a module it does not list
+     * refuses the whole set, and the active build stays as it was. Node runs only to add
+     * grout-embed.js. The output is static files PHP serves forever; nothing here runs at request
+     * time.
      *
-     * Node writes into a staging directory under storage/, never under public/, so a partial
+     * Staging is a directory under storage/, never under public/, so a partial
      * build is never fetchable by URL. RuntimeBuilds then names the whole set by its
      * content digest, moves it to runtime/<build>/ and records that build as active. Identical
      * sources give the identical build, so a rebuild publishes nothing and rewrites nothing.
@@ -28,9 +33,9 @@ class GroutRuntime extends Command
     public function handle(RuntimeBuilds $builds): int
     {
         $workspace = (string) config('grout.workspace');
-
-        if (! is_file("{$workspace}/pnpm-workspace.yaml")) {
-            $this->error("No WebNubs workspace at \"{$workspace}\". Set GROUT_WORKSPACE.");
+        $source = (string) config('grout.host_runtime');
+        if (! is_file("{$source}/runtime.json")) {
+            $this->error("No runtime.json at \"{$source}\". Build it with `pnpm --filter @webnubs/host-runtime build`, or set GROUT_HOST_RUNTIME.");
 
             return self::FAILURE;
         }
@@ -43,6 +48,18 @@ class GroutRuntime extends Command
             return self::FAILURE;
         }
 
+        try {
+            if (! File::copyDirectory($source, $staging)) {
+                throw new RuntimeException("Could not copy the runtime from \"{$source}\".");
+            }
+            RuntimeManifest::fromFile("{$staging}/runtime.json")->verify($staging);
+        } catch (RuntimeException $e) {
+            File::deleteDirectory($staging);
+            $this->error("The runtime was refused: {$e->getMessage()} Nothing was published; the active build is unchanged.");
+
+            return self::FAILURE;
+        }
+
         // Run from the workspace root: Rolldown writes source-path comments relative to the
         // working directory, and the output should not depend on where this app lives.
         $result = Process::path($workspace)
@@ -50,7 +67,6 @@ class GroutRuntime extends Command
             ->env([
                 'GROUT_WORKSPACE' => $workspace,
                 'GROUT_OUT' => $staging,
-                'GROUT_RUNTIME_MODULES' => json_encode(config('grout.runtime_modules')),
             ])
             ->run(['node', base_path('scripts/build-runtime.mjs')], fn (string $type, string $output) => $this->output->write($output));
 

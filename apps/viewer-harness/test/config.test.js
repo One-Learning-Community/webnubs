@@ -279,7 +279,7 @@ describe('viewer-harness config', () => {
     // above do. Asserted rather than assumed, because "the script imports the constant" is
     // a fact about today's script.
     const script = readFileSync(join(APP_ROOT, 'scripts/prepare-artifacts.mjs'), 'utf8');
-    expect(script).toContain('buildHostProvidedModules');
+    expect(script).toContain('installHostRuntime');
   });
 
   it('maps every subpath @webnubs/widget-base exports', () => {
@@ -302,13 +302,14 @@ describe('viewer-harness config', () => {
     }
   });
 
-  it('builds the host-provided modules without reading the application build config', () => {
-    // The application's `vite.config.js` names the two pages as its input. Merged into the
-    // vendor build, that input replaced the library entries: the step emitted the pages into
-    // `vendor/`, emptied every host-provided module out of it and exited 0.
-    // The vendor build lives in `@webnubs/demo-host`, which the harness's script calls.
-    const script = readFileSync(join(APP_ROOT, '../../packages/demo-host/src/install.js'), 'utf8');
-    expect(script).toContain('configFile: false');
+  it('copies the prebuilt runtime rather than building one', () => {
+    // The runtime is @webnubs/host-runtime's one build, the same bytes every host gets. A page
+    // that built its own would be a second copy of the table, and the drift this file guards.
+    const script = readFileSync(join(APP_ROOT, 'scripts/prepare-artifacts.mjs'), 'utf8');
+    expect(script).toContain('installHostRuntime');
+    expect(script).not.toContain('buildHostProvidedModules');
+    const install = readFileSync(join(APP_ROOT, '../../packages/demo-host/src/install.js'), 'utf8');
+    expect(install).not.toMatch(/from 'vite'/);
   });
 
   it('carries the same import map in host-conformance.html as in index.html', () => {

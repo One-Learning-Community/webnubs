@@ -4,8 +4,7 @@
 // @lit-labs/ssr-dom-shim (F-93), and never `development`, Lit's dev build.
 //
 // Lit's exports are plain condition objects, so exact subpaths are all this needs; anything else
-// throws, naming the specifier. grout-host has a fuller resolver (apps/php-host/scripts/
-// resolve-browser.mjs); one sample app does not import another.
+// throws, naming the specifier.
 import { findPackageJSON } from 'node:module';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';

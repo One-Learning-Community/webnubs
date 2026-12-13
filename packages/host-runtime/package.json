@@ -26,14 +26,12 @@
   "scripts": {
     "build": "vite build"
   },
-  "dependencies": {
+  "devDependencies": {
     "@webnubs/markdown": "workspace:*",
     "@webnubs/viewer": "workspace:*",
     "@webnubs/widget-base": "workspace:*",
     "lit": "catalog:",
-    "solid-js": "catalog:"
-  },
-  "devDependencies": {
+    "solid-js": "catalog:",
     "vite": "8.2.1"
   }
 }

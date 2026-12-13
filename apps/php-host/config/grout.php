@@ -161,53 +161,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Host-provided runtime modules
+    | The host-provided runtime, prebuilt
     |--------------------------------------------------------------------------
     |
     | MODULE-005 obliges a host to supply the widget substrate itself, and
     | MODULE-023 obliges it to map every bare specifier a widget externalises
-    | to a pinned URL. This table is the single source for both the import map
-    | the page emits and what `grout:runtime` builds, so they cannot drift.
+    | to a pinned URL. Both come from @webnubs/host-runtime: its dist/ holds the
+    | modules, the viewer and runtime.json, which names every specifier, every
+    | file with its integrity, and the substrate versions (MODULE-003,
+    | MODULE-004). `grout:runtime` copies this directory, checks every byte
+    | against runtime.json, and publishes it; the import map and SubstrateClaims
+    | read the published build's own runtime.json.
     |
-    | `resolve_via` => 'lit' resolves the specifier from inside `lit` itself,
-    | so the page gets the exact module graph lit loads and one
-    | ReactiveElement identity, not a second copy satisfying every range.
-    |
-    | A `substrate` entry marks the row of a widget substrate (`lit`, `solid-js`) and
-    | carries what MODULE-003 and MODULE-004 ask of the host for it: the published
-    | version `range`, and the `lowest` and `highest` versions the conformance suite
-    | ran against. A substrate is published as the one version this host supplies
-    | until the suite has run at both ends of a wider range, so all three are that
-    | version today. SubstrateClaims reads them from here for the operator view, and
-    | SubstrateClaimTest checks them against pnpm-workspace.yaml's catalog.
-    |
-    | The `@webnubs/widget-base` subpaths are imported by a kit nub or the MCQ,
-    | and ContentPageTest checks this table against widget-base's exports.
+    | This checkout points at the workspace's package. A real deployment points
+    | it at node_modules/@webnubs/host-runtime/dist.
     |
     */
 
-    'runtime_modules' => [
-        'lit' => ['file' => 'lit', 'substrate' => ['range' => '3.3.3', 'lowest' => '3.3.3', 'highest' => '3.3.3']],
-        'lit-html' => ['file' => 'lit-html', 'resolve_via' => 'lit'],
-        'lit-element' => ['file' => 'lit-element', 'resolve_via' => 'lit'],
-        '@lit/reactive-element' => ['file' => 'lit-reactive-element', 'resolve_via' => 'lit'],
-        '@webnubs/widget-base' => ['file' => 'widget-base'],
-        '@webnubs/widget-base/lit' => ['file' => 'widget-base-lit'],
-        '@webnubs/widget-base/state' => ['file' => 'widget-base-state'],
-        '@webnubs/widget-base/text' => ['file' => 'widget-base-text'],
-        '@webnubs/widget-base/keys-single' => ['file' => 'widget-base-keys-single'],
-        '@webnubs/widget-base/slots' => ['file' => 'widget-base-slots'],
-        '@webnubs/widget-base/attempts' => ['file' => 'widget-base-attempts'],
-        '@webnubs/widget-base/drag' => ['file' => 'widget-base-drag'],
-        '@webnubs/widget-base/core' => ['file' => 'widget-base-core'],
-        '@webnubs/widget-base/solid' => ['file' => 'widget-base-solid'],
-        'solid-js' => ['file' => 'solid', 'substrate' => ['range' => '1.9.20', 'lowest' => '1.9.20', 'highest' => '1.9.20']],
-        'solid-js/web' => ['file' => 'solid-web'],
-        'solid-js/store' => ['file' => 'solid-store'],
-        'solid-js/html' => ['file' => 'solid-html'],
-        '@webnubs/markdown' => ['file' => 'markdown'],
-        '@webnubs/markdown/tiers' => ['file' => 'markdown-tiers'],
-    ],
+    'host_runtime' => env('GROUT_HOST_RUNTIME', dirname(base_path(), 2).'/packages/host-runtime/dist'),
 
     /*
     |--------------------------------------------------------------------------

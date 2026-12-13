@@ -102,11 +102,11 @@ function widgetBaseSpecifiers() {
  * not export, such as `@webnubs/widget-base/src/state.js`, is refused.
  *
  * THE MAIN ENTRY `@webnubs/widget-base` IS ALLOWED, AND THAT IS DELIBERATE. It is in the
- * exports map, and every host already maps it: grout-host's `runtime_modules`, both
+ * exports map, and every host already maps it: `@webnubs/host-runtime`'s `runtime.json`, both
  * viewer-harness import maps and the conformance harness.
  *
- * EXACT NAMES, NOT PREFIXES, AND `lit/*` IS STILL REFUSED. grout-host's import map
- * (`apps/php-host/config/grout.php`, `runtime_modules`) maps named specifiers only, so a nub
+ * EXACT NAMES, NOT PREFIXES, AND `lit/*` IS STILL REFUSED. A host's import map (built from
+ * `@webnubs/host-runtime`'s `runtime.json`) maps named specifiers only, so a nub
  * importing `lit/directives/class-map.js` builds, passes a harness that happens to serve it,
  * and then fails to resolve on the host that matters. The kit's generator test once allowed
  * the prefix; this list is the tighter rule, and the template imports nothing else.

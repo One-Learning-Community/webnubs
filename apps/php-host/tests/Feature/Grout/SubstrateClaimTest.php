@@ -11,7 +11,7 @@ use Tests\TestCase;
 /**
  * MODULE-003 and MODULE-004: for each widget substrate the host supplies, the host publishes the
  * version range and its conformance claim records the versions at both ends that the suite ran
- * against. The figures live on the substrate's own row of `grout.runtime_modules`, the table the
+ * against. The figures are the active build's runtime.json (@webnubs/host-runtime), the file the
  * import map is built from, so there is one place to change.
  */
 class SubstrateClaimTest extends TestCase
@@ -32,16 +32,18 @@ class SubstrateClaimTest extends TestCase
     }
 
     #[Test]
-    public function the_claim_reads_the_import_map_table_and_holds_no_figures_of_its_own(): void
+    public function the_claim_reads_the_active_build_and_holds_no_figures_of_its_own(): void
     {
-        $table = config('grout.runtime_modules');
-        $table['lit']['substrate'] = ['range' => '^9.0.0', 'lowest' => '9.0.0', 'highest' => '9.1.0'];
-
-        $claims = (new SubstrateClaims($table))->all();
+        $manifest = self::runtimeManifest();
+        $manifest['substrates'][0] = ['specifier' => 'lit', 'range' => '^9.0.0', 'lowest' => '9.0.0', 'highest' => '9.1.0'];
+        file_put_contents(
+            "{$this->runtimeRoot}/public/runtime/".self::RUNTIME_BUILD.'/runtime.json',
+            json_encode($manifest),
+        );
 
         $this->assertSame(
             ['specifier' => 'lit', 'range' => '^9.0.0', 'lowest' => '9.0.0', 'highest' => '9.1.0'],
-            $claims[0],
+            app(SubstrateClaims::class)->all()[0],
         );
     }
 

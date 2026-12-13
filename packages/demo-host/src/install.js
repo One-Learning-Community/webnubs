@@ -1,103 +1,41 @@
-// The install step a demonstration page in this repository runs before it is served: build
-// the host-provided runtime into `vendor/`, copy each built widget module in, digest those
+// The install step a demonstration page in this repository runs before it is served: copy
+// the prebuilt host runtime into `vendor/`, copy each built widget module in, digest those
 // bytes, and write the install record the page hands its viewer. Moved out of
 // `apps/viewer-harness/scripts/prepare-artifacts.mjs` so the gallery installs the same way.
 // The reasoning for each step is in that script's header and stays there.
 
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { typeOfSyntax } from '@webnubs/content-validate/tokens';
-import { build } from 'vite';
 
-import { browserEntry } from './browser-entry.js';
 import { HOST_PROVIDED_MODULES, VENDOR_DIR } from './host-provided.js';
 
 /**
- * Build the shared runtime a page publishes, as one file per specifier.
+ * Copy the prebuilt host runtime (`@webnubs/host-runtime`'s `dist/`) into `outDir`, every file
+ * byte for byte, and return its `runtime.json`. Nothing is built here: every page in this
+ * repository serves the same bytes any host gets from the package.
  *
- * @param {{appRoot: string, outDir: string}} options `appRoot` is the calling app's root, used
- *   as the build's root; `outDir` is where the vendor files land (the app's `public/vendor`).
- * @returns {Promise<void>}
+ * @param {string} outDir where the vendor files land (the app's `public/vendor`)
+ * @param {{dist?: string}} [options] where the built runtime is; the package's own `dist/` by default
+ * @returns {import('@webnubs/host-runtime/src/import-map.js').RuntimeManifest}
  */
-export async function buildHostProvidedModules({ appRoot, outDir }) {
-  const litEntry = fileURLToPath(import.meta.resolve('lit'));
-
-  /** @type {Record<string, string>} */
-  const entry = {};
-  /** @type {Array<{find: RegExp, replacement: string}>} */
-  const alias = [];
-  for (const module of HOST_PROVIDED_MODULES) {
-    const stem = module.file.replace(/\.js$/, () => '');
-    // Lit's parts from Lit's own location, under BROWSER conditions: resolving them with Node's
-    // require applied the `node` condition, which shipped @lit/reactive-element's node build and
-    // its DOM shim (F-93).
-    const resolved =
-      module.resolvedFrom === 'lit'
-        ? browserEntry(module.specifier, litEntry)
-        : module.resolvedFrom === 'browser'
-          ? browserEntry(module.specifier, fileURLToPath(import.meta.url))
-          : fileURLToPath(import.meta.resolve(module.specifier));
-    entry[stem] = resolved;
-    // EVERY INTERNAL IMPORT IS PINNED TO THE SAME FILE THE ENTRY POINTS AT, and this is a
-    // measured correction rather than belt-and-braces. Without it the bundler resolved
-    // `@lit/reactive-element` twice — once from this script and once from inside
-    // `lit-element`, through two different store paths — and emitted TWO `ReactiveElement`
-    // classes: one in the `@lit/reactive-element` entry and one in the chunk `lit` and
-    // `lit-element` share. Both satisfy every version range, both look right, and
-    // `instanceof` is false across them, which is precisely the failure MODULE-001 exists
-    // to prevent and the failure this whole import map exists to demonstrate the absence
-    // of. Anchored on both ends, so `lit` does not also match `lit-html`.
-    //
-    // EMITTED FOR EVERY ROW, INCLUDING THE ONES THAT DO NOT NEED IT, AND THAT IS A CHOICE.
-    // The Markdown rows carry no class identity, and `src/parse.js` reaches its tier table
-    // through a RELATIVE sibling import that no alias participates in — so a duplicate
-    // resolution there would be a wasted byte rather than a broken `instanceof`, and the
-    // alias buys nothing. It is emitted anyway so the loop has no special case: a
-    // conditional here would mean the next row's author has to know which kind of member
-    // theirs is, and the cost of getting the substrate branch wrong is the failure this
-    // whole file exists to prevent. Uniformity is cheaper than that judgement call.
-    alias.push({
-      find: new RegExp(`^${module.specifier.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)}$`),
-      replacement: resolved,
-    });
+export function installHostRuntime(
+  outDir,
+  { dist = dirname(fileURLToPath(import.meta.resolve('@webnubs/host-runtime/runtime.json'))) } = {},
+) {
+  // `import.meta.resolve` names the file whether or not it exists, so an unbuilt package is caught
+  // here, before anything under `outDir` is removed, and the refusal names the command that fixes it.
+  if (!existsSync(join(dist, 'runtime.json'))) {
+    throw new Error(
+      `installHostRuntime: the host runtime is not built (no ${join(dist, 'runtime.json')}). ` +
+        'Run `pnpm --filter @webnubs/host-runtime build`.',
+    );
   }
-
-  await build({
-    root: appRoot,
-    // THE APPLICATION'S OWN `vite.config.js` IS NOT READ HERE. The harness's names its pages as
-    // `rollupOptions.input`, and merged into this build that input replaced `lib.entry`: the
-    // step built the pages into `vendor/`, emptied everything else out of it, and exited 0.
-    // Every option this build needs is written below.
-    configFile: false,
-    logLevel: 'warn',
-    // The output directory is INSIDE the public directory, which is the arrangement Vite
-    // warns about — a public directory it would otherwise copy verbatim. Nothing is being
-    // copied here; this build is what fills that directory. `false` says so.
-    publicDir: false,
-    resolve: { alias },
-    build: {
-      target: 'es2022',
-      outDir,
-      emptyOutDir: true,
-      // NOT MINIFIED, AND THAT IS THE POINT OF A HARNESS. This page exists so a person can
-      // open it and look at what happened; a minified substrate makes every stack trace on
-      // it useless, and nothing about a demonstration page needs the bytes.
-      minify: false,
-      sourcemap: true,
-      lib: { entry, formats: ['es'] },
-      rollupOptions: {
-        // Nothing is external. This IS the layer that supplies the shared runtime, so there
-        // is nobody above it to supply anything.
-        external: [],
-        output: {
-          entryFileNames: '[name].js',
-          chunkFileNames: 'shared-[name].js',
-        },
-      },
-    },
-  });
+  rmSync(outDir, { recursive: true, force: true });
+  cpSync(dist, outDir, { recursive: true });
+  return JSON.parse(readFileSync(join(outDir, 'runtime.json'), 'utf8'));
 }
 
 /**

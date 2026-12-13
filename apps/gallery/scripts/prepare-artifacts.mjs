@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import {
   HOST_PROVIDED_MODULES,
   VENDOR_DIR,
-  buildHostProvidedModules,
+  installHostRuntime,
   copyAsset,
   installWidget,
   writeInstallRecord,
@@ -31,7 +31,7 @@ const WORKSPACE_ROOT = resolve(APP_ROOT, '../..');
 rmSync(PUBLIC_ROOT, { recursive: true, force: true });
 mkdirSync(PUBLIC_ROOT, { recursive: true });
 
-await buildHostProvidedModules({ appRoot: APP_ROOT, outDir: join(PUBLIC_ROOT, VENDOR_DIR) });
+installHostRuntime(join(PUBLIC_ROOT, VENDOR_DIR));
 
 const modules = WIDGET_MODULES.map((module) =>
   installWidget({ ...module, dist: join(WORKSPACE_ROOT, module.dist) }, PUBLIC_ROOT),

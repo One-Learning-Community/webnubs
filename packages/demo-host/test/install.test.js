@@ -1,10 +1,18 @@
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { copyAsset, installWidget, tokensFromManifest, writeInstallRecord } from '../src/index.js';
+import {
+  copyAsset,
+  installHostRuntime,
+  installWidget,
+  tokensFromManifest,
+  writeInstallRecord,
+} from '../src/index.js';
 
 function scratch() {
   return mkdtempSync(join(tmpdir(), 'demo-host-'));
@@ -144,6 +152,29 @@ describe('copyAsset', () => {
     const dir = scratch();
     expect(() => copyAsset(join(dir, 'gone.svg'), join(dir, 'public'), 'media/gone.svg')).toThrow(
       /gone\.svg/,
+    );
+  });
+});
+
+describe('installHostRuntime', () => {
+  it('copies the prebuilt runtime, byte for byte, and returns its runtime.json', () => {
+    const out = join(scratch(), 'vendor');
+    const manifest = installHostRuntime(out);
+    const dist = dirname(createRequire(import.meta.url).resolve('@webnubs/host-runtime/runtime.json'));
+    expect(manifest).toEqual(JSON.parse(readFileSync(join(dist, 'runtime.json'), 'utf8')));
+    expect(readdirSync(out).sort()).toEqual(readdirSync(dist).sort());
+    for (const file of Object.keys(manifest.files)) {
+      expect(readFileSync(join(out, file)), file).toEqual(readFileSync(join(dist, file)));
+    }
+  });
+});
+
+describe('installHostRuntime, before the runtime is built', () => {
+  it('names the build command and leaves the vendor folder alone', () => {
+    const out = join(scratch(), 'vendor');
+    writeFileSync(join(scratch(), 'x'), '');
+    expect(() => installHostRuntime(out, { dist: join(scratch(), 'no-dist') })).toThrow(
+      /pnpm --filter @webnubs\/host-runtime build/,
     );
   });
 });

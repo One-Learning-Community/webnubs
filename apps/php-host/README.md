@@ -13,7 +13,7 @@ member and is excluded from the repo's JS tooling. Don't treat anything here as 
 
 ```sh
 composer install && php artisan migrate --seed
-php artisan grout:runtime                                  # needs Node + the workspace; prints the build it published
+php artisan grout:runtime                                  # needs pnpm --filter @webnubs/host-runtime build first; prints the build it published
 php artisan grout:studio                                   # the author page's build; needs Node + the workspace too
 for w in container flashcard mcq ordering rating short-answer; do  # each sample's whole distribution, from its package root
   php artisan grout:install ../../widgets/$w --trust-on-first-install \
@@ -71,8 +71,11 @@ bytes. A browser or a cache that keeps a URL forever is then never wrong about i
 - A host asset's `v` is the first 16 hex of the sha256 of the file, computed per request by
   `HostAsset`.
 
-**`runtime.json`.** `grout:runtime` builds into a fresh directory under
-`storage/app/grout/runtime-incoming/`, names the set, and moves it to
+**`runtime.json`.** `grout:runtime` copies the prebuilt runtime (`GROUT_HOST_RUNTIME`, by default the
+workspace's `packages/host-runtime/dist`) into a fresh directory under
+`storage/app/grout/runtime-incoming/`, checks every file against that directory's own
+`runtime.json` (refusing a changed byte, a missing file or an unlisted module, and publishing
+nothing), adds `grout-embed.js`, names the set, and moves it to
 `public/grout/runtime/<build>/` in one rename. It then records the active build in
 `storage/app/grout/runtime.json` as `{"build":"<build>"}`, and the import map reads it. A missing
 or malformed record, or one naming a directory that is not there, makes every content page answer
@@ -654,11 +657,11 @@ places it; a widget's position in the list does not change where a container sho
 | Content | `content_instances` table, `ContentInstance` model. Inert JSON that names modules by installed path |
 | Faithful widget `config` | `app/Casts/AsContentWidgets` |
 | Resolving content to what `createViewer` takes | `app/Grout/Viewer/ViewerConfiguration` |
-| Import map | `app/Grout/Viewer/ImportMap`, built from `config/grout.php` and the active runtime build |
+| Import map | `app/Grout/Viewer/ImportMap`, built from the active runtime build's own `runtime.json` |
 | Runtime builds and `runtime.json` | `app/Grout/Runtime/RuntimeBuilds`. `RuntimeNotBuilt` is the 503 |
 | `?v=` URLs for `boot.js` and `adapter.js` | `app/Grout/Viewer/HostAsset` |
 | CSP and nonce | `GroutContentSecurityPolicy` middleware, `CspNonce` scoped singleton |
-| Host-provided runtime modules | `config/grout.php` `runtime_modules`, which is the single table for both the import map and `grout:runtime` |
+| Host-provided runtime modules | `@webnubs/host-runtime`: its `dist/runtime.json` names every specifier, file, integrity and substrate version; `grout.host_runtime` says where it is |
 | Browser boot | `public/grout/boot.js`, about 70 lines, importing by bare specifier. The server has already resolved everything |
 | Learner identity | `app/Grout/Learner/`. `LearnerResolver` is the seam; `SessionLearnerResolver` is the default |
 | Learner state and the whole-attempt measure | `app/Grout/State/AttemptRecord` (the one encoder and byte measure) and `StateStore` |
@@ -684,7 +687,7 @@ places it; a widget's position in the list does not change where a container sho
 
 | Command | Does |
 |---|---|
-| `grout:runtime` | Builds the eight runtime modules in one Rollup pass, with `@webnubs/viewer/bundled` as `viewer.js`, and publishes the set as `public/grout/runtime/<build>/`. Records the build in `storage/app/grout/runtime.json`. Prints `published and active`, `unchanged`, or `already published; now active`. |
+| `grout:runtime` | Copies `@webnubs/host-runtime`'s prebuilt `dist/` (the modules, `viewer.js`, `runtime.json`), checks every file against `runtime.json`, builds `grout-embed.js` beside them, and publishes the set as `public/grout/runtime/<build>/`. Records the build in `storage/app/grout/runtime.json`. Prints `published and active`, `unchanged`, or `already published; now active`. |
 | `grout:install {from} --manifest= \| --trust-on-first-install` | Verifies, then writes each module to `public/grout/widgets/<hex16>/<file>` and each distribution file to `storage/app/grout/authoring/<hex16>/<name>`, and records them. Never overwrites a file. Fails closed: if any module or file fails, nothing is recorded and no file this run created is left. With `--trust-on-first-install`, `--module=`, `--elements=`, `--schema=`, `--i18n=` and `--migrations=` name the distribution's layout (see Authoring inputs). Prints one row per module and file, then each module's `configVersion` and custom-field tags. |
 | `grout:studio` | Builds `resources/studio` (the author page) with the workspace's Vite and `@vitejs/plugin-vue`, and publishes it as `public/grout/studio/<build>/`. Records the build in `storage/app/grout/studio.json`, and the node that ran it in `node.json` (as `grout:runtime` also does). Prints `published and active`, `unchanged`, or `already published; now active`. |
 | `grout:manifest [path...]` | Prints the whole install record, or only the named modules, as a manifest for `--manifest`, with each module's `source` and `files` when it has them. A path that is not installed is an error. |
@@ -1319,8 +1322,6 @@ node --test tests/js/adapter.test.mjs
 node --test tests/js/adapter-bearer.test.mjs
 node --test tests/js/port.test.mjs
 node --test tests/js/embed-build.test.mjs
-node --test tests/js/runtime-resolve.test.mjs
-node --test tests/js/check-fresh.test.mjs
 node --test tests/js/studio.test.mjs
 ```
 
@@ -1386,8 +1387,9 @@ PHPUnit test: `tests/concurrency/burst.sh` (see Concurrency above).
   multi-author concurrency (the last write wins), no import or export, no asset picking and no
   delete-content operation (see Composing content).
 - **`grout:runtime` and `grout:studio` need the workspace.** `GROUT_WORKSPACE` defaults to the repository root,
-  two directories up. In a real deployment those files come from published packages or a CDN at
-  pinned immutable URLs.
+  two directories up. The runtime itself is prebuilt (`@webnubs/host-runtime`), so a real deployment
+  points `GROUT_HOST_RUNTIME` at the installed package; only `grout-embed.js` and the studio still
+  build here.
 - **No envelope validation (ENVELOPE-004).** Nothing validates an envelope against the
   content-envelope schema, and the render path emits a fixed key set per entry. The published
   schema rejects the `{origin, path, integrity}` module form this host renders, so a check cannot

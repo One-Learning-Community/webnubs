@@ -61,14 +61,14 @@ class ContentPageTest extends TestCase
         $map = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="importmap" nonce="[^"]+"');
 
         $this->assertEqualsCanonicalizing(
-            [...array_keys(config('grout.runtime_modules')), '@webnubs/viewer', 'grout-host/adapter'],
+            [...array_keys(self::runtimeManifest()['imports']), '@webnubs/viewer', 'grout-host/adapter'],
             array_keys($map['imports']),
         );
         $this->assertArrayNotHasKey('scopes', $map);
     }
 
     #[Test]
-    public function the_runtime_modules_map_every_widget_base_export(): void
+    public function the_runtime_maps_every_widget_base_export(): void
     {
         $manifest = json_decode(
             (string) file_get_contents(config('grout.workspace').'/packages/widget-base/package.json'),
@@ -87,8 +87,8 @@ class ContentPageTest extends TestCase
             $specifier = $subpath === '.' ? '@webnubs/widget-base' : '@webnubs/widget-base/'.substr($subpath, 2);
             $this->assertArrayHasKey(
                 $specifier,
-                config('grout.runtime_modules'),
-                "grout.runtime_modules does not map {$specifier}, which @webnubs/widget-base exports",
+                self::runtimeManifest()['imports'],
+                "runtime.json does not map {$specifier}, which @webnubs/widget-base exports",
             );
         }
     }
@@ -100,8 +100,8 @@ class ContentPageTest extends TestCase
 
         $map = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="importmap" nonce="[^"]+"');
 
-        foreach (config('grout.runtime_modules') as $specifier => $module) {
-            $this->assertSame(asset('grout/runtime/'.self::RUNTIME_BUILD.'/'.$module['file'].'.js'), $map['imports'][$specifier]);
+        foreach (self::runtimeManifest()['imports'] as $specifier => $file) {
+            $this->assertSame(asset('grout/runtime/'.self::RUNTIME_BUILD.'/'.$file), $map['imports'][$specifier]);
         }
         $this->assertSame(asset('grout/runtime/'.self::RUNTIME_BUILD.'/viewer.js'), $map['imports']['@webnubs/viewer']);
     }

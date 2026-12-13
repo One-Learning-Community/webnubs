@@ -2,7 +2,7 @@
   "name": "@webnubs/demo-host",
   "version": "0.0.0",
   "private": true,
-  "description": "The install step the repository's demonstration pages share: build the host-provided runtime into one vendor directory, copy each built widget module beside it, digest those bytes and write the install record a viewer is handed. Private: it is how this repository's own pages are prepared, not a deployment tool.",
+  "description": "The install step the repository's demonstration pages share: copy the prebuilt host runtime into one vendor directory, copy each built widget module beside it, digest those bytes and write the install record a viewer is handed. Private: it is how this repository's own pages are prepared, not a deployment tool.",
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
@@ -13,10 +13,6 @@
   },
   "dependencies": {
     "@webnubs/content-validate": "workspace:*",
-    "@webnubs/markdown": "workspace:*",
-    "@webnubs/widget-base": "workspace:*",
-    "lit": "catalog:",
-    "solid-js": "catalog:",
-    "vite": "8.2.1"
+    "@webnubs/host-runtime": "workspace:*"
   }
 }

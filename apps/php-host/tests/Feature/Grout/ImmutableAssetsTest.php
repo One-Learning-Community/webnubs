@@ -3,6 +3,7 @@
 namespace Tests\Feature\Grout;
 
 use App\Grout\Runtime\RuntimeBuilds;
+use App\Grout\Runtime\RuntimeManifest;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Grout\Support\Filesystems;
 use App\Grout\Viewer\HostAsset;
@@ -273,6 +274,9 @@ class ImmutableAssetsTest extends TestCase
         if ((new ExecutableFinder)->find('node') === null) {
             $this->markTestSkipped('node is not on PATH, so grout:runtime cannot run here.');
         }
+        if (! is_file(config('grout.host_runtime').'/runtime.json')) {
+            $this->markTestSkipped('No built @webnubs/host-runtime; run pnpm --filter @webnubs/host-runtime build.');
+        }
         if (! is_dir("{$workspace}/node_modules")) {
             $this->markTestSkipped("The WebNubs workspace has no node_modules at \"{$workspace}\"; run pnpm install there.");
         }
@@ -302,10 +306,10 @@ class ImmutableAssetsTest extends TestCase
         $this->assertStringContainsString("runtime: build {$id} published and active", $run());
 
         $dir = "{$this->root}/a/public/runtime/{$id}";
-        $files = [...array_column(config('grout.runtime_modules'), 'file'), 'viewer'];
+        $files = array_keys(RuntimeManifest::fromFile("{$dir}/runtime.json")->files());
         $this->assertGreaterThanOrEqual(12, count($files));
-        foreach ($files as $file) {
-            $this->assertFileExists("{$dir}/{$file}.js");
+        foreach ([...$files, 'grout-embed.js'] as $file) {
+            $this->assertFileExists("{$dir}/{$file}");
         }
         $this->assertNotEmpty(glob("{$dir}/shared-*.js"));
         $this->assertSame([], InstallCommandTest::entriesUnder($this->stagingRoot('a')));

@@ -133,14 +133,13 @@ class AppServiceProvider extends ServiceProvider
         ));
 
         $this->app->bind(ImportMap::class, fn ($app) => new ImportMap(
-            config('grout.runtime_modules'),
             config('grout.public_path'),
             $app->make(RuntimeBuilds::class),
             $app->make(HostAsset::class),
             $app->make(SubresourceIntegrity::class),
         ));
 
-        $this->app->bind(SubstrateClaims::class, fn () => new SubstrateClaims(config('grout.runtime_modules')));
+        $this->app->bind(SubstrateClaims::class, fn ($app) => new SubstrateClaims($app->make(RuntimeBuilds::class)));
 
         $this->app->bind(ViewerConfiguration::class, fn () => new ViewerConfiguration(
             config('grout.public_path'),

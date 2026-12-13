@@ -3,9 +3,9 @@
 The install step this repository's demonstration pages share. `apps/viewer-harness` and
 `apps/gallery` both run it before they are served:
 
-1. `buildHostProvidedModules({ appRoot, outDir })` builds the runtime the page supplies to every
-   widget (`lit`, `@webnubs/widget-base`, `@webnubs/markdown` and their subpaths) into one
-   vendor directory, one file per specifier, in one pass, so shared code exists once.
+1. `installHostRuntime(outDir)` copies the prebuilt runtime the page supplies to every widget
+   (`@webnubs/host-runtime`'s `dist/`: `lit`, `@webnubs/widget-base`, `@webnubs/markdown` and their
+   subpaths, one file per specifier) into one vendor directory, and returns its `runtime.json`.
 2. `installWidget(source, publicRoot)` copies a built widget module in and digests the bytes it
    wrote. A missing build is refused, naming the command that makes it.
 3. `writeInstallRecord(...)` writes the record of what was installed, keyed by digest. That is the

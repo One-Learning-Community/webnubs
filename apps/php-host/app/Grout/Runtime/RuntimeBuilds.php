@@ -44,17 +44,20 @@ final class RuntimeBuilds
      * The framing makes the input unambiguous: the length says where each file's bytes end,
      * and a path cannot contain NUL, so no two different sets can concatenate to the same
      * input. A symlink, or anything that is not a regular file or directory, is refused.
+     * @webnubs/host-runtime names its dist/ the same way, leaving runtime.json out.
+     *
+     * @param  list<string>  $exclude  relative paths left out of the digest
      *
      * @throws RuntimeException
      */
-    public static function treeDigest(string $dir): string
+    public static function treeDigest(string $dir, array $exclude = []): string
     {
-        $files = self::filesUnder($dir, '');
+        $files = array_values(array_diff(self::filesUnder(rtrim($dir, '/'), ''), $exclude));
         usort($files, strcmp(...));
 
         $hash = hash_init('sha256');
         foreach ($files as $relative) {
-            $absolute = "{$dir}/{$relative}";
+            $absolute = rtrim($dir, '/')."/{$relative}";
             $size = filesize($absolute);
             if ($size === false) {
                 throw new RuntimeException("Could not read the size of \"{$relative}\" in the runtime build.");

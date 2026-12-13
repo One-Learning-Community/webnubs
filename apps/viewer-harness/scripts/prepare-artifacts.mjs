@@ -13,42 +13,17 @@
 //
 // A widget module externalises `lit`, `@webnubs/widget-base` and `@webnubs/markdown`, so ten
 // widgets on a page carry one copy of each rather than ten. That is only true if the host
-// supplies them, and an import map is the mechanism. This script builds one file per
-// specifier into `public/vendor/`; `index.html` maps the specifiers onto those files; the
-// widget's bare imports then resolve inside the blob-imported module, which the original
-// spike established works only from a TOP-LEVEL `imports` entry and never from a `scopes`
-// one.
+// supplies them, and an import map is the mechanism. This script copies the prebuilt runtime
+// (`@webnubs/host-runtime`, one file per specifier, built in one pass so shared code exists
+// once) into `public/vendor/`; `index.html` maps the specifiers onto those files; the widget's
+// bare imports then resolve inside the blob-imported module, which the original spike
+// established works only from a TOP-LEVEL `imports` entry and never from a `scopes` one. How
+// that build resolves Lit and Markdown, and why, is in `packages/host-runtime/vite.config.js`.
 //
 // TWO WIDGET MODULES ARE INSTALLED RATHER THAN ONE, and that is the smallest arrangement in
 // which the property above is OBSERVABLE rather than merely asserted: with one module on the
 // page, one copy of the shared runtime and a copy per widget are the same page. Two
 // independently built modules resolving the same specifiers through the same map are not.
-//
-// Every entry is built in ONE Rollup pass on purpose. Shared code between them is hoisted
-// into a shared chunk and exists once, so the page has one `ReactiveElement` identity —
-// independent builds would produce a copy each, all of which satisfy every version range and
-// still break `instanceof`.
-//
-// ── THE THREE NON-`lit` LIT SPECIFIERS ARE RESOLVED FROM INSIDE `lit` ITSELF ──
-//
-// `packages/conformance/src/server.js` established this and the reason carries unchanged:
-// resolving them independently can produce a second copy of the substrate that satisfies
-// every version range. Resolving them from `lit`'s own location guarantees the exact
-// module graph `lit` itself loads, and resolving them under browser conditions
-// (`@webnubs/demo-host`'s `browserEntry`) picks the build a browser loads, not Node's (F-93).
-//
-// ── THIS HOST BUNDLES `@webnubs/markdown` FROM SOURCE, AND THAT IS NOT THE BUG IT LOOKS
-//    LIKE ──
-//
-// `packages/conformance/src/server.js` SERVES `packages/markdown/dist/*`, because it picks
-// the `browser` export condition. This script resolves with `import.meta.resolve`, which
-// runs in Node and therefore picks `default` — `packages/markdown/src/*`. A reader who knows
-// the conformance suite serves `dist` will read that as a mistake, so: it is the right
-// answer for THIS host. Every row here is bundled rather than re-served, so resolving to
-// source lets the one Rollup pass inline the parser's nine runtime dependencies and hoist
-// what `parse` and `tiers` share — which is what makes each vendor file self-contained, with
-// no bare import left in it for a browser to fail on. Re-serving `dist` would put its own
-// relative sibling imports into `public/vendor/` under names this table does not know.
 //
 // ── THIS APPLICATION IS NOT A MODEL FOR INSTALL-TIME VERIFICATION ──
 //
@@ -56,8 +31,8 @@
 // lands in `public/vendor/`, and a reader who wants to copy the mechanism starts here.
 //
 // Nothing this script writes is verified against a manifest, and it does not need to be:
-// every row is built from workspace source in one Rollup pass, so no byte in
-// `public/vendor/` came from anywhere this repository does not already review. The absence
+// `public/vendor/` is a copy of `@webnubs/host-runtime`'s build of workspace source, so no byte
+// in it came from anywhere this repository does not already review. The absence
 // of a hash check is a property of a demonstration harness in its own repository.
 //
 // A REAL HOST SUPPLIES MODULES IT DID NOT BUILD, AND THE OBLIGATION IS NORMATIVE:
@@ -69,11 +44,11 @@
 // browser, which is a different check for a different moment and does not discharge these
 // three. Do not read this script as evidence the problem is solved.
 //
-// ── THE MATHS ENTRY POINT IS NOT BUILT, BECAUSE DEMO-HOST'S TABLE DOES NOT LIST IT ──
+// ── THE MATHS ENTRY POINT IS COPIED BUT NOT MAPPED ──
 //
-// The loop below has no opinion about which rows exist; the table does. Maths is ~359 kB and
-// a host that wants it opts in, so this one does not, and `test/config.test.js` asserts the
-// absence in both the table and the import map.
+// `@webnubs/host-runtime` builds maths beside the table and lists it in `runtime.json` as
+// optional. Maths is ~359 kB and a host that wants it opts in, so this one does not map it, and
+// `test/config.test.js` asserts the absence in both the table and the import map.
 //
 // ── NOTHING HERE IS A HASH THIS PAGE INVENTED ──
 //
@@ -87,7 +62,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import {
-  buildHostProvidedModules,
+  installHostRuntime,
   copyAsset,
   HOST_PROVIDED_MODULES,
   installWidget,
@@ -201,7 +176,7 @@ function installDeckImage() {
 rmSync(PUBLIC_ROOT, { recursive: true, force: true });
 mkdirSync(PUBLIC_ROOT, { recursive: true });
 
-await buildHostProvidedModules({ appRoot: APP_ROOT, outDir: join(PUBLIC_ROOT, VENDOR_DIR) });
+installHostRuntime(join(PUBLIC_ROOT, VENDOR_DIR));
 installWidgets();
 installDeckImage();
 

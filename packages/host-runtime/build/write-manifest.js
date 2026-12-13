@@ -11,8 +11,8 @@ import { HOST_PROVIDED_MODULES, OPTIONAL_MODULES } from '../src/modules.js';
 
 /**
  * The digest grout-host's RuntimeBuilds::treeDigest computes, so a PHP host and this package name
- * one set of bytes the same way: sha256 over every regular file under `dir`, sorted by its
- * `/`-separated relative path, each fed as `<path> NUL <decimal byte length> NUL <bytes>`, first
+ * one set of bytes the same way: sha256 over every regular file under `dir`, sorted by the UTF-8
+ * bytes of its `/`-separated relative path, each fed as `<path> NUL <decimal byte length> NUL <bytes>`, first
  * 16 hex characters. The length says where each file's bytes end and a path cannot contain NUL,
  * so no two different sets feed the same input. A symlink is refused.
  *
@@ -30,9 +30,10 @@ export function treeDigest(dir, exclude) {
       if (!stat.isFile()) throw new Error(`write-manifest: "${relative}" is not a regular file`);
       return [relative];
     });
+  // UTF-8 byte order, as PHP's strcmp sorts: JavaScript's own string order is by UTF-16 unit.
   const files = walk('')
     .filter((relative) => !exclude.includes(relative))
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    .sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
   const hash = createHash('sha256');
   for (const relative of files) {
     const bytes = readFileSync(join(dir, relative));
@@ -89,6 +90,7 @@ export function writeManifest(dist) {
       .map((file) => [file, sri(readFileSync(join(dist, file)))]),
   );
   const manifest = {
+    format: 1,
     package: name,
     version,
     build: treeDigest(dist, ['runtime.json']),

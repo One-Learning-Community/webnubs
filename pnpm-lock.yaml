@@ -310,21 +310,9 @@ importers:
       '@webnubs/content-validate':
         specifier: workspace:*
         version: link:../content-validate
-      '@webnubs/markdown':
+      '@webnubs/host-runtime':
         specifier: workspace:*
-        version: link:../markdown
-      '@webnubs/widget-base':
-        specifier: workspace:*
-        version: link:../widget-base
-      lit:
-        specifier: 'catalog:'
-        version: 3.3.3
-      solid-js:
-        specifier: 'catalog:'
-        version: 1.9.20
-      vite:
-        specifier: 8.2.1
-        version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
+        version: link:../host-runtime
 
   packages/eslint-config:
     dependencies:
@@ -372,7 +360,7 @@ importers:
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
 
   packages/host-runtime:
-    dependencies:
+    devDependencies:
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../markdown
@@ -388,7 +376,6 @@ importers:
       solid-js:
         specifier: 'catalog:'
         version: 1.9.20
-    devDependencies:
       vite:
         specifier: 8.2.1
         version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)

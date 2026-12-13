@@ -12,7 +12,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import vue from '@vitejs/plugin-vue';
-import { VENDOR_DIR, buildHostProvidedModules } from '@webnubs/demo-host';
+import { VENDOR_DIR, installHostRuntime } from '@webnubs/demo-host';
 import { createServer } from 'vite';
 
 import { workbenchPlugin } from '../src/server/plugin.mjs';
@@ -41,8 +41,7 @@ const PUBLIC_ROOT = publicRootFor(APP_ROOT, name, root);
 // Builds from an earlier run are not this run's; each build is installed at its own address.
 rmSync(join(PUBLIC_ROOT, 'widgets'), { recursive: true, force: true });
 mkdirSync(PUBLIC_ROOT, { recursive: true });
-process.stdout.write('workbench: building the shared widget runtime…\n');
-await buildHostProvidedModules({ appRoot: APP_ROOT, outDir: join(PUBLIC_ROOT, VENDOR_DIR) });
+installHostRuntime(join(PUBLIC_ROOT, VENDOR_DIR));
 
 const server = await createServer({
   configFile: false,

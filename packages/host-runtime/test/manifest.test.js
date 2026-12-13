@@ -16,6 +16,11 @@ const manifest = JSON.parse(readFileSync(join(DIST, 'runtime.json'), 'utf8'));
 const sri = (name) => `sha384-${createHash('sha384').update(readFileSync(join(DIST, name))).digest('base64')}`;
 
 describe('runtime.json', () => {
+  it('declares its format, so a host can refuse a shape it does not know', () => {
+    expect(Object.keys(manifest)[0]).toBe('format');
+    expect(manifest.format).toBe(1);
+  });
+
   it('names itself', () => {
     expect(manifest.package).toBe('@webnubs/host-runtime');
     expect(manifest.version).toBe(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
@@ -89,5 +94,28 @@ describe('treeDigest', () => {
     writeFileSync(join(dir, 'a.js'), 'alpha');
     writeFileSync(join(dir, 'b.js.map'), 'beta\n');
     expect(treeDigest(dir, [])).toBe('984a8a32be5e5be5');
+  });
+
+  // grout-host's RuntimeManifestTest digests these same files and pins the same value.
+  it('agrees with grout-host over nested, mixed-case files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'host-runtime-digest-'));
+    mkdirSync(join(dir, 'sub'));
+    for (const [name, bytes] of [['a.js', 'alpha'], ['b.js.map', 'beta\n'], ['sub/c.js', 'gamma'], ['Z.js', 'zeta']]) {
+      writeFileSync(join(dir, name), bytes);
+    }
+    expect(treeDigest(dir, [])).toBe('46e245a25a2cbb1e');
+  });
+
+  // Paths sort by their UTF-8 bytes, as PHP's strcmp does. JavaScript's own string order is by
+  // UTF-16 unit, and the two disagree for a name above U+FFFF against one in U+E000..U+FFFF.
+  it('sorts paths by UTF-8 byte order, not by JavaScript string order', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'host-runtime-order-'));
+    const names = ['\u{1F600}.js', '\uE000.js'];
+    for (const name of names) writeFileSync(join(dir, name), name);
+    const byBytes = [...names].sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+    expect(byBytes).toEqual(['\uE000.js', '\u{1F600}.js']);
+    const hash = createHash('sha256');
+    for (const name of byBytes) hash.update(`${name}\0${Buffer.byteLength(name)}\0${name}`);
+    expect(treeDigest(dir, [])).toBe(hash.digest('hex').slice(0, 16));
   });
 });

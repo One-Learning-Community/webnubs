@@ -2,35 +2,35 @@
 
 namespace App\Grout\Viewer;
 
+use App\Grout\Runtime\RuntimeBuilds;
+use App\Grout\Runtime\RuntimeManifest;
+use App\Grout\Runtime\RuntimeNotBuilt;
+
 /**
  * What this host publishes about each widget substrate it supplies (MODULE-003), and what its
  * conformance claim records for each (MODULE-004): the published version range, and the versions
  * at both ends of it that the conformance suite was run against.
  *
- * Nothing is held here. A substrate is a row of `grout.runtime_modules` carrying a `substrate`
- * entry, the same table the import map is built from, so the range cannot be published for a
- * module the page does not map, and the page cannot map one without it being asked about.
+ * Nothing is held here. The figures are the active runtime build's runtime.json, the file the
+ * import map is built from, so the range cannot be published for a module the page does not map.
  */
 final class SubstrateClaims
 {
-    /** @param array<string, array<string, mixed>> $runtimeModules */
-    public function __construct(private readonly array $runtimeModules) {}
+    public function __construct(private readonly RuntimeBuilds $runtime) {}
 
-    /** @return list<array{specifier: string, range: string, lowest: string, highest: string}> */
+    /**
+     * @return list<array{specifier: string, range: string, lowest: string, highest: string}>
+     *
+     * @throws RuntimeNotBuilt there is no active build, or it has no runtime.json
+     */
     public function all(): array
     {
-        $claims = [];
-        foreach ($this->runtimeModules as $specifier => $module) {
-            if (isset($module['substrate'])) {
-                $claims[] = [
-                    'specifier' => $specifier,
-                    'range' => $module['substrate']['range'],
-                    'lowest' => $module['substrate']['lowest'],
-                    'highest' => $module['substrate']['highest'],
-                ];
-            }
+        try {
+            return RuntimeManifest::fromFile($this->runtime->activeFile('runtime.json'))->substrates();
+        } catch (RuntimeNotBuilt $e) {
+            throw $e;
+        } catch (\RuntimeException $e) {
+            throw new RuntimeNotBuilt("the active build has no usable runtime.json: {$e->getMessage()}");
         }
-
-        return $claims;
     }
 }

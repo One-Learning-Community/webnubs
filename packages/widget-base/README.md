@@ -33,9 +33,9 @@ Every subpath is host-provided. A widget build externalises it, a host serves it
 and each subpath costs a host one import-map entry, mapped by its exact name. The
 conformance harness (`packages/conformance/src/server.js`) and the nub kit's
 allowed-import check (`packages/nub-kit/src/checks.mjs`) both read this package's
-exports map, so adding a subpath edits no list in either. grout-host's
-`runtime_modules` table and the viewer harness keep their own tables, and tests
-check those against this map.
+exports map, so adding a subpath edits no list in either. The host runtime
+(`@webnubs/host-runtime`) keeps the one table of what a host maps, and tests check
+it against this map.
 
 Every subpath except `./lit` and `./solid` is framework-free: its reachable graph
 names no bare specifier at all, so a host with no bundler serves `src/` verbatim and

@@ -43,7 +43,7 @@ class IntegrityTest extends TestCase
 
         // Real bytes in the fake runtime build, each distinct, so a hash of the wrong file fails.
         $dir = "{$this->runtimeRoot}/public/runtime/".self::RUNTIME_BUILD;
-        $files = [...array_map(fn (array $m) => "{$m['file']}.js", config('grout.runtime_modules')), 'viewer.js', 'grout-embed.js'];
+        $files = [...array_keys(self::runtimeManifest()['files']), 'grout-embed.js'];
         foreach ($files as $file) {
             file_put_contents("{$dir}/{$file}", "export const name = '{$file}';\n");
             $this->runtimeFiles['/runtime/'.self::RUNTIME_BUILD."/{$file}"] = "{$dir}/{$file}";
@@ -157,14 +157,18 @@ class IntegrityTest extends TestCase
     public function a_runtime_file_missing_from_the_build_gets_no_entry_and_never_fails_the_page(): void
     {
         config(['grout.isolation' => 'inline']);
+        $before = $this->map($this->get(self::ORIGIN.'/content/photosynthesis-demo')->assertOk()->getContent());
         $missing = array_find_key($this->runtimeFiles, fn ($file, $suffix) => str_ends_with($suffix, '/lit.js'));
         unlink($this->runtimeFiles[$missing]);
+        // A second request in one test shares the container: drop the first one's file hashes.
+        $this->app->forgetScopedInstances();
 
         $map = $this->map($this->get(self::ORIGIN.'/content/photosynthesis-demo')->assertOk()->getContent());
 
         $this->assertStringEndsWith($missing, $map['imports']['lit']);
         $this->assertArrayNotHasKey($map['imports']['lit'], $map['integrity']);
-        $this->assertCount(count($map['imports']) - 1, $map['integrity']);
+        // The shared chunks keep theirs: only the missing file's entry is gone.
+        $this->assertSame(array_keys(array_diff_key($before['integrity'], [$map['imports']['lit'] => true])), array_keys($map['integrity']));
     }
 
     /** @param array{imports: array<string, string>, integrity?: array<string, string>} $map */

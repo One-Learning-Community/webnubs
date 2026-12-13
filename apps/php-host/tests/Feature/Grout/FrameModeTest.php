@@ -66,7 +66,7 @@ class FrameModeTest extends TestCase
         $this->assertSame($nonce[1], $map[1]);
         $imports = array_keys(json_decode($map[2], true, flags: JSON_THROW_ON_ERROR)['imports']);
         $this->assertSame(
-            [...array_keys(config('grout.runtime_modules')), '@webnubs/viewer', 'grout-host/adapter', 'grout-host/port-adapter'],
+            [...array_keys(self::runtimeManifest()['imports']), '@webnubs/viewer', 'grout-host/adapter', 'grout-host/port-adapter'],
             $imports,
         );
 

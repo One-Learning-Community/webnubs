@@ -9,6 +9,10 @@ import { browserEntry } from './build/browser-entry.js';
 import { writeManifest } from './build/write-manifest.js';
 import { HOST_PROVIDED_MODULES, OPTIONAL_MODULES } from './src/modules.js';
 
+// `@webnubs/markdown` resolves here under Node's `default` condition, to its source rather than
+// its `dist/`. That is deliberate: bundling from source lets this one pass inline the parser's
+// runtime dependencies and hoist what `parse` and `tiers` share, so every emitted file is
+// self-contained, with no bare import left for a browser to fail on.
 const litEntry = fileURLToPath(import.meta.resolve('lit'));
 const rows = [...HOST_PROVIDED_MODULES, ...Object.values(OPTIONAL_MODULES).flat()];
 

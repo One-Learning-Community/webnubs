@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "package": "@webnubs/host-runtime",
+  "version": "0.0.0",
+  "build": "2359f2b09db38bdb",
+  "imports": {
+    "lit": "lit.js",
+    "lit-html": "lit-html.js",
+    "lit-element": "lit-element.js",
+    "@lit/reactive-element": "lit-reactive-element.js",
+    "@webnubs/widget-base": "widget-base.js",
+    "@webnubs/widget-base/lit": "widget-base-lit.js",
+    "@webnubs/widget-base/state": "widget-base-state.js",
+    "@webnubs/widget-base/text": "widget-base-text.js",
+    "@webnubs/widget-base/keys-single": "widget-base-keys-single.js",
+    "@webnubs/widget-base/slots": "widget-base-slots.js",
+    "@webnubs/widget-base/attempts": "widget-base-attempts.js",
+    "@webnubs/widget-base/drag": "widget-base-drag.js",
+    "@webnubs/widget-base/core": "widget-base-core.js",
+    "@webnubs/widget-base/solid": "widget-base-solid.js",
+    "solid-js": "solid.js",
+    "solid-js/web": "solid-web.js",
+    "solid-js/store": "solid-store.js",
+    "solid-js/html": "solid-html.js",
+    "@webnubs/markdown": "markdown.js",
+    "@webnubs/markdown/tiers": "markdown-tiers.js"
+  },
+  "viewer": "viewer.js",
+  "files": {
+    "lit-element.js": "sha384-D+dE9I9P0XLkKI546liq0y+DGa/X5/ZHOpAiGiIKsEjUf5Cjw8QDMv9TndmFa7/3",
+    "lit-html.js": "sha384-ZTviC5o6xf8/rBRs2YJDCpcrIuLkdhRW4MdUVNAHqEacD1QuqYtsciF06Nw1VKlx",
+    "lit-reactive-element.js": "sha384-gzg0AGCXEUVyfn8KY5UvH2ZHa6EIF1T1vqbZmQwfwc+RqpfmSbGadfBlctWoXvzZ",
+    "lit.js": "sha384-qijWsuPpl3KiL/2jP989yQ2hNUQlztNgAzMQTXRKLEvigHIMjkrHFbCOAC1s8xrp",
+    "markdown-math.js": "sha384-YvcAMNYUxL2ZiJcND1PgOmqIN+zTX7bKuTi0uVUaI3ElBEfGK2p9h7gVe1UnP5Rj",
+    "markdown-tiers.js": "sha384-XkKtT6ObxyEQe6IQyxKdIGFXS212LVk0hES/dLn+xKHOlELveMs9Z6pfY5sEUBIY",
+    "markdown.js": "sha384-Mzf3U4/frP6QTrbIDZj0+okpQljP0PAd7rW3JpWajuBnXMgb3+pL2MLBx48Nh2IC",
+    "shared-codes.js": "sha384-MyvBp+QQIE5cx8VIbxglsXai8oXqQUStLQjckkdayd8cebE/LoCELWwqYf3JRNO4",
+    "shared-guard.js": "sha384-9nUb80L6w83nOAFRPozsLwH9z1H+yPyn6atnzu1zXtdMfuSMpH4YaTeiHMiUgFag",
+    "shared-lit-element.js": "sha384-zKMrUTqf2IsCy6bPT0r3i1OvoSyjnYs4vs1fTR4xClJn0WE3vfuzyxZU/ENy/KjG",
+    "shared-own.js": "sha384-58eWfJ/cMMUNIWxmAgFAIq+WyYEl3kanU8SjW4IMNFOKgWIsIWQYIOj3QQJ6wFez",
+    "shared-reactive-element.js": "sha384-HmiYxUhXJFzlQilhZcyN+D4uF7OnI6kaps7Eatcd0zIggxHnR0m0mqqRCQPJ+SMo",
+    "shared-src.js": "sha384-Pj8zyWh/3Tu6xNWl3yf2ID2zsyIUPNpKZBuRRWy6YQGVWIpZ0gsJ7pZXW8Y0Rjgh",
+    "solid-html.js": "sha384-InZuVvyya1PBMVWUonoioh50jEDayBtI/J4N7YW6jDauqcgzKfGo31mDBW/yny8g",
+    "solid-store.js": "sha384-hZ+krsQ9lV2uNiO9nGQK6A6Y9B/XRz2JefLpfg1g8w8YRKFUhC9/mm3AWbn0gRzR",
+    "solid-web.js": "sha384-Zbq70rUHWgNg6bGHhtnr2ZBQkHHJ1fgLpQ+zVSpbzpoelPaZSZ9xSuJPdDLYiVfk",
+    "solid.js": "sha384-voX2RsqJvHnp+0csGuw5ppVuhSQxUe0rKtFu/AoIKsQO3SfoCMDlCqelIuy6Adp0",
+    "viewer.js": "sha384-pUbPmaX7iiSZLbfjXEc4d5LU+NaOfu/VodsZ0cvb+FPRexkZCIR3cZRyvhW10vaF",
+    "widget-base-attempts.js": "sha384-IN1TRcU/NTRBZW94vO3/n1uO+Hlcdrzvk7V3uQMYyQv15sB1foGAGztO1FZoQu2x",
+    "widget-base-core.js": "sha384-lcleE2sfERkFM2y9TVR3TfsqyudJfee5PpRLT5NNCdODZD+P3jg+lgq/cltdzoMk",
+    "widget-base-drag.js": "sha384-r9f15HUy0i0eAqDU4r5vvkYmWZy2lBf2iW6iUD2rOvds37czaMiIGvui72JSgzvf",
+    "widget-base-keys-single.js": "sha384-+FDd+INZ5JOB+VRKeqQ+jAFPywZ2YWp/7FfuSEBcDhwD4Yk+ax5rqv3UHNXwCUUB",
+    "widget-base-lit.js": "sha384-NRciB/wbCWTZIulM9sIRDL11I+bRSmzYIB9wkqY3Uo3Gb+G1/3JyizSdz01M4Xhz",
+    "widget-base-slots.js": "sha384-yqwFekd+udtk7+MFrmLFN5vFEl9k/UZ5XfwHBrkbPdKfkT+DXZrzUtdQZDpvq8/p",
+    "widget-base-solid.js": "sha384-fk3oKSfwFWTJ1z0Kl4wRGzuHosYQ6Qj+b9/6hKreztyopl9Xqi7VdhiT2dxmSvkB",
+    "widget-base-state.js": "sha384-r5go7fzAR42THZBeC8x10R9xQd/D2MGvd/c4/ZP6ZBspVp042aHSvdvC3Vgry7Dl",
+    "widget-base-text.js": "sha384-ziUxHITEkHlk+IcU5I6cYhJO9z89f+Z+RfvmNmzwL6DziyTwgUXlDklZGe4SytvE",
+    "widget-base.js": "sha384-FDyyOVIQYXDYz2bXOiAM/8L/l/au2Bf3fZkF/xEZSo7y/bvAI8yrBCygzRp2qzWS"
+  },
+  "substrates": [
+    {
+      "specifier": "lit",
+      "range": "3.3.3",
+      "lowest": "3.3.3",
+      "highest": "3.3.3"
+    },
+    {
+      "specifier": "solid-js",
+      "range": "1.9.20",
+      "lowest": "1.9.20",
+      "highest": "1.9.20"
+    }
+  ],
+  "optional": {
+    "math": {
+      "imports": {
+        "@webnubs/markdown/math": "markdown-math.js"
+      }
+    }
+  }
+}

@@ -1,7 +1,9 @@
 # A Grout host in Laravel — head start
 
 A Laravel 13 app that installs widget modules with install-time verification and serves them
-through the WebNubs viewer. Verified end to end on 2026-09-22: one MCQ rendered, Markdown
+through the WebNubs viewer. The learner side (the pages' player, the state, events, incidents and
+token endpoints, the runtime and player installs) is `webnubs/laravel`'s learner delivery; this app
+binds three seams to it and adds authoring, composition and an operator page on top. Verified end to end on 2026-09-22: one MCQ rendered, Markdown
 parsed, `mounted 1 of 1`.
 
 **This is scaffolding, not a reference.** It was written with Claude, as scaffolding for
@@ -13,8 +15,9 @@ member and is excluded from the repo's JS tooling. Don't treat anything here as 
 
 ```sh
 composer install && php artisan migrate --seed
-php artisan grout:runtime                                  # needs pnpm --filter @webnubs/host-runtime build first; prints the build it published
-php artisan grout:studio                                   # the author page's build; needs Node + the workspace too
+php artisan webnubs:runtime ../../packages/host-runtime/dist   # the viewer's runtime; pnpm --filter @webnubs/host-runtime build first
+php artisan webnubs:player ../../packages/player/dist          # the page glue; pnpm --filter @webnubs/player build first
+php artisan grout:studio                                   # the author page's build; needs Node + the workspace
 for w in container flashcard mcq ordering rating short-answer; do  # each sample's whole distribution, from its package root (its grout.json names the files)
   php artisan webnubs:install ../../widgets/$w --trust-on-first-install
 done
@@ -36,14 +39,18 @@ by `webnubs/laravel`, so installing needs no node.
 Then open `http://localhost:8000/`. Use **localhost, not a LAN IP**: the viewer digests bytes
 with SubtleCrypto, which only works in a secure context.
 
+**Learner state from before the move to `webnubs/laravel`'s delivery is not carried over.** Its tables are the package's now (`webnubs_learner_states` and friends, keyed by content public id), so a host with old state runs `php artisan migrate:fresh --seed` and reinstalls.
+
 After pulling a change that adds tables or columns, run `php artisan migrate` again. The
 persistence tables arrived that way, and so did the widget registry's tables
 (`webnubs_installed_modules` and `webnubs_installed_module_files`, from `webnubs/laravel`'s own
 migration; see Authoring inputs), and the composition page's
 working copy (migration `2026_09_28_000003`: a nullable `content_instances.draft_widgets`; see
 Composing content). Then run
-`php artisan grout:runtime` once, or every page answers 503 until you do, and
-`php artisan grout:studio` once, or the author page answers 503 until you do.
+`php artisan webnubs:runtime` and `php artisan webnubs:player` once each (see Run it), or every
+page answers 503 until you do, and `php artisan grout:studio` once, or the author page answers 503
+until you do. Both prebuilt sets also install from the tarballs `pnpm pack` makes, with
+`--archive=<file> --integrity=<value>`, so a server needs no Node and no workspace for either.
 
 ## Immutable URLs
 
@@ -53,38 +60,38 @@ bytes. A browser or a cache that keeps a URL forever is then never wrong about i
 | URL | What it serves | Changes |
 |---|---|---|
 | `/grout/widgets/<hex16>/<file>.js` | An installed widget module | Never. New bytes get a new directory |
-| `/grout/runtime/<build>/<file>.js` | A host-provided runtime module, a shared chunk, or `viewer.js` | Never. A new build gets a new directory |
+| `/grout/runtime/<build>/<file>.js` | A host-provided runtime module, a shared chunk, or `viewer.js` (`webnubs:runtime`) | Never. A new build gets a new directory |
+| `/grout/player/<build>/<file>.js` | The player: `boot.js`, `frame-boot.js`, the adapters, `grout-embed.js` (`webnubs:player`) | Never. A new build gets a new directory |
 | `/grout/studio/<build>/studio.js`, `studio.css` | The author page's Vue entry (`grout:studio`) | Never. A new build gets a new directory |
 | `/author/files/<module>/<role>/<locale>/<hex16>` | An installed form schema, catalog or migrations entry, for the author page only | Never. The digest is the stored file's |
-| `/grout/boot.js?v=<hex16>`, `/grout/adapter.js?v=<hex16>` | Page scripts that ship with this app | Only the query, when the file's bytes change |
+| `/grout/compose.js?v=<hex16>` | The composition pages' script, which ships with this app | Only the query, when the file's bytes change |
 
 **How the names are computed.**
 
 - A widget's `<hex16>` is the first 16 hex characters of the sha256 of its bytes. It is always
   sha256, whatever algorithm the manifest pins.
-- A runtime `<build>` is the first 16 hex of one sha256 over the whole output set. Files are fed
+- A runtime or player `<build>` is the first 16 hex of one sha256 over the whole output set. Files are fed
   in `strcmp` order of their relative path, each as `<path> NUL <byte length> NUL <bytes>`. The
   lengths and NULs make the input unambiguous, so two different sets cannot hash the same input.
 - A host asset's `v` is the first 16 hex of the sha256 of the file, computed per request by
-  `HostAsset`.
+  `HostAsset` (today only `compose.js`).
 
-**`runtime.json`.** `grout:runtime` copies the prebuilt runtime (`GROUT_HOST_RUNTIME`, by default the
-workspace's `packages/host-runtime/dist`) into a fresh directory under
-`storage/app/grout/runtime-incoming/`, checks every file against that directory's own
-`runtime.json` (refusing a changed byte, a missing file or an unlisted module, and publishing
-nothing), adds `grout-embed.js`, names the set, and moves it to
-`public/grout/runtime/<build>/` in one rename. It then records the active build in
-`storage/app/grout/runtime.json` as `{"build":"<build>"}`, and the import map reads it. A missing
-or malformed record, or one naming a directory that is not there, makes every content page answer
-503 with `Run php artisan grout:runtime`, and no import map is rendered. Rebuilding identical
-sources gives the identical build and rewrites nothing, so the command prints `unchanged`. A
-build directory whose contents do not hash to its name is never replaced; the command refuses.
+**`runtime.json` and `player.json`.** `webnubs:runtime <dir>` and `webnubs:player <dir>` (or
+`--archive=<tarball> --integrity=<value>`, for a server with no workspace) verify a prebuilt set
+against its own manifest: every listed file's sha384, no unlisted `.js` file, and the tree digest
+over the whole set (source maps included) against `build`. The player must read this host's data
+format and both sets must be supplied what they need. Only then are the files placed, write-once,
+at `public/grout/<runtime|player>/<build>/` on the `grout_public` disk, and the set made the active
+one in `webnubs_prebuilt_sets`. The import map is built from the active sets' own manifests. With
+no runtime or no player installed every page answers 503 naming the command. Reinstalling an
+identical set prints `unchanged` and rewrites nothing, and a refused set leaves the active one as
+it was.
 
 **`path` and `served_path`.** `webnubs_installed_modules.path` is the logical path,
 `widgets/webnubs-estimate.js`. It is the row's identity, and it is the name content and manifests
 use. `served_path`, `widgets/1fe97789b67ba0e0/webnubs-estimate.js`, is derived from the logical path
-and the bytes. The page emits a served path only when it has exactly that shape, and answers 503
-naming `webnubs:install` otherwise.
+and the bytes. The page emits a served path only when it has exactly that shape, and otherwise refuses that
+placement naming `webnubs:install`.
 
 **`webnubs:install` never overwrites.** Reinstalling identical bytes changes nothing on disk, not
 even a file's mtime. Different bytes already at a digest path are refused, and nothing is
@@ -93,8 +100,8 @@ again, and hard-linked into place, and a hard link never replaces an existing na
 install removes only the files it created.
 
 **Staging stays outside the web root.** Herd's nginx serves dot-directories, so anything staged
-under `public/` is fetchable by URL, including a partial build. Both commands therefore stage
-under `storage/`. A rename is atomic and a hard link possible only within one filesystem, so
+under `public/` is fetchable by URL, including a partial build. The install commands therefore
+stage under `storage/`. A rename is atomic and a hard link possible only within one filesystem, so
 both commands check that `storage/` and `public/` share a device and refuse with a clear message
 if they do not.
 
@@ -112,11 +119,11 @@ cannot set headers on static files. So a browser may cache heuristically, and a 
 the only reliable way to make it fetch new bytes. That is how a stale `boot.js` ran after a
 deploy.
 
-**`boot.js` imports bare specifiers.** It imports `@webnubs/viewer` and `grout-host/adapter`, and
-both are in the nonced import map, pointing at `runtime/<build>/viewer.js` and
-`adapter.js?v=<hex16>`. The map is then the one place a URL is chosen. A relative import would
-resolve against `boot.js`'s own URL and drop the version. The keys are bare, so they cannot
-match the viewer's `blob:` widget imports.
+**`boot.js` imports bare specifiers.** The player's boot script imports `@webnubs/viewer` and
+`@webnubs/player/adapter` (and, in a frame, `@webnubs/player/port-adapter`), and all of them are in
+the nonced import map, pointing into the active runtime's and player's build folders. The map is
+then the one place a URL is chosen. A relative import would resolve against `boot.js`'s own URL.
+The keys are bare, so they cannot match the viewer's `blob:` widget imports.
 
 ## The install record is not a publisher manifest
 
@@ -254,13 +261,14 @@ with its pointer. The studio receives the set as `customFieldTags`.
 
 **Migrations are authoring-only** (MIGRATE-009 to 011). A migrations entry is installed,
 hash-verified and recorded, and no sample publishes one. The render path reads no file row:
-`ViewerConfiguration` reads only `webnubs_installed_modules` columns.
+`ViewerInputs` reads only `webnubs_installed_modules` columns.
 
 **MIGRATE-035 is enforced by this host.** Each module installed with a form schema records its
 `configVersion`, and the page's manifest entry carries it as `{title, configVersion}`. The
 reference viewer accepts that number and never compares it. So the host compares every widget
 entry, container children included, against its module's installed `configVersion`. On a
-mismatch it refuses the whole page (ENVELOPE-005) with a plain-text 503 naming both numbers.
+mismatch it refuses the whole content (ENVELOPE-005) in its own placement's status line, naming
+both numbers; the rest of a page that places other content is shown.
 A module installed without a form schema, such as webnubs-estimate, has no number, and that absence
 is never a refusal.
 
@@ -295,7 +303,7 @@ can reach the host can change its content through it. With authoring on, each co
 lists `Edit {widgetId} (unauthenticated, local)` for every entry whose module was installed with
 a form schema, read from `webnubs_installed_modules.config_version` alone.
 
-**`grout:studio`.** It mirrors `grout:runtime` step for step. Node runs
+**`grout:studio`.** It publishes an immutable, content-addressed build, as the runtime's are. Node runs
 `scripts/build-studio.mjs` from the workspace root, building `resources/studio/main.js` (a small
 Vue entry: `AuthorPage.vue` over `@webnubs/editor`, and plain modules) in Vite's app mode with
 `@vitejs/plugin-vue`.
@@ -648,29 +656,31 @@ places it; a widget's position in the list does not change where a container sho
 | The installed schema's version and the tag set | `webnubs_installed_modules.config_version` and `custom_field_tags` |
 | The form schema install gate | `WebNubs\Laravel\Registry\FormSchemaGate`, running `webnubs/laravel`'s `FormSchemaCheck` |
 | AUTHORING-004's tag set | `WebNubs\Laravel\Registry\ElementManifest` |
-| MIGRATE-035 on the render path | `ViewerConfiguration`, refusing with `app/Grout/Viewer/ConfigVersionMismatch` (the 503) |
+| MIGRATE-035 on the render path | `webnubs/laravel`'s `ViewerInputs`, refusing with `ConfigVersionMismatch`: in the learner page one placement says so in its status line; the author page answers 503 |
 | Content | `content_instances` table, `ContentInstance` model. Inert JSON that names modules by installed path |
 | Faithful widget `config` | `app/Casts/AsContentWidgets` |
-| Resolving content to what `createViewer` takes | `app/Grout/Viewer/ViewerConfiguration` |
-| Import map | `app/Grout/Viewer/ImportMap`, built from the active runtime build's own `runtime.json` |
-| Runtime builds and `runtime.json` | `app/Grout/Runtime/RuntimeBuilds`. `RuntimeNotBuilt` is the 503 |
-| `?v=` URLs for `boot.js` and `adapter.js` | `app/Grout/Viewer/HostAsset` |
-| CSP and nonce | `GroutContentSecurityPolicy` middleware, `CspNonce` scoped singleton |
-| Host-provided runtime modules | `@webnubs/host-runtime`: its `dist/runtime.json` names every specifier, file, integrity and substrate version; `grout.host_runtime` says where it is |
-| Browser boot | `public/grout/boot.js`, about 70 lines, importing by bare specifier. The server has already resolved everything |
-| Learner identity | `app/Grout/Learner/`. `LearnerResolver` is the seam; `SessionLearnerResolver` is the default |
-| Learner state and the whole-attempt measure | `app/Grout/State/AttemptRecord` (the one encoder and byte measure) and `StateStore` |
-| Stored state, events, incidents | `learner_states`, `learning_events` and `state_incidents` tables; `LearnerState`, `LearningEvent` and `StateIncident` models |
-| The browser adapter | `public/grout/adapter.js`. Hand-written, no build, no imports |
-| The operator page | `/operator/content/{content}`, `OperatorController`, `resources/views/operator/show.blade.php` |
+| Resolving content to what `createViewer` takes | `webnubs/laravel`'s `ViewerInputs`, over this app's `ContentInstanceResolver` (published `widgets` of a `ContentInstance`) |
+| Import map | `webnubs/laravel`'s `RuntimeImportMap`, built from the active runtime's and player's own manifests |
+| The runtime and player installs | `webnubs:runtime` and `webnubs:player` (`webnubs/laravel`), the `webnubs_prebuilt_sets` table |
+| The studio's builds | `app/Grout/Runtime/RuntimeBuilds` (`grout:studio`). `RuntimeNotBuilt` is its "no active build" |
+| `?v=` URL for `compose.js` | `app/Grout/Viewer/HostAsset` |
+| CSP and nonce | `webnubs/laravel`'s `PlayerPolicyHeader` middleware on every page route, `CspNonce` scoped singleton |
+| Host-provided runtime modules | `@webnubs/host-runtime`: its `dist/runtime.json` names every specifier, file, integrity and substrate version; `webnubs:runtime` installs it |
+| Browser boot | `@webnubs/player`'s `boot.js`, importing by bare specifier. The server has already resolved everything; the page carries `<x-webnubs::player>` |
+| Learner identity | `WebNubs\Laravel\Delivery\Learner\LearnerResolver` is the seam; `AppServiceProvider` binds the package's `SessionLearnerResolver` |
+| Learner state and the whole-attempt measure | `webnubs/laravel`'s `AttemptRecord` (the one encoder and byte measure) and `StateStore` |
+| Stored state, events, incidents | `webnubs_learner_states`, `webnubs_learning_events` and `webnubs_state_incidents` tables, `webnubs/laravel`'s models |
+| The browser adapter | `@webnubs/player`'s `adapter.js`, installed by `webnubs:player` |
+| The operator page | `/operator/content/{content}`, `OperatorController`, `app/Grout/OperatorSummary`, `resources/views/operator/show.blade.php` |
 | The author page | `Grout\AuthorController`, `resources/views/author/show.blade.php`, the Vue entry in `resources/studio/` |
 | Its gate | `app/Http/Middleware/AuthoringEnabled`, `config/grout.php` `authoring.enabled` |
 | Its build and `studio.json` | `grout:studio`, `scripts/build-studio.mjs`, a second `RuntimeBuilds` bound as `grout.studio.builds` |
 | Its authoring files | `Grout\AuthoringFileController`, `app/Grout/Authoring/AuthoringFiles` (lookup, URL, verify-on-serve) |
 | The save's server check | `app/Grout/Authoring/ContentCheck`, running `webnubs/laravel`'s `SettingsCheck` and `NeedsAttention` |
-| The preview's viewer inputs | `ViewerConfiguration::previewFor` |
+| The preview's and Publish's viewer inputs | `app/Grout/Authoring/AuthoringViewerInputs`, over `ViewerInputs::forEntries` |
 | The save's gates and one write | `app/Grout/Authoring/EntryPublisher`, shared by `AuthorController::update` and the authoring adapter |
 | The open path on the server | `app/Grout/Authoring/MigrationRunner`, running `scripts/run-migrations.mjs` (`resolveBundle`, `recordsFrom`, `openEntry`, from `@webnubs/editor`'s built `dist/open.js`) under node's permission model |
+| The delivery seams | `app/Grout/ContentInstanceResolver`, `WidgetThemeHostThemes`, the session learner, bound in `AppServiceProvider`; configured by `config/webnubs.php` `delivery` |
 | Host conformance | `conformance/` (descriptor, probe, manifest, RESULTS.md), `app/Console/Commands/Conformance/`, `ConformanceContentSeeder`, `config/grout.php` `conformance.enabled` |
 | The composition pages | `Grout\CompositionController`, `resources/views/author/{index,compose,container}.blade.php`, `public/grout/compose.js` |
 | Every structural operation | `app/Grout/Authoring/ContentComposer` |
@@ -682,9 +692,10 @@ places it; a widget's position in the list does not change where a container sho
 
 | Command | Does |
 |---|---|
-| `grout:runtime` | Copies `@webnubs/host-runtime`'s prebuilt `dist/` (the modules, `viewer.js`, `runtime.json`), checks every file against `runtime.json`, builds `grout-embed.js` beside them, and publishes the set as `public/grout/runtime/<build>/`. Records the build in `storage/app/grout/runtime.json`. Prints `published and active`, `unchanged`, or `already published; now active`. |
+| `webnubs:runtime {dir} \| --archive= --integrity=` | `webnubs/laravel`'s. Verifies `@webnubs/host-runtime`'s prebuilt `dist/` (or its `pnpm pack` tarball) against its `runtime.json` and tree digest, places it write-once as `public/grout/runtime/<build>/`, and makes it the active runtime. Prints `installed and active`, `already installed; now active`, or `unchanged`. A refusal changes nothing. |
+| `webnubs:player {dir} \| --archive= --integrity=` | The same for `@webnubs/player`'s `dist/`, placed as `public/grout/player/<build>/`. Refused when its data format is not the one this host reads. |
 | `webnubs:install {from} --manifest= \| --trust-on-first-install \| --archive= --integrity=` | `webnubs/laravel`'s. Verifies, then writes each module to `public/grout/widgets/<hex16>/<file>` and each distribution file to `storage/app/grout/authoring/<hex16>/<name>`, and records them. Never overwrites a file. Fails closed: if any module or file fails, nothing is recorded and no file this run created is left. With `--trust-on-first-install` the folder's `grout.json` names the layout (flags do when it has none; see Authoring inputs). Prints one row per module and file, then each module's `configVersion` and custom-field tags. |
-| `grout:studio` | Builds `resources/studio` (the author page) with the workspace's Vite and `@vitejs/plugin-vue`, and publishes it as `public/grout/studio/<build>/`. Records the build in `storage/app/grout/studio.json`, and the node that ran it in `node.json` (as `grout:runtime` also does). Prints `published and active`, `unchanged`, or `already published; now active`. |
+| `grout:studio` | Builds `resources/studio` (the author page) with the workspace's Vite and `@vitejs/plugin-vue`, and publishes it as `public/grout/studio/<build>/`. Records the build in `storage/app/grout/studio.json`, and the node that ran it in `node.json`. Prints `published and active`, `unchanged`, or `already published; now active`. |
 | `webnubs:manifest [path...]` | Prints the whole install record, or only the named modules (by path or name), as a listed manifest for `--manifest`. A path that is not installed is an error. |
 | `grout:conformance:{install,operator-log,migrate,authoring,render}` | The host conformance tier's adapters: one JSON request on stdin, one JSON answer on stdout (see Conformance). Refuse unless `grout.conformance.enabled` is strictly `true`. |
 
@@ -694,80 +705,44 @@ The page hands the viewer an adapter, so a learner's answers survive a reload. T
 `public/grout/adapter.js`. It talks to Laravel endpoints with a bearer token, scoped to one learner
 and one content instance, and nothing else authenticates them.
 
-### The adapter contract
+### Delivery is `webnubs/laravel`'s
 
-The viewer README does not document this contract. It was established from the viewer's source
-(`packages/viewer/src/index.js` `createViewer`, and `host.js`).
+The learner endpoints, the token, the page's player markup and the whole-attempt store are the
+package's (`php/laravel/src/Delivery`), switched on by `config/webnubs.php`'s `delivery` block
+(`routes`, the `grout` prefix, `throttle:grout` on the bearer routes and the refresh). The browser
+side is `@webnubs/player` (the adapter, the boot scripts, `grout-embed.js`), installed by
+`webnubs:player`. This app does not restate their contracts; see their READMEs. What is true of this
+host:
 
-| Member | Returns |
-|---|---|
-| `readState(scope)` | `{ok:true, found:false}`, `{ok:true, found:true, value}`, or `{ok:false, code}` |
-| `writeState(scope, value)` | `{ok:true}`, or `{ok:false, code}` with `budget`, `payload` or `transport` |
-| `recordEvent(event)` | Nothing. Fire and forget, sent with `keepalive` |
-| `capacityBytes` | The declared whole-attempt capacity, in encoded bytes |
-| `capacityProvenance` | A string, carried and never interpreted |
-| `hostBookkeepingBytes(entries)` | This store's framing for the record those entries would make |
+| Method | Path | Group |
+|---|---|---|
+| GET, PUT | `/grout/state/{content}/{widget}` | bearer |
+| POST | `/grout/events` | bearer |
+| POST | `/grout/incidents` | bearer |
+| POST | `/grout/tokens` | `web` (session + CSRF) |
+| GET | `/grout/frame/{content}` | `web` + the frame policy; 404 unless `GROUT_ISOLATION=frame` |
 
-`scope` is the viewer's bound `{contentInstanceId, widgetId}`. A widget cannot choose it.
-`readState` and `writeState` never throw. A network failure, a timeout, any non-2xx status and
-any body the adapter cannot read are all `transport`. A refusal code from the server is passed
-through only if it is `budget` or `payload`.
-
-The adapter also has members of this host's own: `attributeEvent`, which `boot.js` passes as the
-viewer's `sink`, `reportDiscard`, `reportRefusal`, and `postEvent`, which sends an envelope that
-was attributed elsewhere (a framed page attributes inside the frame).
-
-### Endpoints
-
-| Method | Path | Body | Answers |
-|---|---|---|---|
-| GET | `/grout/state/{content}/{widget}` | none | `{ok:true, found:false}` or `{ok:true, found:true, value}` |
-| PUT | `/grout/state/{content}/{widget}` | `{"value": <any JSON>}` | `{ok:true}`, or 200 `{ok:false, code:"budget"\|"payload"}` |
-| POST | `/grout/events` | `{contentInstanceId, widgetId, event}` | 204. 422 for a malformed event, 413 over 16384 bytes |
-| POST | `/grout/incidents` | `{contentInstanceId, widgetId, reason}` | 204. 422 for a bad reason, 413 over 4096 bytes |
-
-Refusals are HTTP 200 with `{ok:false, code}`, because the adapter treats any non-2xx as
-`transport`. A store failure is recorded as a `transport` incident and answered 5xx; it is never
-answered ok.
-
-`{content}` must be an existing content `public_id` and `{widget}` must be in that content's
-envelope, or the answer is 404 and nothing is written. `{widget}` admits slashes. The learner is
-never taken from the request. Every route is under `throttle:grout` (300 a minute per IP).
-
-**Bearer only.** The four routes run without the session and without CSRF, because nothing ambient
-authenticates them. `GroutBearer` reads `Authorization: Bearer`: an unknown or expired token is 401
-`{ok:false, code:"unauthenticated"}`, and a token used on another content instance (the route's
-`{content}`, or a body's `contentInstanceId`) is 403 `{ok:false, code:"forbidden"}`. It runs before
-route-model binding, so a caller without a token learns nothing about which content exists.
-
-**Tokens.** The content page mints one per view (`App\Grout\Access\AccessTokens`): `grt_` and
-256 random bits, stored only as its SHA-256 in `grout_access_tokens`, bound to the page's learner
-and content, living `GROUT_TOKEN_TTL` seconds (default 7200). It reaches `boot.js` in the inert
-`grout-data` block's `persistence` section, never in an inline script. On a 401 the adapter calls
-`onAuthExpired` once (concurrent 401s share the call) and retries that request once. grout-host's
-page answers it with `POST /grout/tokens`, which is session + CSRF and is sent the refused token:
-the bearer endpoints do not touch the session, so the session can lapse while a learner works, and
-the refused token is what keeps them the same learner (see the learner resolver seam). The CSRF
-token travels in `persistence` for that one call. Expired rows are pruned daily by the scheduler
-(`routes/console.php`); a deployment runs `php artisan schedule:run` from cron, as any Laravel app.
-
-### Capacity
-
-The declared capacity is **65536 bytes**, with provenance `grout-host-database`. Set it with
-`GROUT_STATE_CAPACITY_BYTES` (`config/grout.php`, `persistence.capacity_bytes`).
-
-- It is one total per learner and content: every stored widget plus the record's framing
-  (STATE-011/012).
-- It is measured in encoded UTF-8 bytes, never characters (STATE-008/009).
-- A write that would take the total over capacity is refused whole with `budget`. Nothing is
-  written or shortened, and a `write_refused` incident records the numbers (STATE-014..018).
-- The check runs under a per-attempt cache lock, inside a transaction. Success is answered only
-  after commit.
-- STATE-010 obliges a host to accept at least 4096 bytes. `StateStore` refuses a smaller
-  configured capacity at construction, and the error names STATE-010.
-- A PUT body over 4 × capacity is refused as `budget` before it is decoded. The worst JSON
-  escape expansion is 3:1, so an unpadded body over about 3 × capacity cannot hold a value that
-  fits.
+- **Bearer only.** The first four run without the session and without CSRF; the token minted for
+  the page's learner and one content id is their only credential. The learner key reaches the
+  browser in no response, page or data block.
+- **Content.** `{content}` is a `ContentInstance` `public_id`, found through this app's
+  `ContentInstanceResolver`, whose model scope hides conformance content unless the conformance
+  gate is on. `{widget}` must be in the published envelope, or the answer is 404.
+- **Capacity.** 65536 bytes, provenance `grout-host-database`, set with
+  `GROUT_STATE_CAPACITY_BYTES` (`config/webnubs.php`, `delivery.capacity_bytes`). It is one total per
+  learner and content, in encoded UTF-8 bytes (STATE-008..012); a write over it is refused whole
+  with `budget`, and STATE-010's floor of 4096 fails at construction. A PUT body over 4 x capacity
+  is refused before it is decoded.
+- **Tokens.** `GROUT_TOKEN_TTL` (default 7200 seconds) and `GROUT_TOKEN_REFRESH_GRACE` (default a
+  day); expired rows are pruned daily by the scheduler (`routes/console.php`), so a deployment
+  runs `php artisan schedule:run` from cron.
+- **The learner.** Anonymous, one per browser session (the package's `SessionLearnerResolver`,
+  bound in `AppServiceProvider`). A platform with authenticated users binds its own
+  `LearnerResolver` there. When the session expires (120 minutes) an anonymous learner's state is
+  orphaned, which is inherent to an anonymous learner.
+- **Framing.** `StateFramingPinTest` runs the player's `adapter.js` itself in `node` and compares
+  its `hostBookkeepingBytes` with the package's `AttemptRecord::framingBytes` for hostile widget
+  ids, so `php artisan test` catches drift on either side.
 
 ### Concurrency
 
@@ -794,89 +769,13 @@ EVENTS=40 PUTS=12 tests/concurrency/burst.sh    # heavier
 It passes when every response is 2xx, every PUT is `{"ok":true}`, every event is stored, and
 `laravel.log` gained no "database is locked" line.
 
-### Framing
-
-The stored record is one JSON object, `{widgetId: value, …}`, with keys sorted. Its framing is
-`{` and `}`, each quoted key and its colon, and a comma between entries. `hostBookkeepingBytes`
-reports exactly that framing to the viewer's allocator. The server computes it in
-`AttemptRecord::framingBytes`, and the browser computes it with `TextEncoder` over
-`JSON.stringify`, because the viewer exports no byte measurement this page can reach.
-
-The two must agree byte for byte. `StateFramingPinTest` runs `adapter.js` itself in `node` and
-compares it with `AttemptRecord` for hostile widget IDs (quotes, backslashes, slashes,
-multibyte, U+2028 and U+2029, control characters). It runs `node` rather than reading a shared
-fixture so that `php artisan test` catches drift on either side. `AttemptRecord` sets
-`JSON_UNESCAPED_LINE_TERMINATORS` for this reason: without it, PHP escapes U+2028 and U+2029
-where `JSON.stringify` does not.
-
-Stored values are decoded in object mode, never assoc, so `{}` stays `{}` and `{"0":"z"}`
-stays an object.
-
 ### Faithful config
 
 Authored content is read the same way. `ContentInstance::widgets` uses the `AsContentWidgets`
-cast, which decodes in object mode. Each widget's `config` reaches the page's `grout-data`
+cast, which decodes in object mode. Each widget's `config` reaches the page's data block
 exactly as authored: `{}` stays `{}`, and `{"0":"z"}` stays an object. The old `array` cast turned
 them into `[]` and `["z"]`. It is a class cast rather than Laravel's `object` cast, because that
 cast's dirty check treats `{}` and `[]` as equal and silently drops an update between them.
-
-### The learner resolver seam
-
-`App\Grout\Learner\LearnerResolver` has one method, `current(Request): string`, which
-returns an opaque learner key. Every state, event and incident row is scoped by it.
-
-The default, `RequestLearnerResolver`, answers a verified bearer token's learner, and otherwise
-`SessionLearnerResolver`'s. That keeps a random 128-bit key in the session. It is not the
-session ID, so rotating the session does not orphan state, and it appears in no response or
-page. When the session expires (120 minutes) an anonymous learner's state is orphaned. That is
-inherent to an anonymous learner.
-
-A platform with authenticated users rebinds the **page** learner, the one a content page mints a
-token for, with one contextual binding in a service provider:
-
-```php
-$this->app->when(RequestLearnerResolver::class)
-    ->needs(LearnerResolver::class)
-    ->give(PlatformUserLearnerResolver::class);
-```
-
-Not `LearnerResolver` itself: that is `RequestLearnerResolver`, which answers a bearer request with
-its token's learner whatever the page learner is. A token refresh (`POST /grout/tokens`) takes the
-learner from the refused token while it is within `GROUT_TOKEN_REFRESH_GRACE` (default a day),
-otherwise from a page learner that already exists, and otherwise refuses with 401; it never
-invents a learner. `LearnerSeamTest` holds both halves.
-
-### Telemetry attribution
-
-The viewer derives each event's widget context (TELEMETRY-021) and hands it to its `sink`, not
-to `adapter.recordEvent`, which receives the event alone. So `boot.js` passes
-`adapter.attributeEvent` as the sink. The adapter remembers the context per event object and
-reads it back in `recordEvent`. An event it never saw is sent with `widgetId: null`, never
-misattributed. Events are stored as received, with nothing added. The learner join is the
-`learner_key` column, and identical events are two rows.
-
-### Discards
-
-A widget reports state it had to discard with a composed, bubbling `webnubs-state-discarded`
-DOM event. `boot.js` listens on the viewer root before boot. It finds the widget by walking the
-event's composed path through `viewer.internals.contextTable`, never from the event itself, and
-posts the discard. The server forces the incident's kind to `discarded`.
-
-### Refused writes the server never sees
-
-The viewer's allocator refuses an over-budget write in the browser, before the adapter, so the
-server's own budget refusal never runs for it. The viewer reports it on its operator channel,
-`createViewer({logger})`, as `logger.error(message, report)`. `boot.js` passes
-`createOperatorLogger` (in `adapter.js`), which forwards every call to the console unchanged
-and, when the second argument has the shape of an allocator report of a refused write, posts one
-`{kind: "write_refused", code: "budget", detail}` incident per widget per page load (STATE-018).
-It recognises the report by its shape and never by the message. A report whose shortfall is 0 is
-the store's own refusal, which the server has already recorded, so it is not posted.
-
-`POST /grout/incidents` accepts that shape and nothing wider: `write_refused` with `budget` only,
-for the session learner and a widget in the envelope, with `detail` exactly the report's six
-numeric fields. It records it with `source = client-reported`. Every other kind, code and member
-is a 422, and a client still cannot choose the learner.
 
 ### The operator page
 
@@ -889,7 +788,7 @@ For content with a container it also lists each container's slots, with each chi
 bytes, its policies and its gates (see Containers). A stored row whose widget the published
 content no longer carries is marked as belonging to a removed widget: kept, not deleted, and still
 counted in the whole-attempt total (see Composing content).
-It is under the Grout CSP and escapes every stored value.
+It is under the player's CSP and escapes every stored value.
 
 **It is a single-learner debug view, not an access-controlled operator console.** There is no
 authentication, and there is no view across learners. It says so on the page.
@@ -916,7 +815,7 @@ about the container, and it runs inside one as an ordinary child.
 
 A container's structure lives on its envelope entry, not in its config (02-content-envelope.md
 §11, ENVELOPE-031..035). There are exactly four keys: `slots`, `aggregationPolicy`,
-`unattemptedChildPolicy` and `gates`. `ViewerConfiguration` copies each one per key, verbatim,
+`unattemptedChildPolicy` and `gates`. `ViewerInputs` copies each one per key, verbatim,
 only when the stored entry has it, checked with `array_key_exists`:
 
 - a present `null` stays `null`;
@@ -961,10 +860,10 @@ Nothing on the runtime path checks widgetId uniqueness (the first entry wins) or
 has a label (the container falls back to its ordinal step copy). The composition page checks both
 before it writes.
 
-The host's own 503 is for two things, and a child's entry counts for both. An uninstalled
-module gets a plain-text 503 naming `webnubs:install`. A widget entry whose `configVersion` is not
-its module's installed form schema's gets a plain-text 503 naming MIGRATE-035 (see Authoring
-inputs).
+The host's own refusal is for two things, and a child's entry counts for both. An uninstalled
+module is refused in the content's placement, naming `webnubs:install`. A widget entry whose
+`configVersion` is not its module's installed form schema's is refused there naming MIGRATE-035
+(see Authoring inputs). Both are a 503 on the author page, which resolves content the same way.
 
 ### What the host does not get
 
@@ -1056,14 +955,15 @@ F-49's `minLength` holds.
 `GROUT_ISOLATION=frame` runs the whole content page in one sandboxed iframe: the plan's trust tier
 2, at page level. The default, `inline`, is unchanged. Any other value fails every request.
 
-- `/content/{id}` becomes a thin outer page. It carries no import map and runs no viewer. It loads
-  `grout-embed.js` (built by `grout:runtime` into the runtime build, one file with no imports) and
-  mounts the frame with it, exactly as a third party's page would.
-- `/content/{id}/frame` is the frame document, and it 404s in `inline` mode. It is served with
+- `/content/{id}` becomes a thin outer page. Its import map holds only the player's entries and it
+  runs no viewer: `<x-webnubs::player>` writes a placement whose data block names the frame URL, the
+  host origin and the bearer endpoints, and the player's `boot.js` mounts the frame with
+  `grout-embed.js`, exactly as a third party's page would.
+- `/grout/frame/{id}` is the frame document, and it 404s in `inline` mode. It is served with
   `sandbox allow-scripts` as a CSP directive as well as an iframe attribute, and with the host
-  origin written out (from `APP_URL`) rather than `'self'`. Its origin is opaque: no cookies, no
-  storage, no reach into the outer page. It carries the same import map as the page, plus
-  `grout-host/port-adapter`, and never the bearer token.
+  origin written out (from the request's own URL) rather than `'self'`. Its origin is opaque: no
+  cookies, no storage, no reach into the outer page. It carries the page's import map, which
+  holds the port adapter only a frame imports, and never the bearer token.
 - The frame says hello to its parent. The embedder answers only its own iframe's hello, with one
   `MessageChannel` port. Over that port the frame's viewer reads and writes state and sends events
   and reports, which the embedder makes with the bearer token. The port also carries
@@ -1087,7 +987,7 @@ Herd and Valet rewrite every request to Valet's `server.php`, which serves a sta
 an internal `X-Accel-Redirect` location, so a `location /grout/` block never matches there. On
 Herd the header goes inside the site's internal location (the `location /<uuid>/ { internal; ... }`
 block in the 443 server of `~/Library/Application Support/Herd/config/valet/Nginx/<site>`), then
-`herd restart`. Check with `curl -sI https://<site>/grout/boot.js | grep -i access-control`.
+`herd restart`. Check with `curl -sI https://<site>/grout/player/<build>/boot.js | grep -i access-control`.
 
 Without it the frame boots nothing, and the browser console names the CORS refusal.
 
@@ -1103,22 +1003,23 @@ hello. A frame that reloads itself says hello again and is handed a fresh port.
 
 ## Integrity (INTEGRITY-004)
 
-Every module a content page loads from grout-host carries SHA-384 integrity, computed from the bytes
-on disk when the page renders, from one runtime build per render:
+Every module a page loads from grout-host carries SHA-384 integrity, taken from the install
+records of the runtime and the player (their own manifests, verified against the bytes when
+`webnubs:runtime` and `webnubs:player` placed them):
 
 - the import map of the content page, the author page and the frame document: an `integrity`
-  object keyed by each mapped URL (the runtime modules, `viewer.js`, `grout-host/adapter`, and in
-  the frame `grout-host/port-adapter`), and by every other module file of the build, because the
-  mapped modules import their shared chunks (`shared-*.js`) by relative URL and a URL with no key
-  of its own loads unchecked;
-- the module script tags: `boot.js`, `frame-boot.js`, `embed-page.js`;
-- the frame-mode outer page's one-entry map, which pins `grout-embed`. A third party embedding a
-  grout-host page pins `grout-embed.js` the same way, or with `<script type="module" integrity>`.
+  object keyed by each mapped URL (the runtime modules, `viewer.js`, the player's adapters), and by
+  every other module file of the runtime, because the mapped modules import their shared chunks
+  (`shared-*.js`) by relative URL and a URL with no key of its own loads unchecked;
+- the module script tags: the player's `boot.js` and, in the frame document, `frame-boot.js`;
+- the frame-mode outer page's map, which pins the player's three entries, `grout-embed.js` among
+  them. A third party embedding a grout-host page pins `grout-embed.js` the same way, or with
+  `<script type="module" integrity>`.
 
 Widget modules are not in the map: the viewer fetches their bytes, checks them against the install
-record, and imports what it verified, which is stricter. A runtime file missing from the active
-build gets no entry and a log line rather than a failed page; the browser's own failed load is the
-loud signal.
+record, and imports what it verified, which is stricter. Each page also carries a small classic
+script, nonced, that names a boot script that failed its integrity check or did not load in every
+placement's status line, because a module that never runs cannot report itself.
 
 **This is defense in depth, not the guarantee.** Import-map integrity is enforced in Chrome 127+,
 Safari 18.4+ and Firefox 138+; an older browser ignores the key silently and loads the module
@@ -1174,10 +1075,10 @@ tier's request and calls the service the real route or command calls:
 | Command | Calls |
 |---|---|
 | `grout:conformance:install` | `webnubs/laravel`'s `Installer`, as `webnubs:install` does, against scratch roots under `storage/app/grout/conformance-scratch/` inside a rolled-back transaction. Each request module becomes a widget named `conformance-<id>` (lowercased) titled `<id>`; an id that cannot be a name is rejected. It re-encodes the suite's base64 digests to hex and changes nothing else. |
-| `grout:conformance:operator-log` | `StateStore::attemptSummary`, the operator page's data source, for each learner with an incident on conformance content. |
+| `grout:conformance:operator-log` | `IncidentLog::forLearner`, the operator page's incident source, for each learner with an incident on conformance content. |
 | `grout:conformance:migrate` | `MigrationRunner`: the editor's `resolveBundle` and `openEntry`, in node, `data:text/javascript` records only, under `--permission` with reads narrowed to the script and `@webnubs/editor`'s built `dist/`. |
 | `grout:conformance:authoring` | `MigrationRunner` and `ContentCheck` for open, `ContentCheck` for needs-attention, and `EntryPublisher` (the save `AuthorController::update` delegates to) for publish, on a transient conformance row that is rolled back. |
-| `grout:conformance:render` | `ViewerConfiguration::for`, the content page's render path, over a transient install row whose `config_version` is the `FormSchemaGate` verdict. `ConfigVersionMismatch` is the refusal. |
+| `grout:conformance:render` | `ViewerInputs::forContent`, the content page's render path, over a transient install row whose `config_version` is the `FormSchemaGate` verdict. `ConfigVersionMismatch` is the refusal. |
 
 No `validateEnvelope` command is declared: grout-host has no envelope validation for one to call
 (RESULTS.md, F-56).
@@ -1197,36 +1098,31 @@ path, an identical reinstall leaving the file's mtime unchanged, new bytes getti
 path while the old file stays byte-identical, a refusal when a digest path holds other bytes, a
 refusal partway through a set removing only what that run created, the backfill adopting only
 files that match their recorded integrity, the page refusing a served path it cannot derive,
-the tree digest's order independence and framing, a symlink refused in a build, publishing
-moving a build and recording it, an identical publish touching nothing, an existing build never
-replaced, every malformed `runtime.json` giving 503, `?v=` equal to each host asset's digest,
-every script URL on the page being immutable or versioned, `boot.js` having no relative import,
-nothing appearing under `public/` while a build runs or an install stages (a stand-in `node`
-lists `public/` mid-build),
-and `grout:runtime` run for real twice in one place and once in another giving one build id. That
-last test skips, saying why, when `node` or the workspace's `node_modules` is missing.
+the studio build's tree digest (order independence and framing), a symlink refused in a build,
+publishing moving a build and recording it, an identical publish touching nothing, an existing
+build never replaced, every malformed record giving "no active build", `?v=` equal to
+`compose.js`'s digest, every script URL on the page being immutable (a runtime, player or widget
+digest directory), and nothing appearing under `public/` while a build runs or an install stages
+(a stand-in `node` lists `public/` mid-build, through `grout:studio`). Installing the prebuilt
+runtime and player, and refusing a bad one, are `webnubs/laravel`'s tests. The page tests here
+install small fixture sets built from `tests/fixtures/runtime.json` (`tests/Support/PrebuiltFixtures`),
+and `RuntimeFixtureTest` checks that fixture still maps what `@webnubs/host-runtime` maps.
 
 The config tests cover `{}`, `{"0":"z"}`, nested empty objects and `[]` reaching the page
 unchanged, through raw JSON and through the model, and an update from `[]` to `{}` persisting.
 
-The persistence tests cover: the state round trip and `found:false`, `{}` and `{"0":"z"}` and
-multibyte and U+2028 surviving byte-exact, the whole-attempt `budget` refusal leaving the stored
-value unchanged with an incident, the exact-capacity boundary, bytes rather than characters,
-driver-independent measurement, a failed save committing nothing and answering 5xx with a
-`transport` incident, the STATE-010 floor, the pre-decode ceiling, `payload` refusals, 404s for
-unknown content and widgets, learner isolation across sessions, learner fields in the request
-being ignored, the learner key being random, stable, not the session ID and never sent to the
-client, a bearer token on every request (`BearerApiTest`: 401 without one or with only a session,
-403 for another content, no CSRF and no cross-site refusal), a widget ID with a slash, events stored as received and
-attributed, discards recorded with a forced kind, a browser-refused budget write accepted only in
-its one narrow shape and marked client-reported, the operator page's totals, 50-event limit,
-isolation and escaping, and `StateFramingPinTest` running `adapter.js` in `node` against
+The persistence endpoints, the token, the store and the page's player markup are tested where they
+live (`php/laravel/tests/Delivery`). What this app's tests cover is the seam: the state, events and
+incidents routes answering 404 for hidden conformance content even with a valid token, a published
+page carrying a bearer token and the data block, the page's CSP naming the nonce its import map
+carries, the operator page's totals, 50-event limit, isolation and escaping, the scheduled token
+prune, and `StateFramingPinTest` running the player's `adapter.js` in `node` against the package's
 `AttemptRecord`.
 
 The container tests cover: `ContainerPageTest` holds the four §11 keys reaching the page
 value-exact, leaves carrying none of them, `[]` versus absent, a present `null`, dangling and
 duplicate slots forwarded unchanged with a 200, a slot label unable to close the `<script>`
-element, every module's installed integrity, and an uninstalled child giving a plain-text 503.
+element, every module's installed integrity, and an uninstalled child refused in its own placement.
 `SeededConfigSchemaTest` holds every seeded config valid against its widget's form schema (see
 Containers). `WidgetGalleryPageTest` holds the gallery's six leaves in order with their
 installed integrities, and the seeder being idempotent. `OperatorContainerTest` holds the
@@ -1252,7 +1148,7 @@ cannot run, times out or answers malformed. A module-only install succeeds with 
 
 `SampleDistributionInstallTest` installs all six real sample distributions by the flags and
 round-trips each verified. `ConfigVersionPageTest` holds the manifest's `configVersion` and the
-MIGRATE-035 503, including a container child's mismatch. It also holds that a module with no
+MIGRATE-035 refusal in the placement's status line, including a container child's mismatch. It also holds that a module with no
 installed schema is never refused.
 
 The author-page tests use temp roots, a temp studio build and the real sample distributions.
@@ -1265,7 +1161,7 @@ other entries byte-identical, a fault after the UPDATE leaving both members old,
 UPDATE, and tampered schema bytes. `ContentCheckTest` runs the save check for real, with no node,
 and proves a form schema that is not a JSON object fails closed. `NodeBinaryTest` holds the node
 resolution order for the migration runner, the one place this host still runs node (GROUT_NODE,
-then the node `grout:runtime` or `grout:studio` recorded in `storage/app/grout/node.json`, then
+then the node `grout:studio` recorded in `storage/app/grout/node.json`, then
 PATH), the record written once, and a recorded node that has gone failing closed with the choice
 named. `StudioBuildTest` runs `grout:studio` twice in one place and
 once in another for one id, and checks that `@webnubs/viewer` survives as a bare specifier; it
@@ -1337,7 +1233,7 @@ node --test tests/js/frame-mode.browser.mjs
 The author page runs end to end in headless Chromium against a **scratch copy** of the database:
 the live file is copied read-only (`sqlite3 "file:...?mode=ro&immutable=1" ".backup ..."`) into
 `GROUT_SCRATCH_DIR` (default: the OS temp directory) and served by `php -S 127.0.0.1` from this
-tree, and the test refuses any other host. It needs `grout:runtime`, `grout:studio` and the MCQ
+tree, and the test refuses any other host. It needs `webnubs:runtime`, `webnubs:player`, `grout:studio` and the MCQ
 installed with its form schema. It covers publishing an edited stem, the client refusal, a
 server refusal, the preview, a synthetic migration chain, CSP (with a probe proving the
 collector fires) and axe:
@@ -1362,7 +1258,7 @@ node --test tests/js/widgets-page.browser.mjs
 
 The composition pages run the same way, against a scratch copy that the test migrates itself
 (`php artisan migrate --force` with `DB_DATABASE` pointed at the copy, asserting the live file's
-migration table is unchanged). It needs `grout:runtime`, `grout:studio`, the six sample
+migration table is unchanged). It needs `webnubs:runtime`, `webnubs:player`, `grout:studio`, the six sample
 distributions and webnubs-estimate installed. It covers creating content and publishing an
 webnubs-estimate that mounts; reordering, duplicating and removing from the keyboard with focus
 checked after each, a refused rename, a refused publish and a transport fault each shown in a
@@ -1385,10 +1281,10 @@ PHPUnit test: `tests/concurrency/burst.sh` (see Concurrency above).
   only where authoring is enabled, and say they are unauthenticated and local. There is no
   multi-author concurrency (the last write wins), no import or export, no asset picking and no
   delete-content operation (see Composing content).
-- **`grout:runtime` and `grout:studio` need the workspace.** `GROUT_WORKSPACE` defaults to the repository root,
-  two directories up. The runtime itself is prebuilt (`@webnubs/host-runtime`), so a real deployment
-  points `GROUT_HOST_RUNTIME` at the installed package; only `grout-embed.js` and the studio still
-  build here.
+- **`grout:studio` needs the workspace.** `GROUT_WORKSPACE` defaults to the repository root,
+  two directories up. The runtime and the player are prebuilt (`@webnubs/host-runtime`,
+  `@webnubs/player`), and install from their `dist/` folders or their packed tarballs with no Node on
+  the server; only the studio still builds here.
 - **No envelope validation (ENVELOPE-004).** Nothing validates an envelope against the
   content-envelope schema, and the render path emits a fixed key set per entry. The published
   schema rejects the `{origin, path, integrity}` module form this host renders, so a check cannot

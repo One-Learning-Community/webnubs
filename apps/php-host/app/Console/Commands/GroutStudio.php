@@ -16,7 +16,8 @@ use RuntimeException;
 class GroutStudio extends Command
 {
     /**
-     * `grout:runtime`, step for step, for the author page's Vue entry (D-01, D-02).
+     * Builds and publishes the author page's Vue entry as an immutable, content-addressed build
+     * (D-01, D-02).
      *
      * Node builds resources/studio with the workspace's Vite and @vitejs/plugin-vue, run by path
      * (never through a package manager), into a staging directory under storage/. The second

@@ -283,7 +283,7 @@ class AuthorSaveTest extends TestCase
         $this->putRaw(self::MCQ, $this->body($config))->assertOk()->assertExactJson(['ok' => true]);
 
         $html = $this->get('/content/photosynthesis-demo')->assertOk()->getContent();
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m);
         $this->assertSame($config->stem, json_decode($m[1])->content->widgets[0]->config->stem);
         $this->assertStringNotContainsString('<b>not html</b>', $html);
     }

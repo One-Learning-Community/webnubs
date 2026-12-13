@@ -8,7 +8,7 @@ use Tests\TestCase;
 class WorkspaceConfigTest extends TestCase
 {
     /**
-     * `grout:runtime` refuses a workspace without pnpm-workspace.yaml, so that file is the
+     * `grout:studio` refuses a workspace without pnpm-workspace.yaml, so that file is the
      * property pinned here rather than the expression that computes the default.
      */
     #[Test]

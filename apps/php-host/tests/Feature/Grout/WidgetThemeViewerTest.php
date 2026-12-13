@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Viewer\ViewerConfiguration;
+use App\Grout\Authoring\AuthoringViewerInputs;
 use App\Models\ContentInstance;
 use App\Models\WidgetTheme;
 use Database\Seeders\DemoContentSeeder;
@@ -52,7 +52,7 @@ class WidgetThemeViewerTest extends TestCase
     /** The raw `grout-data` text and its decoded form. */
     private function groutData(string $html): array
     {
-        $this->assertSame(1, preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m));
+        $this->assertSame(1, preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m));
 
         return [$m[1], json_decode($m[1], true, flags: JSON_THROW_ON_ERROR)];
     }
@@ -73,10 +73,10 @@ class WidgetThemeViewerTest extends TestCase
     #[Test]
     public function the_framed_page_carries_them_too(): void
     {
-        config(['app.url' => self::ORIGIN, 'grout.isolation' => 'frame']);
+        config(['app.url' => self::ORIGIN, 'webnubs.delivery.isolation' => 'frame']);
         $this->theme();
 
-        [, $data] = $this->groutData($this->get(self::ORIGIN.'/content/photosynthesis-demo/frame')->assertOk()->getContent());
+        [, $data] = $this->groutData($this->get(self::ORIGIN.'/grout/frame/photosynthesis-demo')->assertOk()->getContent());
 
         $this->assertSame(
             [self::INTEGRITY => ['values' => ['--wn-accent' => '#aa0000'], 'authorTheming' => false]],
@@ -119,7 +119,7 @@ class WidgetThemeViewerTest extends TestCase
         $content = ContentInstance::where('public_id', 'photosynthesis-demo')->firstOrFail();
         $widgetId = $content->widgets[0]['widgetId'];
 
-        $preview = app(ViewerConfiguration::class)->previewFor($content, $widgetId);
+        $preview = app(AuthoringViewerInputs::class)->previewFor($content, $widgetId);
 
         $this->assertEquals(
             (object) [self::INTEGRITY => ['values' => (object) ['--wn-accent' => '#aa0000'], 'authorTheming' => false]],
@@ -130,7 +130,7 @@ class WidgetThemeViewerTest extends TestCase
     #[Test]
     public function host_theme_answers_the_defaults_without_a_row_and_the_stored_values_with_one(): void
     {
-        $viewer = app(ViewerConfiguration::class);
+        $viewer = app(AuthoringViewerInputs::class);
         $this->assertSame(['values' => [], 'authorTheming' => true], $viewer->hostTheme(self::PATH));
 
         $this->theme(['--wn-accent' => '#aa0000'], false);

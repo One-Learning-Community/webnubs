@@ -9,9 +9,9 @@
 @stack('head')
 <style nonce="{{ $cspNonce }}">
   body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
-  #status { font: 13px ui-monospace, monospace; padding: .5rem .75rem; border: 1px solid #ccc; }
-  #status[data-ok="true"] { border-color: #3a7; background: #eff9f4; }
-  #status[data-ok="false"] { border-color: #c44; background: #fdf0f0; }
+  [data-grout-status] { font: 13px ui-monospace, monospace; padding: .5rem .75rem; border: 1px solid #ccc; }
+  [data-grout-status][data-ok="true"] { border-color: #3a7; background: #eff9f4; }
+  [data-grout-status][data-ok="false"] { border-color: #c44; background: #fdf0f0; }
 </style>
 </head>
 <body>

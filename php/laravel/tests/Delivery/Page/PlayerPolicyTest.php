@@ -5,6 +5,7 @@ namespace Tests\Delivery\Page;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\PackageTestCase;
 use WebNubs\Laravel\Delivery\Page\CspNonce;
+use WebNubs\Laravel\Delivery\Page\Isolation;
 use WebNubs\Laravel\Delivery\Page\PlayerPolicy;
 
 final class PlayerPolicyTest extends PackageTestCase
@@ -41,6 +42,15 @@ final class PlayerPolicyTest extends PackageTestCase
             'img-src' => ["'self'", 'data:'],
             'connect-src' => ["'self'"],
         ], $this->policy()->directives());
+    }
+
+    #[Test]
+    public function an_explicit_inline_mode_under_a_frame_config_keeps_blob(): void
+    {
+        config(['webnubs.delivery.isolation' => 'frame', 'webnubs.delivery.assets_url' => $this->host.'/grout']);
+
+        $this->assertNotContains('blob:', $this->policy()->directives()['script-src']);
+        $this->assertSame(["'self'", 'blob:', "'nonce-NONCE'"], $this->policy()->directives(Isolation::Inline)['script-src']);
     }
 
     #[Test]

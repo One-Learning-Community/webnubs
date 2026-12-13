@@ -3,7 +3,6 @@
 namespace Tests\Feature\Grout;
 
 use App\Grout\Runtime\RuntimeBuilds;
-use App\Grout\Runtime\RuntimeManifest;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Grout\Viewer\HostAsset;
 use Illuminate\Support\Facades\Artisan;
@@ -12,12 +11,11 @@ use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
-use Symfony\Component\Process\ExecutableFinder;
 use Tests\TestCase;
 use WebNubs\Laravel\Support\Filesystems;
 
 /**
- * MODULE-023's "pinned immutable URL" for the runtime, and digest-versioned host assets.
+ * Immutable, content-addressed builds (the studio's; the runtime and player are webnubs/laravel's) and digest-versioned host assets.
  * Everything here writes under a per-test temp root, never under public/ or storage/.
  */
 class ImmutableAssetsTest extends TestCase
@@ -106,7 +104,8 @@ class ImmutableAssetsTest extends TestCase
     #[Test]
     public function a_build_in_progress_or_failed_puts_nothing_under_public(): void
     {
-        // A stand-in for node: it lists what public/ holds MID-BUILD, writes a partial file
+        // `grout:studio` is the build that still stages and publishes (the runtime and the player
+        // arrive prebuilt). A stand-in for node: it lists what public/ holds MID-BUILD, writes a partial file
         // into the staging directory it was given, and fails.
         $workspace = "{$this->root}/workspace";
         File::ensureDirectoryExists($workspace);
@@ -125,11 +124,11 @@ class ImmutableAssetsTest extends TestCase
         ]));
         chmod("{$bin}/node", 0o755);
 
-        $this->app->instance(RuntimeBuilds::class, $this->builds());
+        $this->app->instance('grout.studio.builds', $this->builds());
         $probe = "{$this->root}/probe.txt";
         $status = $this->withEnv(
             ['PATH' => "{$bin}:".getenv('PATH'), 'PROBE_PUBLIC' => "{$this->root}/public", 'PROBE_OUT' => $probe],
-            fn () => Artisan::call('grout:runtime'),
+            fn () => Artisan::call('grout:studio'),
         );
 
         $this->assertSame(1, $status);
@@ -225,36 +224,20 @@ class ImmutableAssetsTest extends TestCase
     }
 
     #[Test]
-    public function runtime_not_built_is_a_503_naming_the_command_and_no_path(): void
-    {
-        $response = (new RuntimeNotBuilt)->render();
-
-        $this->assertSame(503, $response->getStatusCode());
-        $this->assertStringStartsWith('text/plain', $response->headers->get('Content-Type'));
-        $this->assertStringContainsString('php artisan grout:runtime', $response->getContent());
-        $this->assertStringNotContainsString('/', str_replace('php artisan grout:runtime', '', $response->getContent()));
-    }
-
-    #[Test]
     public function a_host_asset_url_carries_its_digest_and_a_deploy_changes_it(): void
     {
-        file_put_contents("{$this->root}/boot.js", 'export {};');
-        file_put_contents("{$this->root}/adapter.js", 'export const a = 1;');
+        file_put_contents("{$this->root}/compose.js", 'export {};');
         $assets = new HostAsset($this->root, 'https://host.test/grout');
 
         $this->assertSame(
-            'https://host.test/grout/boot.js?v='.substr(hash('sha256', 'export {};'), 0, 16),
-            $assets->url('boot.js'),
-        );
-        $this->assertSame(
-            'https://host.test/grout/adapter.js?v='.substr(hash('sha256', 'export const a = 1;'), 0, 16),
-            $assets->url('adapter.js'),
+            'https://host.test/grout/compose.js?v='.substr(hash('sha256', 'export {};'), 0, 16),
+            $assets->url('compose.js'),
         );
 
-        file_put_contents("{$this->root}/boot.js", 'export {}; // deployed');
+        file_put_contents("{$this->root}/compose.js", 'export {}; // deployed');
         $this->assertSame(
-            'https://host.test/grout/boot.js?v='.substr(hash('sha256', 'export {}; // deployed'), 0, 16),
-            (new HostAsset($this->root, 'https://host.test/grout'))->url('boot.js'),
+            'https://host.test/grout/compose.js?v='.substr(hash('sha256', 'export {}; // deployed'), 0, 16),
+            (new HostAsset($this->root, 'https://host.test/grout'))->url('compose.js'),
         );
     }
 
@@ -265,71 +248,6 @@ class ImmutableAssetsTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         (new HostAsset($this->root, 'https://host.test/grout'))->url('other.js');
-    }
-
-    #[Test]
-    public function building_the_runtime_twice_gives_the_same_build_wherever_it_is_built(): void
-    {
-        $workspace = (string) config('grout.workspace');
-        if ((new ExecutableFinder)->find('node') === null) {
-            $this->markTestSkipped('node is not on PATH, so grout:runtime cannot run here.');
-        }
-        if (! is_file(config('grout.host_runtime').'/runtime.json')) {
-            $this->markTestSkipped('No built @webnubs/host-runtime; run pnpm --filter @webnubs/host-runtime build.');
-        }
-        if (! is_dir("{$workspace}/node_modules")) {
-            $this->markTestSkipped("The WebNubs workspace has no node_modules at \"{$workspace}\"; run pnpm install there.");
-        }
-
-        // Artisan::output() drains its buffer, so each run's output is read exactly once.
-        $run = function (): string {
-            $status = Artisan::call('grout:runtime');
-            $output = Artisan::output();
-            $this->assertSame(0, $status, $output);
-
-            return $output;
-        };
-
-        $this->app->instance(RuntimeBuilds::class, $a = $this->builds('a'));
-        $output = $run();
-        preg_match('/runtime: build ([0-9a-f]{16}) published and active/', $output, $first);
-        $this->assertNotEmpty($first, "first run did not publish: {$output}");
-        $id = $first[1];
-
-        $backdated = time() - 3600;
-        touch($this->record('a'), $backdated);
-        $this->assertStringContainsString("runtime: build {$id} unchanged", $run());
-        clearstatcache();
-        $this->assertSame($backdated, filemtime($this->record('a')));
-
-        $this->app->instance(RuntimeBuilds::class, $this->builds('b'));
-        $this->assertStringContainsString("runtime: build {$id} published and active", $run());
-
-        $dir = "{$this->root}/a/public/runtime/{$id}";
-        $files = array_keys(RuntimeManifest::fromFile("{$dir}/runtime.json")->files());
-        $this->assertGreaterThanOrEqual(12, count($files));
-        foreach ([...$files, 'grout-embed.js'] as $file) {
-            $this->assertFileExists("{$dir}/{$file}");
-        }
-        $this->assertNotEmpty(glob("{$dir}/shared-*.js"));
-        $this->assertSame([], InstallCommandTest::entriesUnder($this->stagingRoot('a')));
-
-        // Statement-level imports and exports, and dynamic import() calls, skipping comment
-        // lines: bundled JSDoc carries text such as `} from './types.js'` that is not an import.
-        $imports = 0;
-        foreach (glob("{$dir}/*.js") as $file) {
-            foreach (explode("\n", file_get_contents($file)) as $line) {
-                if (preg_match('#^\s*(\*|//|/\*)#', $line) === 1) {
-                    continue;
-                }
-                preg_match_all('#^\s*(?:import|export)\b[^;]*?\bfrom\s*["\'](\.\.?/[^"\']+)["\']|\bimport\(\s*["\'](\.\.?/[^"\']+)["\']#', $line, $m);
-                foreach (array_filter([...$m[1], ...$m[2]]) as $relative) {
-                    $imports++;
-                    $this->assertFileExists(dirname($file).'/'.$relative, basename($file)." imports {$relative}, which is not in the build");
-                }
-            }
-        }
-        $this->assertGreaterThan(0, $imports, 'no relative imports found; the scan is broken');
     }
 
     private function builds(string $at = ''): RuntimeBuilds

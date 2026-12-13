@@ -3,13 +3,13 @@
 namespace App\Grout\Authoring;
 
 use App\Models\ContentInstance;
-use App\Models\LearnerState;
 use Closure;
 use Database\Seeders\ConformanceContentSeeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use stdClass;
 use Throwable;
+use WebNubs\Laravel\Delivery\Models\LearnerState;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
@@ -814,7 +814,7 @@ class ContentComposer
                 $ids[$entry['widgetId']] = true;
             }
         }
-        foreach (LearnerState::query()->where('content_instance_id', $content->id)->distinct()->pluck('widget_id') as $id) {
+        foreach (LearnerState::query()->where('content_id', $content->public_id)->distinct()->pluck('widget_id') as $id) {
             $ids[(string) $id] = true;
         }
 

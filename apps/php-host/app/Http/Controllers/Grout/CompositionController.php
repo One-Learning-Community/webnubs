@@ -2,22 +2,22 @@
 
 namespace App\Http\Controllers\Grout;
 
+use App\Grout\Authoring\AuthoringViewerInputs;
 use App\Grout\Authoring\ContentCheckFailed;
 use App\Grout\Authoring\ContentComposer;
 use App\Grout\Authoring\PublishUnavailable;
 use App\Grout\Authoring\WidgetName;
 use App\Grout\Viewer\HostAsset;
-use App\Grout\Viewer\ImportMap;
-use App\Grout\Viewer\ViewerConfiguration;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
-use App\Models\LearnerState;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Delivery\Models\LearnerState;
+use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
@@ -86,7 +86,7 @@ class CompositionController extends Controller
     }
 
     /** GET /author/content/{content}: the composition page. */
-    public function show(ContentInstance $content, ContentComposer $composer, HostAsset $assets, ImportMap $importMap): View
+    public function show(ContentInstance $content, ContentComposer $composer, HostAsset $assets, RuntimeImportMap $importMap): View
     {
         self::composable($content);
 
@@ -95,7 +95,7 @@ class CompositionController extends Controller
         $count = count($widgets);
         // How many learners have state stored under each widget id: read, never written (L6).
         $learners = LearnerState::query()
-            ->where('content_instance_id', $content->id)
+            ->where('content_id', $content->public_id)
             ->selectRaw('widget_id, count(distinct learner_key) as learners')
             ->groupBy('widget_id')
             ->pluck('learners', 'widget_id');
@@ -137,7 +137,7 @@ class CompositionController extends Controller
         return view('author.compose', [
             'content' => $content,
             'items' => $items,
-            'importMap' => $importMap->toArray(),
+            'importMap' => $importMap->forPage(),
             'modules' => $installable = $composer->installableModules(),
             // A module with no form schema has no editor here (FORM-001), so adding one would
             // leave an entry nobody can configure: it is named below the control instead.
@@ -342,7 +342,7 @@ class CompositionController extends Controller
     }
 
     /** POST /author/content/{content}/publish {}. */
-    public function publish(ContentInstance $content, Request $request, ContentComposer $composer, ViewerConfiguration $viewer): JsonResponse
+    public function publish(ContentInstance $content, Request $request, ContentComposer $composer, AuthoringViewerInputs $viewer): JsonResponse
     {
         self::composable($content);
         // `{}` publishes. `{"dryRun": true}` runs every check a publish runs and writes nothing:
@@ -381,7 +381,7 @@ class CompositionController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function checkData(ContentInstance $content, ViewerConfiguration $viewer): array
+    private function checkData(ContentInstance $content, AuthoringViewerInputs $viewer): array
     {
         $check = $viewer->draftFor($content);
         $modules = InstalledModule::query()->get()->keyBy('path');

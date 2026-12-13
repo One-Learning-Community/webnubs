@@ -1,45 +1,36 @@
 <?php
 
 use App\Http\Controllers\ContentController;
-use App\Http\Controllers\FrameController;
-use App\Http\Controllers\Grout\AccessTokenController;
 use App\Http\Controllers\Grout\AuthorController;
 use App\Http\Controllers\Grout\AuthoringFileController;
 use App\Http\Controllers\Grout\CompositionController;
-use App\Http\Controllers\Grout\EventController;
-use App\Http\Controllers\Grout\IncidentController;
 use App\Http\Controllers\Grout\OperatorController;
-use App\Http\Controllers\Grout\StateController;
 use App\Http\Controllers\Grout\WidgetThemeController;
 use App\Http\Middleware\AuthoringEnabled;
-use App\Http\Middleware\GroutBearer;
-use App\Http\Middleware\GroutContentSecurityPolicy;
-use App\Http\Middleware\GroutFrameContentSecurityPolicy;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
-use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
-use Illuminate\View\Middleware\ShareErrorsFromSession;
+use WebNubs\Laravel\Delivery\Http\Middleware\PlayerPolicyHeader;
 
-Route::middleware(GroutContentSecurityPolicy::class)->group(function () {
+// The learner pages carry the package's policy, which follows GROUT_ISOLATION: the nonce its
+// import map needs, and `blob:` for the viewer's verified widget imports (not in frame mode).
+Route::middleware(PlayerPolicyHeader::class)->group(function () {
     Route::get('/', [ContentController::class, 'index'])->name('content.index');
     Route::get('/content/{content}', [ContentController::class, 'show'])->name('content.show');
     Route::get('/operator/content/{content}', [OperatorController::class, 'show'])->name('operator.content');
+});
 
-    // The composition pages (quick task 260928-g4h): the content list and one content
-    // instance's widget list. Under the same CSP; off unless authoring is enabled (D-10).
-    Route::middleware(AuthoringEnabled::class)->group(function () {
-        Route::get('/author', [CompositionController::class, 'index'])->name('author.index');
-        // The Widgets page: the host's theme per installed widget (WidgetThemeController).
-        Route::get('/author/widgets', [WidgetThemeController::class, 'index'])->name('author.widgets');
-        Route::get('/author/content/{content}', [CompositionController::class, 'show'])->name('author.compose');
-        Route::get('/author/content/{content}/containers/{widget}', [CompositionController::class, 'container'])
-            ->where('widget', '.+')
-            ->name('author.container');
-    });
-
-    // The author page (D-05). Under the same CSP as every page; off unless authoring is enabled (D-10).
+// Every authoring page runs the viewer in the page (the preview, each widget's publish check)
+// whatever the learners' isolation is, so it takes the inline policy. Off unless authoring is
+// enabled (D-10); there is no authentication.
+Route::middleware([PlayerPolicyHeader::class.':inline', AuthoringEnabled::class])->group(function () {
+    Route::get('/author', [CompositionController::class, 'index'])->name('author.index');
+    // The Widgets page: the host's theme per installed widget (WidgetThemeController).
+    Route::get('/author/widgets', [WidgetThemeController::class, 'index'])->name('author.widgets');
+    Route::get('/author/content/{content}', [CompositionController::class, 'show'])->name('author.compose');
+    Route::get('/author/content/{content}/containers/{widget}', [CompositionController::class, 'container'])
+        ->where('widget', '.+')
+        ->name('author.container');
+    // The author page (D-05).
     Route::get('/author/content/{content}/widgets/{widget}', [AuthorController::class, 'show'])
-        ->middleware(AuthoringEnabled::class)
         ->where('widget', '.+')
         ->name('author.widget.show');
 });
@@ -79,31 +70,5 @@ Route::middleware(AuthoringEnabled::class)->group(function () {
         ->name('author.file');
 });
 
-// The framed content page (the frame-isolation spec): its own policy, and not found unless
-// GROUT_ISOLATION=frame.
-Route::get('/content/{content}/frame', [FrameController::class, 'show'])
-    ->middleware(GroutFrameContentSecurityPolicy::class)
-    ->name('content.frame');
-
-// The adapter's endpoints (public/grout/adapter.js), for grout-host's own page and for any page
-// running grout-embed.js. BEARER ONLY: no session and no CSRF, because nothing ambient authenticates
-// them; GroutBearer scopes each request to one learner and one content instance. `{widget}` admits
-// slashes: ENVELOPE-007 bounds no widgetId characters.
-Route::middleware(['throttle:grout', GroutBearer::class])
-    ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
-    ->group(function () {
-        Route::get('/grout/state/{content}/{widget}', [StateController::class, 'show'])
-            ->where('widget', '.+')
-            ->name('grout.state.show');
-        Route::put('/grout/state/{content}/{widget}', [StateController::class, 'update'])
-            ->where('widget', '.+')
-            ->name('grout.state.update');
-        Route::post('/grout/events', [EventController::class, 'store'])->name('grout.events.store');
-        Route::post('/grout/incidents', [IncidentController::class, 'store'])->name('grout.incidents.store');
-    });
-
-// A fresh bearer token for the session's learner (AccessTokenController): session + CSRF, like any
-// same-origin write.
-Route::post('/grout/tokens', [AccessTokenController::class, 'store'])
-    ->middleware('throttle:grout')
-    ->name('grout.tokens.store');
+// The learner endpoints (state, events, incidents, token refresh and the frame document) are
+// webnubs/laravel's own routes under /grout, registered by config/webnubs.php `delivery`.

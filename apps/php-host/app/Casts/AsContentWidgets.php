@@ -11,7 +11,7 @@ use UnexpectedValueException;
 /**
  * A content envelope's widget list, with each widget's `config` exactly as authored.
  *
- * The column is decoded in OBJECT mode, as App\Grout\State\AttemptRecord decodes learner
+ * The column is decoded in OBJECT mode, as WebNubs\Laravel\Delivery\State\AttemptRecord decodes learner
  * state. Assoc decoding (`json_decode($json, true)`, which the `array`, `json` and
  * `collection` casts use) loses information: `{}` becomes `[]` and `{"0":"z"}` becomes
  * `["z"]`, so the page would hand a widget a value nobody authored.

@@ -27,7 +27,7 @@ use Tests\TestCase;
  * PHPUnit drives it because the configs live in a PHP seeder and `php artisan test` is this
  * host's Done gate. No Composer dependency is added: neither opis/json-schema nor
  * justinrainbow/json-schema is in `vendor/`, and `node` is already a prerequisite of this
- * host (`grout:runtime`). As in StateFramingPinTest, the test never skips.
+ * host (`grout:studio`). As in StateFramingPinTest, the test never skips.
  *
  * THE ONE EXEMPTION. `widgets/webnubs-estimate.js` ships no form schema. That is legitimate:
  * FORM-001 obliges one only of a widget distribution that offers an editor, and the nub

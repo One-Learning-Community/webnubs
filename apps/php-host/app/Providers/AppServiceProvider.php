@@ -2,29 +2,24 @@
 
 namespace App\Providers;
 
-use App\Grout\Access\AccessTokens;
 use App\Grout\Authoring\AuthoringFiles;
 use App\Grout\Authoring\MigrationRunner;
 use App\Grout\Authoring\WidgetName;
-use App\Grout\Csp\CspNonce;
-use App\Grout\Learner\LearnerResolver;
-use App\Grout\Learner\RequestLearnerResolver;
-use App\Grout\Learner\SessionLearnerResolver;
+use App\Grout\ContentInstanceResolver;
 use App\Grout\Runtime\RuntimeBuilds;
-use App\Grout\State\AdapterConfiguration;
-use App\Grout\State\StateStore;
 use App\Grout\Support\NodeBinary;
 use App\Grout\Viewer\HostAsset;
-use App\Grout\Viewer\ImportMap;
-use App\Grout\Viewer\Isolation;
-use App\Grout\Viewer\SubresourceIntegrity;
-use App\Grout\Viewer\SubstrateClaims;
-use App\Grout\Viewer\ViewerConfiguration;
+use App\Grout\WidgetThemeHostThemes;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use WebNubs\Laravel\Delivery\Content\ContentResolver;
+use WebNubs\Laravel\Delivery\Learner\LearnerResolver;
+use WebNubs\Laravel\Delivery\Learner\SessionLearnerResolver;
+use WebNubs\Laravel\Delivery\Page\CspNonce;
+use WebNubs\Laravel\Delivery\Page\HostThemes;
 use WebNubs\Laravel\Registry\AuthoringFiles as RegistryAuthoringFiles;
 
 class AppServiceProvider extends ServiceProvider
@@ -34,17 +29,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->scoped(CspNonce::class);
-
-        $this->app->bind(RuntimeBuilds::class, fn () => new RuntimeBuilds(
-            public_path(config('grout.public_path')),
-            config('grout.runtime_dir'),
-            config('grout.runtime_record'),
-            config('grout.runtime_staging'),
-        ));
-
-        // The author page's build (`grout:studio`): a second RuntimeBuilds over its own
-        // directory, record and staging, published exactly as the runtime is.
+        // The author page's build (`grout:studio`): a RuntimeBuilds over its own directory, record
+        // and staging.
         $this->app->bind('grout.studio.builds', fn () => new RuntimeBuilds(
             public_path(config('grout.public_path')),
             config('grout.studio_dir'),
@@ -80,47 +66,18 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        // Scoped: each request hashes each file it serves at most once (INTEGRITY-004).
-        $this->app->scoped(SubresourceIntegrity::class);
-        $this->app->scoped(HostAsset::class, fn ($app) => new HostAsset(
+        // Page scripts that ship with this app (compose.js), versioned by their bytes.
+        $this->app->scoped(HostAsset::class, fn () => new HostAsset(
             public_path(config('grout.public_path')),
             asset(config('grout.public_path')),
-            $app->make(SubresourceIntegrity::class),
         ));
 
-        $this->app->bind(ImportMap::class, fn ($app) => new ImportMap(
-            config('grout.public_path'),
-            $app->make(RuntimeBuilds::class),
-            $app->make(HostAsset::class),
-            $app->make(SubresourceIntegrity::class),
-        ));
-
-        $this->app->bind(SubstrateClaims::class, fn ($app) => new SubstrateClaims($app->make(RuntimeBuilds::class)));
-
-        $this->app->bind(ViewerConfiguration::class, fn () => new ViewerConfiguration(
-            config('grout.public_path'),
-        ));
-
-        // Read at construction, so a capacity below STATE-010's floor fails the first
-        // request that needs the store rather than being declared to a viewer.
-        $this->app->bind(StateStore::class, fn () => new StateStore(
-            (int) config('grout.persistence.capacity_bytes'),
-            (string) config('grout.persistence.capacity_provenance'),
-            4 * (int) config('grout.persistence.capacity_bytes'),
-        ));
-
-        // THE SEAM. A request's learner is its bearer token's; otherwise the PAGE learner, which a
-        // platform with authenticated users replaces by re-giving this one contextual binding.
-        $this->app->bind(LearnerResolver::class, RequestLearnerResolver::class);
-        $this->app->when(RequestLearnerResolver::class)->needs(LearnerResolver::class)->give(SessionLearnerResolver::class);
-
-        $this->app->bind(AdapterConfiguration::class);
-
-        // Bearer tokens for the state, events and incidents endpoints (the frame-isolation spec).
-        $this->app->singleton(AccessTokens::class, fn () => new AccessTokens(
-            (int) config('grout.token_ttl'),
-            (int) config('grout.token_refresh_grace'),
-        ));
+        // The seams webnubs/laravel's learner delivery asks of its host: what a content id means,
+        // who the learner is (anonymous, one per browser session; a platform with authenticated
+        // users binds its own), and the host's theme per widget.
+        $this->app->bind(ContentResolver::class, ContentInstanceResolver::class);
+        $this->app->bind(LearnerResolver::class, SessionLearnerResolver::class);
+        $this->app->bind(HostThemes::class, WidgetThemeHostThemes::class);
     }
 
     /**
@@ -131,14 +88,11 @@ class AppServiceProvider extends ServiceProvider
         // Every view gets the response's CSP nonce as $cspNonce, for its own <style> blocks.
         // The policies allow no 'unsafe-inline' for styles (the viewer needs none: it adopts a
         // constructed sheet inside its own shadow root), so an inline style block without the
-        // nonce is refused. One scoped instance per request, shared with the CSP middleware.
+        // nonce is refused. One scoped instance per request, shared with the package's policy.
         View::composer('*', fn ($view) => $view->with('cspNonce', $this->app->make(CspNonce::class)->value()));
 
-        // A bad GROUT_ISOLATION fails every request, not only the framed ones.
-        Isolation::current();
-
         RateLimiter::for('grout', fn (Request $request) => Limit::perMinute(
-            (int) config('grout.persistence.requests_per_minute'),
+            (int) config('grout.requests_per_minute'),
         )->by($request->ip()));
     }
 }

@@ -3,17 +3,13 @@
 namespace App\Http\Controllers\Grout;
 
 use App\Grout\Authoring\AuthoringFiles;
+use App\Grout\Authoring\AuthoringViewerInputs;
 use App\Grout\Authoring\EntryPublisher;
 use App\Grout\Authoring\PublishUnavailable;
 use App\Grout\Authoring\TokenShape;
 use App\Grout\Authoring\WidgetName;
-use App\Grout\Csp\CspNonce;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Runtime\RuntimeNotBuilt;
-use App\Grout\Viewer\ImportMap;
-use App\Grout\Viewer\ModuleNotInstalled;
-use App\Grout\Viewer\SubresourceIntegrity;
-use App\Grout\Viewer\ViewerConfiguration;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
 use Illuminate\Contracts\View\View;
@@ -22,6 +18,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Delivery\Page\CspNonce;
+use WebNubs\Laravel\Delivery\Page\ModuleNotInstalled;
+use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
+use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
@@ -33,8 +33,8 @@ use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
  * `show` serves the page: the render path's own import map (nonced), the studio build's one
  * module script under its digest directory, and an inert JSON data block carrying the entry,
  * the installed module's facts, digest-bearing URLs for its authoring files, the save URL and
- * the CSRF token, and the preview's viewer inputs (ViewerConfiguration::previewFor). It never
- * calls ViewerConfiguration::for, which refuses an entry whose
+ * the CSRF token, and the preview's viewer inputs (AuthoringViewerInputs::previewFor). It never
+ * asks the package for the PUBLISHED content's inputs, which refuse an entry whose
  * configVersion differs from the installed schema's (MIGRATE-035): the author page is exactly
  * where such an entry is migrated (MIGRATE-033, MIGRATE-045).
  *
@@ -62,9 +62,9 @@ class AuthorController extends Controller
         ContentInstance $content,
         string $widget,
         AuthoringFiles $files,
-        ImportMap $importMap,
+        RuntimeImportMap $importMap,
         CspNonce $nonce,
-        ViewerConfiguration $viewer,
+        AuthoringViewerInputs $viewer,
         SubresourceIntegrity $integrity,
     ): View|Response {
         [$entry, $module, $formSchema] = $this->resolve($content, $widget, $files);
@@ -92,7 +92,7 @@ class AuthorController extends Controller
             'hasDraft' => $content->hasDraft(),
             'widgetId' => $entry['widgetId'],
             'moduleTitle' => app(WidgetName::class)->of($module, $locale),
-            'importMap' => $importMap->toArray(),
+            'importMap' => $importMap->forPage(),
             'nonce' => $nonce->value(),
             'studioScript' => asset("{$studioBase}/studio.js"),
             'studioStyle' => asset("{$studioBase}/studio.css"),

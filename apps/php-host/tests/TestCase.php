@@ -2,15 +2,17 @@
 
 namespace Tests;
 
-use App\Grout\Runtime\RuntimeBuilds;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\PrebuiltFixtures;
+use WebNubs\Laravel\Delivery\Prebuilt\PrebuiltSet;
+use WebNubs\Laravel\Delivery\Prebuilt\SetKind;
 
 abstract class TestCase extends BaseTestCase
 {
-    /** The runtime build every page-rendering test sees: a per-test temp root, never the live one. */
-    protected const RUNTIME_BUILD = 'feedfacecafe0001';
-
+    /** A per-test temp root: the registry's disks and staging, never the live ones. */
     protected string $runtimeRoot;
 
     protected function setUp(): void
@@ -18,26 +20,45 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->runtimeRoot = sys_get_temp_dir().'/grout-runtime-'.bin2hex(random_bytes(4));
-        File::ensureDirectoryExists("{$this->runtimeRoot}/public/runtime/".self::RUNTIME_BUILD);
+        File::ensureDirectoryExists("{$this->runtimeRoot}/public");
         File::ensureDirectoryExists("{$this->runtimeRoot}/storage");
-        file_put_contents("{$this->runtimeRoot}/storage/runtime.json", json_encode(['build' => self::RUNTIME_BUILD]));
-        // The build's own runtime.json, as @webnubs/host-runtime ships it (RuntimeManifestTest
-        // checks the fixture still maps what the package maps).
-        copy(base_path('tests/fixtures/runtime.json'), "{$this->runtimeRoot}/public/runtime/".self::RUNTIME_BUILD.'/runtime.json');
 
         // A build command records the node that ran it; never into the live storage/.
         config(['grout.node_record' => "{$this->runtimeRoot}/storage/node.json"]);
-
-        $this->app->instance(RuntimeBuilds::class, new RuntimeBuilds(
-            "{$this->runtimeRoot}/public",
-            'runtime',
-            "{$this->runtimeRoot}/storage/runtime.json",
-            "{$this->runtimeRoot}/storage/runtime-incoming",
-        ));
+        // A test with a database gets what every page needs: an active runtime and player.
+        if (in_array(RefreshDatabase::class, class_uses_recursive($this), true)) {
+            $this->installDeliverySets();
+        }
     }
 
     /**
-     * The fixture runtime.json every test build carries.
+     * Install the fixture runtime and player, as `webnubs:runtime` and `webnubs:player` do.
+     *
+     * They are placed on the registry's module disk and staged beside it (one filesystem): under
+     * the temp root, never public/. The disk and staging settings are put back afterwards, and the
+     * disk forgotten, so a test that points the registry at roots of its own gets its own disk.
+     */
+    protected function installDeliverySets(): void
+    {
+        $keys = ['filesystems.disks.grout_public.root', 'webnubs.registry.staging'];
+        $before = array_map(config(...), array_combine($keys, $keys));
+        config([
+            'filesystems.disks.grout_public.root' => "{$this->runtimeRoot}/public",
+            'webnubs.registry.staging' => "{$this->runtimeRoot}/storage/install-incoming",
+        ]);
+
+        try {
+            $sets = $this->app->make(PrebuiltSet::class);
+            $sets->installFolder(SetKind::Runtime, PrebuiltFixtures::runtimeDir());
+            $sets->installFolder(SetKind::Player, PrebuiltFixtures::playerDir());
+        } finally {
+            config($before);
+            Storage::forgetDisk('grout_public');
+        }
+    }
+
+    /**
+     * The fixture runtime.json every test runtime carries.
      *
      * @return array{imports: array<string, string>, viewer: string, files: array<string, string>, substrates: list<array<string, string>>, optional: array<string, mixed>}
      */

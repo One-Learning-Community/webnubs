@@ -30,11 +30,11 @@ MARK="burst.$(date +%s).$$"
 
 curl -sS -c "$JAR" -b "$JAR" -o "$WORK/page.html" "$BASE/content/estimation-demo"
 TOKEN="$(php -r '
-  preg_match("/<script type=\"application\/json\" id=\"grout-data\">(.*?)<\/script>/s", file_get_contents($argv[1]), $m);
+  preg_match("/<script type=\"application\/json\" data-grout-data>(.*?)<\/script>/s", file_get_contents($argv[1]), $m);
   echo json_decode($m[1] ?? "null", true)["persistence"]["token"] ?? "";
 ' "$WORK/page.html")"
 if [ -z "$TOKEN" ]; then
-  echo "FAIL: no bearer token in the page's grout-data block" >&2
+  echo "FAIL: no bearer token in the page's data block" >&2
   exit 1
 fi
 
@@ -72,7 +72,7 @@ echo
 failed=0
 bad_status="$(cat "$WORK"/out.* | awk '$3 !~ /^2/' | wc -l | tr -d ' ')"
 bad_put="$(grep -h '^put ' "$WORK"/out.* | grep -vc '{"ok":true}' || true)"
-stored="$(cd "$APP" && php artisan tinker --execute="echo App\Models\LearningEvent::where('verb', '$MARK')->count();")"
+stored="$(cd "$APP" && php artisan tinker --execute="echo WebNubs\Laravel\Delivery\Models\LearningEvent::where('verb', '$MARK')->count();")"
 locked=0
 [ -f "$LOG" ] && locked="$(tail -c +"$((LOG_BEFORE + 1))" "$LOG" | grep -c 'database is locked' || true)"
 

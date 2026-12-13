@@ -128,7 +128,7 @@ class ContentConfigTest extends TestCase
     private function pageConfig(string $publicId): string
     {
         $html = $this->get("/content/{$publicId}")->assertOk()->getContent();
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m);
         $boot = json_decode($m[1] ?? 'null', false, flags: JSON_THROW_ON_ERROR);
 
         return json_encode($boot->content->widgets[0]->config, self::FLAGS);

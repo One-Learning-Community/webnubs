@@ -177,6 +177,20 @@ final class PlayerComponentTest extends DeliveryTestCase
         $this->assertStringNotContainsString('sandbox', $csp);
     }
 
+    #[Test]
+    public function the_inline_parameter_keeps_blob_under_frame_isolation_and_bare_does_not(): void
+    {
+        config(['webnubs.delivery.isolation' => 'frame']);
+        $header = \WebNubs\Laravel\Delivery\Http\Middleware\PlayerPolicyHeader::class;
+        \Illuminate\Support\Facades\Route::middleware(['web', $header.':inline'])->get('/editor', fn () => 'editor');
+        \Illuminate\Support\Facades\Route::middleware(['web', $header])->get('/learner', fn () => 'learner');
+
+        $this->assertStringContainsString("script-src 'self' blob:", $this->get('/editor')->headers->get('Content-Security-Policy'));
+        $learner = $this->get('/learner')->headers->get('Content-Security-Policy');
+        $this->assertStringNotContainsString('blob:', $learner);
+        $this->assertStringContainsString('frame-src', $learner);
+    }
+
     /** @return list<array<string, mixed>> */
     private function blocks(string $html): array
     {

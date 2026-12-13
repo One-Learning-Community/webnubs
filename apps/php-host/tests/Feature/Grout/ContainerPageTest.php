@@ -198,24 +198,28 @@ class ContainerPageTest extends TestCase
     }
 
     #[Test]
-    public function an_uninstalled_child_is_refused_as_plain_text(): void
+    public function an_uninstalled_child_is_refused_in_the_placement_as_escaped_text(): void
     {
         $this->installSampleModules();
         InstalledModule::where('path', 'widgets/webnubs-widget-short-answer.js')->delete();
 
-        $response = $this->get('/content/unit-review')->assertStatus(503);
-        $this->assertSame('text/plain; charset=utf-8', $response->headers->get('Content-Type'));
+        $response = $this->get('/content/unit-review')->assertOk();
         $response->assertSee('webnubs:install');
+        $this->assertStringNotContainsString('data-grout-data', $response->getContent());
 
         $hostile = '<img src=x onerror=alert(1)>';
         $content = ContentInstance::where('public_id', 'unit-review')->firstOrFail();
         $widgets = $content->widgets;
-        $widgets[3]['widgetId'] = $hostile;
+        // The entry the refusal names (the first one whose module is gone) carries the hostile id.
+        $widgets[array_search('unit-review-reflection', array_column($widgets, 'widgetId'), true)]['widgetId'] = $hostile;
         $content->update(['widgets' => $widgets]);
+        // A second request in one test shares the container: drop the first one's page data.
+        $this->app->forgetScopedInstances();
 
-        $response = $this->get('/content/unit-review')->assertStatus(503);
-        $this->assertSame('text/plain; charset=utf-8', $response->headers->get('Content-Type'));
+        $response = $this->get('/content/unit-review')->assertOk();
         $response->assertSee('webnubs:install');
+        $response->assertDontSee($hostile, escape: false);
+        $response->assertSee($hostile);
     }
 
     /** @param callable(array<string, mixed>): array<string, mixed> $edit */
@@ -256,7 +260,7 @@ class ContainerPageTest extends TestCase
 
     private function bootJson(string $html): stdClass
     {
-        $this->assertSame(1, preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m));
+        $this->assertSame(1, preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m));
 
         return json_decode($m[1], false, 512, JSON_THROW_ON_ERROR);
     }

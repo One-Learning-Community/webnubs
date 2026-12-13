@@ -150,7 +150,7 @@ class CompositionTest extends TestCase
 
         $this->assertSame(['widgets' => $draft, 'draft_widgets' => null], self::columns($publicId));
         $html = $this->get("/content/{$publicId}")->assertOk()->getContent();
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m);
         $entry = json_decode($m[1], false, 512, JSON_THROW_ON_ERROR)->content->widgets[0];
         $this->assertSame($widgetId, $entry->widgetId);
         $this->assertEquals(new \stdClass, $entry->config);
@@ -651,7 +651,7 @@ class CompositionTest extends TestCase
     public function a_seeded_content_page_is_byte_identical_while_its_content_has_a_draft(): void
     {
         $data = function (): string {
-            preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $this->get('/content/estimation-demo')->assertOk()->getContent(), $m);
+            preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $this->get('/content/estimation-demo')->assertOk()->getContent(), $m);
 
             return preg_replace('/"token":"grt_[A-Za-z0-9_-]{43}"/', '"token":"grt_masked"', $m[1]);
         };

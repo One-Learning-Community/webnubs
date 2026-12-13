@@ -158,7 +158,7 @@ trait InstallsDistributions
     /** @return array<mixed> the page's grout-data */
     protected function groutData(string $html): array
     {
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m);
 
         return json_decode($m[1] ?? 'null', true, flags: JSON_THROW_ON_ERROR);
     }

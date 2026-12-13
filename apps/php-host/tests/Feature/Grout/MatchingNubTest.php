@@ -180,7 +180,7 @@ class MatchingNubTest extends TestCase
 
     private static function contentData(string $html): object
     {
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m);
 
         return json_decode($m[1] ?? 'null', false, 512, JSON_THROW_ON_ERROR);
     }

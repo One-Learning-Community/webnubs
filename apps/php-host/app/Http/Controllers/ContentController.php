@@ -2,16 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Grout\Csp\CspNonce;
-use App\Grout\State\AdapterConfiguration;
-use App\Grout\Viewer\HostAsset;
-use App\Grout\Viewer\ImportMap;
-use App\Grout\Viewer\Isolation;
-use App\Grout\Viewer\ViewerConfiguration;
-use App\Http\Middleware\GroutFrameContentSecurityPolicy;
 use App\Models\ContentInstance;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 class ContentController extends Controller
@@ -27,51 +19,15 @@ class ContentController extends Controller
         ]);
     }
 
-    public function show(
-        ContentInstance $content,
-        Request $request,
-        ViewerConfiguration $viewer,
-        AdapterConfiguration $persistence,
-        ImportMap $importMap,
-        CspNonce $nonce,
-        HostAsset $assets,
-    ): View {
-        // Frame mode: this page is grout-embed.js's first customer, configured from inert JSON as a
-        // third party's page would be. It runs no viewer and carries no import map.
-        if (Isolation::current() === Isolation::Frame) {
-            $embedUrl = $importMap->runtimeAsset('grout-embed.js');
-
-            return view('content.show-framed', [
-                'content' => $content,
-                // One entry, so grout-embed.js is integrity-checked like every other module the
-                // host serves (INTEGRITY-004); embed-page.js imports the bare specifier.
-                'embedMap' => [
-                    'imports' => ['grout-embed' => $embedUrl],
-                    'integrity' => array_filter([$embedUrl => $importMap->runtimeAssetIntegrity('grout-embed.js')]),
-                ],
-                'embed' => [
-                    'embedUrl' => $embedUrl,
-                    'frameUrl' => route('content.frame', $content),
-                    'title' => $content->title,
-                    'hostOrigin' => GroutFrameContentSecurityPolicy::hostOrigin(),
-                    'contentInstanceId' => $content->public_id,
-                    'persistence' => $persistence->for($request, $content),
-                ],
-                'nonce' => $nonce->value(),
-                'embedPageUrl' => $assets->url('embed-page.js'),
-                'embedPageIntegrity' => $assets->integrity('embed-page.js'),
-                'authorLinks' => $this->authorLinks($content),
-                'composeUrl' => config('grout.authoring.enabled') === true ? route('author.compose', $content) : null,
-            ]);
-        }
-
+    /**
+     * The learner page. What it carries of the player (import map, boot script, the content's
+     * data block and bearer token) is `<x-webnubs::player>`'s, in content.show: webnubs/laravel's
+     * delivery. This controller adds only the page around it and the author links.
+     */
+    public function show(ContentInstance $content): View
+    {
         return view('content.show', [
             'content' => $content,
-            'viewer' => [...$viewer->for($content), 'persistence' => $persistence->for($request, $content)],
-            'importMap' => $importMap->toArray(),
-            'nonce' => $nonce->value(),
-            'bootUrl' => $assets->url('boot.js'),
-            'bootIntegrity' => $assets->integrity('boot.js'),
             'authorLinks' => $this->authorLinks($content),
             // The composition page (quick task 260928-g4h), linked only where authoring is on.
             'composeUrl' => config('grout.authoring.enabled') === true ? route('author.compose', $content) : null,

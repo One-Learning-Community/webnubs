@@ -180,8 +180,8 @@ class CompositionOperationsTest extends TestCase
     public function an_id_holding_orphaned_state_or_removed_from_the_draft_is_retired(): void
     {
         $content = ContentInstance::where('public_id', 'estimation-demo')->sole();
-        DB::table('learner_states')->insert([
-            'learner_key' => str_repeat('a', 32), 'content_instance_id' => $content->id, 'widget_id' => 'ghost-abcd',
+        DB::table('webnubs_learner_states')->insert([
+            'learner_key' => str_repeat('a', 32), 'content_id' => $content->public_id, 'widget_id' => 'ghost-abcd',
             'value' => '"x"', 'created_at' => now(), 'updated_at' => now(),
         ]);
         $this->op('/author/content/estimation-demo/remove', ['widgetId' => 'estimation-earth-circumference'])->assertOk();
@@ -247,15 +247,15 @@ class CompositionOperationsTest extends TestCase
     public function copying_content_makes_a_fresh_instance_whose_draft_is_the_sources_authoring_copy(): void
     {
         $this->seedLearnerRows();
-        $rowsBefore = DB::table('learner_states')->count();
+        $rowsBefore = DB::table('webnubs_learner_states')->count();
 
         $answer = self::answer($this->op('/author/content', ['title' => 'Unit review again', 'copyOf' => 'unit-review'])->assertOk());
 
         $publicId = basename(parse_url($answer->url, PHP_URL_PATH));
         $this->assertMatchesRegularExpression('/^unit-review-again-[a-z][a-z0-9]{3}$/', $publicId);
         $this->assertSame(['widgets' => '[]', 'draft_widgets' => self::columns('unit-review')['widgets']], self::columns($publicId));
-        $this->assertSame($rowsBefore, DB::table('learner_states')->count(), 'no learner state is copied');
-        $this->assertSame(0, DB::table('learner_states')->where('content_instance_id', ContentInstance::where('public_id', $publicId)->value('id'))->count());
+        $this->assertSame($rowsBefore, DB::table('webnubs_learner_states')->count(), 'no learner state is copied');
+        $this->assertSame(0, DB::table('webnubs_learner_states')->where('content_id', $publicId)->count());
 
         $this->assertStringNotContainsString($publicId, $this->get('/')->assertOk()->getContent(), 'nothing published, so not on the learner index');
         $this->op("/author/content/{$publicId}/publish")->assertOk()->assertExactJson(['ok' => true]);
@@ -301,7 +301,7 @@ class CompositionOperationsTest extends TestCase
         $learnerA = session('grout.learner_key');
         $tables = fn () => array_map(
             fn (string $table) => DB::table($table)->orderBy('id')->get()->map(fn ($row) => (array) $row)->all(),
-            ['learner_states' => 'learner_states', 'learning_events' => 'learning_events', 'state_incidents' => 'state_incidents'],
+            ['webnubs_learner_states', 'webnubs_learning_events', 'webnubs_state_incidents'],
         );
         $before = $tables();
 
@@ -451,16 +451,16 @@ class CompositionOperationsTest extends TestCase
     {
         $content = ContentInstance::where('public_id', 'estimation-demo')->sole();
         foreach (['estimation-seconds-per-day', 'estimation-earth-circumference'] as $widget) {
-            DB::table('learner_states')->insert([
-                'learner_key' => str_repeat('b', 32), 'content_instance_id' => $content->id, 'widget_id' => $widget,
+            DB::table('webnubs_learner_states')->insert([
+                'learner_key' => str_repeat('b', 32), 'content_id' => $content->public_id, 'widget_id' => $widget,
                 'value' => '{"b":true}', 'created_at' => '2026-09-28 10:00:00', 'updated_at' => '2026-09-28 10:00:00',
             ]);
-            DB::table('learning_events')->insert([
-                'learner_key' => str_repeat('b', 32), 'content_instance_id' => $content->id, 'widget_id' => $widget,
+            DB::table('webnubs_learning_events')->insert([
+                'learner_key' => str_repeat('b', 32), 'content_id' => $content->public_id, 'widget_id' => $widget,
                 'verb' => 'item.responded', 'event' => '{"verb":"item.responded","payload":{}}', 'created_at' => '2026-09-28 10:00:00',
             ]);
-            DB::table('state_incidents')->insert([
-                'learner_key' => str_repeat('b', 32), 'content_instance_id' => $content->id, 'widget_id' => $widget,
+            DB::table('webnubs_state_incidents')->insert([
+                'learner_key' => str_repeat('b', 32), 'content_id' => $content->public_id, 'widget_id' => $widget,
                 'kind' => 'discarded', 'reason' => 'unknown-version', 'created_at' => '2026-09-28 10:00:00',
             ]);
         }

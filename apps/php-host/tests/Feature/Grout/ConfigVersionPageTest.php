@@ -58,32 +58,32 @@ class ConfigVersionPageTest extends TestCase
     }
 
     #[Test]
-    public function c3_an_entry_at_the_wrong_config_version_refuses_the_page(): void
+    public function c3_an_entry_at_the_wrong_config_version_is_refused_in_its_own_placement(): void
     {
         $this->setEntry('photosynthesis-demo', 'photosynthesis-inputs', 2);
 
-        $response = $this->get('/content/photosynthesis-demo')->assertStatus(503);
+        $response = $this->get('/content/photosynthesis-demo')->assertOk();
 
-        $this->assertSame('text/plain; charset=utf-8', $response->headers->get('Content-Type'));
-        $body = $response->getContent();
+        $body = $this->refusal($response);
         foreach (['MIGRATE-035', 'ENVELOPE-005', '"photosynthesis-inputs"', '"widgets/webnubs-widget-mcq.js"', 'configVersion 2', 'configVersion 1'] as $needle) {
             $this->assertStringContainsString($needle, $body);
         }
-        $this->assertStringNotContainsString('grout-data', $body);
-        $this->assertStringNotContainsString('importmap', $body);
+        $this->assertStringNotContainsString('data-grout-data', $response->getContent());
+        $this->assertStringContainsString('data-grout-status data-ok="false"', $response->getContent());
     }
 
     #[Test]
-    public function c4_a_mismatched_container_child_refuses_the_whole_page(): void
+    public function c4_a_mismatched_container_child_refuses_the_whole_content(): void
     {
         $this->setEntry('unit-review', 'unit-review-reflection', 5);
 
-        $response = $this->get('/content/unit-review')->assertStatus(503);
+        $response = $this->get('/content/unit-review')->assertOk();
+        $body = $this->refusal($response);
 
-        $this->assertStringContainsString('MIGRATE-035', $response->getContent());
-        $this->assertStringContainsString('"unit-review-reflection"', $response->getContent());
-        $this->assertStringContainsString('"widgets/webnubs-widget-short-answer.js"', $response->getContent());
-        $this->assertStringNotContainsString('grout-data', $response->getContent());
+        $this->assertStringContainsString('MIGRATE-035', $body);
+        $this->assertStringContainsString('"unit-review-reflection"', $body);
+        $this->assertStringContainsString('"widgets/webnubs-widget-short-answer.js"', $body);
+        $this->assertStringNotContainsString('data-grout-data', $response->getContent());
     }
 
     #[Test]
@@ -94,10 +94,9 @@ class ConfigVersionPageTest extends TestCase
         unset($widgets[0]['configVersion']);
         $content->update(['widgets' => $widgets]);
 
-        $response = $this->get('/content/photosynthesis-demo')->assertStatus(503);
+        $response = $this->get('/content/photosynthesis-demo')->assertOk();
 
-        $this->assertSame('text/plain; charset=utf-8', $response->headers->get('Content-Type'));
-        $this->assertStringContainsString('MIGRATE-035', $response->getContent());
+        $this->assertStringContainsString('MIGRATE-035', $this->refusal($response));
     }
 
     #[Test]
@@ -105,7 +104,7 @@ class ConfigVersionPageTest extends TestCase
     {
         $this->setEntry('photosynthesis-demo', 'photosynthesis-inputs', '1');
 
-        $this->assertStringContainsString('MIGRATE-035', $this->get('/content/photosynthesis-demo')->assertStatus(503)->getContent());
+        $this->assertStringContainsString('MIGRATE-035', $this->refusal($this->get('/content/photosynthesis-demo')->assertOk()));
     }
 
     #[Test]
@@ -134,10 +133,18 @@ class ConfigVersionPageTest extends TestCase
         $content->update(['widgets' => $widgets]);
     }
 
+    /** The text of the page's one refused placement's status line. */
+    private function refusal(TestResponse $response): string
+    {
+        $this->assertSame(1, preg_match('/<p data-grout-status data-ok="false">(.*?)<\/p>/s', $response->getContent(), $m), 'no refused placement');
+
+        return html_entity_decode($m[1], ENT_QUOTES);
+    }
+
     /** @return array<mixed> */
     private function boot(TestResponse $response): array
     {
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $response->getContent(), $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $response->getContent(), $m);
 
         return json_decode($m[1] ?? 'null', true, flags: JSON_THROW_ON_ERROR);
     }

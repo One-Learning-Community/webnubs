@@ -4,11 +4,8 @@ namespace App\Http\Controllers\Grout;
 
 use App\Grout\Authoring\TokenShape;
 use App\Grout\Authoring\WidgetName;
-use App\Grout\Csp\CspNonce;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Runtime\RuntimeNotBuilt;
-use App\Grout\Viewer\ImportMap;
-use App\Grout\Viewer\SubresourceIntegrity;
 use App\Http\Controllers\Controller;
 use App\Models\WidgetTheme;
 use Illuminate\Contracts\View\View;
@@ -17,6 +14,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Delivery\Page\CspNonce;
+use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
+use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
@@ -37,7 +37,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
  */
 class WidgetThemeController extends Controller
 {
-    public function index(ImportMap $importMap, CspNonce $nonce, SubresourceIntegrity $integrity): View|Response
+    public function index(RuntimeImportMap $importMap, CspNonce $nonce, SubresourceIntegrity $integrity): View|Response
     {
         /** @var RuntimeBuilds $studio */
         $studio = app('grout.studio.builds');
@@ -74,7 +74,7 @@ class WidgetThemeController extends Controller
             ->all();
 
         return view('author.widgets', [
-            'importMap' => $importMap->toArray(),
+            'importMap' => $importMap->forPage(),
             'nonce' => $nonce->value(),
             'studioScript' => asset("{$studioBase}/studio.js"),
             'studioStyle' => asset("{$studioBase}/studio.css"),

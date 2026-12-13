@@ -3,7 +3,6 @@
 namespace Tests\Feature\Grout;
 
 use App\Models\ContentInstance;
-use App\Models\LearnerState;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -12,6 +11,7 @@ use stdClass;
 use Tests\Feature\Grout\Concerns\InstallsSampleModules;
 use Tests\Feature\Grout\Concerns\SendsGroutBearer;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\Models\LearnerState;
 
 /**
  * The operator page for a container: the children's state stays under their own widgetIds

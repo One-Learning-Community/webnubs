@@ -8,14 +8,16 @@ use RuntimeException;
 use WebNubs\Laravel\Support\Filesystems;
 
 /**
- * The host-provided runtime as immutable, content-addressed builds (MODULE-023).
+ * A build as an immutable, content-addressed directory (MODULE-023's pinned immutable URL), as the
+ * author page's studio build is published. The runtime and the player are webnubs/laravel's
+ * PrebuiltSet, which places them the same way.
  *
- * `grout:runtime` builds into newStagingDir(), which is OUTSIDE the web root, so a build in
+ * `grout:studio` builds into newStagingDir(), which is OUTSIDE the web root, so a build in
  * progress or a failed one is never fetchable by URL. publish() names the whole output set by
  * its tree digest and moves it to `<publicRoot>/<runtimeDir>/<build>/` with one `rename()`,
  * then records that build as active in the runtime record (`{"build":"<build>"}`). The rename
  * is atomic only within one filesystem, so staging and public must share one, and a staging
- * directory on another device is refused rather than copied. The import map reads the record
+ * directory on another device is refused rather than copied. The author page reads the record
  * through active(). One directory per build keeps the chunks' relative imports working, and
  * no build directory is ever replaced: a URL under it names the same bytes for its lifetime.
  */

@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Grout;
 
-use App\Grout\Learner\LearnerResolver;
-use App\Grout\State\StateStore;
-use App\Grout\Viewer\SubstrateClaims;
+use App\Grout\OperatorSummary;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use WebNubs\Laravel\Delivery\Learner\LearnerResolver;
+use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
 
 /**
  * GET /operator/content/{content}: a single-learner debug view, NOT an access-controlled
@@ -17,12 +17,12 @@ use Illuminate\Http\Request;
  */
 class OperatorController extends Controller
 {
-    public function show(ContentInstance $content, Request $request, LearnerResolver $learners, StateStore $store, SubstrateClaims $substrates): View
+    public function show(ContentInstance $content, Request $request, LearnerResolver $learners, OperatorSummary $summary, RuntimeImportMap $runtime): View
     {
         return view('operator.show', [
             'content' => $content,
-            'summary' => $store->attemptSummary($learners->current($request), $content),
-            'substrates' => $substrates->all(),
+            'summary' => $summary->for($learners->current($request), $content->public_id),
+            'substrates' => $runtime->substrates(),
         ]);
     }
 }

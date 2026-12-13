@@ -2,14 +2,14 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\State\AttemptRecord;
-use App\Models\LearnerState;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\SendsGroutBearer;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\Models\LearnerState;
+use WebNubs\Laravel\Delivery\State\AttemptRecord;
 use WebNubs\Laravel\Integrity\Integrity;
 use WebNubs\Laravel\Registry\Installer;
 use WebNubs\Laravel\Registry\Models\InstalledModule;

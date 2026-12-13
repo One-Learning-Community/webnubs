@@ -359,7 +359,7 @@ class CompositionContainerTest extends TestCase
     public function the_seeded_container_passes_every_host_rule_and_republishes_byte_identically(): void
     {
         $before = self::columns('unit-review');
-        $data = fn () => preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $this->get('/content/unit-review')->assertOk()->getContent(), $m) === 1 ? preg_replace('/"token":"grt_[A-Za-z0-9_-]{43}"/', '"token":"grt_masked"', $m[1]) : null;
+        $data = fn () => preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $this->get('/content/unit-review')->assertOk()->getContent(), $m) === 1 ? preg_replace('/"token":"grt_[A-Za-z0-9_-]{43}"/', '"token":"grt_masked"', $m[1]) : null;
         $page = $data();
 
         $this->op('/author/content/unit-review/move', ['widgetId' => 'unit-review-oxygen', 'direction' => 'down'])->assertOk()->assertJson(['ok' => true]);

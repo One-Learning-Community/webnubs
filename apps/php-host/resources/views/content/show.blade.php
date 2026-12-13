@@ -3,23 +3,16 @@
 @section('title', $content->title)
 
 {{--
-  The import map is an inline script and needs the response's CSP nonce, or the
-  browser drops it silently (F-07). See GroutContentSecurityPolicy.
-
-  @json escapes <, >, & and quotes, so author-supplied content inside the JSON
-  block cannot close the <script> element early. That escaping is the boundary
-  between "inert JSON" and "a way to inject markup".
+  The player is webnubs/laravel's: its import map and boot script carry the response's CSP nonce
+  (the browser drops a nonce-less map silently, F-07), and the content's data block is inert JSON
+  that cannot close its own element early. A placement refused for its module or its
+  configVersion says so in its own status line.
 --}}
-@push('head')
-<script type="importmap" nonce="{{ $nonce }}">@json($importMap)</script>
-@endpush
-
 @section('body')
 {{-- One main landmark around everything the page is for, the viewer's region included, so a
      widget's content is never outside a landmark (axe `region`). --}}
 <main>
 <h1>{{ $content->title }}</h1>
-<p id="status">booting…</p>
 <p><a href="{{ route('operator.content', $content) }}">Operator view for this session's learner</a></p>
 @if ($composeUrl !== null)
 <nav aria-label="Author this content">
@@ -31,10 +24,6 @@
   </ul>
 </nav>
 @endif
-<div id="viewer"></div>
+<x-webnubs::player :contents="[$content->public_id]" />
 </main>
-
-<script type="application/json" id="grout-data">@json($viewer)</script>
-@include('content.partials.boot-failure', ['src' => $bootUrl, 'file' => 'boot.js'])
-<script type="module" src="{{ $bootUrl }}" integrity="{{ $bootIntegrity }}"></script>
 @endsection

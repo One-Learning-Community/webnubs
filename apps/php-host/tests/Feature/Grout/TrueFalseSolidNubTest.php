@@ -89,7 +89,7 @@ class TrueFalseSolidNubTest extends TestCase
 
         $html = $this->get('/content/true-false-solid-demo')->assertOk()->getContent();
 
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $boot);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $boot);
         $entry = json_decode($boot[1], false, 512, JSON_THROW_ON_ERROR)->content->widgets[0];
         $this->assertSame('boiling-point-statement-solid', $entry->widgetId);
         $this->assertSame('./'.$this->nub->served_path, $entry->module->path);

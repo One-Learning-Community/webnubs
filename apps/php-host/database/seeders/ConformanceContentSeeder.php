@@ -56,12 +56,12 @@ class ConformanceContentSeeder extends Seeder
                     ],
                 ],
             ]);
-            $ids[] = $content->id;
+            $ids[] = $content->public_id;
         }
 
         DB::transaction(function () use ($ids) {
-            foreach (['learner_states', 'learning_events', 'state_incidents'] as $table) {
-                DB::table($table)->whereIn('content_instance_id', $ids)->delete();
+            foreach (['webnubs_learner_states', 'webnubs_learning_events', 'webnubs_state_incidents'] as $table) {
+                DB::table($table)->whereIn('content_id', $ids)->delete();
             }
         });
     }

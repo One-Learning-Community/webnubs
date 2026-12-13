@@ -60,7 +60,7 @@ class ConformanceContentTest extends TestCase
     {
         foreach (self::CASES as $case) {
             $html = $this->get("/content/grout-conformance-{$case}")->assertOk()->getContent();
-            $this->assertStringContainsString('<div id="viewer"></div>', $html);
+            $this->assertStringContainsString('<div data-grout-viewer></div>', $html);
             $this->assertStringContainsString('grout-host-probe.js', $html);
 
             $this->get("/operator/content/grout-conformance-{$case}")->assertOk();
@@ -84,10 +84,24 @@ class ConformanceContentTest extends TestCase
             $this->raw('POST', '/grout/incidents', '{"contentInstanceId":"grout-conformance-channel","widgetId":"grout-host-probe","reason":"corrupt"}')
                 ->assertUnauthorized();
 
-            $this->assertSame(0, DB::table('learner_states')->count(), "flag {$label} wrote state");
-            $this->assertSame(0, DB::table('learning_events')->count(), "flag {$label} wrote an event");
-            $this->assertSame(0, DB::table('state_incidents')->count(), "flag {$label} wrote an incident");
+            $this->assertSame(0, DB::table('webnubs_learner_states')->count(), "flag {$label} wrote state");
+            $this->assertSame(0, DB::table('webnubs_learning_events')->count(), "flag {$label} wrote an event");
+            $this->assertSame(0, DB::table('webnubs_state_incidents')->count(), "flag {$label} wrote an incident");
         }
+    }
+
+    #[Test]
+    public function a_valid_bearer_token_for_hidden_conformance_content_is_not_found_too(): void
+    {
+        // The delivery routes ask this host's ContentResolver, whose model scope hides the instance.
+        config(['grout.conformance.enabled' => false]);
+        $this->useGroutBearer('grout-conformance-channel');
+
+        $this->getJson('/grout/state/grout-conformance-channel/grout-host-probe')->assertNotFound();
+        $this->raw('PUT', '/grout/state/grout-conformance-channel/grout-host-probe', '{"value":{"marker":"x"}}')->assertNotFound();
+        $this->raw('POST', '/grout/events', '{"contentInstanceId":"grout-conformance-channel","widgetId":"grout-host-probe","event":{"verb":"probe.checked"}}')->assertNotFound();
+        $this->assertSame(0, DB::table('webnubs_learner_states')->count());
+        $this->assertSame(0, DB::table('webnubs_learning_events')->count());
     }
 
     #[Test]
@@ -150,15 +164,15 @@ class ConformanceContentTest extends TestCase
         $real = ContentInstance::where('public_id', 'estimation-demo')->sole();
 
         foreach ([$probe, $real] as $content) {
-            DB::table('learner_states')->insert(['learner_key' => str_repeat('a', 32), 'content_instance_id' => $content->id, 'widget_id' => 'w', 'value' => '{}']);
-            DB::table('learning_events')->insert(['learner_key' => str_repeat('a', 32), 'content_instance_id' => $content->id, 'widget_id' => 'w', 'verb' => 'v', 'event' => '{}']);
-            DB::table('state_incidents')->insert(['learner_key' => str_repeat('a', 32), 'content_instance_id' => $content->id, 'widget_id' => 'w', 'kind' => 'write_refused', 'code' => 'budget']);
+            DB::table('webnubs_learner_states')->insert(['learner_key' => str_repeat('a', 32), 'content_id' => $content->public_id, 'widget_id' => 'w', 'value' => '{}']);
+            DB::table('webnubs_learning_events')->insert(['learner_key' => str_repeat('a', 32), 'content_id' => $content->public_id, 'widget_id' => 'w', 'verb' => 'v', 'event' => '{}']);
+            DB::table('webnubs_state_incidents')->insert(['learner_key' => str_repeat('a', 32), 'content_id' => $content->public_id, 'widget_id' => 'w', 'kind' => 'write_refused', 'code' => 'budget']);
         }
 
         $this->seed(ConformanceContentSeeder::class);
 
-        foreach (['learner_states', 'learning_events', 'state_incidents'] as $table) {
-            $this->assertSame([$real->id], DB::table($table)->pluck('content_instance_id')->all(), $table);
+        foreach (['webnubs_learner_states', 'webnubs_learning_events', 'webnubs_state_incidents'] as $table) {
+            $this->assertSame([$real->public_id], DB::table($table)->pluck('content_id')->all(), $table);
         }
     }
 

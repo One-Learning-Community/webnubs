@@ -12,8 +12,8 @@ use Throwable;
  * Which node binary the author page's save runs its server-side check with, at request time.
  *
  * A web server's PATH is often not a shell's. Herd's PHP-FPM, for one, has no nvm on it, so a
- * bare `node` there is "not found" and every save fails closed. The build commands
- * (`grout:runtime`, `grout:studio`) run from a shell where node IS on PATH, so each records the
+ * bare `node` there is "not found" and every save fails closed. The build command
+ * (`grout:studio`) runs from a shell where node IS on PATH, so it records the
  * absolute path of the node that ran it in `storage/app/grout/node.json`:
  * `{"binary": "<realpath>", "version": "<process.version>"}`. The host then configures itself.
  *
@@ -46,7 +46,7 @@ final readonly class NodeBinary
         $skipped = match (true) {
             $recorded !== null => "the recorded binary \"{$recorded}\" in node.json no longer exists or is not executable",
             is_file($this->recordFile) => 'node.json is not a valid record',
-            default => 'there is no node.json (run `php artisan grout:studio` or `grout:runtime`)',
+            default => 'there is no node.json (run `php artisan grout:studio`)',
         };
 
         return [

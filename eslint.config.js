@@ -78,7 +78,7 @@ export default [
       'apps/*/public/**',
       // Composer's dependency tree for the Laravel host: third-party code, the PHP
       // counterpart of `node_modules`, that no author of this repository wrote. Only
-      // `vendor/` — the app's authored `scripts/build-runtime.mjs` stays under the
+      // `vendor/` — the app's authored `scripts/build-studio.mjs` stays under the
       // published rules.
       'apps/php-host/vendor/**',
       // The same for the Laravel package's own `composer install` (php/laravel holds no JS).

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\State\AttemptRecord;
 use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\State\AttemptRecord;
 
 /**
  * The server's framing equals the browser adapter's `hostBookkeepingBytes`, byte for byte.
@@ -14,7 +14,7 @@ use Tests\TestCase;
  * SHARED FIXTURE: `php artisan test` is this host's Done gate, and this way it catches drift
  * in EITHER implementation. With a fixture, drift on the JS side would be caught only by a
  * second runner that nothing obliges anyone to run. `node` is already a prerequisite of this
- * host (`grout:runtime` and the nub's own tests), so this adds no dependency. The test never
+ * host (`grout:studio` and the nub's own tests), so this adds no dependency. The test never
  * skips: a skipped pin is a silently lost pin.
  */
 class StateFramingPinTest extends TestCase
@@ -62,7 +62,7 @@ class StateFramingPinTest extends TestCase
             json_encode($sets, JSON_THROW_ON_ERROR),
         ]);
 
-        $this->assertSame(0, $result->exitCode(), "node could not run packages/player/src/adapter.js. node is already a prerequisite of this host (grout:runtime builds with it), so this is a failure, not a skip.\n".$result->errorOutput());
+        $this->assertSame(0, $result->exitCode(), "node could not run packages/player/src/adapter.js. node is already a prerequisite of this host (grout:studio builds with it), so this is a failure, not a skip.\n".$result->errorOutput());
 
         $client = json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR);
         $server = array_map(fn (array $ids) => AttemptRecord::framingBytes($ids), $sets);

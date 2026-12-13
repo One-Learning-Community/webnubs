@@ -70,7 +70,7 @@ class ContentInstance extends Model
 
     /**
      * The list an author edits: the draft when one exists, otherwise the published `widgets`
-     * (R3). Never the render path's input; ViewerConfiguration::for reads `widgets`.
+     * (R3). Never the render path's input; the package's delivery reads `widgets`.
      *
      * @return list<array<string, mixed>>
      */
@@ -148,7 +148,7 @@ class ContentInstance extends Model
     /**
      * Each container entry's structure, for DISPLAY ONLY (the operator page).
      *
-     * This never feeds the learner page's grout-data, which stays ViewerConfiguration's
+     * This never feeds the learner page's grout-data, which stays the package's
      * verbatim pass-through. It is a projection that tolerates whatever an author stored: an
      * entry counts as a container when its `slots` key holds a JSON array, and a slot member's
      * `slotId`, `label` or `childWidgetId` is its string value or null. The two policies and

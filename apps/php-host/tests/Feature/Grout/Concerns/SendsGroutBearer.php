@@ -2,8 +2,7 @@
 
 namespace Tests\Feature\Grout\Concerns;
 
-use App\Grout\Access\AccessTokens;
-use App\Models\ContentInstance;
+use WebNubs\Laravel\Delivery\Access\AccessTokens;
 
 /** Bearer credentials for tests of the state, events and incidents endpoints. */
 trait SendsGroutBearer
@@ -31,9 +30,6 @@ trait SendsGroutBearer
 
     private function mintGroutToken(string $publicId, string $learnerKey): string
     {
-        return app(AccessTokens::class)->mint(
-            $learnerKey,
-            ContentInstance::withoutGlobalScopes()->where('public_id', $publicId)->firstOrFail(),
-        );
+        return app(AccessTokens::class)->mint($learnerKey, $publicId);
     }
 }

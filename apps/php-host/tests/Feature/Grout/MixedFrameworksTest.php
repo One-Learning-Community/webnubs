@@ -101,7 +101,7 @@ class MixedFrameworksTest extends TestCase
 
     private function boot(string $html): stdClass
     {
-        $this->assertSame(1, preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m));
+        $this->assertSame(1, preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m));
 
         return json_decode($m[1], false, 512, JSON_THROW_ON_ERROR);
     }

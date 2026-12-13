@@ -127,8 +127,8 @@
       <td>{{ $incident->kind }}</td>
       <td>{{ $incident->code ?? $incident->reason }}</td>
       <td>{{ match (true) {
-        $incident->source === \App\Models\StateIncident::CLIENT_REPORTED => "client-reported: the viewer in the learner's browser refused this write, and the server never received it",
-        $incident->kind === \App\Models\StateIncident::DISCARDED => 'reported by the widget',
+        $incident->source === \WebNubs\Laravel\Delivery\Models\StateIncident::CLIENT_REPORTED => "client-reported: the viewer in the learner's browser refused this write, and the server never received it",
+        $incident->kind === \WebNubs\Laravel\Delivery\Models\StateIncident::DISCARDED => 'reported by the widget',
         default => 'observed by this server',
       } }}</td>
       <td><pre>{{ $incident->detail === null ? '—' : json_encode($incident->detail, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}</pre></td>

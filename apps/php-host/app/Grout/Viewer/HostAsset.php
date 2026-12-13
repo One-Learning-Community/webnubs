@@ -4,10 +4,11 @@ namespace App\Grout\Viewer;
 
 use InvalidArgumentException;
 use RuntimeException;
+use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
 
 /**
- * URLs for the page scripts that ship with this app (`boot.js`, `adapter.js`, and the
- * composition pages' `compose.js`), versioned by
+ * URLs for the page script that ships with this app (the composition pages'
+ * `compose.js`; the learner pages' scripts are webnubs/laravel's player), versioned by
  * their bytes: `<base>/boot.js?v=<first 16 hex of sha256>`. A deploy that changes a file
  * changes its URL, so a browser holding the old one in cache fetches the new one.
  *
@@ -21,7 +22,7 @@ use RuntimeException;
  */
 final class HostAsset
 {
-    private const NAMES = ['boot.js', 'adapter.js', 'compose.js', 'frame-boot.js', 'port-adapter.js', 'embed-page.js'];
+    private const NAMES = ['compose.js'];
 
     /** @var array<string, string> */
     private array $urls = [];

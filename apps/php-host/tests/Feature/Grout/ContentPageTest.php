@@ -2,13 +2,15 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Runtime\RuntimeBuilds;
 use App\Models\ContentInstance;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\Prebuilt\ActiveSets;
+use WebNubs\Laravel\Delivery\Prebuilt\Models\PrebuiltSetRecord;
+use WebNubs\Laravel\Delivery\Prebuilt\SetKind;
 use WebNubs\Laravel\Integrity\Integrity;
 use WebNubs\Laravel\Registry\Installer;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
@@ -50,7 +52,7 @@ class ContentPageTest extends TestCase
         $html = $this->get('/content/photosynthesis-demo')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, '<main>'));
-        $this->assertMatchesRegularExpression('#<main>.*<h1>.*<div id="viewer"></div>.*</main>#s', $html);
+        $this->assertMatchesRegularExpression('#<main>.*<h1>.*<div data-grout-viewer></div>.*</main>#s', $html);
     }
 
     #[Test]
@@ -61,7 +63,13 @@ class ContentPageTest extends TestCase
         $map = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="importmap" nonce="[^"]+"');
 
         $this->assertEqualsCanonicalizing(
-            [...array_keys(self::runtimeManifest()['imports']), '@webnubs/viewer', 'grout-host/adapter'],
+            [
+                ...array_keys(self::runtimeManifest()['imports']),
+                '@webnubs/viewer',
+                '@webnubs/player/adapter',
+                '@webnubs/player/port-adapter',
+                '@webnubs/player/embed',
+            ],
             array_keys($map['imports']),
         );
         $this->assertArrayNotHasKey('scopes', $map);
@@ -100,23 +108,27 @@ class ContentPageTest extends TestCase
 
         $map = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="importmap" nonce="[^"]+"');
 
+        $build = app(ActiveSets::class)->manifest(SetKind::Runtime)->build;
         foreach (self::runtimeManifest()['imports'] as $specifier => $file) {
-            $this->assertSame(asset('grout/runtime/'.self::RUNTIME_BUILD.'/'.$file), $map['imports'][$specifier]);
+            $this->assertSame(url("grout/runtime/{$build}/{$file}"), $map['imports'][$specifier]);
         }
-        $this->assertSame(asset('grout/runtime/'.self::RUNTIME_BUILD.'/viewer.js'), $map['imports']['@webnubs/viewer']);
+        $this->assertSame(url("grout/runtime/{$build}/viewer.js"), $map['imports']['@webnubs/viewer']);
     }
 
     #[Test]
-    public function host_assets_carry_the_digest_of_their_bytes(): void
+    public function the_boot_script_and_the_players_entries_are_pinned_to_the_active_player_build(): void
     {
         $this->install();
 
         $html = $this->get('/content/photosynthesis-demo')->getContent();
         $map = $this->jsonFromScript($html, 'type="importmap" nonce="[^"]+"');
-        preg_match('/<script type="module" src="([^"]+)"[^>]*><\/script>/', $html, $boot);
+        preg_match('/<script type="module" nonce="[^"]+" src="([^"]+)" integrity="([^"]+)"><\/script>/', $html, $boot);
 
-        $this->assertSame(asset('grout/adapter.js').'?v='.$this->hex16(public_path('grout/adapter.js')), $map['imports']['grout-host/adapter']);
-        $this->assertSame(asset('grout/boot.js').'?v='.$this->hex16(public_path('grout/boot.js')), html_entity_decode($boot[1] ?? ''));
+        $player = app(ActiveSets::class)->manifest(SetKind::Player);
+        $this->assertSame(url("grout/player/{$player->build}/boot.js"), html_entity_decode($boot[1] ?? ''));
+        $this->assertSame($player->files['boot.js'], $boot[2] ?? null);
+        $this->assertSame(url("grout/player/{$player->build}/adapter.js"), $map['imports']['@webnubs/player/adapter']);
+        $this->assertSame($player->files['adapter.js'], $map['integrity'][$map['imports']['@webnubs/player/adapter']]);
     }
 
     #[Test]
@@ -126,7 +138,7 @@ class ContentPageTest extends TestCase
 
         $html = $this->get('/content/photosynthesis-demo')->getContent();
         $map = $this->jsonFromScript($html, 'type="importmap" nonce="[^"]+"');
-        $boot = $this->jsonFromScript($html, 'type="application\/json" id="grout-data"');
+        $boot = $this->jsonFromScript($html, 'type="application\/json" data-grout-data');
         preg_match_all('/<script[^>]*\ssrc="([^"]+)"/', $html, $srcs);
 
         $urls = [
@@ -140,33 +152,34 @@ class ContentPageTest extends TestCase
 
         $this->assertNotEmpty($srcs[1]);
         foreach ($urls as $url) {
-            $this->assertMatchesRegularExpression('#/grout/(runtime|widgets)/[0-9a-f]{16}/|\?v=[0-9a-f]{16}$#', $url);
+            $this->assertMatchesRegularExpression('#/grout/(runtime|player|widgets)/[0-9a-f]{16}/#', $url);
         }
         $this->assertStringNotContainsString('/grout/vendor/', $html);
         $this->assertStringNotContainsString('\/grout\/vendor\/', $html);
     }
 
     #[Test]
-    public function a_host_whose_runtime_is_not_built_answers_503_with_no_import_map(): void
+    public function a_host_whose_runtime_is_not_installed_answers_503_with_no_import_map(): void
     {
         $this->install();
-        $empty = "{$this->runtimeRoot}/empty";
-        $this->app->instance(RuntimeBuilds::class, new RuntimeBuilds("{$empty}/public", 'runtime', "{$empty}/runtime.json", "{$empty}/incoming"));
+        PrebuiltSetRecord::where('kind', SetKind::Runtime->value)->delete();
 
         $this->get('/content/photosynthesis-demo')
             ->assertStatus(503)
-            ->assertSee('grout:runtime')
+            ->assertSee('webnubs:runtime')
             ->assertDontSee('type="importmap"', escape: false);
     }
 
     #[Test]
-    public function boot_imports_only_bare_specifiers(): void
+    public function a_host_whose_player_is_not_installed_answers_503_naming_the_command(): void
     {
-        $source = file_get_contents(public_path('grout/boot.js'));
+        $this->install();
+        PrebuiltSetRecord::where('kind', SetKind::Player->value)->delete();
 
-        $this->assertStringContainsString("import('@webnubs/viewer')", $source);
-        $this->assertStringContainsString("import('grout-host/adapter')", $source);
-        $this->assertDoesNotMatchRegularExpression('#(from|import)\s*\(?\s*[\'"]\.\.?/#', $source);
+        $this->get('/content/photosynthesis-demo')
+            ->assertStatus(503)
+            ->assertSee('webnubs:player')
+            ->assertDontSee('type="importmap"', escape: false);
     }
 
     #[Test]
@@ -174,9 +187,10 @@ class ContentPageTest extends TestCase
     {
         $this->install();
 
-        $boot = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="application\/json" id="grout-data"');
+        $boot = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="application\/json" data-grout-data');
 
         $this->assertSame(['title' => 'Multiple choice question'], $boot['manifest'][self::INTEGRITY]);
+        $this->assertSame('inline', $boot['mode']);
         $this->assertSame(
             ['origin' => 'primary', 'path' => './widgets/ebfec892542704dd/webnubs-widget-mcq.js', 'integrity' => self::INTEGRITY],
             $boot['content']['widgets'][0]['module'],
@@ -199,11 +213,12 @@ class ContentPageTest extends TestCase
     }
 
     #[Test]
-    public function content_naming_an_uninstalled_module_is_refused(): void
+    public function content_naming_an_uninstalled_module_is_refused_in_its_own_placement(): void
     {
-        $this->get('/content/photosynthesis-demo')
-            ->assertStatus(503)
-            ->assertSee('webnubs:install');
+        $html = $this->get('/content/photosynthesis-demo')->assertOk()->assertSee('webnubs:install')->getContent();
+
+        $this->assertStringNotContainsString('data-grout-data', $html);
+        $this->assertStringContainsString('data-grout-status data-ok="false"', $html);
     }
 
     /** @return list<array{string|null}> */
@@ -225,9 +240,9 @@ class ContentPageTest extends TestCase
     {
         $this->install($servedPath);
 
-        $this->get('/content/photosynthesis-demo')
-            ->assertStatus(503)
-            ->assertSee('webnubs:install');
+        $html = $this->get('/content/photosynthesis-demo')->assertOk()->assertSee('webnubs:install')->getContent();
+
+        $this->assertStringNotContainsString('data-grout-data', $html);
     }
 
     #[Test]
@@ -244,7 +259,7 @@ class ContentPageTest extends TestCase
         $instance->widgets = $widgets;
         $instance->save();
 
-        $boot = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="application\/json" id="grout-data"');
+        $boot = $this->jsonFromScript($this->get('/content/photosynthesis-demo')->getContent(), 'type="application\/json" data-grout-data');
 
         $this->assertSame(
             ['title' => 'Multiple choice question', 'tokens' => $declared],
@@ -266,11 +281,6 @@ class ContentPageTest extends TestCase
             'integrity' => self::INTEGRITY,
             'title' => 'Multiple choice question',
         ]);
-    }
-
-    private function hex16(string $file): string
-    {
-        return substr(hash_file('sha256', $file), 0, 16);
     }
 
     /** @return array<mixed> */

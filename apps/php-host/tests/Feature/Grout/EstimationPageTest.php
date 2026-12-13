@@ -60,13 +60,14 @@ class EstimationPageTest extends TestCase
     }
 
     #[Test]
-    public function the_page_is_refused_while_the_nub_is_not_installed(): void
+    public function the_content_is_refused_in_its_placement_while_the_nub_is_not_installed(): void
     {
         $this->installMcq();
 
-        $this->get('/content/estimation-demo')
-            ->assertStatus(503)
+        $response = $this->get('/content/estimation-demo')
+            ->assertOk()
             ->assertSee('webnubs:install');
+        $this->assertStringNotContainsString('data-grout-data', $response->getContent());
     }
 
     #[Test]
@@ -130,7 +131,7 @@ class EstimationPageTest extends TestCase
     /** @return array<mixed> */
     private function bootJson(string $html): array
     {
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m);
 
         return json_decode($m[1] ?? 'null', true, flags: JSON_THROW_ON_ERROR);
     }

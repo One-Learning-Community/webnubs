@@ -98,7 +98,7 @@ class AuthorDraftTest extends TestCase
 
         $this->op("/author/content/{$publicId}/publish")->assertOk()->assertExactJson(['ok' => true]);
 
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $this->get("/content/{$publicId}")->assertOk()->getContent(), $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $this->get("/content/{$publicId}")->assertOk()->getContent(), $m);
         $this->assertSame('Which gas?', json_decode($m[1])->content->widgets[0]->config->stem);
         $this->assertNull(ContentInstance::where('public_id', $publicId)->sole()->draft_widgets);
     }

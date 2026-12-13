@@ -26,16 +26,17 @@ final class PlayerPolicy
     public function __construct(private readonly CspNonce $nonce, private readonly AssetsUrl $assets) {}
 
     /**
-     * The player page's directives.
+     * The player page's directives. `$mode` null follows the configured isolation; a host's editor
+     * page, which runs the viewer inline whatever the learners' isolation is, passes Inline.
      *
      * @return array<string, list<string>>
      */
-    public function directives(): array
+    public function directives(?Isolation $mode = null): array
     {
         $nonce = "'nonce-{$this->nonce->value()}'";
         $cdn = $this->crossOrigin();
 
-        if (Isolation::current() === Isolation::Frame) {
+        if (($mode ?? Isolation::current()) === Isolation::Frame) {
             return [
                 'default-src' => ["'self'"],
                 'script-src' => ["'self'", $nonce, ...$cdn],

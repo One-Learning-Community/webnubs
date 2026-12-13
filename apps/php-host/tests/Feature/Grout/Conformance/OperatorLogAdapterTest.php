@@ -2,19 +2,19 @@
 
 namespace Tests\Feature\Grout\Conformance;
 
-use App\Grout\State\StateStore;
 use App\Models\ContentInstance;
-use App\Models\StateIncident;
 use Database\Seeders\ConformanceContentSeeder;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\Incidents\IncidentLog;
+use WebNubs\Laravel\Delivery\Models\StateIncident;
 
 /**
- * `grout:conformance:operator-log` (D-04): the operator page's own data source, StateStore's
- * attemptSummary, read for every learner holding an incident on a conformance instance, and
+ * `grout:conformance:operator-log` (D-04): the operator page's own data source, IncidentLog's
+ * forLearner, read for every learner holding an incident on a conformance instance, and
  * translated into the tier's `{kind, detail}` records. Nothing else is read.
  */
 class OperatorLogAdapterTest extends TestCase
@@ -70,7 +70,7 @@ class OperatorLogAdapterTest extends TestCase
     public function a_client_reported_refusal_is_a_write_failed_record_that_says_who_reported_it(): void
     {
         $budget = ContentInstance::where('public_id', 'grout-conformance-state-budget')->sole();
-        $this->app->make(StateStore::class)->recordClientRefusal(str_repeat('a', 32), $budget, 'grout-host-probe', [
+        $this->app->make(IncidentLog::class)->recordClientRefusal(str_repeat('a', 32), $budget->public_id, 'grout-host-probe', [
             'bytes' => 69810, 'attemptTotalBytes' => 70103, 'shortfallBytes' => 4567,
             'capacityBytes' => 65536, 'committedBytes' => 256, 'hostBookkeepingBytes' => 37,
         ]);
@@ -93,14 +93,14 @@ class OperatorLogAdapterTest extends TestCase
     }
 
     #[Test]
-    public function it_reads_through_the_containers_state_store(): void
+    public function it_reads_through_the_containers_incident_log(): void
     {
         $budget = ContentInstance::where('public_id', 'grout-conformance-state-budget')->sole();
         $this->incident($budget, str_repeat('a', 32), StateIncident::WRITE_REFUSED, 'budget', null);
 
         $calls = 0;
-        $real = $this->app->make(StateStore::class);
-        $this->app->bind(StateStore::class, function () use (&$calls, $real) {
+        $real = $this->app->make(IncidentLog::class);
+        $this->app->bind(IncidentLog::class, function () use (&$calls, $real) {
             $calls++;
 
             return $real;
@@ -109,7 +109,7 @@ class OperatorLogAdapterTest extends TestCase
         [$status] = $this->adapter(self::WANT_BOTH);
 
         $this->assertSame(0, $status);
-        $this->assertGreaterThan(0, $calls, 'the adapter did not resolve StateStore from the container');
+        $this->assertGreaterThan(0, $calls, 'the adapter did not resolve IncidentLog from the container');
     }
 
     #[Test]
@@ -148,7 +148,7 @@ class OperatorLogAdapterTest extends TestCase
     {
         StateIncident::create([
             'learner_key' => $learner,
-            'content_instance_id' => $content->id,
+            'content_id' => $content->public_id,
             'widget_id' => $widget,
             'kind' => $kind,
             'code' => $code,

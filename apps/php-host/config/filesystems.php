@@ -54,6 +54,10 @@ return [
         'grout_public' => [
             'driver' => 'local',
             'root' => public_path(),
+            // The disk's root is the web root, so its URLs are root-relative: the package roots
+            // them at the request's own origin, and GROUT_ASSETS_URL (config/webnubs.php) moves
+            // the whole asset tree to a CDN.
+            'url' => '',
             'throw' => false,
             'report' => false,
         ],

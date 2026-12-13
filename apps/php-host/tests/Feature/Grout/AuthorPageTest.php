@@ -2,13 +2,14 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Viewer\ViewerConfiguration;
+use App\Grout\ContentInstanceResolver;
 use App\Models\ContentInstance;
 use App\Models\WidgetTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\Page\ViewerInputs;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
@@ -290,7 +291,7 @@ class AuthorPageTest extends TestCase
             ->assertExactJson(['ok' => true]);
 
         $html = $this->get('/content/photosynthesis-demo')->assertOk()->getContent();
-        preg_match('/<script type="application\/json" id="grout-data">(.*?)<\/script>/s', $html, $m);
+        preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $html, $m);
         $entry = json_decode($m[1], false, 512, JSON_THROW_ON_ERROR)->content->widgets[0];
         $this->assertSame('Which gas? **edited** é', $entry->config->stem);
         $this->assertSame(1, $entry->configVersion);
@@ -357,9 +358,9 @@ class AuthorPageTest extends TestCase
     public function the_preview_block_is_the_render_paths_own_resolution_of_the_entry(): void
     {
         $data = $this->authorData($this->get(self::MCQ_PAGE)->assertOk()->getContent());
-        $render = json_decode(json_encode(app(ViewerConfiguration::class)->for(
+        $render = json_decode(json_encode(app(ViewerInputs::class)->forContent(ContentInstanceResolver::published(
             ContentInstance::where('public_id', 'photosynthesis-demo')->sole(),
-        )));
+        ))));
 
         $this->assertSame(['origins', 'manifest', 'tokens', 'content'], array_keys(get_object_vars($data->preview)));
         $this->assertEquals($render->origins, $data->preview->origins);
@@ -378,7 +379,7 @@ class AuthorPageTest extends TestCase
     public function a_containers_preview_carries_its_children_in_content_order(): void
     {
         $data = $this->authorData($this->get(self::authorUrl('unit-review', 'unit-review-steps'))->assertOk()->getContent());
-        $render = json_decode(json_encode(app(ViewerConfiguration::class)->for(ContentInstance::where('public_id', 'unit-review')->sole())));
+        $render = json_decode(json_encode(app(ViewerInputs::class)->forContent(ContentInstanceResolver::published(ContentInstance::where('public_id', 'unit-review')->sole()))));
 
         $this->assertSame(
             ['unit-review-steps', 'unit-review-oxygen', 'unit-review-hours-per-week', 'unit-review-reflection'],
@@ -397,7 +398,7 @@ class AuthorPageTest extends TestCase
         $content->widgets = $widgets;
         $content->save();
 
-        $this->get('/content/photosynthesis-demo')->assertStatus(503);
+        $this->get('/content/photosynthesis-demo')->assertOk()->assertSee('MIGRATE-035');
         $data = $this->authorData($this->get(self::MCQ_PAGE)->assertOk()->getContent());
 
         $this->assertSame(2, $data->widget->configVersion);

@@ -2,13 +2,14 @@
 
 namespace App\Console\Commands\Conformance;
 
-use App\Grout\Viewer\ConfigVersionMismatch;
-use App\Grout\Viewer\ViewerConfiguration;
+use App\Grout\ContentInstanceResolver;
 use App\Models\ContentInstance;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Support\Facades\DB;
 use stdClass;
+use WebNubs\Laravel\Delivery\Page\ConfigVersionMismatch;
+use WebNubs\Laravel\Delivery\Page\ViewerInputs;
 use WebNubs\Laravel\Integrity\HashAlgorithm;
 use WebNubs\Laravel\Integrity\Integrity;
 use WebNubs\Laravel\Registry\FormSchemaGate;
@@ -16,7 +17,8 @@ use WebNubs\Laravel\Registry\Installer;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
- * The tier's `render` command (D-07): the content page's own render path, ViewerConfiguration,
+ * The tier's `render` command (D-07): the content page's own render path, the package's
+ * ViewerInputs,
  * whose MIGRATE-035 comparison refuses a page with ConfigVersionMismatch (ENVELOPE-005).
  *
  * The comparison has two operands, and each comes from where the page gets it:
@@ -29,7 +31,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
  *    without one does (FORM-001), and is not compared.
  * The transient row's served path and integrity are derived with the host's own
  * Installer::servedPath and Integrity from the logical path's sha256. They are inert for
- * MIGRATE-035 and exist only so ViewerConfiguration's derived-path check accepts the row.
+ * MIGRATE-035 and exist only so ViewerInputs's derived-path check accepts the row.
  *
  * Everything runs inside a database transaction that is always rolled back, on an UNSAVED
  * content instance, so no row survives a request. The adapter compares no numbers itself:
@@ -37,7 +39,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
  * Anything else (ModuleNotInstalled, a gate that cannot run) propagates to a non-zero exit.
  */
 #[Signature('grout:conformance:render')]
-#[Description('Conformance adapter: ask the content page\'s ViewerConfiguration whether an envelope renders')]
+#[Description('Conformance adapter: ask the content page\'s ViewerInputs whether an envelope renders')]
 class RenderAdapter extends AdapterCommand
 {
     protected function answer(stdClass $request): array
@@ -86,7 +88,7 @@ class RenderAdapter extends AdapterCommand
             ]);
 
             try {
-                $this->laravel->make(ViewerConfiguration::class)->for($content);
+                $this->laravel->make(ViewerInputs::class)->forContent(ContentInstanceResolver::published($content));
             } catch (ConfigVersionMismatch $e) {
                 return ['outcome' => 'invalid', 'report' => $e->getMessage()];
             }

@@ -3,9 +3,11 @@
 namespace Tests\Feature\Grout;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\Http\Middleware\PlayerPolicyHeader;
 
 /**
  * The style policy: no 'unsafe-inline' for styles anywhere, and the host's own <style> blocks
@@ -56,12 +58,23 @@ class StylePolicyTest extends TestCase
     #[Test]
     public function the_framed_page_and_its_frame_document_are_strict_too(): void
     {
-        config(['grout.isolation' => 'frame']);
+        config(['webnubs.delivery.isolation' => 'frame']);
 
-        foreach (['/content/photosynthesis-demo', '/content/photosynthesis-demo/frame'] as $uri) {
+        foreach (['/content/photosynthesis-demo', '/grout/frame/photosynthesis-demo'] as $uri) {
             $response = $this->get(self::ORIGIN.$uri)->assertOk();
             $this->assertStyleAdmittedByNonce($response->headers->get('Content-Security-Policy'), $response->getContent(), $uri);
         }
+    }
+
+    #[Test]
+    public function under_frame_isolation_authoring_pages_keep_blob_and_the_learner_page_does_not(): void
+    {
+        config(['webnubs.delivery.isolation' => 'frame']);
+
+        foreach (['/author/content/photosynthesis-demo/widgets/photosynthesis-inputs', '/author/content/photosynthesis-demo', '/author/widgets'] as $uri) {
+            $this->assertStringContainsString("script-src 'self' blob:", $this->get($uri)->assertOk()->headers->get('Content-Security-Policy'), $uri);
+        }
+        $this->assertStringNotContainsString('blob:', $this->get('/content/photosynthesis-demo')->assertOk()->headers->get('Content-Security-Policy'));
     }
 
     #[Test]
@@ -71,7 +84,7 @@ class StylePolicyTest extends TestCase
         // unless the app publishes its own copies. Inside the policy's route group those blocks
         // are refused, and the person sees an unstyled error page.
         config(['app.debug' => false]);
-        \Illuminate\Support\Facades\Route::middleware(['web', \App\Http\Middleware\GroutContentSecurityPolicy::class])
+        Route::middleware(['web', PlayerPolicyHeader::class])
             ->get('/__style-policy-boom', fn () => throw new \RuntimeException('boom'));
 
         foreach (['/content/no-such-content' => 404, '/__style-policy-boom' => 500] as $uri => $status) {

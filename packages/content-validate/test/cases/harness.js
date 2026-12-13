@@ -102,7 +102,10 @@ export function agree(actual, expected) {
   }
   for (const [pointer, names] of expected) {
     if (!kept.has(pointer)) {
-      return { ok: false, detail: `the case expects an error at "${pointer}", and none was reported there` };
+      return {
+        ok: false,
+        detail: `the case expects an error at "${pointer}", and none was reported there`,
+      };
     }
     const got = /** @type {Set<string>} */ (actual.get(pointer));
     if (got.size !== names.size || [...names].some((name) => !got.has(name))) {

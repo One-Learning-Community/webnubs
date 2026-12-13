@@ -803,6 +803,81 @@ is a real question with no forced answer yet, and reserving a key for it now
 would answer it by accident. Adding an optional property to a widget entry later
 is a specification minor of exactly the kind this section is; it is not a break.
 
+### 11.7 One parent, one level, and how a contradiction is reported
+
+#### ENVELOPE-040
+
+> A widget entry **MUST NOT** be named as the `childWidgetId` of more than one slot
+> in the same envelope, whether those slots belong to one container or to several.
+
+**Target:** host
+
+Rationale (non-normative): `ENVELOPE-031` makes each slot name exactly one entry,
+which bounds a slot's children and says nothing about a child's parents. A widget
+claimed twice would have to appear in two places, and the two claims contradict
+each other with neither more authoritative than the other. A host that rendered
+under one of them would have decided something the author did not, so the second
+claim is refused rather than resolved.
+
+#### ENVELOPE-041
+
+> A slot's `childWidgetId` **MUST NOT** name an entry that carries a `slots`
+> property.
+
+**Target:** host
+
+Rationale (non-normative): a container holds widgets, not containers. This is a
+bound on the current revision, not a judgement that nesting is wrong:
+[`09-container.md`](./09-container.md) describes a container as a widget and
+nesting as something the model permits, and how a parent should aggregate a child
+container's score is an open question there (§12). Until it is answered, a
+document that nests is refused rather than rendered under an aggregation nobody
+specified. Lifting the bound is planned. It only turns documents this revision
+refuses into documents it accepts, so no content valid today stops being valid
+when it happens.
+
+#### ENVELOPE-042
+
+> A validator that reports a contradiction among the `widgets` entries of an
+> envelope **MUST** report each one with exactly one of these codes, at this RFC
+> 6901 location: `duplicate-widget-id`, for a `widgetId` that an earlier entry
+> already carries (`ENVELOPE-007`), at that later entry's
+> `/widgets/<i>/widgetId`; `duplicate-slot-id`, for a `slotId` an earlier slot of
+> the same entry already carries (`ENVELOPE-031`), at that later slot's
+> `/widgets/<i>/slots/<j>/slotId`; `dangling-slot`, for a `childWidgetId` that no
+> entry carries (`ENVELOPE-031`); `self-claim`, for a `childWidgetId` equal to its
+> own entry's `widgetId` (`ENVELOPE-031`); `container-claims-container`, for a
+> `childWidgetId` naming an entry that carries `slots` (`ENVELOPE-041`); and
+> `double-claim`, for a `childWidgetId` an earlier slot already claimed
+> (`ENVELOPE-040`), reported on the later claim only. The last four are reported
+> at `/widgets/<i>/slots/<j>/childWidgetId`. A slot **MUST** be reported with at
+> most one code: the first that applies, in the order `duplicate-slot-id`,
+> `dangling-slot`, `self-claim`, `container-claims-container`, `double-claim`.
+> "Earlier" means at a lower index of `widgets`, or of the same entry's `slots`.
+
+**Target:** host
+
+Rationale (non-normative): two hosts that both refuse a document should be able
+to say the same thing about it. Otherwise an author fixing content moved between
+them reads two different accounts of one fault, and the shared validation cases
+published with this specification (`cases/envelope/`) could only pin a verdict,
+not where it points. The codes name the relation that broke, and each points at
+the member that carries it: a duplicate at its second occurrence, because the
+first was fine until the second arrived; a slot fault at the `childWidgetId`,
+because that is the value an author changes to fix it.
+
+One code per slot keeps the count of faults a function of the document rather
+than of how many rules a slot happens to break at once. The order argues from
+what each fault leaves meaningful. A repeated `slotId` comes first because every
+other message identifies a slot by its id, and a repeated id identifies nothing.
+A slot naming nothing can say nothing else about itself. Naming itself is a more
+specific statement than naming a container. And a claim the bound forbids
+outright cannot meaningfully be called a second claim.
+
+The location rule uses the entry's and slot's positions, not their identifiers,
+because a fault about a duplicate identifier cannot be located by that
+identifier.
+
 ## 12. Theming tokens on a widget entry
 
 A widget declares the CSS custom properties it reads, with their syntax, in its

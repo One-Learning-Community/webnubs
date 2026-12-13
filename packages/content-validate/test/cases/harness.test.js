@@ -29,7 +29,9 @@ describe('toExpectedMap', () => {
       { pointer: '/b' },
       { pointer: '/c', code: 'dangling-slot' },
     ]);
-    expect(expected).toEqual(map({ '/a': ['url', 'asset-ref'], '/b': [], '/c': ['dangling-slot'] }));
+    expect(expected).toEqual(
+      map({ '/a': ['url', 'asset-ref'], '/b': [], '/c': ['dangling-slot'] }),
+    );
   });
 });
 

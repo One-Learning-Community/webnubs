@@ -289,8 +289,7 @@ export function planContainers(widgets) {
       // neither could be told it was wrong. `Map` keys compare by SameValueZero over the
       // string's code units, so the required rule is the default here and any deviation
       // from it would have to be written.
-      const child =
-        typeof childWidgetId === 'string' ? byWidgetId.get(childWidgetId) : undefined;
+      const child = typeof childWidgetId === 'string' ? byWidgetId.get(childWidgetId) : undefined;
 
       const slotId = /** @type {any} */ (slot)?.slotId;
 
@@ -334,7 +333,7 @@ export function planContainers(widgets) {
       // comes first among the four. A container naming its own identity is the degenerate
       // cycle and is a more specific statement than "it named a container", so self-claim
       // precedes nesting.
-      // Nesting precedes the double claim because D-17's bound is a fact about the CLAIMED
+      // Nesting precedes the double claim because ENVELOPE-041's bound is a fact about the CLAIMED
       // entry, and a claim that may not be made at all cannot meaningfully be called a second
       // one. `packages/content-validate/src/envelope-structure.js` applies the same order,
       // deliberately: the two tiers are independent, but a page that refused for one reason
@@ -379,13 +378,13 @@ export function planContainers(widgets) {
 
       // ABSENT IS NOT EMPTY, ON THE CLAIMED ENTRY TOO. `slots` present is what makes an entry
       // a container, so a childless container is still a container and still may not be
-      // claimed. A `slots?.length` test here would admit exactly the nesting D-17 bounds,
+      // claimed. A `slots?.length` test here would admit exactly the nesting ENVELOPE-041 bounds,
       // one empty container at a time.
       if (Array.isArray(/** @type {any} */ (child)?.slots)) {
         throw new ContainerPlanError(
           `The container "${String(containerWidgetId)}" claims, in slot "${String(slotId)}", ` +
             `the entry "${String(childWidgetId)}", which carries a slots array and is ` +
-            'therefore itself a container. One level of nesting is the bound (D-17): a ' +
+            'therefore itself a container. One level of nesting is the bound (ENVELOPE-041): a ' +
             'container holds widgets, not containers. The container was not mounted.',
           {
             code: 'container-claims-container',
@@ -412,7 +411,7 @@ export function planContainers(widgets) {
             'widget appears in exactly one place, and neither claim is more authoritative ' +
             'than the other. The container was not mounted: honouring either would decide ' +
             'something the author did not, and the learner would be graded against it ' +
-            '(D-03, ENVELOPE-028).',
+            '(D-03, ENVELOPE-040).',
           {
             code: 'double-claim',
             widgetId: String(containerWidgetId),

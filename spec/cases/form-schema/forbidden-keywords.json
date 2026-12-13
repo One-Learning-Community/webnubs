@@ -8,7 +8,9 @@
         "schema": {
           "configVersion": 1,
           "type": "object",
-          "properties": { "title": { "type": "string", "x-grout": { "label": "w.title", "field": "string" } } }
+          "properties": {
+            "title": { "type": "string", "x-grout": { "label": "w.title", "field": "string" } }
+          }
         },
         "valid": true
       },
@@ -19,7 +21,11 @@
           "configVersion": 1,
           "type": "object",
           "properties": {
-            "title": { "type": "string", "pattern": "^a", "x-grout": { "label": "w.title", "field": "string" } }
+            "title": {
+              "type": "string",
+              "pattern": "^a",
+              "x-grout": { "label": "w.title", "field": "string" }
+            }
           }
         },
         "valid": false,

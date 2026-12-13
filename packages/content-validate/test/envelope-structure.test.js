@@ -202,6 +202,8 @@ describe('envelope-structure', () => {
       expect(verdict.faults[0].message).toContain('first');
       expect(verdict.faults[0].message).toContain('second');
       expect(verdict.faults[0].pointer).toBe('/widgets/1/slots/0/childWidgetId');
+      // The requirement that forbids a second parent, not the one about unknown properties.
+      expect(verdict.faults[0].message).toContain('ENVELOPE-040');
     });
 
     it('envelope-structure-double-claim refuses two slots on ONE container naming one child', () => {
@@ -235,7 +237,7 @@ describe('envelope-structure', () => {
     });
 
     it('envelope-structure-container-claims-container refuses one nesting level too many', () => {
-      // D-17's one-level bound ENFORCED rather than documented. The inner entry is a
+      // ENVELOPE-041's one-level bound ENFORCED rather than documented. The inner entry is a
       // container by the only test there is — a `slots` array present on it — and it is
       // childless, so this also asserts that the bound does not depend on the inner
       // container having children.
@@ -247,6 +249,7 @@ describe('envelope-structure', () => {
       expect(codesOf(verdict)).toEqual(['container-claims-container']);
       expect(verdict.faults[0].pointer).toBe('/widgets/0/slots/0/childWidgetId');
       expect(verdict.faults[0].message).toContain('inner');
+      expect(verdict.faults[0].message).toContain('ENVELOPE-041');
 
       // ANTI-VACUITY: the identical envelope with the inner entry carrying no `slots` is
       // accepted, so the refusal is about the claimed entry BEING a container rather than

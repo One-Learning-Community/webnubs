@@ -177,6 +177,7 @@ describe('container-refusal-is-coded', () => {
       ]);
 
       expect(error.code).toBe('double-claim');
+      expect(error.message).toContain('ENVELOPE-040');
 
       // NAMED AGAINST THE SECOND CLAIMANT, because that is the container whose mount point
       // renders the refusal: the first claim is unobjectionable on its own and it is the
@@ -209,7 +210,7 @@ describe('container-refusal-is-coded', () => {
     });
 
     it('container-refusal-is-coded refuses a container claiming another container', () => {
-      // D-17's one-level bound ENFORCED rather than documented. The inner entry is childless,
+      // ENVELOPE-041's one-level bound ENFORCED rather than documented. The inner entry is childless,
       // so this also asserts the bound does not depend on it having children — `slots` present
       // is what makes an entry a container, and absent is not empty.
       const error = refusalFor([container('outer', ['inner']), container('inner', [])]);
@@ -217,6 +218,7 @@ describe('container-refusal-is-coded', () => {
       expect(error.code).toBe('container-claims-container');
       expect(error.widgetId).toBe('outer');
       expect(error.detail.childWidgetId).toBe('inner');
+      expect(error.message).toContain('ENVELOPE-041');
 
       // ANTI-VACUITY: the identical pair with the inner entry carrying no `slots` is accepted.
       expect(refusalFor([container('outer', ['inner']), leaf('inner')])).toBeUndefined();
@@ -332,7 +334,9 @@ describe('container-refusal-is-coded', () => {
       // ANTI-VACUITY, in both import forms, because a dynamic import is the shape somebody
       // reaches for when a static one is the thing being watched for.
       expect(
-        validatorImports("import { validateEnvelopeStructure } from '@webnubs/content-validate/envelope-structure';"),
+        validatorImports(
+          "import { validateEnvelopeStructure } from '@webnubs/content-validate/envelope-structure';",
+        ),
       ).toEqual(['@webnubs/content-validate/envelope-structure']);
       expect(validatorImports("const m = await import('@webnubs/content-validate');")).toEqual([
         '@webnubs/content-validate',

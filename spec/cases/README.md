@@ -12,11 +12,11 @@ running any implementation.
 
 ## The three checks
 
-| Folder | What the check decides | Its input |
-|---|---|---|
-| `settings/` | Whether a widget's settings value satisfies the widget's form subschema: the JSON Schema 2020-12 keywords, plus the protocol's own field checks (`url`, `asset-ref`, `markdown`, `markdown-inline`). | a form subschema, a value, and optionally the content document's `metadata` block |
-| `envelope/` | Whether a content document's container structure holds together: identifiers unique, every slot naming exactly one other entry, no widget claimed twice, no container inside a container. Shape is not checked here; every case document is valid against the content-envelope schema. | a whole content document |
-| `form-schema/` | Whether a host may install a widget's `form-schema.json`: a valid 2020-12 document using only the keywords, `format` values and presentation vocabulary this specification permits. | a whole form-schema document |
+| Folder         | What the check decides                                                                                                                                                                                                                                                                 | Its input                                                                         |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `settings/`    | Whether a widget's settings value satisfies the widget's form subschema: the JSON Schema 2020-12 keywords, plus the protocol's own field checks (`url`, `asset-ref`, `markdown`, `markdown-inline`).                                                                                   | a form subschema, a value, and optionally the content document's `metadata` block |
+| `envelope/`    | Whether a content document's container structure holds together: identifiers unique, every slot naming exactly one other entry, no widget claimed twice, no container inside a container. Shape is not checked here; every case document is valid against the content-envelope schema. | a whole content document                                                          |
+| `form-schema/` | Whether a host may install a widget's `form-schema.json`: a valid 2020-12 document using only the keywords, `format` values and presentation vocabulary this specification permits.                                                                                                    | a whole form-schema document                                                      |
 
 ## The file format
 
@@ -35,11 +35,19 @@ group shapes applies.
     "description": "a url field accepts only an allowed scheme",
     "schema": { "type": "string", "x-grout": { "field": "url", "label": "w.site" } },
     "tests": [
-      { "description": "an https url", "requirement": ["FORM-022"],
-        "value": "https://example.org/a", "valid": true },
-      { "description": "an http url", "requirement": ["FORM-022"],
-        "value": "http://example.org/a", "valid": false,
-        "errors": [{ "pointer": "", "check": "url" }] }
+      {
+        "description": "an https url",
+        "requirement": ["FORM-022"],
+        "value": "https://example.org/a",
+        "valid": true
+      },
+      {
+        "description": "an http url",
+        "requirement": ["FORM-022"],
+        "value": "http://example.org/a",
+        "valid": false,
+        "errors": [{ "pointer": "", "check": "url" }]
+      }
     ]
   }
 ]
@@ -53,10 +61,13 @@ listed without `check`; a location where a protocol check fired is listed once p
 ### envelope
 
 ```json
-{ "description": "a slot naming a widget no entry carries", "requirement": ["ENVELOPE-031"],
+{
+  "description": "a slot naming a widget no entry carries",
+  "requirement": ["ENVELOPE-031"],
   "envelope": { "schemaVersion": 1, "contentInstanceId": "instance-1", "widgets": ["…"] },
   "valid": false,
-  "faults": [{ "pointer": "/widgets/0/slots/0/childWidgetId", "code": "dangling-slot" }] }
+  "faults": [{ "pointer": "/widgets/0/slots/0/childWidgetId", "code": "dangling-slot" }]
+}
 ```
 
 A test gives `envelope`. A fault is a pointer into the document and one of the six codes this
@@ -65,11 +76,23 @@ specification names for a structural contradiction, at the location it assigns t
 ### form-schema
 
 ```json
-{ "description": "a string field constrained with pattern", "requirement": ["FORM-041"],
-  "schema": { "configVersion": 1, "type": "object", "properties": { "title": {
-    "type": "string", "pattern": "^a", "x-grout": { "label": "w.title", "field": "string" } } } },
+{
+  "description": "a string field constrained with pattern",
+  "requirement": ["FORM-041"],
+  "schema": {
+    "configVersion": 1,
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "pattern": "^a",
+        "x-grout": { "label": "w.title", "field": "string" }
+      }
+    }
+  },
   "valid": false,
-  "errors": [{ "pointer": "/properties/title/pattern" }] }
+  "errors": [{ "pointer": "/properties/title/pattern" }]
+}
 ```
 
 A test gives `schema`. An error is a pointer into that document.

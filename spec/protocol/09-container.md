@@ -60,10 +60,14 @@ content envelope shape, and satisfies the same element contract as any other
 widget. What distinguishes it is only what it does with its content: it lays out
 and sequences child widgets, and its score is derived from theirs.
 
-Because a container is a widget, nesting is structurally free — a container can
-appear wherever a widget can appear, including inside another container. Nothing
-in this specification grants nesting; nothing needs to. Depth is a usability
-concern, not a correctness one, and this specification treats it as such.
+Because a container is a widget, the model permits nesting: a container could
+appear wherever a widget can appear, including inside another container. This
+revision bounds it at one level. `ENVELOPE-041` refuses a slot that names another
+container, because how a parent aggregates a child container's score is still an
+open question (§12), and a document should not render under an aggregation nobody
+specified. The bound is temporary. Lifting it only turns refused documents into
+accepted ones, and once it is lifted depth is a usability concern rather than a
+correctness one, which is how `CONTAINER-003` treats it.
 
 #### CONTAINER-001
 
@@ -82,15 +86,17 @@ tested as a widget, plus the requirements below.
 #### CONTAINER-002
 
 > A host **MUST NOT** refuse to load a widget solely because that widget appears
-> as the child of a container, at any nesting depth.
+> as the child of a container.
 
 **Target:** host
 
-Rationale (non-normative): a depth limit enforced by refusal turns an authoring
+Rationale (non-normative): refusing a widget for where it sits turns an authoring
 mistake into broken content for a learner whose author is asleep. The
 composition property this specification claims — that a widget survives being
 moved between containers untouched — is worth nothing if the host holds a veto
-over where a widget may sit.
+over where a widget may sit. The one-level bound of `ENVELOPE-041` is not such a
+veto: it refuses a container in a slot, and only while nesting is unspecified, never
+a widget for being a child.
 
 #### CONTAINER-003
 
@@ -105,6 +111,10 @@ intermediate policies that an author is unlikely to be able to predict it, which
 is a content-design problem worth flagging to the author and never worth
 inflicting on the learner. The diagnostic is addressed to whoever is authoring;
 rendering is unaffected.
+
+Under the one-level bound of `ENVELOPE-041` no document reaches that depth, so
+this requirement cannot yet trigger. It stays because it is what applies once the
+bound is lifted.
 
 ## 3. Children and slots
 

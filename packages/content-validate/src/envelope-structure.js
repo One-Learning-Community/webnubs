@@ -228,7 +228,7 @@ export function validateEnvelopeStructure(envelope) {
       // A slot that names nothing findable can say nothing else about itself, so dangling
       // comes next. A container naming its own identity is the degenerate cycle and is a
       // more specific statement than "it named a container", so self-claim comes before
-      // nesting. Nesting comes before the double claim because D-17's one-level bound is a
+      // nesting. Nesting comes before the double claim because ENVELOPE-041's one-level bound is a
       // fact about the claimed entry, and a claim that may not be made at all cannot
       // meaningfully be called a second claim. Emitting several faults for one slot would
       // make the count a function of the precedence rather than of the document.
@@ -301,7 +301,7 @@ export function validateEnvelopeStructure(envelope) {
             pointer,
             `The container "${containerWidgetId}" claims, in slot "${slotId}", the entry ` +
               `"${String(childWidgetId)}", which carries a slots array and is therefore ` +
-              'itself a container. One level of nesting is the bound (D-17): a container ' +
+              'itself a container. One level of nesting is the bound (ENVELOPE-041): a container ' +
               'holds widgets, not containers. Nothing was placed in that slot and no ' +
               'container was assembled from this entry.',
           ),
@@ -319,8 +319,8 @@ export function validateEnvelopeStructure(envelope) {
               `"${first.containerWidgetId}" in slot "${first.slotId}", and again by ` +
               `"${containerWidgetId}" in slot "${slotId}". A widget appears in exactly one ` +
               'place; the two claims contradict each other and neither is more authoritative ' +
-              'than the other, so neither was honoured. ENVELOPE-028 refuses a structural ' +
-              'contradiction rather than resolving it, because a container that rendered ' +
+              'than the other, so neither was honoured. ENVELOPE-040 refuses the second claim ' +
+              'rather than resolving it, because a container that rendered ' +
               'under one would have decided something the author did not.',
           ),
         );

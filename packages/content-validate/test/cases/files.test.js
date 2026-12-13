@@ -30,7 +30,11 @@ const FLOORS = /** @type {const} */ ({ settings: 1, envelope: 1, 'form-schema': 
 
 for (const [kind, shape] of Object.entries(SHAPES)) {
   const files = readCaseFiles(/** @type {keyof typeof SHAPES} */ (kind));
-  const validator = new Validator({ ...structuredClone(SCHEMA), $ref: `#/$defs/${shape}` }, '2020-12', false);
+  const validator = new Validator(
+    { ...structuredClone(SCHEMA), $ref: `#/$defs/${shape}` },
+    '2020-12',
+    false,
+  );
 
   describe(`spec/cases/${kind}`, () => {
     it(`holds at least ${FLOORS[kind]} tests`, () => {

@@ -169,6 +169,31 @@ implementer in another language would then have to implement our DSL, rather tha
 reach for a JSON Schema library that already exists in their ecosystem — which
 directly contradicts the property this specification exists to provide.
 
+#### FORM-045
+
+> A host **MUST** reject at install time a form schema that uses, in a position
+> where a subschema is expected, a keyword that is defined neither by the JSON
+> Schema 2020-12 vocabularies (Core, Applicator, Unevaluated, Validation, Format
+> Annotation, Content and Meta-Data) nor by this specification (`x-grout` and
+> `configVersion`).
+
+**Target:** host
+
+Rationale (non-normative): FORM-005's argument that unknown keywords are ignored
+is about checking a value, and it still holds there: at render time an unknown
+keyword is skipped, which is what keeps `x-grout` inert to validation. At install
+the same property is a hazard. `mininum` for `minimum` is an unknown keyword, so
+a conformant validator skips it and the constraint the author meant is enforced
+nowhere. The schema installs and reads as though it were enforced. The install
+gate is where a widget's document is reviewed before anyone trusts it, so that
+is where a misspelling is refused, and refusing it there takes nothing away from
+the render tier, which never sees a keyword the gate did not accept.
+
+The rule reaches keywords, not names. A property *called* `mininum` under
+`properties` is a field name, and an object inside a `const`, `default`, `enum`
+or `examples` value is data. Neither is in a position where a subschema is
+expected, so neither is checked.
+
 ## 4. The presentation vocabulary
 
 #### FORM-006
@@ -478,6 +503,23 @@ meaning within the set §8 permits, and FORM-018 does not reach that.
 > **MUST** reject at install time a form schema that does.
 
 **Target:** widget
+
+#### FORM-046
+
+> A host that rejects a form schema at install time because of one keyword
+> **MUST** identify that keyword's location in the document as an RFC 6901 JSON
+> Pointer to the keyword itself.
+
+**Target:** host
+
+Rationale (non-normative): an administrator refusing an install reads the
+refusal to decide whether to fix the widget or reject it, and "the document is
+not valid" names nothing to fix. Pointing at the keyword (`/properties/title/pattern`
+rather than `/properties/title`) is also what makes two hosts' refusals
+comparable: the shared validation cases published with this specification
+(`cases/form-schema/`) compare the deepest locations a refusal names, so a host
+that pointed only at the enclosing subschema would disagree with one that
+pointed at the keyword about the same document.
 
 ### 8.1 The permitted `format` values
 

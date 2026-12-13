@@ -2,6 +2,7 @@
 
 namespace WebNubs\Laravel;
 
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
 use WebNubs\Laravel\Delivery\Access\AccessTokens;
 use WebNubs\Laravel\Delivery\Access\EloquentAccessTokens;
@@ -13,6 +14,15 @@ use WebNubs\Laravel\Delivery\Http\LearnerScope;
 use WebNubs\Laravel\Delivery\Incidents\EloquentIncidentLog;
 use WebNubs\Laravel\Delivery\Incidents\IncidentLog;
 use WebNubs\Laravel\Delivery\Learner\LearnerResolver;
+use WebNubs\Laravel\Delivery\Page\CspNonce;
+use WebNubs\Laravel\Delivery\Page\HostThemes;
+use WebNubs\Laravel\Delivery\Page\NoHostThemes;
+use WebNubs\Laravel\Delivery\Page\PageRenders;
+use WebNubs\Laravel\Delivery\Page\PlayerEndpoints;
+use WebNubs\Laravel\Delivery\Page\PlayerPage;
+use WebNubs\Laravel\Delivery\Page\RandomCspNonce;
+use WebNubs\Laravel\Delivery\Page\RouteEndpoints;
+use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
 use WebNubs\Laravel\Delivery\State\EloquentStateStore;
 use WebNubs\Laravel\Delivery\State\StateStore;
 use WebNubs\Laravel\Delivery\Support\MissingBinding;
@@ -89,6 +99,12 @@ final class WebNubsServiceProvider extends ServiceProvider
     private function registerDelivery(): void
     {
         $this->app->scoped(ActiveSets::class);
+        $this->app->scoped(RuntimeImportMap::class);
+        $this->app->scoped(PlayerPage::class);
+        $this->app->scoped(PageRenders::class);
+        $this->app->scoped(CspNonce::class, RandomCspNonce::class);
+        $this->app->bind(HostThemes::class, NoHostThemes::class);
+        $this->app->bind(PlayerEndpoints::class, RouteEndpoints::class);
         $this->app->bind(ExternalsCheck::class, fn ($app) => new ExternalsCheck($app->make(ActiveSets::class)));
 
         $this->app->bind(ContentResolver::class, fn () => throw MissingBinding::for(ContentResolver::class));
@@ -120,6 +136,8 @@ final class WebNubsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'webnubs');
+        Blade::componentNamespace('WebNubs\\Laravel\\Delivery\\View', 'webnubs');
 
         if ($this->app['config']->get('webnubs.delivery.routes')) {
             $this->loadRoutesFrom(__DIR__.'/../routes/delivery.php');

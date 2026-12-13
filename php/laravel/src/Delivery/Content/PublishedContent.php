@@ -8,7 +8,14 @@ namespace WebNubs\Laravel\Delivery\Content;
  */
 final readonly class PublishedContent
 {
-    public function __construct(public string $id, public object $envelope) {}
+    /** @param string|null $title the host's display title; the envelope carries none */
+    public function __construct(public string $id, public object $envelope, public ?string $title = null) {}
+
+    /** The host-supplied title when it is a non-empty string, the content id otherwise. */
+    public function displayTitle(): string
+    {
+        return is_string($this->title) && $this->title !== '' ? $this->title : $this->id;
+    }
 
     public function hasWidget(string $widgetId): bool
     {

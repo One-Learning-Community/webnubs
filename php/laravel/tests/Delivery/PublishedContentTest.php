@@ -16,6 +16,14 @@ class PublishedContentTest extends TestCase
     }
 
     #[Test]
+    public function the_display_title_is_the_hosts_title_or_else_the_id(): void
+    {
+        $this->assertSame('Photosynthesis', (new PublishedContent('demo', (object) [], 'Photosynthesis'))->displayTitle());
+        $this->assertSame('demo', (new PublishedContent('demo', (object) []))->displayTitle());
+        $this->assertSame('demo', (new PublishedContent('demo', (object) [], ''))->displayTitle());
+    }
+
+    #[Test]
     public function it_knows_its_widgets(): void
     {
         $this->assertTrue($this->content()->hasWidget('w2'));

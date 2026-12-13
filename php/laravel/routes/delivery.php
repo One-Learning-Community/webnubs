@@ -5,10 +5,12 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use WebNubs\Laravel\Delivery\Http\Controllers\EventController;
+use WebNubs\Laravel\Delivery\Http\Controllers\FrameController;
 use WebNubs\Laravel\Delivery\Http\Controllers\IncidentController;
 use WebNubs\Laravel\Delivery\Http\Controllers\StateController;
 use WebNubs\Laravel\Delivery\Http\Controllers\TokenController;
 use WebNubs\Laravel\Delivery\Http\Middleware\Bearer;
+use WebNubs\Laravel\Delivery\Http\Middleware\FramePolicyHeader;
 
 /*
  * The learner endpoints, registered when `webnubs.delivery.routes` is true. Rate limiting is the
@@ -38,4 +40,10 @@ Route::prefix($prefix)->name($prefix.'.')->group(function () use ($delivery) {
     Route::post('tokens', [TokenController::class, 'store'])
         ->middleware((array) $delivery['refresh_middleware'])
         ->name('tokens.store');
+
+    // The frame document, in isolation `frame`: its own sandboxing policy, never the host layout.
+    // The controller answers 404 in inline isolation.
+    Route::get('frame/{content}', [FrameController::class, 'show'])
+        ->middleware(['web', FramePolicyHeader::class])
+        ->name('frame');
 });

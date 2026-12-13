@@ -3,9 +3,13 @@
 namespace WebNubs\Laravel;
 
 use Illuminate\Support\ServiceProvider;
+use WebNubs\Laravel\Console\InstallCommand;
+use WebNubs\Laravel\Console\ManifestCommand;
+use WebNubs\Laravel\Registry\AuthoringFiles;
 use WebNubs\Laravel\Registry\FormSchemaGate;
 use WebNubs\Laravel\Registry\Installer;
 use WebNubs\Laravel\Registry\Placement\PlacementFactory;
+use WebNubs\Laravel\Registry\WidgetInstaller;
 use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
 use WebNubs\Laravel\Validation\FormSchema\FormSchemaCheck;
 use WebNubs\Laravel\Validation\NeedsAttention;
@@ -31,6 +35,16 @@ final class WebNubsServiceProvider extends ServiceProvider
             $app->make(FormSchemaGate::class),
             $app['config']->get('webnubs.registry'),
         ));
+
+        $this->app->bind(WidgetInstaller::class, fn ($app) => new WidgetInstaller(
+            $app->make(Installer::class),
+            $app['config']->get('webnubs.registry'),
+        ));
+
+        $this->app->bind(AuthoringFiles::class, fn ($app) => new AuthoringFiles(
+            $app['filesystem']->disk($app['config']->get('webnubs.registry.authoring_disk')),
+            (string) $app['config']->get('webnubs.registry.authoring_prefix'),
+        ));
     }
 
     public function boot(): void
@@ -38,6 +52,8 @@ final class WebNubsServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         if ($this->app->runningInConsole()) {
+            $this->commands([InstallCommand::class, ManifestCommand::class]);
+
             $this->publishes([__DIR__.'/../config/webnubs.php' => config_path('webnubs.php')], 'webnubs-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'webnubs-migrations');
         }

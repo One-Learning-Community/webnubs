@@ -1324,7 +1324,10 @@ node --test tests/js/adapter-bearer.test.mjs
 node --test tests/js/port.test.mjs
 node --test tests/js/embed-build.test.mjs
 node --test tests/js/studio.test.mjs
+node --test tests/js/archive-install.test.mjs
 ```
+
+`archive-install.test.mjs` runs `pnpm pack` on `widgets/mcq` and installs the tarball with `php artisan webnubs:install --archive`, pinned by its `sha512-` integrity. It needs the widget built, and it uses a scratch sqlite database and storage path, so the dev database and `public/` are untouched.
 
 `grout-embed.js` runs in Chromium, Firefox and WebKit against fixture pages and fake endpoints
 (the handshake, the version refusal, bearer and one refresh, one region for two frames, height and

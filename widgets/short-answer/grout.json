@@ -1,0 +1,18 @@
+{
+  "descriptorVersion": 1,
+  "name": "@webnubs/widget-short-answer",
+  "title": "Short answer",
+  "module": "dist/webnubs-widget-short-answer.js",
+  "elementManifest": "custom-elements.json",
+  "formSchema": "form-schema.json",
+  "catalogs": {
+    "en": "authoring/en.json"
+  },
+  "externals": [
+    "@webnubs/markdown",
+    "@webnubs/widget-base",
+    "@webnubs/widget-base/lit",
+    "@webnubs/widget-base/state",
+    "lit"
+  ]
+}

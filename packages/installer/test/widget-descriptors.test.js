@@ -1,0 +1,148 @@
+// Every reference widget and both nub-kit templates ship a `grout.json` (MODULE-033), and
+// it is held to the package beside it: the descriptor is hand-written, so this test is what
+// keeps it from drifting off the package's name, files and imports.
+//
+// EXTERNALS ARE READ FROM THE BUILT MODULE, NOT FROM A BUILD LIST. `@webnubs/build-config`
+// externalises by prefix and regex (`/^@webnubs\/widget-base\/.+/`), so there is no fixed
+// list to compare against. What a host must resolve is the set of bare specifiers the built
+// module imports, and that is what the descriptor lists. The template has no dist, so its
+// descriptor is checked against the bare imports in its source that the build would
+// externalise.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { checkDescriptor } from '../src/descriptor.js';
+import { DEFAULT_EXTERNAL } from '../../build-config/index.js';
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const read = (/** @type {string} */ path) => JSON.parse(readFileSync(path, 'utf8'));
+
+/** @param {string} text */
+function bareImports(text) {
+  const found = new Set();
+  // Static imports and re-exports start a line; a dynamic import names its specifier as a
+  // literal. A bare `from "x"` inside a bundled string does not start a line, so it is not read.
+  const pattern =
+    /^(?:import|export)\b[^;"'\n]*?\bfrom\s*(["'])([^"']+)\1|^import\s*(["'])([^"']+)\3|\bimport\(\s*(["'])([^"']+)\5\s*\)/gm;
+  for (const match of text.matchAll(pattern)) {
+    const specifier = match[2] ?? match[4] ?? match[6];
+    if (!specifier.startsWith('.') && !specifier.startsWith('/') && !/^[a-z]+:/i.test(specifier)) {
+      found.add(specifier);
+    }
+  }
+  return found;
+}
+
+/** @param {string} specifier */
+const isExternal = (specifier) =>
+  DEFAULT_EXTERNAL.some((rule) =>
+    rule instanceof RegExp ? rule.test(specifier) : rule === specifier,
+  );
+
+/** The descriptor's named files, with the role each holds. */
+function namedFiles(/** @type {Record<string, any>} */ descriptor) {
+  const named = [];
+  for (const key of ['module', 'elementManifest', 'formSchema', 'migrations']) {
+    if (key in descriptor) named.push(descriptor[key]);
+  }
+  named.push(...Object.values(descriptor.catalogs ?? {}));
+  return /** @type {string[]} */ (named);
+}
+
+/** @param {string[]} files @param {string} path */
+const covered = (files, path) =>
+  files.some((entry) => path === entry || path.startsWith(`${entry.replace(/\/$/, '')}/`));
+
+/**
+ * @param {Record<string, any>} descriptor
+ * @param {Record<string, any>} pkg
+ * @param {string} dir
+ */
+function holdToPackage(descriptor, pkg, dir) {
+  expect(checkDescriptor(descriptor)).toEqual({ valid: true, faults: [] });
+  expect(descriptor.name).toBe(pkg.name);
+  expect(pkg.files).toContain('grout.json');
+  for (const path of namedFiles(descriptor)) {
+    expect(covered(pkg.files, path), `${path} is not under package.json "files"`).toBe(true);
+  }
+  expect(covered(pkg.files, descriptor.module)).toBe(true);
+  return dir;
+}
+
+const widgets = readdirSync(join(ROOT, 'widgets'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+
+describe('widgets/*/grout.json', () => {
+  it('covers every widget directory', () => {
+    expect(widgets.length).toBeGreaterThan(0);
+  });
+
+  for (const widget of widgets) {
+    it(`${widget}: a valid descriptor, held to its package and its built module`, () => {
+      const dir = join(ROOT, 'widgets', widget);
+      expect(existsSync(join(dir, 'grout.json')), 'grout.json is missing').toBe(true);
+      const descriptor = read(join(dir, 'grout.json'));
+      const pkg = read(join(dir, 'package.json'));
+      holdToPackage(descriptor, pkg, dir);
+
+      for (const path of namedFiles(descriptor).filter((file) => !file.startsWith('dist/'))) {
+        expect(existsSync(join(dir, path)), `${path} does not exist`).toBe(true);
+      }
+      const built = join(dir, descriptor.module);
+      expect(existsSync(built), `${descriptor.module} is not built (run pnpm build)`).toBe(true);
+      const imported = [...bareImports(readFileSync(built, 'utf8'))].sort();
+      expect([...descriptor.externals].sort()).toEqual(imported);
+      for (const specifier of imported) expect(isExternal(specifier)).toBe(true);
+    });
+  }
+});
+
+describe('nub-kit template grout.json', () => {
+  const NAME = 'acme-true-false';
+  const TITLE = 'True false';
+
+  for (const framework of ['lit', 'solid']) {
+    it(`${framework}: valid once the placeholders are filled, held to the template package`, () => {
+      const dir = join(ROOT, 'packages/nub-kit/template', framework);
+      expect(existsSync(join(dir, 'grout.json')), 'grout.json is missing').toBe(true);
+      const fill = (/** @type {string} */ text) =>
+        text.replaceAll('__NUB_NAME__', NAME).replaceAll('__NUB_TITLE__', TITLE);
+      const descriptor = JSON.parse(fill(readFileSync(join(dir, 'grout.json'), 'utf8')));
+      const pkg = JSON.parse(fill(readFileSync(join(dir, 'package.json'), 'utf8')));
+      holdToPackage(descriptor, pkg, dir);
+
+      expect(descriptor.module).toBe(`dist/${NAME}.js`);
+      expect(descriptor.title).toBe(TITLE);
+      for (const path of namedFiles(descriptor).filter((file) => !file.startsWith('dist/'))) {
+        const present = [dir, join(dir, '..', 'shared')].some((base) =>
+          existsSync(join(base, path)),
+        );
+        expect(present, `${path} is in neither the ${framework} nor the shared template`).toBe(
+          true,
+        );
+      }
+
+      // Every specifier the source imports that the build externalises is declared, and
+      // nothing is declared that the build would not externalise.
+      const sources = [join(dir, 'src'), join(dir, '..', 'shared', 'src')].flatMap((base) =>
+        readdirSync(base)
+          .filter((file) => /\.jsx?$/.test(file))
+          .map((file) => join(base, file)),
+      );
+      const direct = new Set(
+        sources.flatMap((file) => [...bareImports(readFileSync(file, 'utf8'))]),
+      );
+      for (const specifier of direct) {
+        if (isExternal(specifier)) expect(descriptor.externals).toContain(specifier);
+      }
+      // The bundled markdown-dom imports the parser, and compiled Solid JSX imports solid-js/web.
+      if (direct.has('@webnubs/markdown-dom'))
+        expect(descriptor.externals).toContain('@webnubs/markdown');
+      if (framework === 'solid') expect(descriptor.externals).toContain('solid-js/web');
+      for (const specifier of descriptor.externals) expect(isExternal(specifier)).toBe(true);
+    });
+  }
+});

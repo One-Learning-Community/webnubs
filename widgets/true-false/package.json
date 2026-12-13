@@ -26,6 +26,7 @@
     "authoring",
     "form-schema.json",
     "custom-elements.json",
+    "grout.json",
     "README.md"
   ],
   "scripts": {

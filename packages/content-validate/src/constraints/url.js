@@ -65,11 +65,9 @@ export const ALLOWED_SCHEMES = Object.freeze(
  * it cannot parse is not a URL with a permitted scheme, so it is refused.
  *
  * A relative reference has no scheme and therefore throws here, and is refused.
- * That is correct for a `url` or `asset-ref` FIELD: FORM-024 requires an
- * `asset-ref` value to be an absolute `https` URL, and a field is not the place
- * a relative reference is resolved. TEXT-009's allowance for relative references
- * is about links inside Markdown resolved against the content's asset base,
- * which is a separate decision from what a constrained field may hold.
+ * That is what every caller needs: FORM-047 and FORM-024 require a `url` or
+ * `asset-ref` field value to be an absolute URL, and TEXT-009 requires the same
+ * of a link or image inside Markdown.
  *
  * @param {unknown} value
  * @returns {{ok: boolean, scheme: string | null}} `scheme` is the decoded scheme

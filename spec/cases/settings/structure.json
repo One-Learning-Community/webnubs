@@ -1,0 +1,249 @@
+[
+  {
+    "description": "a whole settings object: checks reach every field, at its own location",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "site": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.site"
+          }
+        },
+        "hero": {
+          "type": "string",
+          "x-grout": {
+            "field": "asset-ref",
+            "label": "w.hero"
+          }
+        },
+        "body": {
+          "type": "string",
+          "x-grout": {
+            "field": "markdown",
+            "label": "w.body"
+          }
+        },
+        "title": {
+          "type": "string",
+          "x-grout": {
+            "field": "markdown-inline",
+            "label": "w.title"
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "x-grout": {
+            "field": "number",
+            "label": "w.count"
+          }
+        },
+        "author": {
+          "type": "object",
+          "x-grout": {
+            "field": "group",
+            "label": "w.author"
+          },
+          "properties": {
+            "homepage": {
+              "type": "string",
+              "x-grout": {
+                "field": "url",
+                "label": "w.homepage"
+              }
+            }
+          }
+        },
+        "cards": {
+          "type": "array",
+          "x-grout": {
+            "field": "repeat",
+            "label": "w.cards"
+          },
+          "items": {
+            "type": "object",
+            "properties": {
+              "image": {
+                "type": "string",
+                "x-grout": {
+                  "field": "asset-ref",
+                  "label": "w.image"
+                }
+              }
+            }
+          }
+        },
+        "a/b": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.site"
+          }
+        }
+      },
+      "required": ["title"]
+    },
+    "metadata": {
+      "title": "A lesson",
+      "assets": [
+        {
+          "source": "https://cdn.example.org/img/a.png",
+          "license": "CC-BY-4.0",
+          "author": "A. Person"
+        },
+        {
+          "source": "https://cdn.example.org/img/b.png",
+          "license": "CC0-1.0"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "every field filled in and valid",
+        "requirement": ["FORM-026"],
+        "value": {
+          "site": "https://example.org/a",
+          "hero": "https://cdn.example.org/img/a.png",
+          "body": "Prose with [a link](https://x.example).",
+          "title": "A title",
+          "count": 3,
+          "author": {
+            "homepage": "https://example.org/me"
+          },
+          "cards": [
+            {
+              "image": "https://cdn.example.org/img/b.png"
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "only the required field, every optional one left out",
+        "requirement": ["FORM-026"],
+        "value": {
+          "title": "A title"
+        },
+        "valid": true
+      },
+      {
+        "description": "the required field left out",
+        "requirement": ["FORM-005"],
+        "value": {},
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "an integer below its minimum",
+        "requirement": ["FORM-005"],
+        "value": {
+          "title": "t",
+          "count": 0
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/count"
+          }
+        ]
+      },
+      {
+        "description": "the wrong JSON type for a field",
+        "requirement": ["FORM-005"],
+        "value": {
+          "title": "t",
+          "count": "three"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/count"
+          }
+        ]
+      },
+      {
+        "description": "a bad url inside a group",
+        "requirement": ["FORM-022"],
+        "value": {
+          "title": "t",
+          "author": {
+            "homepage": "http://example.org/me"
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/author/homepage",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "an unattributed asset in the second item of a repeat",
+        "requirement": ["FORM-025"],
+        "value": {
+          "title": "t",
+          "cards": [
+            {
+              "image": "https://cdn.example.org/img/a.png"
+            },
+            {
+              "image": "https://cdn.example.org/img/nope.png"
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/cards/1/image",
+            "check": "asset-ref"
+          }
+        ]
+      },
+      {
+        "description": "a bad url under a property name that needs escaping",
+        "requirement": ["FORM-022"],
+        "value": {
+          "title": "t",
+          "a/b": "http://example.org"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/a~1b",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "three bad fields at once, each at its own location",
+        "requirement": ["FORM-026"],
+        "value": {
+          "title": "[x](http://example.org)",
+          "site": "http://example.org",
+          "count": 0
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/title",
+            "check": "markdown-inline"
+          },
+          {
+            "pointer": "/site",
+            "check": "url"
+          },
+          {
+            "pointer": "/count"
+          }
+        ]
+      }
+    ]
+  }
+]

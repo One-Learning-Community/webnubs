@@ -1,0 +1,169 @@
+[
+  {
+    "description": "a markdown field refuses a disallowed link or image target",
+    "schema": {
+      "type": "string",
+      "x-grout": {
+        "field": "markdown",
+        "label": "w.body"
+      }
+    },
+    "tests": [
+      {
+        "description": "prose with no links",
+        "requirement": ["TEXT-009"],
+        "value": "Just **prose**.",
+        "valid": true
+      },
+      {
+        "description": "an https link",
+        "requirement": ["TEXT-009"],
+        "value": "[a](https://example.org/a)",
+        "valid": true
+      },
+      {
+        "description": "a relative link",
+        "requirement": ["TEXT-009"],
+        "value": "[a](/assets/notes.html)",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "a fenced code block and a table",
+        "requirement": ["TEXT-009"],
+        "value": "```\nhttp://not-a-link\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |",
+        "valid": true
+      },
+      {
+        "description": "an http link",
+        "requirement": ["TEXT-009"],
+        "value": "[a](http://example.org/a)",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "an image with an http source",
+        "requirement": ["TEXT-009"],
+        "value": "![a](http://example.org/a.png)",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "a scheme written with a character reference",
+        "requirement": ["TEXT-010"],
+        "value": "[x](&#106;avascript:alert(1))",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "a target carried by a link reference definition",
+        "requirement": ["TEXT-009", "TEXT-010"],
+        "value": "[x][ref]\n\n[ref]: &#106;avascript:alert(1)",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "two bad links in one value",
+        "requirement": ["TEXT-009"],
+        "value": "[a](http://one.example) and [b](javascript:alert(1))",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "a number, which is the type keyword's to report",
+        "requirement": ["FORM-005"],
+        "value": 3,
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a markdown-inline field: block syntax is text, and links are still checked",
+    "schema": {
+      "type": "string",
+      "x-grout": {
+        "field": "markdown-inline",
+        "label": "w.title"
+      }
+    },
+    "tests": [
+      {
+        "description": "a heading marker, which the inline tier reads as text",
+        "requirement": ["FORM-023"],
+        "value": "# not a heading",
+        "valid": true
+      },
+      {
+        "description": "a list marker and a blank line",
+        "requirement": ["FORM-023"],
+        "value": "- one\n\n- two",
+        "valid": true
+      },
+      {
+        "description": "an https link",
+        "requirement": ["TEXT-009"],
+        "value": "[a](https://example.org/a)",
+        "valid": true
+      },
+      {
+        "description": "an http link",
+        "requirement": ["TEXT-009"],
+        "value": "[x](http://example.org)",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown-inline"
+          }
+        ]
+      },
+      {
+        "description": "a scheme written with a character reference",
+        "requirement": ["TEXT-010"],
+        "value": "[x](&#106;avascript:alert(1))",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "markdown-inline"
+          }
+        ]
+      }
+    ]
+  }
+]

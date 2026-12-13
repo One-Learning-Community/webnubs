@@ -284,9 +284,8 @@ correct the parser was. Neither substitutes for the other.
 
 #### TEXT-009
 
-> The scheme of an absolute URL appearing in a link or an image **MUST** be
-> `https`. A URL with no scheme is a relative reference and is resolved against
-> the content's asset base.
+> A URL appearing in a link or an image **MUST** be an absolute URL whose scheme
+> is `https`.
 
 **Target:** widget
 
@@ -294,6 +293,11 @@ Rationale (non-normative): the list is short because every entry is a decision
 that cannot be reversed without breaking authored content, and because the two
 things learning content actually needs are a link to somewhere on the web and a
 reference to an asset that travels with the content.
+
+Relative references are refused for now. An earlier revision resolved them
+against "the content's asset base", but nothing in this specification defines
+that base, so no host could resolve one the same way as another. Admitting them
+once a base is specified only turns refused content into accepted content.
 
 `mailto` was considered and deliberately left out of v1. Adding a scheme later
 is a specification minor and is backward compatible; removing one is not. The

@@ -113,6 +113,10 @@ they add above the real one, which is why only the deepest locations are compare
 
 ## What the cases leave out
 
+- Settings checked against a schema an install gate would refuse. Every subschema in
+  `settings/` is one a conformant gate accepts, because a schema that fails install never
+  reaches a settings check on a conformant host.
+
 - Inputs JSON cannot express (an absent top-level value, functions, cycles). Those are about a
   particular language's API, not about the protocol.
 - The content document's shape. `content-envelope.schema.json` is an ordinary JSON Schema

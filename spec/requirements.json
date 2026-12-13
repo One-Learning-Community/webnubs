@@ -2531,7 +2531,7 @@
     "text": "A value in a markdown-inline field that contains block-level Markdown syntax MUST NOT be treated as invalid.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 629
+      "line": 643
     }
   },
   {
@@ -2544,7 +2544,7 @@
     "text": "An asset-ref field value MUST be an absolute URL with the https scheme.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 659
+      "line": 673
     }
   },
   {
@@ -2557,7 +2557,7 @@
     "text": "A host MUST reject an asset-ref field value for which the content envelope's metadata.assets carries no entry whose source, as required by ENVELOPE-030, equals that URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 666
+      "line": 680
     }
   },
   {
@@ -2570,7 +2570,7 @@
     "text": "A host MUST produce the same validity verdict for a given value, subschema, and content envelope at author time and at render time.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 700
+      "line": 714
     }
   },
   {
@@ -2583,7 +2583,7 @@
     "text": "A subschema's x-grout.label and x-grout.description MUST hold catalog keys rather than display strings.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 729
+      "line": 743
     }
   },
   {
@@ -2596,7 +2596,7 @@
     "text": "A widget distribution that offers an editor MUST publish one flat key-to-string JSON catalog per locale it supports, alongside its form-schema.json.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 736
+      "line": 750
     }
   },
   {
@@ -2609,7 +2609,7 @@
     "text": "A catalog published under FORM-028 MUST be covered by a content hash in the install manifest on the same terms FORM-002 requires of the schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 744
+      "line": 758
     }
   },
   {
@@ -2622,7 +2622,7 @@
     "text": "A host MUST select the catalog it resolves keys against using the content language and user preferences it already delivers under LIFECYCLE-023.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 751
+      "line": 765
     }
   },
   {
@@ -2635,7 +2635,7 @@
     "text": "Resolution of a catalog key MUST proceed in exactly this order: the platform override catalog for the active locale, then the widget bundle catalog for the active locale, then the key itself rendered verbatim.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 781
+      "line": 795
     }
   },
   {
@@ -2648,7 +2648,7 @@
     "text": "Resolution MUST be evaluated per key, rather than selecting one catalog and resolving every key against it.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 789
+      "line": 803
     }
   },
   {
@@ -2661,7 +2661,7 @@
     "text": "A host MUST NOT substitute a string from a locale other than the active one for an unresolved key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 796
+      "line": 810
     }
   },
   {
@@ -2674,7 +2674,7 @@
     "text": "A host MUST NOT render an empty string in place of an unresolved catalog key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 803
+      "line": 817
     }
   },
   {
@@ -2687,7 +2687,7 @@
     "text": "A host MAY accept a platform override catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 841
+      "line": 855
     }
   },
   {
@@ -2700,7 +2700,7 @@
     "text": "A platform override catalog MUST be supplied through an administrative channel.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 847
+      "line": 861
     }
   },
   {
@@ -2713,7 +2713,7 @@
     "text": "A platform override catalog MUST NOT be author-supplied.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 854
+      "line": 868
     }
   },
   {
@@ -2726,7 +2726,7 @@
     "text": "A platform override catalog MUST NOT be treated as covered by the install manifest's content hashes.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 860
+      "line": 874
     }
   },
   {
@@ -2739,7 +2739,7 @@
     "text": "A host's own chrome catalog and a widget's field catalog MUST be separate stores.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 902
+      "line": 916
     }
   },
   {
@@ -2752,7 +2752,7 @@
     "text": "A translator localising a widget's editor MUST NOT be required to modify a host's chrome catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 909
+      "line": 923
     }
   },
   {
@@ -2831,6 +2831,19 @@
     "source": {
       "file": "spec/protocol/11-form-schema.md",
       "line": 507
+    }
+  },
+  {
+    "id": "FORM-047",
+    "section": "FORM",
+    "ordinal": 47,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject a url field value that is not an absolute URL.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 629
     }
   },
   {
@@ -3389,7 +3402,7 @@
     "text": "A math expression SHALL be written as TeX between $ delimiters for an inline expression and between $$ delimiters for a display expression, in either field constraint of TEXT-005. A literal $ is written \\$.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 465
+      "line": 469
     }
   },
   {
@@ -3402,7 +3415,7 @@
     "text": "A conformant implementation MUST render a math expression by obtaining a DOM node from a trusted renderer and inserting that node, rather than by obtaining rendered output as a string.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 482
+      "line": 486
     }
   },
   {
@@ -3415,7 +3428,7 @@
     "text": "A conformant implementation MUST NOT call a math renderer's string-producing entry points.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 502
+      "line": 506
     }
   },
   {
@@ -3428,7 +3441,7 @@
     "text": "Markup generated by a math renderer from an author's expression source SHALL be treated as renderer output and not as author-supplied markup.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 515
+      "line": 519
     }
   },
   {
@@ -3441,7 +3454,7 @@
     "text": "A rendered math expression MUST include an accessible mathematical markup representation alongside its visual presentation.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 535
+      "line": 539
     }
   },
   {
@@ -3454,7 +3467,7 @@
     "text": "A conformant implementation MUST configure its math renderer to disable the command family that emits author-controlled URLs, attributes, class names, identifiers, styles, or data attributes.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 551
+      "line": 555
     }
   },
   {
@@ -3467,7 +3480,7 @@
     "text": "A conformant implementation MUST configure its math renderer with a bounded macro expansion limit, a finite size limit, and a macro table that does not persist between expressions.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 571
+      "line": 575
     }
   },
   {
@@ -3480,7 +3493,7 @@
     "text": "A malformed math expression MUST render as an error indication built from escaped text, rather than raising an exception that interrupts rendering of the surrounding field.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 593
+      "line": 597
     }
   },
   {
@@ -3493,7 +3506,7 @@
     "text": "Math support SHALL be a capability of a deployment rather than a constraint of a field, declared by the deployment and recorded in a content file's required capabilities as specified in 02-content-envelope.md.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 609
+      "line": 613
     }
   },
   {
@@ -3506,7 +3519,7 @@
     "text": "A deployment declaring the math capability MUST ensure that the math renderer's styles are applied inside the shadow root of every widget that renders math.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 625
+      "line": 629
     }
   },
   {
@@ -3519,7 +3532,7 @@
     "text": "A host that renders a content file requiring the math capability without providing it MUST surface a legible notice rather than rendering the expression source as literal text.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 648
+      "line": 652
     }
   },
   {
@@ -5570,7 +5583,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "widget",
-    "text": "The scheme of an absolute URL appearing in a link or an image MUST be https. A URL with no scheme is a relative reference and is resolved against the content's asset base.",
+    "text": "A URL appearing in a link or an image MUST be an absolute URL whose scheme is https.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
       "line": 285
@@ -5586,7 +5599,7 @@
     "text": "The allowlist check of TEXT-009 MUST be applied to the fully decoded and normalised URL, with the scheme compared ASCII case-insensitively against the permitted set.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 305
+      "line": 309
     }
   },
   {
@@ -5599,7 +5612,7 @@
     "text": "The check of TEXT-010 MUST NOT be expressed as a pattern match against a scheme literal; it is a test for membership of the decoded scheme in the permitted set.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 324
+      "line": 328
     }
   },
   {
@@ -5612,7 +5625,7 @@
     "text": "A URL MUST be checked against TEXT-009 both when content is authored and when it is rendered.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 339
+      "line": 343
     }
   },
   {
@@ -5625,7 +5638,7 @@
     "text": "The dispatch from a parsed node to rendered output MUST be exhaustive over the closed node vocabulary of TEXT-003, with no catch-all branch that renders a node's raw value or its children generically.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 358
+      "line": 362
     }
   },
   {
@@ -5638,7 +5651,7 @@
     "text": "Adding a construct to the subset of TEXT-003 without adding the corresponding renderer case MUST fail the build.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 372
+      "line": 376
     }
   },
   {
@@ -5651,7 +5664,7 @@
     "text": "When a renderer encounters a node type outside the closed vocabulary at runtime, it MUST do one of exactly three things — render nothing, render the node's text content as escaped literal text, or refuse to render by raising an error the host reports — and never markup.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 403
+      "line": 407
     }
   },
   {
@@ -5664,7 +5677,7 @@
     "text": "A conformant implementation MUST NOT construct a markup string from content at any point in the rendering path, for any node type, including math.",
     "source": {
       "file": "spec/protocol/08-rich-text.md",
-      "line": 438
+      "line": 442
     }
   }
 ]

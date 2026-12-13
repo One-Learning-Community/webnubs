@@ -626,6 +626,20 @@ scheme is a legal thing for an author to write — which means a check that
 inspects the characters as authored is inspecting the wrong string. Decode fully,
 normalise, then test the scheme for membership.
 
+#### FORM-047
+
+> A host **MUST** reject a `url` field value that is not an absolute URL.
+
+**Target:** host
+
+Rationale (non-normative): FORM-022 tests a value's scheme, and a relative
+reference has none, so on its own it would let one through. A `url` field's value
+is handed to the widget's own code, which cannot know what a relative reference
+was relative to. A relative reference, a protocol-relative one
+(`//example.org/a`), the empty string and a value that is not a string at all are
+therefore refused, as TEXT-009 refuses them in Markdown and FORM-024 refuses them
+in an `asset-ref` field.
+
 #### FORM-023
 
 > A value in a `markdown-inline` field that contains block-level Markdown syntax

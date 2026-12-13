@@ -1,7 +1,13 @@
 [
   {
-    "description": "a url field accepts only an allowed scheme",
-    "schema": { "type": "string", "x-grout": { "field": "url", "label": "w.site" } },
+    "description": "a url field accepts an absolute https url and nothing else",
+    "schema": {
+      "type": "string",
+      "x-grout": {
+        "field": "url",
+        "label": "w.site"
+      }
+    },
     "tests": [
       {
         "description": "an https url",
@@ -10,11 +16,124 @@
         "valid": true
       },
       {
-        "description": "an http url",
+        "description": "https with a port and a query",
         "requirement": ["FORM-022"],
+        "value": "https://example.org:8443/a?b=c",
+        "valid": true
+      },
+      {
+        "description": "the scheme in capitals, compared case-insensitively",
+        "requirement": ["FORM-022", "TEXT-010"],
+        "value": "HTTPS://example.org/a",
+        "valid": true
+      },
+      {
+        "description": "plain http",
+        "requirement": ["FORM-022", "TEXT-009"],
         "value": "http://example.org/a",
         "valid": false,
-        "errors": [{ "pointer": "", "check": "url" }]
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "a javascript url",
+        "requirement": ["FORM-022", "TEXT-009"],
+        "value": "javascript:alert(1)",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "a data url",
+        "requirement": ["FORM-022", "TEXT-009"],
+        "value": "data:text/html,<script>1</script>",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "a scheme written with a character reference",
+        "requirement": ["FORM-022", "TEXT-010"],
+        "value": "&#104;ttp://example.org/x",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "a relative reference",
+        "requirement": ["FORM-047"],
+        "value": "/assets/a.png",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "a protocol-relative reference",
+        "requirement": ["FORM-047"],
+        "value": "//example.org/a",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "an empty string",
+        "requirement": ["FORM-047"],
+        "value": "",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "a number, which is no absolute URL",
+        "requirement": ["FORM-047"],
+        "value": 42,
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "null, which is no absolute URL",
+        "requirement": ["FORM-047"],
+        "value": null,
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "url"
+          }
+        ]
       }
     ]
   }

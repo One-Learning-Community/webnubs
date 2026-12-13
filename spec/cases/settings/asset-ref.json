@@ -1,0 +1,152 @@
+[
+  {
+    "description": "an asset-ref field joins exactly against metadata.assets",
+    "schema": {
+      "type": "string",
+      "x-grout": {
+        "field": "asset-ref",
+        "label": "w.hero"
+      }
+    },
+    "metadata": {
+      "title": "A lesson",
+      "assets": [
+        {
+          "source": "https://cdn.example.org/img/a.png",
+          "license": "CC-BY-4.0",
+          "author": "A. Person"
+        },
+        {
+          "source": "https://cdn.example.org/img/b.png",
+          "license": "CC0-1.0"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "an attributed asset",
+        "requirement": ["FORM-025"],
+        "value": "https://cdn.example.org/img/a.png",
+        "valid": true
+      },
+      {
+        "description": "the second attributed asset",
+        "requirement": ["FORM-025"],
+        "value": "https://cdn.example.org/img/b.png",
+        "valid": true
+      },
+      {
+        "description": "an asset no entry names",
+        "requirement": ["FORM-025"],
+        "value": "https://cdn.example.org/img/c.png",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "asset-ref"
+          }
+        ]
+      },
+      {
+        "description": "a near miss differing by a trailing slash",
+        "requirement": ["FORM-025"],
+        "value": "https://cdn.example.org/img/a.png/",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "asset-ref"
+          }
+        ]
+      },
+      {
+        "description": "a near miss differing in case",
+        "requirement": ["FORM-025"],
+        "value": "https://cdn.example.org/img/A.png",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "asset-ref"
+          }
+        ]
+      },
+      {
+        "description": "an http url",
+        "requirement": ["FORM-024"],
+        "value": "http://cdn.example.org/img/a.png",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "asset-ref"
+          }
+        ]
+      },
+      {
+        "description": "a relative reference",
+        "requirement": ["FORM-024"],
+        "value": "/img/a.png",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "asset-ref"
+          }
+        ]
+      },
+      {
+        "description": "a scheme written with a character reference",
+        "requirement": ["FORM-022", "TEXT-010"],
+        "value": "&#104;ttps://cdn.example.org/img/a.png",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "asset-ref"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "an asset-ref field with no attribution to join against",
+    "schema": {
+      "type": "string",
+      "x-grout": {
+        "field": "asset-ref",
+        "label": "w.hero"
+      }
+    },
+    "metadata": {
+      "title": "A lesson",
+      "assets": []
+    },
+    "tests": [
+      {
+        "description": "an empty attribution list attributes nothing",
+        "requirement": ["FORM-025"],
+        "value": "https://cdn.example.org/img/a.png",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "asset-ref"
+          }
+        ]
+      },
+      {
+        "description": "null, which is no absolute URL",
+        "requirement": ["FORM-024"],
+        "value": null,
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "",
+            "check": "asset-ref"
+          }
+        ]
+      }
+    ]
+  }
+]

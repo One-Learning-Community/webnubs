@@ -23,6 +23,9 @@ class PrebuiltSetRecord extends Model
     /** What the last PrebuiltSet call did with this set: installed, activated or unchanged. Not stored. */
     public string $outcome = 'installed';
 
+    /** The version of the npm package a set was installed from, when it came from one. Not stored. */
+    public ?string $packageVersion = null;
+
     protected function casts(): array
     {
         return ['manifest' => 'array', 'active' => 'boolean'];

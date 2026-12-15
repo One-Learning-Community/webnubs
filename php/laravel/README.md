@@ -555,6 +555,21 @@ php artisan webnubs:runtime --archive=webnubs-host-runtime-0.0.0.tgz --integrity
 php artisan webnubs:player  --archive=webnubs-player-0.0.0.tgz      --integrity=sha512-...
 ```
 
+If your app already has the packages installed with npm or pnpm, point at the installed folder and
+copy nothing:
+
+```bash
+php artisan webnubs:runtime --from-package=node_modules/@webnubs/host-runtime
+php artisan webnubs:player  --from-package=node_modules/@webnubs/player --tree=<build>
+```
+
+`--from-package` reads the package's `dist/` and installs it as a folder is installed: the files vouch
+for themselves through `runtime.json` or `player.json`, which is the same trust as a folder. It checks
+the package's name, so the runtime is never installed as the player. A pnpm symlink is followed down to
+`dist/`; anything inside `dist/` must be a regular file, and a symlink there is refused. The command prints the build and the package
+version. `--tree=<build>` pins the build id (the digest of the whole set, which the command prints):
+a different build is refused before anything is placed. Use it in a deploy to lock the build you tested.
+
 The integrity value comes from the publisher, or from `php artisan webnubs:integrity <file>` for a
 tarball you packed yourself. See "Where the integrity value comes from".
 
@@ -565,8 +580,8 @@ rewrites nothing. A set that is already placed but not active becomes active.
 
 The command refuses, and leaves the active set as it was, when:
 
-- you give both a folder and `--archive`, or neither;
-- you give `--archive` without `--integrity`, or `--integrity` without `--archive`;
+- you give both a folder and `--archive`, or neither, or `--from-package` beside either of them;
+- you give `--archive` without `--integrity`, or `--integrity` without `--archive`, or `--tree` without `--from-package`;
 - a file is missing, or its bytes differ from the descriptor, or the tarball doesn't match its
   integrity value;
 - the player's `dataFormat` isn't the one this package writes (1).

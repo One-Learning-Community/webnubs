@@ -85,13 +85,50 @@ final class PrebuiltSet
     }
 
     /**
+     * An installed npm package folder, such as node_modules/@webnubs/host-runtime: its `dist/`,
+     * installed as a folder is. The files vouch for themselves through the set's own manifest, as in a
+     * folder install; `$tree` pins the build (the manifest's tree digest) when the caller knows it.
+     *
+     * @param  ?string  $tree  the build id the set must have, else nothing is placed
+     *
+     * @throws InstallRefused
+     */
+    public function installPackage(SetKind $kind, string $packageDir, ?string $tree = null): PrebuiltSetRecord
+    {
+        $root = realpath($packageDir); // pnpm's node_modules entries are symlinks into its store
+        if ($root === false || ! is_dir($root)) {
+            throw new PrebuiltSetRefused("No directory at \"{$packageDir}\".");
+        }
+
+        $expected = $kind === SetKind::Runtime ? '@webnubs/host-runtime' : '@webnubs/player';
+        $package = is_file("{$root}/package.json") ? json_decode((string) file_get_contents("{$root}/package.json"), true) : null;
+        if (! is_array($package)) {
+            throw new PrebuiltSetRefused("\"{$packageDir}\" has no readable package.json: pass the installed package folder, {$expected}.");
+        }
+        if (($package['name'] ?? null) !== $expected) {
+            throw new PrebuiltSetRefused("\"{$packageDir}\" is the package ".json_encode($package['name'] ?? null).", not {$expected}.");
+        }
+        if (! is_file("{$root}/dist/{$kind->manifestFile()}")) {
+            throw new PrebuiltSetRefused("{$expected} has no dist/{$kind->manifestFile()}: it was not built, or this is not its installed folder.");
+        }
+
+        $record = $this->install($kind, self::readFolder("{$root}/dist", ''), $tree);
+        $record->packageVersion = is_string($package['version'] ?? null) ? $package['version'] : null;
+
+        return $record;
+    }
+
+    /**
      * @param  array<string, string>  $files  path relative to the set => bytes, the manifest included
      *
      * @throws InstallRefused
      */
-    private function install(SetKind $kind, array $files): PrebuiltSetRecord
+    private function install(SetKind $kind, array $files, ?string $tree = null): PrebuiltSetRecord
     {
         $manifest = $this->verify($kind, $files);
+        if ($tree !== null && $manifest->build !== $tree) {
+            throw new PrebuiltSetRefused("The {$kind->value}'s build is {$manifest->build}, not the {$tree} you pinned. Nothing was installed.");
+        }
 
         $existing = PrebuiltSetRecord::where('kind', $kind->value)->where('build', $manifest->build)->first();
         if ($existing?->active) {

@@ -18,11 +18,21 @@ abstract class PrebuiltSetCommand extends Command
         $archive = $this->option('archive');
         $dir = $this->argument('dir');
 
+        $package = $this->option('from-package');
+        if ($this->input->hasParameterOption('--tree') && in_array($this->option('tree'), [null, ''], true)) {
+            return $this->refuse('--tree needs a value: the build id to pin. An empty pin would install without one.');
+        }
+        if ($package !== null && ($dir !== null || $archive !== null || $this->option('integrity') !== null)) {
+            return $this->refuse('--from-package stands alone (with --tree). Drop the folder, --archive and --integrity.');
+        }
+        if ($package === null && $this->option('tree') !== null) {
+            return $this->refuse('--tree pins a package; pass it with --from-package.');
+        }
         if ($archive !== null && $dir !== null) {
             return $this->refuse('--archive stands alone with --integrity. Drop the folder.');
         }
-        if ($archive === null && $dir === null) {
-            return $this->refuse("Pass the {$kind->value} folder (its dist/), or --archive=<file> with --integrity=<value>.");
+        if ($package === null && $archive === null && $dir === null) {
+            return $this->refuse("Pass the {$kind->value} folder (its dist/), --from-package=<the installed package folder>, or --archive=<file> with --integrity=<value>.");
         }
         if ($archive !== null && $this->option('integrity') === null) {
             return $this->refuse('Pass --integrity=<value>, the pin for the archive. Installing an archive nothing vouches for is not an option. Take it from whoever published the tarball; to print the value for a tarball you packed yourself, run `php artisan webnubs:integrity <file>`.');
@@ -32,7 +42,10 @@ abstract class PrebuiltSetCommand extends Command
         }
 
         try {
-            if ($archive !== null) {
+            if ($package !== null) {
+                $tree = $this->option('tree');
+                $record = $sets->installPackage($kind, (string) $package, $tree === null ? null : (string) $tree);
+            } elseif ($archive !== null) {
                 if (! is_file((string) $archive)) {
                     return $this->refuse("No file at \"{$archive}\".");
                 }
@@ -54,7 +67,7 @@ abstract class PrebuiltSetCommand extends Command
             'installed' => 'installed and active',
             'activated' => 'already installed; now active',
             default => 'unchanged',
-        });
+        }.($record->packageVersion === null ? '' : " (package version {$record->packageVersion})"));
 
         return self::SUCCESS;
     }

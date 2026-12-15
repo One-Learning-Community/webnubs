@@ -7,5 +7,30 @@
   "updateInternalDependencies": "patch",
   "linked": [],
   "fixed": [],
-  "ignore": []
+  "ignore": [
+    "@webnubs/build-config",
+    "@webnubs/conformance",
+    "@webnubs/content-validate",
+    "@webnubs/eslint-config",
+    "@webnubs/form-schema",
+    "@webnubs/installer",
+    "@webnubs/markdown",
+    "@webnubs/markdown-dom",
+    "@webnubs/migrate",
+    "@webnubs/protocol-types",
+    "@webnubs/studio-editor",
+    "@webnubs/telemetry-scorm12",
+    "@webnubs/viewer",
+    "@webnubs/widget-base",
+    "@webnubs/widget-container",
+    "@webnubs/widget-fill-blanks",
+    "@webnubs/widget-flashcard",
+    "@webnubs/widget-matching",
+    "@webnubs/widget-mcq",
+    "@webnubs/widget-ordering",
+    "@webnubs/widget-rating",
+    "@webnubs/widget-short-answer",
+    "@webnubs/widget-true-false",
+    "@webnubs/widget-true-false-solid"
+  ]
 }

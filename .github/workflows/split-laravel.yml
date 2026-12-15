@@ -131,8 +131,8 @@ jobs:
           export GIT_SSH_COMMAND='ssh -i ~/.ssh/mirror_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes'
           git remote add mirror "git@${MIRROR_HOST}:${MIRROR_REPO}.git"
           if [ "$REF_TYPE" = tag ]; then
-            git push mirror "$HEAD:refs/tags/$TAG"
+            git push mirror "${HEAD}:refs/tags/${TAG}"
           else
-            git push mirror "$HEAD:refs/heads/main"
+            git push mirror "${HEAD}:refs/heads/main"
           fi
           rm -f ~/.ssh/mirror_key

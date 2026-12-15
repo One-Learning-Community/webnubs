@@ -291,7 +291,7 @@ export class WidgetClass extends WebNubsElement {
     },
   };
   static focusTarget = (root) => root.querySelector('input.field');
-  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
 
   static properties = {
     recorded: { state: true },

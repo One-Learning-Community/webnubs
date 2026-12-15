@@ -284,7 +284,7 @@ const WebnubsTrueFalseSolid = defineSolidWidget(
       root.querySelector('.option[tabindex="0"]') ?? root.querySelector('.action'),
   },
   TrueFalse,
-  { styles: [STYLES, UI_CSS] },
+  { styles: [UI_CSS, STYLES] },
 );
 
 export { WebnubsTrueFalseSolid as WidgetClass };

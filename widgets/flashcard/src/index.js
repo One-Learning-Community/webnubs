@@ -73,7 +73,7 @@ import { validate } from '@webnubs/content-validate';
 import { block, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
-import { uiStyleSheet } from '@webnubs/widget-base/ui';
+import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import {
@@ -302,7 +302,7 @@ export class WidgetClass extends WebNubsElement {
   // nothing. Focus moves there only when the caller asks (F-11): never on flip, navigation or
   // restore. Both notice states have no flip control, so `focus()` declines there.
   static focusTarget = '.flip';
-  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
 
   /**
    * `static properties` rather than decorators, per the header. The host inputs are declared
@@ -342,6 +342,14 @@ export class WidgetClass extends WebNubsElement {
     // handed back. Own fields: a render that finds the same node must not re-attach.
     this.reconcilingCard = null;
     this.detachReconcilers = null;
+
+    // Escape hides a shown arrow tooltip (WCAG 1.4.13); its teardown.
+    this.detachTips = null;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.detachTips === null) this.detachTips = dismissTips(this.renderRoot);
   }
 
   /**
@@ -352,6 +360,8 @@ export class WidgetClass extends WebNubsElement {
    * @returns {void}
    */
   disconnectedCallback() {
+    this.detachTips?.();
+    this.detachTips = null;
     if (this.reconcilingCard !== null) cancelPendingSwap(this.reconcilingCard);
     this.detachReconcilers?.();
     this.detachReconcilers = null;
@@ -685,9 +695,10 @@ export class WidgetClass extends WebNubsElement {
       <div class="nav" part="nav">
         <button
           type="button"
-          class="previous wn-btn wn-btn--round"
+          class="previous wn-btn wn-btn--round wn-tip wn-tip--end"
           part="previous"
           aria-label=${this.text('previous.label')}
+          data-tip=${this.text('previous.label')}
           aria-disabled=${atFirst ? 'true' : 'false'}
           @click=${() => this.goToCard(index - 1, total)}
         >
@@ -696,9 +707,10 @@ export class WidgetClass extends WebNubsElement {
         ${this.renderPosition(index, total)}
         <button
           type="button"
-          class="next wn-btn wn-btn--round"
+          class="next wn-btn wn-btn--round wn-tip"
           part="next"
           aria-label=${this.text('next.label')}
+          data-tip=${this.text('next.label')}
           aria-disabled=${atLast ? 'true' : 'false'}
           @click=${() => this.goToCard(index + 1, total)}
         >
@@ -778,7 +790,9 @@ export class WidgetClass extends WebNubsElement {
   sideNames() {
     const front = readOwn(this.config, 'frontLabel');
     const back = readOwn(this.config, 'backLabel');
-    const named = (value) => typeof value === 'string' && value !== '';
+    // Blank counts as unnamed: the schema cannot refuse spaces (no `pattern` in a form schema),
+    // and a blank name would show an empty header and "Show   ".
+    const named = (value) => typeof value === 'string' && value.trim() !== '';
     return {
       front: named(front) ? front : this.text('face.front'),
       back: named(back) ? back : this.text('face.back'),

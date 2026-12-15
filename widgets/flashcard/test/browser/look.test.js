@@ -96,4 +96,23 @@ describe('the deck', () => {
     ]);
     expect(one(element, '.position').textContent.trim()).toBe('1 of 2');
   });
+
+  it('shows each arrow its name as a tooltip, toward the position, and Escape hides it', async () => {
+    // An icon-only control still shows words a speech-input user can read and say (review,
+    // 2026-12-15). Both tooltips sit toward the middle, over the position text, never off the
+    // widget's edge.
+    host = recordingHost();
+    const element = track(await mount(deckConfig()));
+    const previous = one(element, 'button.previous');
+    const next = one(element, 'button.next');
+    expect(previous.dataset.tip).toBe('Previous card');
+    expect(next.dataset.tip).toBe('Next card');
+    expect(previous.getAttribute('aria-label')).toContain(previous.dataset.tip);
+    expect(previous.classList.contains('wn-tip--end')).toBe(true);
+    expect(next.classList.contains('wn-tip')).toBe(true);
+    expect(next.classList.contains('wn-tip--end')).toBe(false);
+    next.focus();
+    next.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect(next.hasAttribute('data-tip-dismissed')).toBe(true);
+  });
 });

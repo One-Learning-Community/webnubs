@@ -20,6 +20,10 @@
 }
 .activity {
   container-type: inline-size;
+  /* Containment makes the content count for nothing in the widget's intrinsic width, so a
+     shrink-to-fit parent (a flex row, an inline-block) would collapse it to nothing. This is
+     the width it asks for there; in ordinary flow it still fills, or narrows to, its parent. */
+  contain-intrinsic-inline-size: 30em;
 }
 .instructions,
 .attempts {

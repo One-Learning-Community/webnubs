@@ -442,6 +442,36 @@ describe('the partial state', () => {
     expect(subtitle.querySelector('input').disabled).toBe(false);
   });
 
+  it('writes an emptied optional text field as absent, and an emptied required one as empty', async () => {
+    // An author who clears an optional name means "use the default". Written as `""` it
+    // failed the property's `minLength: 1` and blocked publishing (flashcard side names,
+    // 2026-12-14 review). A required field keeps `""`, so its error still says why.
+    /** @type {Array<{pointer: string, value: unknown}>} */
+    const changes = [];
+    mount({
+      formSchema: completeSchema(),
+      config: { title: 'A deck', subtitle: 'Old' },
+      ready: true,
+      onChange: (change) => changes.push(change),
+    });
+    const inputOf = (name) =>
+      fieldsOfType('string')
+        .map((node) => node.querySelector('input'))
+        .find((input) => input?.id.includes(name));
+
+    for (const name of ['subtitle', 'title']) {
+      const input = inputOf(name);
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    }
+    await nextTick();
+
+    const last = (pointer) => changes.filter((change) => change.pointer === pointer).at(-1);
+    expect(last('/subtitle')).toBeDefined();
+    expect(last('/subtitle').value).toBeUndefined();
+    expect(last('/title').value).toBe('');
+  });
+
   it('renders a required defaultless field left unset as an ordinary open field', () => {
     // MIG-03's boundary, made visible: a required field a migration could not fill
     // still OPENS. It gates publishing and it does not gate rendering, and it shows

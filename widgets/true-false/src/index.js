@@ -72,7 +72,7 @@ class WebnubsTrueFalse extends WebNubsElement {
   static state = trueFalseState;
   static focusTarget = (root) =>
     root.querySelector('.option[tabindex="0"]') ?? root.querySelector('.action');
-  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
 
   static properties = {
     attempt: { state: true },

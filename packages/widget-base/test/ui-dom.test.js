@@ -2,10 +2,11 @@
 // and (from the stylesheet's arrival) what the shared classes compute to.
 import { html, render } from 'lit';
 import { describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { ICONS, iconElement } from '../src/icons.js';
 import { icon } from '../src/lit.js';
 import { preferenceStyleSheet } from '../src/preferences.js';
-import { uiStyleSheet } from '../src/ui.js';
+import { dismissTips, uiStyleSheet } from '../src/ui.js';
 
 /** @param {Element} svg */
 function expectIconShape(svg, name) {
@@ -126,6 +127,82 @@ describe('the shared stylesheet', () => {
       </button>`,
     );
     expect(getComputedStyle(q('button'), '::after').content).toBe('"Move earlier"');
+    host.remove();
+  });
+
+  // WCAG 1.4.13: content shown on hover or focus must be hoverable and dismissible, and a
+  // tooltip that overlaps another control steals its clicks (review, 2026-12-15).
+  const tipButton = (extra = '') => html`<button
+    class="wn-btn wn-btn--icon wn-tip ${extra}"
+    aria-label="Move earlier"
+    data-tip="Move earlier"
+  >
+    ${icon('arrow-up')}
+  </button>`;
+
+  it('keeps a tooltip hoverable and beside its button, never above it', () => {
+    const { q, host } = mount(tipButton());
+    const button = q('button');
+    const tip = getComputedStyle(button, '::after');
+    expect(tip.visibility).toBe('hidden');
+    expect(tip.pointerEvents).not.toBe('none');
+    // Beside, on the inline-start side, touching it through a transparent border.
+    expect(tip.right).toBe(`${button.clientWidth}px`);
+    expect(tip.bottom).not.toBe(`${button.clientHeight}px`);
+    host.remove();
+  });
+
+  it('puts a tooltip on the inline-end side when asked', () => {
+    const { q, host } = mount(tipButton('wn-tip--end'));
+    const button = q('button');
+    expect(getComputedStyle(button, '::after').left).toBe(`${button.clientWidth}px`);
+    host.remove();
+  });
+
+  it('hides a hovered tooltip on Escape, wherever focus is', async () => {
+    const { q, host, root } = mount(tipButton());
+    const detach = dismissTips(root);
+    const button = q('button');
+    document.body.focus();
+    await userEvent.hover(button);
+    await userEvent.keyboard('{Escape}');
+    expect(button.hasAttribute('data-tip-dismissed')).toBe(true);
+    expect(getComputedStyle(button, '::after').visibility).toBe('hidden');
+    await userEvent.unhover(button);
+    detach();
+    host.remove();
+  });
+
+  it('keeps a dismissed tooltip hidden while the pointer moves within its button', () => {
+    const { q, host, root } = mount(tipButton());
+    const detach = dismissTips(root);
+    const button = q('button');
+    button.focus();
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect(button.hasAttribute('data-tip-dismissed')).toBe(true);
+    const svg = button.querySelector('svg');
+    svg.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: button }));
+    expect(button.hasAttribute('data-tip-dismissed')).toBe(true);
+    button.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: document.body }));
+    button.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+    expect(button.hasAttribute('data-tip-dismissed')).toBe(false);
+    detach();
+    host.remove();
+  });
+
+  it('hides a tooltip on Escape until focus or the pointer leaves its button', () => {
+    const { q, host, root } = mount(tipButton());
+    const detach = dismissTips(root);
+    const button = q('button');
+    button.focus();
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect(button.hasAttribute('data-tip-dismissed')).toBe(true);
+    expect(getComputedStyle(button, '::after').visibility).toBe('hidden');
+    button.dispatchEvent(new FocusEvent('focusout', { bubbles: true, composed: true }));
+    expect(button.hasAttribute('data-tip-dismissed')).toBe(false);
+    detach();
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }));
+    expect(button.hasAttribute('data-tip-dismissed')).toBe(false);
     host.remove();
   });
 

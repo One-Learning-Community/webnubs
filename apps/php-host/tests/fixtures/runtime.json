@@ -17,6 +17,8 @@
     "@webnubs/widget-base/attempts": "widget-base-attempts.js",
     "@webnubs/widget-base/drag": "widget-base-drag.js",
     "@webnubs/widget-base/core": "widget-base-core.js",
+    "@webnubs/widget-base/icons": "widget-base-icons.js",
+    "@webnubs/widget-base/ui": "widget-base-ui.js",
     "@webnubs/widget-base/solid": "widget-base-solid.js",
     "solid-js": "solid.js",
     "solid-js/web": "solid-web.js",
@@ -48,12 +50,14 @@
     "widget-base-attempts.js": "sha384-IN1TRcU/NTRBZW94vO3/n1uO+Hlcdrzvk7V3uQMYyQv15sB1foGAGztO1FZoQu2x",
     "widget-base-core.js": "sha384-lcleE2sfERkFM2y9TVR3TfsqyudJfee5PpRLT5NNCdODZD+P3jg+lgq/cltdzoMk",
     "widget-base-drag.js": "sha384-r9f15HUy0i0eAqDU4r5vvkYmWZy2lBf2iW6iUD2rOvds37czaMiIGvui72JSgzvf",
+    "widget-base-icons.js": "sha384-8y4qQfy/Wgr7fkGXeBZGAyO0qyJOJe7hw3TkP1ooEbNYvZru1qRXK8NWkjPU2DLG",
     "widget-base-keys-single.js": "sha384-+FDd+INZ5JOB+VRKeqQ+jAFPywZ2YWp/7FfuSEBcDhwD4Yk+ax5rqv3UHNXwCUUB",
     "widget-base-lit.js": "sha384-NRciB/wbCWTZIulM9sIRDL11I+bRSmzYIB9wkqY3Uo3Gb+G1/3JyizSdz01M4Xhz",
     "widget-base-slots.js": "sha384-yqwFekd+udtk7+MFrmLFN5vFEl9k/UZ5XfwHBrkbPdKfkT+DXZrzUtdQZDpvq8/p",
     "widget-base-solid.js": "sha384-fk3oKSfwFWTJ1z0Kl4wRGzuHosYQ6Qj+b9/6hKreztyopl9Xqi7VdhiT2dxmSvkB",
     "widget-base-state.js": "sha384-r5go7fzAR42THZBeC8x10R9xQd/D2MGvd/c4/ZP6ZBspVp042aHSvdvC3Vgry7Dl",
     "widget-base-text.js": "sha384-ziUxHITEkHlk+IcU5I6cYhJO9z89f+Z+RfvmNmzwL6DziyTwgUXlDklZGe4SytvE",
+    "widget-base-ui.js": "sha384-vWyx10eXuzRCL8h/pBkVctrRMkwoIrJvalDsheWlNtQ9dpwkM8f22DDfFpb+MONI",
     "widget-base.js": "sha384-FDyyOVIQYXDYz2bXOiAM/8L/l/au2Bf3fZkF/xEZSo7y/bvAI8yrBCygzRp2qzWS"
   },
   "substrates": [

@@ -573,7 +573,7 @@ export class WidgetClass extends WebNubsElement {
    */
   static unconfigured = 'ready';
 
-  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
 
   /**
    * What this container adds to the base's six host inputs, `static properties` rather than

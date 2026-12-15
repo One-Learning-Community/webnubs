@@ -1,9 +1,10 @@
 // The look every WebNubs widget shares: buttons, the feedback line, answer rows, drawn
 // checkboxes and radios, bank chips and the tray, slots, inline blanks, icon sizing and
-// tooltips. A widget adopts `uiStyleSheet()` beside its own stylesheet and
+// tooltips. A widget adopts `uiStyleSheet()` FIRST, then its own stylesheet, then
 // `preferenceStyleSheet()` (a Lit widget lists all three in `static styles`; the Solid adapter
-// takes `UI_CSS` as a string; a plain `HTMLElement` adds the sheet to `adoptedStyleSheets`),
-// and keeps only its own layout in its own file. One copy per page, because widget-base is
+// takes `UI_CSS` as a string, ahead of its own; a plain `HTMLElement` puts the sheet first in
+// `adoptedStyleSheets`), so a widget's own rule refines a shared one at equal specificity, and
+// keeps only its own layout in its own file. One copy per page, because widget-base is
 // host-provided.
 //
 // THEMING STAYS PER WIDGET. Every rule reads the widget's own `--wn-*` tokens, which resolve
@@ -148,17 +149,25 @@ export const UI_CSS = `
 }
 
 /* A tooltip naming an icon-only button: the button's own spoken name, shown on hover and on
-   keyboard focus. The name still comes from aria-label; this only makes it visible. */
+   keyboard focus. The name still comes from aria-label; this only makes it visible.
+   BESIDE THE BUTTON, NEVER ABOVE IT. A label above covers the row above, and since it is the
+   button's own ::after, a click on it moves this row instead of that one. It sits on the
+   button's inline-start side (.wn-tip--end: inline-end), centred on it, over text rather
+   than another control; a widget with a neighbouring button sets --_wn-tip-offset to clear it.
+   WCAG 1.4.13: the shown label is HOVERABLE (it touches its button through a transparent
+   border, and a pseudo-element under the pointer keeps its button hovered) and DISMISSIBLE
+   (Escape, through dismissTips() below, until focus or the pointer leaves). Hidden, it is
+   visibility: hidden, so it takes no pointer and covers nothing. */
 .wn-tip {
   position: relative;
 }
 .wn-tip::after {
   content: attr(data-tip);
   position: absolute;
-  inset-block-end: calc(100% + 6px);
-  /* Aligned to the button's end, not centred: a centred label on the last button of a row
-     reaches past the widget's edge and makes it scroll sideways, even while invisible. */
-  inset-inline-end: 0;
+  inset-block: 0;
+  inset-inline-end: calc(100% + var(--_wn-tip-offset, 0px));
+  block-size: max-content;
+  margin-block: auto;
   padding-block: 2px;
   padding-inline: var(--wn-space-sm, 8px);
   white-space: nowrap;
@@ -166,15 +175,28 @@ export const UI_CSS = `
   font-weight: var(--wn-font-weight-label, 600);
   color: var(--wn-surface, #ffffff);
   background-color: var(--wn-fg, #16191d);
+  background-clip: padding-box;
+  border-inline-end: 6px solid transparent;
   border-radius: calc(var(--wn-radius, 8px) / 2);
-  pointer-events: none;
+  visibility: hidden;
   opacity: 0;
   z-index: 1;
   transition: opacity var(--wn-motion-duration, 120ms);
 }
+.wn-tip--end::after {
+  inset-inline-end: auto;
+  inset-inline-start: calc(100% + var(--_wn-tip-offset, 0px));
+  border-inline-end: 0;
+  border-inline-start: 6px solid transparent;
+}
 .wn-tip:hover::after,
 .wn-tip:focus-visible::after {
+  visibility: visible;
   opacity: 1;
+}
+.wn-tip[data-tip-dismissed]::after {
+  visibility: hidden;
+  opacity: 0;
 }
 
 /* The feedback line: an icon and a bold coloured headline, then the explanation in body text. */
@@ -419,4 +441,48 @@ export function uiStyleSheet() {
     }
   }
   return sheet;
+}
+
+/**
+ * Escape hides a shown tooltip (`.wn-tip`) until focus or the pointer leaves its button, as WCAG
+ * 1.4.13 asks of content shown on hover or focus. A tooltip shown by hover alone is dismissed
+ * too, so the key is heard on the document, wherever focus is. The key's default is left alone,
+ * so no other handler loses it.
+ *
+ * @param {ShadowRoot | Element} root Where the tooltips are.
+ * @returns {() => void} Removes the listeners.
+ */
+export function dismissTips(root) {
+  const doc = root.ownerDocument ?? globalThis.document;
+  /** @param {Event} event */
+  const tipOf = (event) => {
+    const target = /** @type {Element | null} */ (event.target);
+    return target !== null && typeof target.closest === 'function' ? target.closest('.wn-tip') : null;
+  };
+  /** @param {Event} event */
+  const onKeydown = (event) => {
+    if (/** @type {KeyboardEvent} */ (event).key !== 'Escape') return;
+    for (const tip of root.querySelectorAll('.wn-tip')) {
+      if (tip.matches(':hover') || tip.contains(/** @type {any} */ (root).activeElement ?? null)) {
+        tip.setAttribute('data-tip-dismissed', '');
+      }
+    }
+  };
+  /** @param {Event} event */
+  const onLeave = (event) => {
+    const tip = tipOf(event);
+    if (tip === null) return;
+    const next = /** @type {FocusEvent | PointerEvent} */ (event).relatedTarget;
+    // Moving between the button and its own icon is not leaving.
+    if (next instanceof Node && tip.contains(next)) return;
+    tip.removeAttribute('data-tip-dismissed');
+  };
+  doc.addEventListener('keydown', onKeydown);
+  root.addEventListener('focusout', onLeave);
+  root.addEventListener('pointerout', onLeave);
+  return () => {
+    doc.removeEventListener('keydown', onKeydown);
+    root.removeEventListener('focusout', onLeave);
+    root.removeEventListener('pointerout', onLeave);
+  };
 }

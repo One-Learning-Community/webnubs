@@ -182,6 +182,30 @@ describe('ordering-list', () => {
     expect(getComputedStyle(all(element, 'li.item')[0]).backgroundColor).toBe('rgb(234, 241, 251)');
   });
 
+  it('ordering-list shows each move tooltip beside its row, clear of the other arrow', async () => {
+    // A tooltip above a button covered the row above and took its clicks (review, 2026-12-15).
+    const element = track(await mount(orderingConfig()));
+    const { earlier, later } = controlsAt(element, 1);
+    const gap = later.getBoundingClientRect().left - earlier.getBoundingClientRect().right;
+    expect(getComputedStyle(earlier, '::after').right).toBe(`${earlier.clientWidth}px`);
+    // "Move later" clears "Move earlier": its tooltip starts past that button and the gap.
+    const laterRight = Number.parseFloat(getComputedStyle(later, '::after').right);
+    expect(laterRight).toBeGreaterThanOrEqual(later.clientWidth + earlier.offsetWidth + gap - 1);
+  });
+
+  it('ordering-list hides a move tooltip on Escape, until focus leaves (WCAG 1.4.13)', async () => {
+    const element = track(await mount(orderingConfig()));
+    const { earlier } = controlsAt(element, 0);
+    earlier.focus();
+    earlier.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, composed: true }),
+    );
+    expect(earlier.hasAttribute('data-tip-dismissed')).toBe(true);
+    expect(getComputedStyle(earlier, '::after').visibility).toBe('hidden');
+    earlier.blur();
+    expect(earlier.hasAttribute('data-tip-dismissed')).toBe(false);
+  });
+
   it('ordering-list wraps a long item at 320px with nothing overflowing', async () => {
     const config = orderingConfig();
     config.items[0] = {

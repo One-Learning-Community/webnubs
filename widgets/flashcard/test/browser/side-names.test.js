@@ -32,6 +32,15 @@ describe('author side names', () => {
     expect(host.announcements.at(-1)).toBe('Back, card 1 of 2');
   });
 
+  it('treat a blank name as no name, so the side keeps its default', async () => {
+    // The schema cannot refuse spaces (a pattern is not permitted in a form schema), so the
+    // widget does: a blank name would otherwise show an empty header and "Show   ".
+    host = recordingHost();
+    const element = track(await mountWithMotion(deckConfig({ frontLabel: '   ', backLabel: '\t' }), true));
+    expect(label(element)).toBe('Front');
+    expect(strip(element)).toBe('Show back');
+  });
+
   it('render a Markdown-looking name as the characters typed', async () => {
     host = recordingHost();
     const element = track(await mountWithMotion(deckConfig({ frontLabel: '**Q**' }), true));

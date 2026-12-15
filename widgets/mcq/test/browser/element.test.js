@@ -728,6 +728,21 @@ describe('learner-driven focus', () => {
     expect(options.every((option) => option.tabIndex === 0)).toBe(true);
   });
 
+  it('draws the destructive proceed control in danger, border and fill, over the shared button', async () => {
+    // The shared sheet is adopted BEFORE the widget's own, so a widget's own rule refines a
+    // shared one at equal specificity (review, 2026-12-15: the border had turned accent).
+    const element = track(await mount(singleAnswerConfig({ scorePolicy: 'latest' })));
+    all(element, '.option')[0].click();
+    await settle(element);
+    one(element, '.submit').click();
+    await settle(element);
+    one(element, '.retry').click();
+    await settle(element);
+    const proceed = getComputedStyle(one(element, '.confirm-proceed'));
+    expect(proceed.backgroundColor).toBe('rgb(143, 30, 24)');
+    expect(proceed.borderTopColor).toBe('rgb(143, 30, 24)');
+  });
+
   it('moves focus to the confirmation, and back to the retry control on Escape', async () => {
     const element = track(await mount(singleAnswerConfig({ scorePolicy: 'latest' })));
     all(element, '.option')[0].click();

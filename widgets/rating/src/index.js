@@ -127,7 +127,7 @@ export class WidgetClass extends WebNubsElement {
   };
   static focusTarget = (root) =>
     root.querySelector('input[type="radio"]:checked') ?? root.querySelector('input[type="radio"]');
-  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
 
   static properties = {
     selectedId: { state: true },

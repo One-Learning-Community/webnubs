@@ -336,6 +336,12 @@
   gap: var(--wn-space-xs, 4px);
 }
 
+/* The second arrow's tooltip clears the first: shared tooltips sit on a button's inline-start
+   side, which here is the other arrow, so this one starts past it (one target and the gap). */
+.item-controls > .move:last-child {
+  --_wn-tip-offset: calc(var(--wn-target-min, 44px) + var(--wn-space-xs, 4px));
+}
+
 .move:focus-visible,
 .item:focus-visible {
   outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);

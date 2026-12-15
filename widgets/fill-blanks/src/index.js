@@ -192,7 +192,7 @@ class WebnubsFillBlanks extends WebNubsElement {
     root.querySelector('.action') ??
     root.querySelector('.summary');
 
-  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
 
   /** This nub's own state, which is not settable from outside. */
   static properties = {

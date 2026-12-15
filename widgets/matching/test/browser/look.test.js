@@ -89,4 +89,26 @@ describe('the match table', () => {
     const box = slots(element)[0].getBoundingClientRect();
     expect(box.top).toBeGreaterThanOrEqual(term.bottom - 1);
   });
+
+  test('keeps a usable width when its parent shrinks to fit its content', async () => {
+    // Inline-size containment, which the fold's container query needs, makes the content
+    // count for nothing in the widget's intrinsic width: in a flex row or an inline-block
+    // the widget collapsed to a sliver (review, 2026-12-15).
+    recordingHost();
+    const element = await mount(LONG);
+    for (const display of ['flex', 'inline-block']) {
+      const parent = document.createElement('div');
+      parent.style.display = display;
+      element.before(parent);
+      parent.append(element);
+      await settle(element);
+      await wait(50);
+      expect(
+        one(element, '.activity').getBoundingClientRect().width,
+        `inside display: ${display}`,
+      ).toBeGreaterThanOrEqual(250);
+      parent.before(element);
+      parent.remove();
+    }
+  });
 });

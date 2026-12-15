@@ -309,7 +309,7 @@ export class WidgetClass extends WebNubsElement {
     return root.querySelector('.control');
   };
 
-  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
 
   /**
    * `static properties` rather than decorators, per the header. The six host inputs are the

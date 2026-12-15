@@ -15,7 +15,19 @@ export default defineComponent({
   name: 'WnStringField',
   components: { FieldChrome },
   props: { ...FIELD_PROPS },
-  setup: (props) => useField(props),
+  setup: (props) => {
+    const field = useField(props);
+    return {
+      ...field,
+      /*
+       * AN EMPTIED OPTIONAL FIELD IS ABSENT, NOT `""`. An author who clears an optional name
+       * means "use the default", and every optional plain string in the shipped schemas
+       * carries `minLength: 1`, so `""` could only ever fail validation and block publishing.
+       * A required field keeps `""`, so its error still says what is missing.
+       */
+      onStringInput: (raw) => field.onInput(raw === '' && !props.required ? undefined : raw),
+    };
+  },
 });
 </script>
 
@@ -29,7 +41,7 @@ export default defineComponent({
     :required="required"
     :error="error"
     @validate="onValidate"
-    @field-input="onInput"
+    @field-input="onStringInput"
   >
     <template #default="wrap">
       <input

@@ -139,7 +139,7 @@ import { validate } from '@webnubs/content-validate';
 import { block } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
-import { uiStyleSheet } from '@webnubs/widget-base/ui';
+import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
@@ -464,7 +464,7 @@ export class WidgetClass extends WebNubsElement {
 
   /** `focus()` lands on the first move control; nothing is focusable once the list is submitted. */
   static focusTarget = '.item button.move';
-  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
 
   /**
    * This widget's own state, marked so a page cannot assign it. A page that could set the
@@ -491,9 +491,19 @@ export class WidgetClass extends WebNubsElement {
     // on screen depends on either.
     this.detachKeys = null;
     this.keyedList = null;
+
+    // Escape hides a shown move tooltip (WCAG 1.4.13); its teardown.
+    this.detachTips = null;
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.detachTips === null) this.detachTips = dismissTips(this.renderRoot);
   }
 
   disconnectedCallback() {
+    if (this.detachTips !== null) this.detachTips();
+    this.detachTips = null;
     // The keyboard listener is removed explicitly rather than left to the node being discarded.
     // A Lit render root survives a disconnect and a reconnect, so the list element is the SAME
     // node when the widget is moved in the document, and a listener left behind would be joined

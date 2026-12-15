@@ -8,5 +8,10 @@
   "catalogs": {
     "en": "authoring/en.json"
   },
-  "externals": ["@webnubs/widget-base", "@webnubs/widget-base/lit", "lit"]
+  "externals": [
+    "@webnubs/widget-base",
+    "@webnubs/widget-base/lit",
+    "@webnubs/widget-base/ui",
+    "lit"
+  ]
 }

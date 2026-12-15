@@ -601,8 +601,9 @@ describe('criterion 2 — a learner answers, is scored, retries, and comes back 
     expect(inside(multiple, '.band').textContent).toContain('Part way there.');
 
     // Reading order is the fact, then the consequence, then the elaboration (A-12).
-    const region = inside(multiple, '.feedback');
-    const order = [...region.children].map((child) => child.className);
+    // The verdict icon sits beside the text and is decorative; the text is the reading order.
+    const region = inside(multiple, '.feedback-text');
+    const order = [...region.children].map((child) => child.classList[0]);
     expect(order).toEqual(['score-line', 'verdict', 'band']);
 
     // The options stayed on screen with their markers, which is what makes partial credit

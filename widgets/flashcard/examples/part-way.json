@@ -34,7 +34,7 @@
   },
   "expect": {
     "text": {
-      "[part~=\"position\"]": "Card 3 of 4"
+      "[part~=\"position\"]": "3 of 4"
     }
   },
   "credits": {

@@ -15,6 +15,7 @@
     "@webnubs/widget-base/keys-single",
     "@webnubs/widget-base/lit",
     "@webnubs/widget-base/state",
+    "@webnubs/widget-base/ui",
     "lit"
   ]
 }

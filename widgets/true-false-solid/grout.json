@@ -11,9 +11,11 @@
   "externals": [
     "@webnubs/markdown",
     "@webnubs/widget-base/attempts",
+    "@webnubs/widget-base/icons",
     "@webnubs/widget-base/keys-single",
     "@webnubs/widget-base/solid",
     "@webnubs/widget-base/state",
+    "@webnubs/widget-base/ui",
     "solid-js",
     "solid-js/web"
   ]

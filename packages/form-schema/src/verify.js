@@ -398,13 +398,57 @@ function landsOnSubschema(ref, subschemaAt) {
  * @param {import('ajv').ErrorObject[] | null | undefined} errors
  * @returns {Array<{instancePath: string, message: string}>}
  */
-function toProblems(errors) {
+function toProblems(errors, document) {
   return (errors ?? [])
     .filter((error) => !(error.keyword === 'if' && error.schemaPath.endsWith('/if')))
     .map((error) => ({
       instancePath: error.instancePath,
-      message: error.message ?? 'refused by the form schema meta-schema',
+      message:
+        acceptFault(document, error.instancePath) ??
+        error.message ??
+        'refused by the form schema meta-schema',
     }));
+}
+
+/**
+ * What to say when the failure is `x-grout.accept` (FORM-053). A bare "must NOT be valid" doesn't tell
+ * an admin which member is wrong or where it may appear. Undefined for any other failure.
+ *
+ * @param {unknown} document
+ * @param {string} instancePath
+ * @returns {string | undefined}
+ */
+function acceptFault(document, instancePath) {
+  const tokens = instancePath
+    .split('/')
+    .slice(1)
+    .map((token) => token.replaceAll('~1', '/').replaceAll('~0', '~'));
+  const at = tokens.lastIndexOf('x-grout');
+  if (at === -1) return undefined;
+
+  if (tokens[at + 1] === 'accept') {
+    return (
+      'x-grout.accept must be a non-empty list of unique lowercase media types, each type/subtype ' +
+      'or type/*, such as "image/*" or "application/pdf" (FORM-053).'
+    );
+  }
+  if (at === tokens.length - 1) {
+    let node = document;
+    for (const token of tokens)
+      node = node !== null && typeof node === 'object' ? node[token] : undefined;
+    if (
+      node !== null &&
+      typeof node === 'object' &&
+      'accept' in node &&
+      node.field !== 'asset-ref'
+    ) {
+      return (
+        'x-grout.accept is only allowed on an asset-ref field (FORM-053). Remove it, or make this ' +
+        'field an asset-ref.'
+      );
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -444,7 +488,7 @@ export function verifyFormSchema(document) {
   const problems = [...findKeywordProblems(document)];
 
   metaValidator ??= createInstallVerifier();
-  if (!metaValidator(document)) problems.push(...toProblems(metaValidator.errors));
+  if (!metaValidator(document)) problems.push(...toProblems(metaValidator.errors, document));
 
   // FORM-005, with locations: the document against the JSON Schema 2020-12 meta-schema, each
   // failure at the place in the document it names.

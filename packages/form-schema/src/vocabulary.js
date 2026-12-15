@@ -35,8 +35,8 @@
  * may render one. There is no `color` format, and no colour field type. Adding them here would create two ways
  * to say one thing and the two ways would then be validated differently.
  * `richtext` is absent because it is what `markdown` is. `file` and `image` are
- * absent because both are `asset-ref` narrowed by the standard keywords beside
- * it.
+ * absent because both are `asset-ref`; what kind a field wants is `x-grout.accept`
+ * (FORM-053), a hint for the picker.
  *
  * Order is significant: it is the order of the `enum` in
  * `schemas/x-grout.schema.json` and the order the specification lists in

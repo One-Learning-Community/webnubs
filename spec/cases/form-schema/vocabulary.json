@@ -4,9 +4,7 @@
     "tests": [
       {
         "description": "all twelve field types",
-        "requirement": [
-          "FORM-013"
-        ],
+        "requirement": ["FORM-013"],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -62,10 +60,7 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": [
-                "easy",
-                "hard"
-              ],
+              "enum": ["easy", "hard"],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -141,10 +136,7 @@
       },
       {
         "description": "a thirteenth field type",
-        "requirement": [
-          "FORM-013",
-          "FORM-046"
-        ],
+        "requirement": ["FORM-013", "FORM-046"],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -200,10 +192,7 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": [
-                "easy",
-                "hard"
-              ],
+              "enum": ["easy", "hard"],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -284,10 +273,7 @@
       },
       {
         "description": "a member the vocabulary does not define",
-        "requirement": [
-          "FORM-006",
-          "FORM-046"
-        ],
+        "requirement": ["FORM-006", "FORM-046"],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -344,10 +330,7 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": [
-                "easy",
-                "hard"
-              ],
+              "enum": ["easy", "hard"],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -428,10 +411,7 @@
       },
       {
         "description": "an annotation with no label",
-        "requirement": [
-          "FORM-008",
-          "FORM-046"
-        ],
+        "requirement": ["FORM-008", "FORM-046"],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -486,10 +466,7 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": [
-                "easy",
-                "hard"
-              ],
+              "enum": ["easy", "hard"],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -570,10 +547,7 @@
       },
       {
         "description": "a description that is not a string",
-        "requirement": [
-          "FORM-009",
-          "FORM-046"
-        ],
+        "requirement": ["FORM-009", "FORM-046"],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -630,10 +604,7 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": [
-                "easy",
-                "hard"
-              ],
+              "enum": ["easy", "hard"],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -714,10 +685,7 @@
       },
       {
         "description": "an annotation with no field type",
-        "requirement": [
-          "FORM-010",
-          "FORM-046"
-        ],
+        "requirement": ["FORM-010", "FORM-046"],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -772,10 +740,7 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": [
-                "easy",
-                "hard"
-              ],
+              "enum": ["easy", "hard"],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -856,10 +821,7 @@
       },
       {
         "description": "an order that is not an integer",
-        "requirement": [
-          "FORM-011",
-          "FORM-046"
-        ],
+        "requirement": ["FORM-011", "FORM-046"],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -915,10 +877,7 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": [
-                "easy",
-                "hard"
-              ],
+              "enum": ["easy", "hard"],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -1004,9 +963,7 @@
     "tests": [
       {
         "description": "a list of media types on an asset-ref field",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1018,10 +975,7 @@
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
-                "accept": [
-                  "image/*",
-                  "application/pdf"
-                ]
+                "accept": ["image/*", "application/pdf"]
               }
             }
           }
@@ -1030,9 +984,7 @@
       },
       {
         "description": "a single exact type",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1044,9 +996,7 @@
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
-                "accept": [
-                  "image/png"
-                ]
+                "accept": ["image/png"]
               }
             }
           }
@@ -1055,9 +1005,7 @@
       },
       {
         "description": "no accept at all is still valid",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1077,9 +1025,7 @@
       },
       {
         "description": "an empty list",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1105,9 +1051,7 @@
       },
       {
         "description": "an entry that is not a string",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1119,9 +1063,7 @@
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
-                "accept": [
-                  5
-                ]
+                "accept": [5]
               }
             }
           }
@@ -1135,9 +1077,7 @@
       },
       {
         "description": "an uppercase media type",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1149,9 +1089,7 @@
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
-                "accept": [
-                  "Image/PNG"
-                ]
+                "accept": ["Image/PNG"]
               }
             }
           }
@@ -1165,9 +1103,7 @@
       },
       {
         "description": "a wildcard for the whole type",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1179,9 +1115,7 @@
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
-                "accept": [
-                  "*/*"
-                ]
+                "accept": ["*/*"]
               }
             }
           }
@@ -1195,9 +1129,7 @@
       },
       {
         "description": "a wildcard that is not the whole subtype",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1209,9 +1141,7 @@
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
-                "accept": [
-                  "image/p*"
-                ]
+                "accept": ["image/p*"]
               }
             }
           }
@@ -1225,9 +1155,7 @@
       },
       {
         "description": "a duplicate entry",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1239,10 +1167,7 @@
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
-                "accept": [
-                  "image/*",
-                  "image/*"
-                ]
+                "accept": ["image/*", "image/*"]
               }
             }
           }
@@ -1256,9 +1181,7 @@
       },
       {
         "description": "accept on a field that is not asset-ref",
-        "requirement": [
-          "FORM-053"
-        ],
+        "requirement": ["FORM-053"],
         "schema": {
           "configVersion": 1,
           "type": "object",
@@ -1270,9 +1193,7 @@
                 "label": "card.image.label",
                 "field": "string",
                 "order": 10,
-                "accept": [
-                  "image/*"
-                ]
+                "accept": ["image/*"]
               }
             }
           }
@@ -1281,6 +1202,57 @@
         "errors": [
           {
             "pointer": "/properties/image/x-grout"
+          }
+        ]
+      },
+      {
+        "description": "a media type at the longest length RFC 6838 allows",
+        "requirement": ["FORM-053"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                ]
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a media type longer than any RFC 6838 name allows",
+        "requirement": ["FORM-053"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+                ]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/image/x-grout/accept/0"
           }
         ]
       }

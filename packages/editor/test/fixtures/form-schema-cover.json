@@ -44,7 +44,18 @@
       "x-grout": {
         "field": "asset-ref",
         "label": "card.cover.label",
-        "order": 40
+        "order": 40,
+        "accept": [
+          "image/*"
+        ]
+      }
+    },
+    "attachment": {
+      "type": "string",
+      "x-grout": {
+        "field": "asset-ref",
+        "label": "card.attachment.label",
+        "order": 50
       }
     }
   }

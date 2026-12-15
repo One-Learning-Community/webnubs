@@ -351,6 +351,18 @@ function fieldProps(schema, annotation, field, pointer, propertyKey, required, s
     props[`${RAW}description`] = state.resolve(descriptionKey);
   }
 
+  // What an `asset-ref` field accepts (FORM-053): a hint for the embedder's picker, never a check.
+  // Only a list of strings on an `asset-ref` field is carried, copied for the same reason an `enum`'s
+  // options are; anything else is off-gate content and is left out rather than guessed at.
+  const accept = readOwn(annotation, 'accept');
+  if (
+    field === 'asset-ref' &&
+    Array.isArray(accept) &&
+    accept.every((entry) => typeof entry === 'string')
+  ) {
+    props[`${RAW}accept`] = [...accept];
+  }
+
   // The legal values of an `enum` field, carried verbatim.
   //
   // A GAP RECORDED RATHER THAN WORKED AROUND: the presentation vocabulary defines

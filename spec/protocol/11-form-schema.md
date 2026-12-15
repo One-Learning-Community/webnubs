@@ -442,8 +442,8 @@ to say one thing, and the two ways would then be validated differently.
 admits Markdown and no other rich-text representation; a second name for the same
 constraint would invite an implementer to look for a difference that is not
 there. **`file` and `image` are absent** because both are `asset-ref` — the
-constraint is that the value names an attributed asset, and narrowing it by media
-type is a job for the standard keywords beside it.
+constraint is that the value names an attributed asset, and what kind of asset a
+field wants is said with `x-grout.accept` (§16), a hint for the picker.
 
 The real floor for this set is not hypothetical. A flashcard widget needs
 `repeat`, both Markdown tiers, and `asset-ref`; an image-hotspot widget needs
@@ -1057,8 +1057,8 @@ dependency §12 exists to remove, reintroduced one level down.
 
 > A subschema's `x-grout.accept` **MUST**, wherever it is present, be a non-empty
 > array of unique strings, each a media type written `type/subtype` or `type/*`
-> in lowercase, and **MUST** appear only on a subschema whose `x-grout.field` is
-> `asset-ref`.
+> in lowercase with each name at most 127 characters, and **MUST** appear only on
+> a subschema whose `x-grout.field` is `asset-ref`.
 
 **Target:** widget
 
@@ -1066,21 +1066,20 @@ Rationale (non-normative): a field that takes an asset can say what kind of asse
 it wants, so a host's picker can offer images for an image field and not every file
 it holds. It is a list because a field may want more than one kind, and each entry
 is a media type because that is the vocabulary a picker already filters by. `*` is
-allowed only as the whole subtype, so `image/*` means any image and nothing looser,
-such as `*/*`, passes for "accept anything" (an absent `accept` says that). It is
-limited to `asset-ref` because no other field type picks an asset, and a hint
+allowed only as the whole subtype, so `image/*` means any image. `*/*` is not
+allowed: a field that takes anything leaves `accept` out. It is limited to `asset-ref` because no other field type picks an asset, and a hint
 sitting on a field that cannot use it is a hint a host would have to guess about.
 
 #### FORM-054
 
 > A host **MAY** give a field's `x-grout.accept` to the picker it offers for that
-> field. A host **MUST NOT** treat it as a validity constraint: it changes no
-> verdict on any value.
+> field.
 
 **Target:** host
 
-Rationale (non-normative): `accept` is presentation, like `label`, and FORM-006
-keeps all of `x-grout` inert to validation. Narrowing what may be stored by media
+Rationale (non-normative): `accept` is presentation, like `label`. FORM-006 keeps
+all of `x-grout` inert to validation, so it changes no verdict on any value, and
+that is why this is only a permission. Narrowing what may be stored by media
 type is not done here: a URL does not reliably carry its media type, so a check on
 one would be a guess, and two hosts would guess differently. The hint is for the
 person choosing, not a rule about what was chosen.

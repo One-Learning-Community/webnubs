@@ -44,6 +44,7 @@ export const FIELD_PROPS = Object.freeze({
   label: { type: String, default: '' },
   descriptionKey: { type: String, default: null },
   description: { type: String, default: '' },
+  accept: { type: Array, default: () => [] },
 });
 
 /**

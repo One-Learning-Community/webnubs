@@ -382,3 +382,35 @@ describe('labels resolve through the context and fall back loudly', () => {
     expect(`${RAW}description` in byPointer.get('/title').props).toBe(false);
   });
 });
+
+describe('x-grout.accept', () => {
+  const schemaWith = (field, accept) => ({
+    configVersion: 1,
+    type: 'object',
+    properties: {
+      image: {
+        type: 'string',
+        'x-grout': { label: 'k.label', field, ...(accept === undefined ? {} : { accept }) },
+      },
+    },
+  });
+  const accepted = (schema) =>
+    fieldsOf(adapt(schema, {})).map((node) => node.props[`${RAW}accept`]);
+
+  it('reaches an asset-ref field as a prop, copied', () => {
+    const accept = ['image/*', 'application/pdf'];
+    const [emitted] = accepted(schemaWith('asset-ref', accept));
+    expect(emitted).toEqual(['image/*', 'application/pdf']);
+    expect(emitted).not.toBe(accept);
+  });
+
+  it('is absent when the field declares none, or is not an asset-ref', () => {
+    expect(accepted(schemaWith('asset-ref'))).toEqual([undefined]);
+    expect(accepted(schemaWith('string', ['image/*']))).toEqual([undefined]);
+  });
+
+  it('ignores a value that is not a list of strings', () => {
+    expect(accepted(schemaWith('asset-ref', 'image/*'))).toEqual([undefined]);
+    expect(accepted(schemaWith('asset-ref', [5]))).toEqual([undefined]);
+  });
+});

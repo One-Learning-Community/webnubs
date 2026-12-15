@@ -412,4 +412,38 @@ describe('WebNubsEditor', () => {
       expect(control('/title').value).toBe('Typed, not saved');
     });
   });
+
+  describe('what a field tells the picker', () => {
+    it('passes the accepted types, the kind and the pointer to the host picker', async () => {
+      const calls = [];
+      const { editor } = mount({
+        formSchema: 'form-schema-cover.json',
+        pickAsset: async (...args) => {
+          calls.push(args);
+          return { outcome: 'cancelled' };
+        },
+      });
+      await opened();
+      await widgetLoaded(editor);
+      await click('[data-wn-pointer="/cover"] .wn-asset-ref__pick');
+      await expect.poll(() => calls.length, { timeout: 5000 }).toBe(1);
+      expect(calls[0]).toEqual([{ accept: ['image/*'], kind: 'image', pointer: '/cover' }]);
+    });
+
+    it('passes no types and no kind for a field that declares none', async () => {
+      const calls = [];
+      const { editor } = mount({
+        formSchema: 'form-schema-cover.json',
+        pickAsset: async (...args) => {
+          calls.push(args);
+          return { outcome: 'cancelled' };
+        },
+      });
+      await opened();
+      await widgetLoaded(editor);
+      await click('[data-wn-pointer="/attachment"] .wn-asset-ref__pick');
+      await expect.poll(() => calls.length, { timeout: 5000 }).toBe(1);
+      expect(calls[0]).toEqual([{ accept: [], kind: null, pointer: '/attachment' }]);
+    });
+  });
 });

@@ -33,17 +33,23 @@ export default defineComponent({
   props: { ...FIELD_PROPS },
   setup(props) {
     const editor = useEditor();
+    const field = useField(props);
     return {
-      ...useField(props),
+      ...field,
       chrome: useChrome(),
       canPick: () => canPick(editor),
       // A chosen source is written and then validated, as leaving the field would be,
       // so the preview settles on it.
       pick: (wrap) =>
-        pickInto(editor, (source) => {
-          wrap.onInput(source);
-          wrap.onBlur();
-        }),
+        pickInto(
+          editor,
+          (source) => {
+            wrap.onInput(source);
+            wrap.onBlur();
+          },
+          // What the field accepts and where it sits, for the picker to filter by.
+          { accept: props.accept, pointer: field.pointer.value },
+        ),
     };
   },
 });

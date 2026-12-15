@@ -2,5 +2,6 @@
   "card.title.label": "Title",
   "card.audience.label": "Audience",
   "card.homepage.label": "Homepage",
-  "card.cover.label": "Cover"
+  "card.cover.label": "Cover",
+  "card.attachment.label": "Attachment"
 }

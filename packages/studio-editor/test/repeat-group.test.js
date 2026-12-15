@@ -402,3 +402,46 @@ describe('adding an item', () => {
     expect(items()[1].querySelector('.wn-control').value).toBe('');
   });
 });
+
+describe('an asset field inside a repeatable group', () => {
+  it('tells the picker what it accepts and its absolute pointer', async () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        cards: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              image: {
+                type: 'string',
+                'x-grout': {
+                  field: 'asset-ref',
+                  label: 'card.image.label',
+                  order: 10,
+                  accept: ['image/*'],
+                },
+              },
+            },
+          },
+          'x-grout': { field: 'repeat', label: 'deck.cards.label', order: 10 },
+        },
+      },
+    };
+    const calls = [];
+    mount({
+      formSchema: schema,
+      config: { cards: [{ image: '' }, { image: '' }] },
+      ready: true,
+      pickAsset: async (request) => {
+        calls.push(request);
+        return { outcome: 'cancelled' };
+      },
+    });
+
+    expect(items()).toHaveLength(2);
+    await click(items()[1].querySelector('.wn-asset-ref__pick'));
+
+    expect(calls).toEqual([{ accept: ['image/*'], kind: 'image', pointer: '/cards/1/image' }]);
+  });
+});

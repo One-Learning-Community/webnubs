@@ -43,7 +43,10 @@ final class FormSchemaCheck
 
         try {
             foreach (self::leaves($this->validator()->validate($document, self::GROUT_META)->error()) as [$pointer, $error, $message]) {
-                $problems[] = new FormSchemaProblem(self::groutRule($pointer, $error), $pointer, $message);
+                $accept = self::acceptFault($document, $pointer);
+                $problems[] = $accept === null
+                    ? new FormSchemaProblem(self::groutRule($pointer, $error), $pointer, $message)
+                    : new FormSchemaProblem('FORM-053', $pointer, $accept);
             }
             foreach (self::leaves($this->validator()->validate($document, self::DRAFT_2020_12)->error()) as [$pointer, , $message]) {
                 $problems[] = new FormSchemaProblem('FORM-005', $pointer, "This is not valid JSON Schema 2020-12 (FORM-005): {$message}");
@@ -111,6 +114,37 @@ final class FormSchemaCheck
         }
 
         return [[$pointer, $error, (new ErrorFormatter)->formatErrorMessage($error)]];
+    }
+
+    /**
+     * What to say when the failure is `x-grout.accept` (FORM-053): a bare "must NOT be valid" does not
+     * tell an admin which member is wrong or where it may appear. Null for any other failure.
+     */
+    private static function acceptFault(object $document, string $pointer): ?string
+    {
+        $tokens = Pointer::tokens($pointer);
+        $at = array_keys($tokens, 'x-grout', true);
+        if ($at === []) {
+            return null;
+        }
+        $last = end($at);
+
+        if (($tokens[$last + 1] ?? null) === 'accept') {
+            return 'x-grout.accept must be a non-empty list of unique lowercase media types, each type/subtype or type/*, '
+                .'such as "image/*" or "application/pdf" (FORM-053).';
+        }
+
+        if ($last === count($tokens) - 1) {
+            $node = $document;
+            foreach ($tokens as $token) {
+                $node = is_object($node) ? ($node->{$token} ?? null) : (is_array($node) ? ($node[$token] ?? null) : null);
+            }
+            if (is_object($node) && property_exists($node, 'accept') && ($node->field ?? null) !== 'asset-ref') {
+                return 'x-grout.accept is only allowed on an asset-ref field (FORM-053). Remove it, or make this field an asset-ref.';
+            }
+        }
+
+        return null;
     }
 
     /** Which requirement a Grout meta-schema failure breaks. */

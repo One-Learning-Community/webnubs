@@ -6,10 +6,7 @@
   "$comment": "FORM-006, FORM-007: one object, one key to reserve, one place to look. `additionalProperties` is false, and that is the load-bearing line in this document rather than tidiness: it is what makes a misspelled annotation — `labl`, `feild`, `ordering` — a refused install naming the offending member, instead of a member no host reads, a label that never renders, and a missing-key fallback an author is left to explain. The refusal happens in Node, at a deliberate administrative action, which is the only tier where anybody is positioned to fix it. Note the asymmetry in `required`: `description` may be absent (FORM-009 constrains it only where present, because a required description produces filler), while `label` may not (FORM-008), because a field with no label has no accessible name and that is an accessibility failure rather than a stylistic one.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "label",
-    "field"
-  ],
+  "required": ["label", "field"],
   "properties": {
     "label": {
       "$comment": "FORM-008, FORM-027: required, and a catalog key rather than a display string — §13 specifies what a host resolves it against and what it renders when resolution fails. `minLength: 1` because an empty key resolves to nothing and renders as nothing, which is the blank label FORM-034 forbids arriving one step earlier.",
@@ -43,13 +40,13 @@
       "type": "integer"
     },
     "accept": {
-      "$comment": "FORM-053, FORM-054: the media types a picker should offer for an `asset-ref` field, such as `image/*` or `application/pdf`. A non-empty list of unique lowercase `type/subtype` or `type/*` strings. Presentation only: it changes no validity verdict. Allowed only where `field` is `asset-ref`, which the `if`/`then` below enforces.",
+      "$comment": "FORM-053, FORM-054: the media types a picker should offer for an `asset-ref` field, such as `image/*` or `application/pdf`. A non-empty list of unique lowercase `type/subtype` or `type/*` strings, each name at most 127 characters (RFC 6838). Presentation only: it changes no validity verdict. Allowed only where `field` is `asset-ref`, which the `if`/`then` below enforces.",
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]*/([a-z0-9][a-z0-9!#$&^_.+-]*|\\*)$"
+        "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/([a-z0-9][a-z0-9!#$&^_.+-]{0,126}|\\*)$"
       }
     }
   },
@@ -60,16 +57,12 @@
           "const": "asset-ref"
         }
       },
-      "required": [
-        "field"
-      ]
+      "required": ["field"]
     }
   },
   "then": {
     "not": {
-      "required": [
-        "accept"
-      ]
+      "required": ["accept"]
     }
   }
 }

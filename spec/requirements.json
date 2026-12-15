@@ -2931,7 +2931,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "widget",
-    "text": "A subschema's x-grout.accept MUST, wherever it is present, be a non-empty array of unique strings, each a media type written type/subtype or type/* in lowercase, and MUST appear only on a subschema whose x-grout.field is asset-ref.",
+    "text": "A subschema's x-grout.accept MUST, wherever it is present, be a non-empty array of unique strings, each a media type written type/subtype or type/* in lowercase with each name at most 127 characters, and MUST appear only on a subschema whose x-grout.field is asset-ref.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
       "line": 1056
@@ -2944,10 +2944,10 @@
     "keyword": "MAY",
     "normative": false,
     "target": "host",
-    "text": "A host MAY give a field's x-grout.accept to the picker it offers for that field. A host MUST NOT treat it as a validity constraint: it changes no verdict on any value.",
+    "text": "A host MAY give a field's x-grout.accept to the picker it offers for that field.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1074
+      "line": 1073
     }
   },
   {

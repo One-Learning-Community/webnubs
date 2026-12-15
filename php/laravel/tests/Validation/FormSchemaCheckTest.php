@@ -60,4 +60,39 @@ final class FormSchemaCheckTest extends TestCase
         $this->assertContains('FORM-006', $rule(str_replace('"label":"w.title"', '"label":""', self::GOOD)));
         $this->assertContains('FORM-005', $rule(str_replace('"type":"string",', '"type":"strang",', self::GOOD)));
     }
+
+    private static function withAccept(string $field, string $accept): string
+    {
+        return '{"configVersion":1,"type":"object","properties":{"image":{"type":"string","x-grout":{"field":"'.$field.'","label":"w.image","accept":'.$accept.'}}}}';
+    }
+
+    public function test_a_bad_accept_list_is_refused_under_form_053_and_says_what_it_wants(): void
+    {
+        foreach (['[]', '["Image/PNG"]', '["image/*","image/*"]', '"image/*"'] as $accept) {
+            $problems = (new FormSchemaCheck)->check(self::withAccept('asset-ref', $accept))->problems;
+            $this->assertNotEmpty($problems, $accept);
+            foreach ($problems as $problem) {
+                $this->assertSame('FORM-053', $problem->rule, $accept);
+                $this->assertStringContainsString('x-grout.accept', $problem->message);
+                $this->assertStringContainsString('media type', $problem->message);
+            }
+        }
+    }
+
+    public function test_accept_on_a_field_that_is_not_an_asset_ref_says_so(): void
+    {
+        $problems = (new FormSchemaCheck)->check(self::withAccept('string', '["image/*"]'))->problems;
+
+        $this->assertCount(1, $problems);
+        $this->assertSame('FORM-053', $problems[0]->rule);
+        $this->assertSame('/properties/image/x-grout', $problems[0]->pointer);
+        $this->assertStringContainsString('only allowed on an asset-ref field', $problems[0]->message);
+    }
+
+    public function test_a_good_accept_is_accepted_and_other_x_grout_faults_keep_form_006(): void
+    {
+        $this->assertTrue((new FormSchemaCheck)->check(self::withAccept('asset-ref', '["image/*","application/pdf"]'))->ok);
+        $rules = array_map(fn ($p) => $p->rule, (new FormSchemaCheck)->check(str_replace('"label":"w.image"', '"label":""', self::withAccept('asset-ref', '["image/*"]')))->problems);
+        $this->assertSame(['FORM-006'], array_values(array_unique($rules)));
+    }
 }

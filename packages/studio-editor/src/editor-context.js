@@ -277,9 +277,9 @@ function setAtPointer(root, pointer, value) {
  * @param {{reducedMotion?: boolean, contrast?: string}} [options.preferences] What the
  *   embedder knows about the person at the keyboard. Omitted members are read from the
  *   platform's media features, which the host may do and a custom field may not.
- * @param {(() => Promise<{outcome: string, source?: string}>) | null} [options.pickAsset]
- *   The embedder's asset picker for built-in `asset-ref` fields. `null` leaves the
- *   pick button disabled, with its note.
+ * @param {((request: {accept: string[], kind: string | null, pointer: string}) => Promise<{outcome: string, source?: string}>) | null} [options.pickAsset]
+ *   The embedder's asset picker for built-in `asset-ref` fields, called with what the field
+ *   accepts. `null` leaves the pick button disabled, with its note.
  * @param {() => (Function | null)} [options.readPickAsset] Reads the current picker,
  *   for an embedder whose picker can change after mount. Wins over `pickAsset`.
  * @returns {object} The context. Frozen: a field reads it and calls it, and never

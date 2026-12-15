@@ -9,6 +9,16 @@ The package has three parts: **validation**, which checks settings, content and 
 **the widget registry**, which verifies, installs and records widgets; and **learner delivery**,
 which shows installed widgets to learners and keeps their state, events and incidents.
 
+## Install
+
+```bash
+composer require webnubs/laravel
+php artisan migrate
+```
+
+PHP 8.5 and Laravel 13. The package registers itself. Learners also need the prebuilt runtime and
+player: see "Installing the runtime and the player".
+
 ## What it checks
 
 There are four checks. Each is a plain class with no state, so you can construct it with `new`
@@ -569,6 +579,18 @@ the package's name, so the runtime is never installed as the player. A pnpm syml
 `dist/`; anything inside `dist/` must be a regular file, and a symlink there is refused. The command prints the build and the package
 version. `--tree=<build>` pins the build id (the digest of the whole set, which the command prints):
 a different build is refused before anything is placed. Use it in a deploy to lock the build you tested.
+
+If you have no `node_modules`, take the packages from npm as tarballs and pin them by the hash npm
+reports:
+
+```bash
+npm pack @webnubs/host-runtime@<version>
+npm view @webnubs/host-runtime@<version> dist.integrity      # the value to pass as --integrity
+php artisan webnubs:runtime --archive=webnubs-host-runtime-<version>.tgz --integrity=sha512-...
+```
+
+The same works for `@webnubs/player` with `webnubs:player`. This is the one place Node is needed, on
+a machine that builds or deploys, never on the server that serves learners.
 
 The integrity value comes from the publisher, or from `php artisan webnubs:integrity <file>` for a
 tarball you packed yourself. See "Where the integrity value comes from".

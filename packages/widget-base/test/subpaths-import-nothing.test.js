@@ -38,7 +38,7 @@ describe('the ./solid adapter', () => {
 });
 
 /** The literal names built so far, extended as each subpath lands. */
-const BUILT_SO_FAR = ['.', './state', './keys-single', './text', './core'];
+const BUILT_SO_FAR = ['.', './state', './keys-single', './text', './core', './icons', './ui'];
 
 const SPECIFIER_PATTERNS = [/\bfrom\s*['"]([^'"]+)['"]/g, /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g];
 

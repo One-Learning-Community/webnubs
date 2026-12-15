@@ -29,11 +29,12 @@
 //
 // This module imports `lit` and its own package's modules, nothing else.
 
-import { LitElement, html, nothing } from 'lit';
+import { LitElement, html, nothing, svg } from 'lit';
 
 import { PROTOCOL_REVISION } from './codes.js';
 import { createConfigCheck } from './check.js';
 import { HOST_INPUTS, NOTICE_PARTS, createWidgetCore } from './core.js';
+import { iconClass, iconShapes } from './icons.js';
 import { preferenceStyleSheet } from './preferences.js';
 
 /** The prototype in `object`'s chain that defines `name`: the class that wrote it. */
@@ -344,4 +345,33 @@ export class WebNubsElement extends LitElement {
       <p class=${body} part=${body}>${core.text(`${kind}.body`)}</p>
     </div>`;
   }
+}
+
+/**
+ * One shared icon (see `./icons`) as a Lit template, for a Lit widget's `render()`. The same
+ * element `iconElement` builds: hidden, unfocusable, drawn in `currentColor`. Throws a
+ * `RangeError` for a name the set does not have.
+ *
+ * @param {string} name One of `ICON_NAMES`.
+ * @param {{dir?: boolean}} [options] `dir: true` for an icon that points along the reading direction.
+ */
+export function icon(name, options = {}) {
+  const shapes = iconShapes(name).map(([shape, a]) =>
+    shape === 'path'
+      ? svg`<path d=${a.d}></path>`
+      : svg`<circle cx=${a.cx} cy=${a.cy} r=${a.r}></circle>`,
+  );
+  return html`<svg
+    class=${iconClass(options)}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    focusable="false"
+  >
+    ${shapes}
+  </svg>`;
 }

@@ -9,15 +9,15 @@
 // RAISED CONTRAST KEEPS THE PAGE'S THEME. It raises what the theme already is: muted text and
 // borders become full-strength text, borders thicken, and text and surface stay the theme's own
 // (a dark theme stays dark). A theme that wants different raised-contrast colours sets
-// `--wn-contrast-more-fg`, `-surface`, `-accent` and `-danger`; with no theme at all it is black
+// `--wn-contrast-more-fg`, `-surface`, `-accent`, `-danger` and `-success`; with no theme at all it is black
 // on white, as before.
 //
 // WHY THE THEME IS CAPTURED ON `:host` UNDER `--_wn-*` NAMES. A rule cannot say
 // `--wn-fg: var(--wn-contrast-more-fg, var(--wn-fg))`: a custom property that refers to itself
 // is a cycle, and CSS throws the value away. So `:host` reads the inherited theme into private
 // names and the root rewrites the public tokens from those. The private names start `--_wn-`
-// so a theme-coverage scan of `var(--wn-…)` never takes them for theme tokens. An accent or
-// danger with no theme value is left invalid on purpose, so the widget's own
+// so a theme-coverage scan of `var(--wn-…)` never takes them for theme tokens. An accent,
+// danger or success with no theme value is left invalid on purpose, so the widget's own
 // `var(--wn-accent, <default>)` fallback applies.
 //
 // This module imports nothing, like the rest of the main entry.
@@ -28,6 +28,7 @@ export const PREFERENCE_CSS = `
   --_wn-pref-surface: var(--wn-contrast-more-surface, var(--wn-surface, #ffffff));
   --_wn-pref-accent: var(--wn-contrast-more-accent, var(--wn-accent));
   --_wn-pref-danger: var(--wn-contrast-more-danger, var(--wn-danger));
+  --_wn-pref-success: var(--wn-contrast-more-success, var(--wn-success));
 }
 .root.contrast-more {
   --wn-fg: var(--_wn-pref-fg);
@@ -38,6 +39,7 @@ export const PREFERENCE_CSS = `
   --wn-border-subtle: var(--_wn-pref-fg);
   --wn-accent: var(--_wn-pref-accent);
   --wn-danger: var(--_wn-pref-danger);
+  --wn-success: var(--_wn-pref-success);
   --wn-border-width: var(--wn-border-width-strong, 2px);
 }
 .root.reduced-motion {

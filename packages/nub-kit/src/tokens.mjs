@@ -12,6 +12,11 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import { TOKEN_TYPES, isSystemColor, isTokenValue } from '@webnubs/content-validate/tokens';
+import { UI_CSS } from '@webnubs/widget-base/ui';
+
+/** A source file that adopts the shared UI sheet: it imports it from widget-base's `./ui`. */
+const UI_IMPORT =
+  /\bimport\s*\{[^}]*\b(?:uiStyleSheet|UI_CSS)\b[^}]*\}\s*from\s*['"]@webnubs\/widget-base\/ui['"]/;
 
 const isPlainObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -157,7 +162,10 @@ export function checkTokenUse(css, tokens, label = 'the CSS') {
 
 /**
  * Every stylesheet a widget ships: each `.css` file under `src/`, and any stylesheet its source
- * imports with `?inline` from outside `src/` (true-false-solid takes true-false's).
+ * imports with `?inline` from outside `src/` (true-false-solid takes true-false's), and widget-base's
+ * shared UI sheet when the source imports `uiStyleSheet` or `UI_CSS` from `@webnubs/widget-base/ui`
+ * (labelled `widget-base: UI_CSS`), because every token that sheet reads resolves in this
+ * widget's shadow root and so must be declared in this widget's tokens.json.
  *
  * @param {string} root The widget's folder.
  * @returns {Array<{label: string, text: string}>} Sorted by label.
@@ -166,15 +174,16 @@ export function stylesheetsOf(root) {
   const src = join(root, 'src');
   if (!existsSync(src)) return [];
   const files = new Set();
+  let adoptsUiSheet = false;
   const require = createRequire(join(root, 'package.json'));
   for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const file = join(entry.parentPath, entry.name);
     if (entry.name.endsWith('.css')) files.add(file);
     if (!/\.(?:m?js|jsx|ts|tsx)$/.test(entry.name)) continue;
-    for (const [, specifier] of readFileSync(file, 'utf8').matchAll(
-      /from\s+['"]([^'"]+)\?inline['"]/g,
-    )) {
+    const source = readFileSync(file, 'utf8');
+    if (UI_IMPORT.test(source)) adoptsUiSheet = true;
+    for (const [, specifier] of source.matchAll(/from\s+['"]([^'"]+)\?inline['"]/g)) {
       try {
         files.add(
           specifier.startsWith('.')
@@ -186,8 +195,10 @@ export function stylesheetsOf(root) {
       }
     }
   }
-  return [...files]
+  const sheets = [...files]
     .filter((file) => existsSync(file))
     .map((file) => ({ label: relative(root, file), text: readFileSync(file, 'utf8') }))
     .sort((a, b) => (a.label < b.label ? -1 : 1));
+  if (adoptsUiSheet) sheets.push({ label: 'widget-base: UI_CSS', text: UI_CSS });
+  return sheets;
 }

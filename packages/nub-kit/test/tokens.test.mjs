@@ -144,3 +144,40 @@ test('the stylesheets are the ones under src/ and any the source imports with ?i
     ['shared/b.css', 'src/parts/a.css'],
   );
 });
+
+test('a widget that imports the shared UI sheet has it checked as one of its stylesheets', () => {
+  const root = mkdtempSync(join(tmpdir(), 'nub-'));
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'src', 'styles.css'), '.a{}');
+  writeFileSync(
+    join(root, 'src', 'index.js'),
+    "import { uiStyleSheet } from '@webnubs/widget-base/ui';\n",
+  );
+  const sheets = stylesheetsOf(root);
+  assert.deepEqual(
+    sheets.map(({ label }) => label),
+    ['src/styles.css', 'widget-base: UI_CSS'],
+  );
+  assert.match(sheets[1].text, /\.wn-btn/);
+  const problems = checkTokenUse(sheets, {});
+  assert.ok(
+    problems.some(
+      (p) => p === 'widget-base: UI_CSS reads --wn-success, which tokens.json does not declare.',
+    ),
+    problems.join('\n'),
+  );
+});
+
+test('a widget that does not import the shared UI sheet is not charged for its tokens', () => {
+  const root = mkdtempSync(join(tmpdir(), 'nub-'));
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'src', 'styles.css'), '.a{}');
+  writeFileSync(
+    join(root, 'src', 'index.js'),
+    "import { connectHost } from '@webnubs/widget-base';\n",
+  );
+  assert.deepEqual(
+    stylesheetsOf(root).map(({ label }) => label),
+    ['src/styles.css'],
+  );
+});

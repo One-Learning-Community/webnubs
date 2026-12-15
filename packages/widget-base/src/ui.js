@@ -1,0 +1,413 @@
+// The look every WebNubs widget shares: buttons, the feedback line, answer rows, drawn
+// checkboxes and radios, bank chips and the tray, slots, inline blanks, icon sizing and
+// tooltips. A widget adopts `uiStyleSheet()` beside its own stylesheet and
+// `preferenceStyleSheet()` (a Lit widget lists all three in `static styles`; the Solid adapter
+// takes `UI_CSS` as a string; a plain `HTMLElement` adds the sheet to `adoptedStyleSheets`),
+// and keeps only its own layout in its own file. One copy per page, because widget-base is
+// host-provided.
+//
+// THEMING STAYS PER WIDGET. Every rule reads the widget's own `--wn-*` tokens, which resolve
+// inside that widget's shadow root from whatever the host set on that widget. Nothing here
+// declares a token value, so no host ever themes "the widgets" at once (and must not: hosts
+// theme each widget separately). A widget that adopts this sheet declares every token it
+// reads in its `tokens.json`, with the defaults in `UI_TOKEN_DEFAULTS`; the nub-kit token
+// check reads this sheet for any widget that imports it.
+//
+// EVERY TOKEN REFERENCE CARRIES A FALLBACK EQUAL TO ITS DOCUMENTED DEFAULT. A widget on a bare
+// page has no token layer at all; without fallbacks its text and surface collapse together and
+// it renders unreadable, silently, on the deployment nobody is watching.
+// `test/ui.test.js` enforces the rule against `UI_TOKEN_DEFAULTS`.
+//
+// CONTRAST IS 7:1 FOR LEARNER-FACING TEXT, not 4.5:1: the project committed to shipping that
+// default, and these values are darker than the studio's on purpose. Result text holds 7:1 on
+// the surface and on its own tint (success on success tint, danger on danger tint). Do not
+// lighten them to match an authoring tool.
+//
+// MOTION: only opacity, background colour, border colour and outline colour transition. No
+// transform animates, nothing slides in, nothing shakes. The mirror on `.wn-icon-dir` is a
+// static transform, never animated.
+//
+// NO MEDIA QUERY. Reduced motion and raised contrast are pushed by the host and land on the
+// widget's `.root` as classes (A11Y-011, A11Y-012); `preferenceStyleSheet()` turns those into
+// token values, which this sheet then reads like any other token.
+//
+// RESULT STATE NEVER RIDES ON COLOUR ALONE. A row's state also changes its border (thicker, or
+// dashed for a missed answer), and the widget writes the result's word beside it.
+//
+// `--_wn-state` is private: a row sets it to the colour of its state, and its mark and status
+// read it. Names starting `--_wn-` are never theme tokens.
+//
+// This module imports nothing.
+
+/** Every token `UI_CSS` reads, with the fallback it uses: the token's documented default. */
+export const UI_TOKEN_DEFAULTS = Object.freeze({
+  '--wn-accent': '#154a9e',
+  '--wn-accent-tint': '#eaf1fb',
+  '--wn-border': '#6f7784',
+  '--wn-border-subtle': '#c4cad2',
+  '--wn-border-width': '1px',
+  '--wn-danger': '#8f1e18',
+  '--wn-danger-tint': '#fcecea',
+  '--wn-fg': '#16191d',
+  '--wn-fg-muted-strong': '#424a57',
+  '--wn-focus-ring-offset': '2px',
+  '--wn-focus-ring-width': '2px',
+  '--wn-font-size-label': '14px',
+  '--wn-font-weight-label': '600',
+  '--wn-motion-duration': '120ms',
+  '--wn-on-accent': '#ffffff',
+  '--wn-radius': '8px',
+  '--wn-space-sm': '8px',
+  '--wn-space-xs': '4px',
+  '--wn-success': '#17552a',
+  '--wn-success-tint': '#e9f4ec',
+  '--wn-surface': '#ffffff',
+  '--wn-surface-panel': '#f1f3f5',
+  '--wn-target-min': '44px',
+});
+
+export const UI_CSS = `
+/* Icons: sized to the text around them; a direction icon mirrors on a right-to-left page. */
+.wn-icon {
+  inline-size: 1.125em;
+  block-size: 1.125em;
+  flex: none;
+  vertical-align: -0.2em;
+}
+.wn-icon-dir:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* Buttons: as wide as their label. Primary is the one accent fill; secondary is outlined. */
+.wn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wn-space-sm, 8px);
+  min-block-size: var(--wn-target-min, 44px);
+  min-inline-size: var(--wn-target-min, 44px);
+  padding-block: var(--wn-space-xs, 4px);
+  padding-inline: 1em;
+  box-sizing: border-box;
+  font: inherit;
+  font-weight: var(--wn-font-weight-label, 600);
+  border: var(--wn-border-width, 1px) solid var(--wn-accent, #154a9e);
+  border-radius: var(--wn-radius, 8px);
+  cursor: pointer;
+  transition:
+    background-color var(--wn-motion-duration, 120ms),
+    border-color var(--wn-motion-duration, 120ms),
+    outline-color var(--wn-motion-duration, 120ms);
+}
+.wn-btn--primary {
+  color: var(--wn-on-accent, #ffffff);
+  background-color: var(--wn-accent, #154a9e);
+}
+.wn-btn--secondary {
+  color: var(--wn-accent, #154a9e);
+  background-color: var(--wn-surface, #ffffff);
+}
+.wn-btn--secondary:hover:not(:disabled, [aria-disabled='true']) {
+  background-color: var(--wn-accent-tint, #eaf1fb);
+}
+.wn-btn--icon,
+.wn-btn--round {
+  padding: 0;
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  border-color: var(--wn-border, #6f7784);
+}
+.wn-btn--icon:hover:not(:disabled, [aria-disabled='true']),
+.wn-btn--round:hover:not(:disabled, [aria-disabled='true']) {
+  background-color: var(--wn-surface-panel, #f1f3f5);
+}
+.wn-btn--round {
+  border-radius: 50%;
+}
+.wn-btn:disabled,
+.wn-btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.wn-btn:focus-visible,
+.wn-option:focus-visible,
+.wn-option.is-focus,
+.wn-slot > select:focus-visible,
+.wn-blank:focus-visible,
+.wn-chip:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+}
+
+/* A tooltip naming an icon-only button: the button's own spoken name, shown on hover and on
+   keyboard focus. The name still comes from aria-label; this only makes it visible. */
+.wn-tip {
+  position: relative;
+}
+.wn-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding-block: 2px;
+  padding-inline: var(--wn-space-sm, 8px);
+  white-space: nowrap;
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+  color: var(--wn-surface, #ffffff);
+  background-color: var(--wn-fg, #16191d);
+  border-radius: 4px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 1;
+  transition: opacity var(--wn-motion-duration, 120ms);
+}
+.wn-tip:hover::after,
+.wn-tip:focus-visible::after {
+  opacity: 1;
+}
+
+/* The feedback line: an icon and a bold coloured headline, then the explanation in body text. */
+.wn-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--wn-space-sm, 8px);
+}
+.wn-feedback > .wn-icon {
+  margin-block-start: 0.15em;
+}
+.wn-feedback--success {
+  color: var(--wn-success, #17552a);
+}
+.wn-feedback--danger {
+  color: var(--wn-danger, #8f1e18);
+}
+.wn-feedback__title {
+  font-weight: var(--wn-font-weight-label, 600);
+}
+.wn-feedback__body {
+  color: var(--wn-fg, #16191d);
+}
+
+/* Answer rows. State shows as border colour plus a matching inner ring (no layout shift), a
+   tint, and the word in the row's status. A missed answer is dashed, untinted. */
+.wn-option {
+  --_wn-state: var(--wn-accent, #154a9e);
+  display: flex;
+  align-items: center;
+  gap: var(--wn-space-sm, 8px);
+  min-block-size: var(--wn-target-min, 44px);
+  padding-block: var(--wn-space-xs, 4px);
+  padding-inline: 0.875em;
+  box-sizing: border-box;
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 8px);
+  cursor: pointer;
+  transition:
+    background-color var(--wn-motion-duration, 120ms),
+    border-color var(--wn-motion-duration, 120ms),
+    outline-color var(--wn-motion-duration, 120ms);
+}
+.wn-option.is-selected,
+.wn-option.is-correct,
+.wn-option.is-incorrect {
+  border-color: var(--_wn-state);
+  box-shadow: inset 0 0 0 1px var(--_wn-state);
+}
+.wn-option.is-selected {
+  background-color: var(--wn-accent-tint, #eaf1fb);
+}
+.wn-option.is-correct {
+  --_wn-state: var(--wn-success, #17552a);
+  background-color: var(--wn-success-tint, #e9f4ec);
+}
+.wn-option.is-incorrect {
+  --_wn-state: var(--wn-danger, #8f1e18);
+  background-color: var(--wn-danger-tint, #fcecea);
+}
+.wn-option.is-missed {
+  --_wn-state: var(--wn-success, #17552a);
+  border-style: dashed;
+  border-color: var(--_wn-state);
+}
+.wn-option[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* The trailing result: icon and word. In a row it sits at the inline end. */
+.wn-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wn-space-xs, 4px);
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+}
+.wn-option > .wn-status {
+  margin-inline-start: auto;
+}
+.wn-status--success {
+  color: var(--wn-success, #17552a);
+}
+.wn-status--danger {
+  color: var(--wn-danger, #8f1e18);
+}
+
+/* Drawn checkbox and radio. Off is an empty box or ring; on fills with the row's state colour. */
+.wn-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 1.125em;
+  block-size: 1.125em;
+  box-sizing: border-box;
+  color: var(--wn-on-accent, #ffffff);
+  background-color: transparent;
+  border: 2px solid var(--wn-fg-muted-strong, #424a57);
+}
+.wn-mark--check {
+  border-radius: 4px;
+}
+.wn-mark--radio {
+  border-radius: 50%;
+}
+.wn-mark--check.is-on {
+  background-color: var(--_wn-state, var(--wn-accent, #154a9e));
+  border-color: var(--_wn-state, var(--wn-accent, #154a9e));
+}
+.wn-mark--radio.is-on {
+  border: 0.3125em solid var(--_wn-state, var(--wn-accent, #154a9e));
+}
+.wn-mark > .wn-icon {
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  stroke-width: 3;
+}
+
+/* The bank tray and its chips. A used chip is dashed and muted, and keeps its "(used)" text. */
+.wn-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-sm, 8px);
+  padding: 0.75em;
+  background-color: var(--wn-surface-panel, #f1f3f5);
+  border: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+  border-radius: calc(var(--wn-radius, 8px) + 2px);
+}
+.wn-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wn-space-xs, 4px);
+  min-block-size: var(--wn-target-min, 44px);
+  padding-block: var(--wn-space-xs, 4px);
+  padding-inline: 0.375em 0.75em;
+  box-sizing: border-box;
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 8px);
+}
+.wn-chip.is-used {
+  color: var(--wn-fg-muted-strong, #424a57);
+  background-color: var(--wn-surface-panel, #f1f3f5);
+  border-style: dashed;
+}
+.wn-chip__grip {
+  display: inline-flex;
+  color: var(--wn-fg-muted-strong, #424a57);
+  cursor: grab;
+}
+
+/* Slots (a native select dressed as a box) and inline blanks share the row states. */
+.wn-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+}
+.wn-slot > select,
+.wn-blank {
+  --_wn-state: var(--wn-accent, #154a9e);
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 8px);
+  transition:
+    background-color var(--wn-motion-duration, 120ms),
+    border-color var(--wn-motion-duration, 120ms),
+    outline-color var(--wn-motion-duration, 120ms);
+}
+.wn-slot > select {
+  inline-size: 100%;
+  min-block-size: var(--wn-target-min, 44px);
+  padding-block: var(--wn-space-xs, 4px);
+  padding-inline: 0.75em 2.25em;
+  appearance: none;
+}
+.wn-slot > .wn-icon {
+  position: absolute;
+  inset-inline-end: 0.75em;
+  pointer-events: none;
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+.wn-blank {
+  min-inline-size: 5.5em;
+  padding-block: 2px;
+  padding-inline: 0.5em;
+}
+.wn-slot.is-empty > select,
+.wn-blank.is-empty {
+  border-style: dashed;
+}
+.wn-slot.is-filled > select,
+.wn-blank.is-filled,
+.wn-slot.is-correct > select,
+.wn-blank.is-correct,
+.wn-slot.is-incorrect > select,
+.wn-blank.is-incorrect {
+  border-color: var(--_wn-state);
+  box-shadow: inset 0 0 0 1px var(--_wn-state);
+}
+.wn-slot.is-filled > select,
+.wn-blank.is-filled {
+  background-color: var(--wn-accent-tint, #eaf1fb);
+}
+.wn-slot.is-correct > select,
+.wn-blank.is-correct {
+  --_wn-state: var(--wn-success, #17552a);
+  background-color: var(--wn-success-tint, #e9f4ec);
+}
+.wn-slot.is-incorrect > select,
+.wn-blank.is-incorrect {
+  --_wn-state: var(--wn-danger, #8f1e18);
+  background-color: var(--wn-danger-tint, #fcecea);
+}
+`;
+
+/** @type {CSSStyleSheet | Readonly<{cssText: string}> | undefined} */
+let sheet;
+
+/**
+ * The shared stylesheet, built on first call, then the same object every time. Where there is
+ * no `CSSStyleSheet` (Node, a server renderer) it is a frozen `{ cssText }`, as with
+ * `preferenceStyleSheet()`, so a widget still defines there.
+ *
+ * @returns {CSSStyleSheet | Readonly<{cssText: string}>}
+ */
+export function uiStyleSheet() {
+  if (sheet === undefined) {
+    if (typeof globalThis.CSSStyleSheet === 'function') {
+      const built = new CSSStyleSheet();
+      built.replaceSync(UI_CSS);
+      sheet = built;
+    } else {
+      sheet = Object.freeze({ cssText: UI_CSS });
+    }
+  }
+  return sheet;
+}

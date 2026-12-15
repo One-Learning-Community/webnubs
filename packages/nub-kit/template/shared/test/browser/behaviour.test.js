@@ -64,7 +64,6 @@ const LIVE_SELECTOR =
   '[aria-live], [role="status"], [role="alert"], [role="log"], [role="marquee"], [role="timer"]';
 const DEADLINE_MS = 50;
 
-
 const never = () => new Promise(() => {});
 
 /** Everything a test mounted, torn down after it. */

@@ -160,7 +160,9 @@ describe('installHostRuntime', () => {
   it('copies the prebuilt runtime, byte for byte, and returns its runtime.json', () => {
     const out = join(scratch(), 'vendor');
     const manifest = installHostRuntime(out);
-    const dist = dirname(createRequire(import.meta.url).resolve('@webnubs/host-runtime/runtime.json'));
+    const dist = dirname(
+      createRequire(import.meta.url).resolve('@webnubs/host-runtime/runtime.json'),
+    );
     expect(manifest).toEqual(JSON.parse(readFileSync(join(dist, 'runtime.json'), 'utf8')));
     expect(readdirSync(out).sort()).toEqual(readdirSync(dist).sort());
     for (const file of Object.keys(manifest.files)) {

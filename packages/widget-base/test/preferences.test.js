@@ -62,6 +62,7 @@ describe('PREFERENCE_CSS', () => {
     );
     expect(host['--_wn-pref-accent']).toBe('var(--wn-contrast-more-accent, var(--wn-accent))');
     expect(host['--_wn-pref-danger']).toBe('var(--wn-contrast-more-danger, var(--wn-danger))');
+    expect(host['--_wn-pref-success']).toBe('var(--wn-contrast-more-success, var(--wn-success))');
   });
 
   it('raises the root: full-strength text and borders, strong border width', () => {
@@ -78,6 +79,7 @@ describe('PREFERENCE_CSS', () => {
     }
     expect(more['--wn-accent']).toBe('var(--_wn-pref-accent)');
     expect(more['--wn-danger']).toBe('var(--_wn-pref-danger)');
+    expect(more['--wn-success']).toBe('var(--_wn-pref-success)');
     expect(more['--wn-border-width']).toBe('var(--wn-border-width-strong, 2px)');
   });
 

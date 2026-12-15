@@ -160,6 +160,7 @@ const BROWSER_INCLUDE = [
   'packages/widget-base/test/default-host-preferences.test.js',
   'packages/widget-base/test/lit-adapter.test.js',
   'packages/widget-base/test/solid-adapter.test.js',
+  'packages/widget-base/test/ui-dom.test.js',
   'packages/viewer/test/browser/**/*.test.js',
   'packages/player/test/browser/**/*.test.js',
   'widgets/mcq/test/browser/**/*.test.js',

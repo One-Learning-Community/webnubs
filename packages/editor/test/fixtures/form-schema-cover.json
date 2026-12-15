@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:test:editor-card-cover",
+  "title": "Editor test card",
+  "configVersion": 2,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "audience"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "field": "string",
+        "label": "card.title.label",
+        "order": 10
+      }
+    },
+    "audience": {
+      "type": "string",
+      "enum": [
+        "learner",
+        "instructor"
+      ],
+      "x-grout": {
+        "field": "enum",
+        "label": "card.audience.label",
+        "order": 20
+      }
+    },
+    "homepage": {
+      "type": "string",
+      "x-grout": {
+        "field": "url",
+        "label": "card.homepage.label",
+        "order": 30
+      }
+    },
+    "cover": {
+      "type": "string",
+      "x-grout": {
+        "field": "asset-ref",
+        "label": "card.cover.label",
+        "order": 40
+      }
+    }
+  }
+}

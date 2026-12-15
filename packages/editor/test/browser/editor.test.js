@@ -53,6 +53,7 @@ function mount(options = {}) {
   const configVersion = options.configVersion ?? 2;
   const editor = ref(null);
   const problems = ref(null);
+  const metadata = ref(options.metadata ?? null);
   const emitted = { content: [] };
   const Harness = defineComponent({
     setup: () => () =>
@@ -61,13 +62,15 @@ function mount(options = {}) {
         widget: { widgetId: 'w1', module: 'editor-test-card', config, configVersion },
         module: { path: 'editor-test-card', configVersion: 2, customFieldTags: [] },
         files: {
-          formSchema: fixture('form-schema.json'),
+          formSchema: fixture(options.formSchema ?? 'form-schema.json'),
           catalog: fixture('catalog.json'),
           migrations: options.migrations === undefined ? null : options.migrations,
         },
         locale: 'en',
         preview: previewFor(config, configVersion),
         tokens: options.tokens ?? null,
+        pickAsset: options.pickAsset ?? null,
+        metadata: metadata.value,
         problems: problems.value,
         loadViewer: options.loadViewer ?? realViewer,
         onContent: (detail) => emitted.content.push(detail),
@@ -75,7 +78,7 @@ function mount(options = {}) {
   });
   const screen = render(Harness);
   unmounts.push(() => screen.unmount());
-  return { editor, problems, emitted, screen };
+  return { editor, problems, metadata, emitted, screen };
 }
 
 const opened = () =>
@@ -93,6 +96,10 @@ const refusalHeading = () =>
 async function widgetLoaded(editor) {
   await expect.poll(async () => (await editor.value.check()).reason !== 'widget' || null, { timeout: 5000 }).toBe(true);
 }
+
+const COVER = 'https://cdn.example/cover.png';
+const COVER_ENTRY = { source: COVER, title: 'Cover', creator: 'A. Author', license: 'CC-BY-4.0' };
+const click = (selector) => userEvent.click(document.querySelector(selector));
 
 describe('WebNubsEditor', () => {
   it('opens a widget and renders its form', async () => {
@@ -357,5 +364,52 @@ describe('WebNubsEditor', () => {
     mount();
     await opened();
     expect(document.querySelector('[data-wn-theme]')).toBeNull();
+  });
+
+  describe('the envelope metadata', () => {
+    /** A picker that, like a host's media library, registers the asset before it answers. */
+    const pickerFor = (metadata) => async () => {
+      metadata.value = { assets: [COVER_ENTRY] };
+      return { outcome: 'chosen', source: COVER };
+    };
+
+    it('accepts a picked image whose entry the host added to metadata', async () => {
+      const harness = { pickAsset: null };
+      const { editor, metadata, emitted } = mount({
+        formSchema: 'form-schema-cover.json',
+        pickAsset: (...args) => harness.pickAsset(...args),
+      });
+      harness.pickAsset = pickerFor(metadata);
+      await opened();
+      await widgetLoaded(editor);
+      await click('[data-wn-pointer="/cover"] .wn-asset-ref__pick');
+      await expect.poll(() => control('/cover').value, { timeout: 5000 }).toBe(COVER);
+      await userEvent.tab();
+      expect(document.querySelector('[data-wn-pointer="/cover"] [role="alert"], [data-wn-pointer="/cover"] .wn-error')).toBeNull();
+      expect(emitted.content.at(-1).config.cover).toBe(COVER);
+      expect(await editor.value.check()).toMatchObject({ ok: true });
+    });
+
+    it('still refuses an image no metadata entry stands behind', async () => {
+      const { editor } = mount({
+        formSchema: 'form-schema-cover.json',
+        pickAsset: async () => ({ outcome: 'chosen', source: COVER }),
+      });
+      await opened();
+      await widgetLoaded(editor);
+      await click('[data-wn-pointer="/cover"] .wn-asset-ref__pick');
+      await expect.poll(() => control('/cover').value, { timeout: 5000 }).toBe(COVER);
+      expect(await editor.value.check()).toMatchObject({ ok: false, reason: 'invalid-here' });
+    });
+
+    it('does not reopen the form when the host updates metadata', async () => {
+      const { metadata } = mount({ formSchema: 'form-schema-cover.json' });
+      await opened();
+      await userEvent.fill(control('/title'), 'Typed, not saved');
+      metadata.value = { assets: [COVER_ENTRY] };
+      await nextTick();
+      await nextTick();
+      expect(control('/title').value).toBe('Typed, not saved');
+    });
   });
 });

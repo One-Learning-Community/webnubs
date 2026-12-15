@@ -30,6 +30,12 @@ export default defineComponent({
     preview: { type: Object, required: true },
     tokens: { type: Object, default: null },
     pickAsset: { type: Function, default: null },
+    /**
+     * The content envelope's `metadata` block, or null. Read live and NOT part of what reopens
+     * the editor: a host adds an entry to `metadata.assets` when an author picks an image, and
+     * that must not throw away the form. See EditorInstance.vue.
+     */
+    metadata: { type: Object, default: null },
     problems: { type: Object, default: null },
     /** FOR TESTS ONLY: how the page's viewer is loaded. See EditorInstance.vue. */
     loadViewer: { type: Function, default: loadPageViewer },
@@ -66,6 +72,7 @@ export default defineComponent({
           preview: props.preview,
           tokens: props.tokens,
           pickAsset: props.pickAsset,
+          metadata: props.metadata,
           problems: props.problems,
           loadViewer: props.loadViewer,
           onContent: (detail) => emit('content', detail),

@@ -8,7 +8,7 @@
 // `console.error` ("[viewer] no adapter was supplied ..."), an operator diagnostic.
 //
 // ONLY A DOCUMENT THAT VALIDATES WHOLE IS SHOWN (S-5). The check is the studio's one call into
-// @webnubs/content-validate with no envelope metadata, the same verdict the editor's checks and
+// @webnubs/content-validate with the envelope's metadata the host handed in, the same verdict the editor's checks and
 // the host's server reach (FORM-026). An invalid document touches nothing, so the last
 // renderable version stays mounted.
 //
@@ -25,10 +25,11 @@ import { withEntryConfig } from './document.js';
  *   preview: {origins: object, manifest: object, tokens?: object, content: {widgets: Array<object>}},
  *   widgetId: string,
  *   formSchema: object,
+ *   metadata?: () => (object | undefined),
  * }} options
  * @returns {{show: (config: unknown, configVersion: number, tokens?: Record<string, string>) => Promise<{renderable: boolean, error?: unknown, superseded?: boolean}>, destroy: () => void}}
  */
-export function createPreview({ viewer: viewerModule, root, preview, widgetId, formSchema }) {
+export function createPreview({ viewer: viewerModule, root, preview, widgetId, formSchema, metadata = () => undefined }) {
   let viewer = null;
   let generation = 0;
 
@@ -43,7 +44,7 @@ export function createPreview({ viewer: viewerModule, root, preview, widgetId, f
    * ones included; the host's come from `preview.tokens`, under them (ENVELOPE-038).
    */
   async function show(config, configVersion, tokens) {
-    if (!validateField(formSchema, config, undefined).valid) return { renderable: false };
+    if (!validateField(formSchema, config, metadata()).valid) return { renderable: false };
 
     generation += 1;
     const mine = generation;

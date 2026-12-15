@@ -78,6 +78,7 @@ async function save() {
 | `preview` | What the preview hands the viewer: `{origins, manifest, tokens?, content}`, the same inputs a learner page's viewer gets, with `content` holding this one instance. |
 | `tokens` | Optional. Turns on the Theme section: `{declarations, values, host, authorTheming, group}`. Leave it out and there is no Theme section and no tokens are handed back. |
 | `pickAsset` | Optional. Your media library's picker, so authors can choose images and files. It returns a promise of `{outcome: 'chosen', source}` or `{outcome: 'cancelled'}`. Without it, the "Choose an asset" button stays disabled. |
+| `metadata` | Optional. The content's `metadata` block, `{assets: [...]}`. A picked image is valid only when `metadata.assets` has an entry whose `source` equals its URL, and the editor checks that in the field, in the preview and in `check()`. Without this prop it sees no entries and refuses every image. Add the entry before your `pickAsset` promise resolves, so the editor's next check sees it. The editor reads the prop live and never reopens the form when it changes. |
 | `problems` | Optional. Your server's last refusal: `{message, problems: [{pointer, message}]}`. `message` is your own sentence. The editor lists each problem under a "Not saved" heading, named the way the form names that field, and activating one moves focus to it. The next `check()` hides it, since it was about the attempt before; set a new value to show a new refusal. |
 
 The editor opens what these props describe. If you point it at different inputs (another asset,

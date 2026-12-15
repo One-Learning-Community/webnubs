@@ -98,6 +98,13 @@ export default defineComponent({
     /** The host's media-library picker (studio-editor's PICK_OUTCOME contract), or null. */
     pickAsset: { type: Function, default: null },
     /**
+     * The envelope's `metadata` block, or null (FORM-025). An `asset-ref` value is valid only
+     * when `metadata.assets` has an entry whose `source` equals it, so every check here joins
+     * against this: the field's own verdict, the publish check's whole-form verdict and the
+     * preview's. Read live, so an entry the host adds on a pick is seen by the next check.
+     */
+    metadata: { type: Object, default: null },
+    /**
      * The host's last refusal, `{message, problems: [{pointer, message}]}`, or null. `message` is
      * the host's own sentence; the editor lists the problems under it.
      */
@@ -148,10 +155,14 @@ export default defineComponent({
     // FORM-031..034 through the studio's own resolver: no platform override catalog exists
     // yet, so it is this widget's catalog for the active locale, then the key verbatim.
     const resolver = computed(() => createResolver(undefined, catalog.value, props.locale));
-    // FORM-026: no envelope metadata, so the seam validates with none, exactly as the preview
-    // and a host's server do.
+    // FORM-026: the seam validates against the metadata the host handed in (none when it
+    // gave none), exactly as the preview and a host's server do. It reads the prop at call
+    // time, so the form's verdict follows the host's metadata without a new seam.
+    const currentMetadata = () => props.metadata ?? undefined;
     const seam = computed(() =>
-      formSchema.value === null ? null : createSeam(formSchema.value, resolver.value, undefined),
+      formSchema.value === null
+        ? null
+        : (pointer, value) => createSeam(formSchema.value, resolver.value, currentMetadata())(pointer, value),
     );
     /**
      * Set when the upgrade chain did not reach the installed version (a step threw, the chain has
@@ -260,6 +271,7 @@ export default defineComponent({
         preview: props.preview,
         widgetId: props.widget.widgetId,
         formSchema: resolved.bundle.formSchema,
+        metadata: currentMetadata,
       });
       showPreview();
     });
@@ -291,7 +303,7 @@ export default defineComponent({
       const verdict = await form.value.check();
       if (!verdict.ok) {
         if (verdict.reason === 'invalid') {
-          const whole = validateField(formSchema.value, current, undefined);
+          const whole = validateField(formSchema.value, current, currentMetadata());
           await showLocal(
             EDITOR_REASONS.invalidHere,
             localProblems(whole, current, (pointer, value) => seam.value?.(pointer, value) ?? null),
@@ -406,6 +418,7 @@ export default defineComponent({
       :validate-field="seam"
       :installed-widget="installedWidget"
       :pick-asset="pickAsset"
+      :metadata="metadata"
       :publish="null"
       :check-config="askWidget"
       :token-declarations="theme.declarations"

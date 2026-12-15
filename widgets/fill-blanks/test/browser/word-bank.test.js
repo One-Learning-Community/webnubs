@@ -144,17 +144,19 @@ describe('checking', () => {
 });
 
 describe('the slot chevron', () => {
+  // The shared chevron icon, a direct child of the slot (widget polish, 2026-12-14).
   const chevron = (element, index) =>
-    getComputedStyle(blanks(element)[index].parentElement, '::after').content;
+    blanks(element)[index].parentElement.querySelector(':scope > svg.wn-icon');
 
   test('sits on the select alone, and is gone once the blank is checked', async () => {
     recordingHost();
     const element = await mount({ ...BANK, maxAttempts: 2 });
     expect(blanks(element)[0].parentElement.classList.contains('slot')).toBe(true);
-    expect(chevron(element, 0)).not.toBe('none');
+    expect(chevron(element, 0)).not.toBeNull();
+    expect(chevron(element, 0).getAttribute('aria-hidden')).toBe('true');
     await pick(element, 0, entryOf(element, 'Paris'));
     await check(element);
-    expect(chevron(element, 0)).toBe('none');
+    expect(chevron(element, 0)).toBeNull();
   });
 });
 

@@ -105,8 +105,10 @@ describe('matching-answer-text-verbatim', () => {
           `.bank li[data-word="${CSS.escape(answer)}"]`,
         );
         expect(ownText(item)).toBe(answer);
-        expect(item.childElementCount).toBe(1);
-        expect(item.firstElementChild.tagName).toBe('SPAN');
+        // Two elements, both ours: the drag grip (widget polish) and the "(used)" note.
+        expect(item.childElementCount).toBe(2);
+        expect([...item.children].map((child) => child.tagName)).toEqual(['SPAN', 'SPAN']);
+        expect(item.firstElementChild.classList.contains('wn-chip__grip')).toBe(true);
         expect(element.renderRoot.querySelectorAll('.bank li')).toHaveLength(2);
         const chosen = slots(element)[0].selectedOptions[0];
         expect(chosen.textContent.trim()).toBe(answer);
@@ -284,7 +286,7 @@ describe('matching-no-markdown-path', () => {
     'const used = this.responses.includes(entry);',
     'data-word=${answer}',
     'data-entry=${entry}',
-    "${answer}${used ? html` <span>${this.text('bank.used')}</span>` : nothing}",
+    ">${answer}${used ? html` <span>${this.text('bank.used')}</span>` : nothing}",
     'response !== null && !this.checked',
     "aria-label=${this.text('slot.label', { n: index + 1, total: this.pairs.length })}",
     'aria-describedby=${this.checked ? `prompt-${index} mark-${index}` : `prompt-${index}`}',
@@ -295,13 +297,18 @@ describe('matching-no-markdown-path', () => {
     '(answer, entry) =>',
     'html`<option value=${entry} ?selected=${response === entry}>${answer}</option>`,',
     '>${this.checked ? this.renderMark(index) : nothing}</span',
-    ">${this.text(right ? 'mark.correct' : 'mark.incorrect')}${",
+    ">${icon(right ? 'circle-check' : 'circle-x')}${this.text(right ? 'mark.correct' : 'mark.incorrect')}${",
     "reveal ? html`. ${this.text('answer', { answer: this.answers[index] })}` : nothing",
     'const total = this.pairs.length;',
     'const correct = this.pairs.filter((_, index) => this.isCorrect(index)).length;',
     "${this.text('summary', { correct, total })}",
     'this.attemptsRemain && correct < total',
     "syncSlotSelects(this.renderRoot, 'select[data-slot]', this.responses);",
+    // The widget polish (2026-12-14): a slot's shared state class, from the response and the
+    // checked flag into a class attribute, never into markup.
+    '><span class=${`slot wn-slot ${this.slotClass(index, response === null)}`}',
+    ">${this.checked ? nothing : icon('chevron-down')}</span",
+    "if (this.checked) return this.isCorrect(index) ? 'is-correct' : 'is-incorrect';",
   ];
   const CHAIN_LINES = [
     "import { buildAnswerBank, isMatch, readDistractors, readPairs, stateKeyFor } from './pairs.js';",
@@ -355,7 +362,7 @@ describe('matching-no-markdown-path', () => {
   const EVENT_LINES = [
     'onAnnounce: (event) => this.announceDrag(event),',
     '@change=${(event) =>',
-    '<button type="button" class="action check" part="check" @click=${() => this.check()}>',
+    '@click=${() => this.check()}',
     '@click=${() => this.retry()}',
   ];
   const DOM_LINES = [
@@ -492,10 +499,10 @@ describe('matching-no-markdown-path', () => {
     expect_('block tokens', count(code, /\bblock\b/g) === 0);
     // `markdown` appears once: in the `@webnubs/markdown-dom` import specifier.
     expect_('markdown tokens', count(code, /markdown/g) === 1);
-    // `import` appears 14 times: the fourteen import lines at the top (lit, content-validate,
-    // markdown-dom, widget-base, widget-base/lit, widget-base/state, widget-base/attempts,
+    // `import` appears 15 times: the fifteen import lines at the top (lit, content-validate,
+    // markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
     // widget-base/drag, widget-base/slots, form-schema.json, en.json, pairs.js, state.js, styles.css?inline).
-    expect_('import tokens', count(code, /\bimport\b/g) === 14);
+    expect_('import tokens', count(code, /\bimport\b/g) === 15);
 
     // (e) NO CALLABLE ROUTE: no helper that takes the text as a parameter, and no computed member
     // access (`this['render' + 'Pair'](...)` is how a method is reached without its name).

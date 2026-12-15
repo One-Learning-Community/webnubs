@@ -33,7 +33,8 @@ import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
-import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import {
   attemptLimit,
@@ -149,7 +150,7 @@ class WebnubsMatching extends WebNubsElement {
     root.querySelector('.action') ??
     root.querySelector('.summary');
 
-  static styles = [styles, preferenceStyleSheet()];
+  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
 
   /** This nub's own state, which is not settable from outside. */
   static properties = {
@@ -426,16 +427,18 @@ class WebnubsMatching extends WebNubsElement {
   /** The bank as a list the learner reads; the slots are where they choose. */
   renderBank() {
     return html`
-      <ul class="bank" part="bank" aria-label=${this.text('bank.label')}>
+      <p class="bank-hint">${this.text('bank.hint')}</p>
+      <ul class="bank wn-bank" part="bank" aria-label=${this.text('bank.label')}>
         ${this.bank.map((answer, entry) => {
           const used = this.responses.includes(entry);
           return html`<li
-            class=${used ? 'used' : ''}
+            class=${used ? 'wn-chip used is-used' : 'wn-chip'}
             data-word=${answer}
             data-entry=${entry}
             ?data-used=${used}
           >
-            ${answer}${used ? html` <span>${this.text('bank.used')}</span>` : nothing}
+            <span class="wn-chip__grip" aria-hidden="true">${icon('grip-vertical')}</span
+            >${answer}${used ? html` <span>${this.text('bank.used')}</span>` : nothing}
           </li>`;
         })}
       </ul>
@@ -455,13 +458,15 @@ class WebnubsMatching extends WebNubsElement {
     const response = this.responses[index];
     const grip =
       response !== null && !this.checked
-        ? html`<span class="grip" part="grip" aria-hidden="true"></span>`
+        ? html`<span class="grip wn-chip__grip" part="grip" aria-hidden="true"
+            >${icon('grip-vertical')}</span
+          >`
         : nothing;
     return html`<li class="pair" part="pair">
       <span class="row"
         ><span class="prompt" id=${`prompt-${index}`}>${prompt}</span>
         <span class="choice"
-          ><span class="slot"
+          ><span class=${`slot wn-slot ${this.slotClass(index, response === null)}`}
             >${grip}<select
               part="select"
               data-slot=${index}
@@ -475,20 +480,35 @@ class WebnubsMatching extends WebNubsElement {
               ${this.bank.map(
                 (answer, entry) =>
                   html`<option value=${entry} ?selected=${response === entry}>${answer}</option>`,
-              )}
-            </select></span
+              )}</select
+            >${this.checked ? nothing : icon('chevron-down')}</span
           >${this.checked ? this.renderMark(index) : nothing}</span
         ></span
       >
     </li>`;
   }
 
+  /**
+   * A slot's shared state class: after checking, right or wrong; before it, dashed while empty
+   * and tinted once filled.
+   *
+   * @param {number} index
+   * @param {boolean} empty
+   */
+  slotClass(index, empty) {
+    if (this.checked) return this.isCorrect(index) ? 'is-correct' : 'is-incorrect';
+    return empty ? 'is-empty' : 'is-filled';
+  }
+
   /** @param {number} index */
   renderMark(index) {
     const right = this.isCorrect(index);
     const reveal = !right && !this.attemptsRemain && readOwn(this.config, 'showAnswers') === true;
-    return html`<span class="mark ${right ? 'right' : 'wrong'}" part="mark" id=${`mark-${index}`}
-      >${this.text(right ? 'mark.correct' : 'mark.incorrect')}${
+    return html`<span
+      class="mark wn-status ${right ? 'right wn-status--success' : 'wrong wn-status--danger'}"
+      part="mark"
+      id=${`mark-${index}`}
+      >${icon(right ? 'circle-check' : 'circle-x')}${this.text(right ? 'mark.correct' : 'mark.incorrect')}${
         reveal ? html`. ${this.text('answer', { answer: this.answers[index] })}` : nothing
       }</span
     >`;
@@ -496,7 +516,12 @@ class WebnubsMatching extends WebNubsElement {
 
   renderCheck() {
     return html`
-      <button type="button" class="action check" part="check" @click=${() => this.check()}>
+      <button
+        type="button"
+        class="action wn-btn wn-btn--primary check"
+        part="check"
+        @click=${() => this.check()}
+      >
         ${this.text('action.check')}
       </button>
     `;
@@ -513,11 +538,11 @@ class WebnubsMatching extends WebNubsElement {
         this.attemptsRemain && correct < total
           ? html`<button
               type="button"
-              class="action retry"
+              class="action wn-btn wn-btn--secondary retry"
               part="retry"
               @click=${() => this.retry()}
             >
-              ${this.text('action.retry')}
+              ${icon('retry')} ${this.text('action.retry')}
             </button>`
           : nothing
       }

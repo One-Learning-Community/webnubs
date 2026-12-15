@@ -254,6 +254,12 @@ describe('fill-blanks-no-markdown-path', () => {
     'html`<option value=${entry} ?selected=${response === entry}>${word}</option>`,',
     '>${this.checked ? this.renderMark(index) : nothing}</span',
     "syncSlotSelects(this.renderRoot, 'select[data-blank]', this.responses);",
+    // The widget polish (2026-12-14): a blank's shared state class, read from the response and
+    // the checked flag into a class attribute, never into markup.
+    "class=${this.blankClass(index, typeof response !== 'string' || response === '')}",
+    '><span class=${`slot wn-slot ${this.blankClass(index, response === null, true)}`}',
+    ">${this.checked ? nothing : icon('chevron-down')}</span",
+    "if (this.checked) return `${box}${this.isCorrect(index) ? 'is-correct' : 'is-incorrect'}`;",
   ];
   const CHAIN_LINES = [
     'function parsedOf(config) {',
@@ -317,7 +323,7 @@ describe('fill-blanks-no-markdown-path', () => {
     'onAnnounce: (event) => this.announceDrag(event),',
     '@input=${(event) => this.respond(index, event.target.value)}',
     '@change=${(event) =>',
-    '<button type="button" class="action check" part="check" @click=${() => this.check()}>',
+    '@click=${() => this.check()}',
     '@click=${() => this.retry()}',
   ];
   const DOM_LINES = [
@@ -458,10 +464,10 @@ describe('fill-blanks-no-markdown-path', () => {
     expect_('block tokens', count(code, /\bblock\b/g) === 0);
     // `markdown` appears once: in the `@webnubs/markdown-dom` import specifier.
     expect_('markdown tokens', count(code, /markdown/g) === 1);
-    // `import` appears 14 times: the fourteen import lines at the top (lit, content-validate,
-    // markdown-dom, widget-base, widget-base/lit, widget-base/state, widget-base/attempts,
+    // `import` appears 15 times: the fifteen import lines at the top (lit, content-validate,
+    // markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
     // widget-base/drag, widget-base/slots, form-schema.json, blanks.js, en.json, state.js, styles.css?inline).
-    expect_('import tokens', count(code, /\bimport\b/g) === 14);
+    expect_('import tokens', count(code, /\bimport\b/g) === 15);
 
     // (e) NO CALLABLE ROUTE: no helper that takes the text as a parameter, and no computed member
     // access (`this['render' + 'Blank'](...)` is how a method is reached without its name).

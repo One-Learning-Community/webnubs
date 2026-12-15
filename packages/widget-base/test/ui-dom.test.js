@@ -43,6 +43,7 @@ describe('icon (Lit)', () => {
     expectIconShape(up, 'arrow-up');
     expectIconShape(x, 'circle-x');
     expect(x.classList.contains('wn-icon-dir')).toBe(true);
+    expect(up.textContent).toBe('');
   });
 
   it('refuses a name it does not have', () => {

@@ -361,6 +361,8 @@ export function icon(name, options = {}) {
       ? svg`<path d=${a.d}></path>`
       : svg`<circle cx=${a.cx} cy=${a.cy} r=${a.r}></circle>`,
   );
+  // No whitespace text inside the icon: it has no text, and a test reads a grip's textContent.
+  // prettier-ignore
   return html`<svg
     class=${iconClass(options)}
     viewBox="0 0 24 24"
@@ -371,7 +373,5 @@ export function icon(name, options = {}) {
     stroke-linejoin="round"
     aria-hidden="true"
     focusable="false"
-  >
-    ${shapes}
-  </svg>`;
+  >${shapes}</svg>`;
 }

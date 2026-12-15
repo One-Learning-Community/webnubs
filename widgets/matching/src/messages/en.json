@@ -3,6 +3,7 @@
   "webnubs-matching.slot.label": "Match for item {n} of {total}",
   "webnubs-matching.slot.choose": "Choose an answer",
   "webnubs-matching.bank.label": "Answers",
+  "webnubs-matching.bank.hint": "Answers: drag one onto a term, or choose from its list",
   "webnubs-matching.bank.used": "(used)",
   "webnubs-matching.mark.correct": "Correct",
   "webnubs-matching.mark.incorrect": "Incorrect",

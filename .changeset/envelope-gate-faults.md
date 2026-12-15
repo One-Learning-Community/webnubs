@@ -1,5 +1,4 @@
 ---
-'@webnubs/grout-spec': patch
 ---
 
 ENVELOPE-043 names the four gate faults a shape-valid content document can carry

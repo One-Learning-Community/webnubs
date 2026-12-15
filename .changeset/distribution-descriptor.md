@@ -1,6 +1,5 @@
 ---
 '@webnubs/installer': minor
-'@webnubs/grout-spec': patch
 ---
 
 A widget distribution now has a descriptor, `grout.json`, and the install manifest has two

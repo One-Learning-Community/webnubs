@@ -9,7 +9,6 @@
 '@webnubs/widget-short-answer': patch
 '@webnubs/widget-true-false': patch
 '@webnubs/widget-true-false-solid': patch
-'@webnubs/nub-kit': patch
 ---
 
 The descriptor's `elementManifest` now names `dist/custom-elements.json`, the build's copy, which carries the theming tokens. The source copy has none, so a host that installed from the old descriptor recorded no tokens.

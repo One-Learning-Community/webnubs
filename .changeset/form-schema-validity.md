@@ -1,6 +1,5 @@
 ---
 '@webnubs/form-schema': minor
-'@webnubs/grout-spec': patch
 ---
 
 The install gate names where a form schema fails to be valid JSON Schema 2020-12

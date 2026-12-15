@@ -1,6 +1,5 @@
 ---
 '@webnubs/content-validate': minor
-'@webnubs/grout-spec': patch
 ---
 
 The `url`, `asset-ref`, `markdown` and `markdown-inline` checks now follow a same-document

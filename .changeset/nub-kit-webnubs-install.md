@@ -1,5 +1,4 @@
 ---
-'@webnubs/nub-kit': patch
 '@webnubs/widget-fill-blanks': patch
 '@webnubs/widget-matching': patch
 '@webnubs/widget-true-false': patch

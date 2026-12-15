@@ -9,7 +9,6 @@
 '@webnubs/widget-short-answer': patch
 '@webnubs/widget-true-false': patch
 '@webnubs/widget-true-false-solid': patch
-'@webnubs/nub-kit': patch
 ---
 
 Each widget, and both nub-kit templates, now ships a `grout.json` distribution descriptor (MODULE-033) and lists it in `files`, so a packed tarball installs through a host's registry.

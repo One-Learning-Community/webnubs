@@ -1,6 +1,5 @@
 ---
 '@webnubs/form-schema': minor
-'@webnubs/grout-spec': patch
 ---
 
 The install gate refuses a `$schema` naming any dialect but JSON Schema 2020-12, at any depth

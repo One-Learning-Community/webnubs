@@ -1,7 +1,6 @@
 ---
 '@webnubs/form-schema': minor
 '@webnubs/content-validate': minor
-'@webnubs/grout-spec': patch
 ---
 
 `format` is narrowed to six names, each defined by its standard (§8.1, FORM-049): `date`,

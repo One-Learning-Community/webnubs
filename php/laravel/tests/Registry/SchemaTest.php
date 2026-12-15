@@ -54,12 +54,14 @@ class SchemaTest extends PackageTestCase
     }
 
     #[Test]
-    public function a_second_row_with_the_same_path_is_refused(): void
+    public function two_versions_of_a_module_may_share_a_path(): void
     {
+        // One current row per path is the installer's rule (ModuleVersionsInstallTest), not an index's:
+        // a superseded version keeps the path it was installed at.
         InstalledModule::create($this->row());
+        InstalledModule::create($this->row(['integrity' => 'sha256-'.hash('sha256', 'y'), 'is_current' => false]));
 
-        $this->expectException(UniqueConstraintViolationException::class);
-        InstalledModule::create($this->row(['name' => '@acme/other']));
+        $this->assertSame(2, InstalledModule::where('path', 'widgets/acme.js')->count());
     }
 
     #[Test]

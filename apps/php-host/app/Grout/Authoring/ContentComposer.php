@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use stdClass;
 use Throwable;
+use WebNubs\Laravel\Delivery\Content\ModuleReferences;
+use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 use WebNubs\Laravel\Delivery\Models\LearnerState;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
@@ -98,7 +100,7 @@ class ContentComposer
         $names = app(WidgetName::class);
         $locale = app()->getLocale();
 
-        return InstalledModule::query()
+        return InstalledModule::current()
             ->where('path', '!=', ConformanceContentSeeder::MODULE)
             ->orderBy('path')
             ->get()
@@ -222,7 +224,7 @@ class ContentComposer
         if (mb_strlen($name) > self::MAX_TITLE) {
             return self::refused([self::problem('host:name', '', 'A widget name is at most '.self::MAX_TITLE.' characters. Nothing was added.')]);
         }
-        $installed = InstalledModule::where('path', $module)->sole();
+        $installed = InstalledModule::current()->where('path', $module)->sole();
 
         $holdsSlots = $this->slotBearing($installed);
         if ($container !== null && ! $holdsSlots) {
@@ -244,7 +246,9 @@ class ContentComposer
 
             $entry = [
                 'widgetId' => $widgetId,
-                'module' => $installed->path,
+                // The spec's {url, integrity}: the hash names the module, so moving or updating it later
+                // cannot change what this entry renders.
+                'module' => app(ModuleReferences::class)->for($installed),
                 'config' => new stdClass,
                 'configVersion' => $installed->config_version ?? 1,
             ];
@@ -597,7 +601,7 @@ class ContentComposer
      */
     private function hostProblems(array $widgets): array
     {
-        $installed = InstalledModule::query()->pluck('path')->flip();
+        $resolver = app(ModuleResolver::class);
         $problems = [];
 
         foreach ($widgets as $i => $entry) {
@@ -624,9 +628,10 @@ class ContentComposer
             }
 
             $module = $entry['module'] ?? null;
-            if ($module === ConformanceContentSeeder::MODULE) {
+            $row = $resolver->resolve($module);
+            if ($module === ConformanceContentSeeder::MODULE || $row?->path === ConformanceContentSeeder::MODULE) {
                 $problems[] = self::problem('host:probe-module', "{$at}/module", self::probeMessage(), $widgetId);
-            } elseif (! is_string($module) || ! isset($installed[$module])) {
+            } elseif ($row === null) {
                 $problems[] = self::problem('host:module-not-installed', "{$at}/module", 'This entry names a module that is not installed on this host, so it could not render. Nothing was saved.', $widgetId);
             }
 
@@ -740,11 +745,11 @@ class ContentComposer
      */
     private function publishProblems(ContentInstance $content, array $widgets): array
     {
-        $installed = InstalledModule::query()->whereIn('path', array_column($widgets, 'module'))->get()->keyBy('path');
+        $resolver = app(ModuleResolver::class);
         $problems = [];
 
         foreach ($widgets as $i => $entry) {
-            $module = $installed->get($entry['module']);
+            $module = $resolver->resolve($entry['module']);
             $widgetId = $entry['widgetId'];
 
             // A null installed number means the module shipped no form schema (FORM-001), and
@@ -832,7 +837,7 @@ class ContentComposer
         if ($module === ConformanceContentSeeder::MODULE) {
             return self::problem('host:probe-module', '', self::probeMessage());
         }
-        if (! InstalledModule::where('path', $module)->exists()) {
+        if (! InstalledModule::current()->where('path', $module)->exists()) {
             return self::problem('host:module-not-installed', '', "\"{$module}\" is not an installed module. Nothing was added.");
         }
 

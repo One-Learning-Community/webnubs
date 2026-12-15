@@ -52,6 +52,7 @@ class EntryPublisher
         string $modulePath,
         string|Closure $schemaText,
         ?object $tokens = null,
+        ?array $moduleReference = null,
     ): array {
         if ($configVersion !== $installedConfigVersion) {
             return self::refused('config-version', [[
@@ -84,7 +85,7 @@ class EntryPublisher
             ], $verdict['errors']));
         }
 
-        DB::transaction(function () use ($content, $widgetId, $config, $configVersion, $tokens) {
+        DB::transaction(function () use ($content, $widgetId, $config, $configVersion, $tokens, $moduleReference) {
             // Re-read inside the transaction. SQLite runs it IMMEDIATE (the write lock is taken at
             // BEGIN), so nothing can change the row between this read and the write.
             $fresh = ContentInstance::whereKey($content->getKey())->firstOrFail();
@@ -97,6 +98,13 @@ class EntryPublisher
             // and the configVersion old, or the reverse (ENVELOPE-029, MIGRATE-036/037).
             // Every other key keeps its value and its position.
             $widgets[$index] = [...$widgets[$index], 'config' => $config, 'configVersion' => $configVersion];
+
+            // An entry still stored as a bare logical path is pinned, here, to the module the author
+            // just edited it against, so a later update cannot change what it renders. An entry that
+            // already names a module by hash keeps its pin, even when a newer version is installed.
+            if ($moduleReference !== null && is_string($widgets[$index]['module'] ?? null)) {
+                $widgets[$index]['module'] = $moduleReference;
+            }
 
             // The author's theme for this entry, saved with its config. Absent: kept as stored
             // (the page sends none when the host declines authors' values, so switching that back

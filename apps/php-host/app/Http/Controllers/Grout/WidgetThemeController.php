@@ -55,7 +55,7 @@ class WidgetThemeController extends Controller
         $themes = WidgetTheme::all()->keyBy('path');
         $names = app(WidgetName::class);
         $locale = app()->getLocale();
-        $widgets = InstalledModule::orderBy('path')->get()
+        $widgets = InstalledModule::current()->orderBy('path')->get()
             ->map(function (InstalledModule $module) use ($themes, $names, $locale) {
                 $theme = $themes->get($module->path);
 
@@ -108,7 +108,7 @@ class WidgetThemeController extends Controller
             return response()->json(['ok' => false, 'reason' => 'malformed'], 422);
         }
 
-        if (! InstalledModule::where('path', $body->path)->exists()) {
+        if (! InstalledModule::current()->where('path', $body->path)->exists()) {
             return response()->json(['ok' => false, 'reason' => 'not-installed'], 422);
         }
 

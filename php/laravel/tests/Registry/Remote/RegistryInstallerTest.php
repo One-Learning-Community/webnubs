@@ -108,6 +108,19 @@ final class RegistryInstallerTest extends PackageTestCase
     }
 
     #[Test]
+    public function inspect_compares_against_the_current_version_not_an_older_retained_one(): void
+    {
+        $w = $this->serve('@acme/w', ['1.0.0', '1.1.0']);
+        $this->installer()->install('@acme/w@1.0.0', $w['1.0.0']['integrity']);
+        $this->installer()->install('@acme/w@1.1.0', $w['1.1.0']['integrity']);
+
+        $candidate = $this->installer()->inspect('@acme/w@1.0.0');
+
+        $this->assertSame('1.1.0', $candidate->installedVersion);
+        $this->assertSame(Change::Downgrade, $candidate->change);
+    }
+
+    #[Test]
     public function inspect_flags_other_origin_for_a_tarball_row_and_for_another_registry(): void
     {
         $this->directInstall('@acme/w', '1.0.0');
@@ -277,6 +290,7 @@ final class RegistryInstallerTest extends PackageTestCase
         $row = $this->installer()->install('@acme/w@1.1.0', $w['1.1.0']['integrity'])[0]->fresh();
 
         $this->assertSame('1.1.0', $row->version);
-        $this->assertSame(1, InstalledModule::count());
+        $this->assertSame(2, InstalledModule::count(), 'an update adds a version');
+        $this->assertSame(['1.1.0'], InstalledModule::current()->pluck('version')->all());
     }
 }

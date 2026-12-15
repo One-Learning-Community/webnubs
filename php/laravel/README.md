@@ -129,14 +129,45 @@ Placement is write-once. A module is served from
 `{widgets_dir}/<first 16 hex of its sha256>/<file name>`, and that path is never overwritten
 (ENVELOPE-015). If the same bytes are already at the target, the write is a no-op. If different
 bytes are there, the install is refused. Reinstalling a widget at a new version puts the new
-module at a new path and replaces the widget's record. The old served file stays.
+module at a new path and adds a version to the widget's record. The old served file stays, and so does
+the old version (see "How content names a module").
 
 ### Widget identity
 
-A widget's identity is its `name` from the descriptor. Installing a name that is already recorded
-replaces that record. Each widget also has a `path`, the logical path content and manifests use to
-name its module (`widgets/<file name>`). It is unique: a second widget whose module file name is
-already taken is refused, and the message names the widget that holds it.
+A widget's name is its `name` from the descriptor. Each widget also has a `path`, the logical path an
+author sees (`widgets/<file name>`). Only one *current* widget may hold a path: a second widget whose
+module file name is already taken is refused, and the message names the widget that holds it. What
+identifies a particular module, though, is its `integrity`, the hash of its bytes.
+
+### How content names a module
+
+Stored content names a widget's module the way the Grout content envelope specifies:
+
+```json
+{"widgetId": "q1", "module": {"url": "https://example.com/grout/widgets/ebfec892542704dd/mcq.js", "integrity": "sha256-…"}, …}
+```
+
+`integrity` is what counts. When a page is built, the package finds the installed module whose bytes
+hash to it. The `url` and its origin are never used to find it, so a mirror, a changed assets origin or
+a widget reinstalled at another path doesn't orphan content. `ModuleReferences` builds the pair for a
+row when you save content:
+
+```php
+$entry['module'] = app(ModuleReferences::class)->for($installedModule);
+```
+
+An older entry whose `module` is a bare logical path string still works. It names the *current*
+version of that path.
+
+**Updating a widget adds a version.** Installing new bytes under an existing name adds a row and
+marks it current (`is_current`). The previous row stays installed, with its files, so content pinned to
+its hash keeps rendering the code it was authored against. Installing bytes you installed before makes
+that version current again. Use `InstalledModule::current()` for anything that lists or authors
+widgets, and `InstalledModule::findByIntegrity()` to look one up by hash.
+
+Two consequences. Nothing removes an old version yet, so they accumulate until an uninstall exists.
+And activating a runtime checks every installed version, including old ones: a runtime that can't
+supply an old version's externals is refused, naming it, because a page using that version would break.
 
 ### The two disks
 
@@ -195,8 +226,9 @@ seen the hash, or by whoever names it. `--registry=<url>` asks a different regis
   fetches whatever address a remote file names can be turned on its own network, so these are closed.
 
 **Where a widget came from.** The registry URL and package name are recorded in
-`origin_registry` and `origin_package`. A tarball or folder install over that row clears them,
-because someone brought that file by hand.
+`origin_registry` and `origin_package`. A tarball or folder install of the same bytes clears them,
+because someone brought that file by hand, and new bytes by hand are a new version that has none.
+Each version keeps its own origin.
 
 **Updates.** `Outdated::check()`, which `webnubs:outdated` prints, asks the registry each widget came
 from for its metadata. It lists the widgets whose `latest` tag is a stable version above the installed
@@ -323,7 +355,7 @@ The package loads its migrations itself. To copy them into your app instead, run
 
 | Table | Holds |
 | --- | --- |
-| `webnubs_installed_modules` | One row per installed widget: `name` (unique), `path` (unique), `served_path`, `disk`, `integrity`, `archive_integrity` (set for an archive install), `version`, `title`, `externals`, `config_version`, `custom_field_tags`, `tokens`. |
+| `webnubs_installed_modules` | One row per installed version of a widget: `name` and `integrity` (together unique), `is_current`, `path` (shared by a current row and its superseded versions), `served_path`, `disk`, `archive_integrity` (set for an archive install), `version`, `title`, `externals`, `config_version`, `custom_field_tags`, `tokens`. |
 | `webnubs_installed_module_files` | One row per authoring file of a module: `role` (element manifest, form schema, catalog or migrations), `locale` (empty unless a catalog), `integrity`, `stored_path`, `source_path`. At most one per module, role and locale. Deleted with its module. |
 
 The models are `WebNubs\Laravel\Registry\Models\InstalledModule` and `InstalledModuleFile`.

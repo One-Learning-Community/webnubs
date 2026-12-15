@@ -88,8 +88,11 @@ identical set prints `unchanged` and rewrites nothing, and a refused set leaves 
 it was.
 
 **`path` and `served_path`.** `webnubs_installed_modules.path` is the logical path,
-`widgets/webnubs-estimate.js`. It is the row's identity, and it is the name content and manifests
-use. `served_path`, `widgets/1fe97789b67ba0e0/webnubs-estimate.js`, is derived from the logical path
+`widgets/webnubs-estimate.js`. It is what an author sees, and what the seeded demo content still
+names a module by (the older form, read as the current version of that path). Content the author
+page saves names its module by hash instead, as `{url, integrity}`, so reinstalling at another path
+or updating a widget does not change what saved content renders: an update adds a version and the
+old one stays installed. `served_path`, `widgets/1fe97789b67ba0e0/webnubs-estimate.js`, is derived from the logical path
 and the bytes. The page emits a served path only when it has exactly that shape, and otherwise refuses that
 placement naming `webnubs:install`.
 

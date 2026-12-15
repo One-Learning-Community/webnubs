@@ -83,6 +83,19 @@ final class OutdatedTest extends PackageTestCase
     }
 
     #[Test]
+    public function a_superseded_version_is_not_reported_when_the_current_one_is_the_latest(): void
+    {
+        $w = $this->serve('@acme/w', ['1.0.0', '1.1.0'], '1.1.0');
+        $installer = $this->app->make(RegistryInstaller::class);
+        $installer->install('@acme/w@1.0.0', $w['1.0.0']['integrity']);
+        $installer->install('@acme/w@1.1.0', $w['1.1.0']['integrity']);
+
+        $report = $this->check();
+
+        $this->assertSame([], $report->available);
+    }
+
+    #[Test]
     public function an_equal_or_lower_latest_is_not_reported(): void
     {
         $this->installed('@acme/w', '1.0.0');

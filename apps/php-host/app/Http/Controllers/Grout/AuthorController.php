@@ -23,6 +23,8 @@ use WebNubs\Laravel\Delivery\Page\ModuleNotInstalled;
 use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
 use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
 use WebNubs\Laravel\Registry\FileRole;
+use WebNubs\Laravel\Delivery\Content\ModuleReferences;
+use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
@@ -180,6 +182,7 @@ class AuthorController extends Controller
                 $module->path,
                 fn () => $files->verifiedBytes($formSchema),
                 $body->tokens ?? null,
+                app(ModuleReferences::class)->for($module),
             );
         } catch (PublishUnavailable $e) { // a ContentCheckFailed, or bytes that no longer match their install record
             report($e->getPrevious() ?? $e);
@@ -206,11 +209,11 @@ class AuthorController extends Controller
         $index = self::indexOf($widgets, $widgetId) ?? abort(404);
         $entry = $widgets[$index];
 
-        if (! is_string($entry['module'] ?? null)) {
+        if (! is_string($entry['module'] ?? null) && ! is_array($entry['module'] ?? null) && ! is_object($entry['module'] ?? null)) {
             abort(404);
         }
-        $module = InstalledModule::where('path', $entry['module'])->first()
-            ?? throw new ModuleNotInstalled($entry['module'], $widgetId);
+        $module = app(ModuleResolver::class)->resolve($entry['module'])
+            ?? throw new ModuleNotInstalled(is_string($entry['module']) ? $entry['module'] : (string) json_encode($entry['module']), $widgetId);
 
         // FORM-001: a widget may ship no form schema, and then it offers no editor.
         $formSchema = $module->config_version === null ? null : $files->file($module, FileRole::FormSchema);

@@ -157,6 +157,32 @@ class AuthorPageTest extends TestCase
         );
     }
 
+    #[Test]
+    public function an_entry_pinned_by_hash_opens_on_the_version_it_names_even_after_an_update(): void
+    {
+        $mcq = $this->modules['widgets/webnubs-widget-mcq.js'];
+        $reference = app(\WebNubs\Laravel\Delivery\Content\ModuleReferences::class)->for($mcq);
+        $content = ContentInstance::where('public_id', 'photosynthesis-demo')->firstOrFail();
+        $widgets = $content->widgets;
+        $widgets[0]['module'] = $reference;
+        $content->update(['widgets' => $widgets]);
+
+        // An update arrives: a newer version of the same widget becomes current.
+        $mcq->update(['is_current' => false]);
+        $hex = hash('sha256', 'updated bytes');
+        InstalledModule::create([
+            'path' => $mcq->path, 'name' => $mcq->name, 'disk' => $mcq->disk, 'externals' => [],
+            'served_path' => \WebNubs\Laravel\Registry\Installer::servedPath($mcq->path, $hex), 'integrity' => 'sha256-'.$hex,
+            'title' => $mcq->title, 'config_version' => 1,
+        ]);
+
+        $data = $this->authorData($this->get(self::MCQ_PAGE)->assertOk()->getContent());
+
+        $this->assertSame($mcq->path, $data->module->path);
+        $this->assertSame($reference['integrity'], $data->widget->module->integrity);
+        $this->assertStringContainsString("/author/files/{$mcq->id}/", $data->files->formSchema, 'the old version\'s own form schema, not the newer one\'s');
+    }
+
     // T3 (D-05) ------------------------------------------------------------------------------
 
     #[Test]

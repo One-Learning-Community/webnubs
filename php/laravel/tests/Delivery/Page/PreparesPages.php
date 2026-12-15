@@ -29,9 +29,12 @@ trait PreparesPages
         }
     }
 
-    protected function installModule(string $path, ?int $configVersion = 1, ?string $servedPath = null): InstalledModule
+    /**
+     * @param  string|null  $bytes  the module's bytes, so two calls with different bytes are two versions of one module
+     */
+    protected function installModule(string $path, ?int $configVersion = 1, ?string $servedPath = null, ?string $bytes = null, bool $current = true): InstalledModule
     {
-        $sha256 = hash('sha256', "bytes of {$path}");
+        $sha256 = hash('sha256', $bytes ?? "bytes of {$path}");
 
         return InstalledModule::create([
             'path' => $path,
@@ -42,6 +45,7 @@ trait PreparesPages
             'integrity' => 'sha256-'.base64_encode(hex2bin($sha256)),
             'title' => 'Title of '.$path,
             'config_version' => $configVersion,
+            'is_current' => $current,
         ]);
     }
 
@@ -65,6 +69,14 @@ trait PreparesPages
     protected static function envelope(string $widgets, int $schemaVersion = 1): string
     {
         return '{"schemaVersion":'.$schemaVersion.',"widgets":'.$widgets.'}';
+    }
+
+    /** An entry whose `module` is the stored {url, integrity} shape. */
+    protected static function pinnedEntry(InstalledModule $module, string $widgetId = 'w', mixed $configVersion = 1, ?string $url = null, ?string $integrity = null): string
+    {
+        $reference = ['url' => $url ?? self::ASSETS.'/'.$module->served_path, 'integrity' => $integrity ?? $module->integrity->toSri()];
+
+        return '{"widgetId":'.json_encode($widgetId).',"module":'.json_encode($reference, JSON_UNESCAPED_SLASHES).',"configVersion":'.json_encode($configVersion).',"config":{}}';
     }
 
     protected static function entry(string $widgetId = 'w', string $module = 'widgets/mcq.js', mixed $configVersion = 1, string $config = '{}'): string

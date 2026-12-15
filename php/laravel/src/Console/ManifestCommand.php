@@ -27,7 +27,7 @@ class ManifestCommand extends Command
         /** @var list<string> $wanted */
         $wanted = array_values(array_unique(array_map('strval', (array) $this->argument('paths'))));
 
-        $rows = InstalledModule::with('files')->orderBy('path')->get();
+        $rows = InstalledModule::current()->with('files')->orderBy('path')->get();
 
         if ($wanted !== []) {
             // Matched in PHP, exactly and case-sensitively, so a case-insensitive collation can't match more.

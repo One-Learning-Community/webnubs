@@ -52,6 +52,18 @@ final class ManifestCommandTest extends PackageTestCase
     }
 
     #[Test]
+    public function it_prints_current_versions_only(): void
+    {
+        $this->trustInstall(bytes: 'export const w = 1;');
+        $this->trustInstall(bytes: 'export const w = 2;');
+
+        $listed = json_decode($this->printed(), true);
+
+        $this->assertCount(1, $listed['modules']);
+        $this->assertSame('sha256-'.base64_encode(hash('sha256', 'export const w = 2;', true)), $listed['modules'][0]['module']['integrity']);
+    }
+
+    #[Test]
     public function it_prints_the_listed_form_with_sri_base64_integrity(): void
     {
         $this->trustInstall();

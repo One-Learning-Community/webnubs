@@ -65,7 +65,8 @@ class TrueFalseNubTest extends TestCase
         $draft = json_decode($columns['draft_widgets'], false, 512, JSON_THROW_ON_ERROR);
         $this->assertCount(1, $draft);
         $this->assertSame($widgetId, $draft[0]->widgetId);
-        $this->assertSame(self::NUB, $draft[0]->module);
+        $installed = \WebNubs\Laravel\Registry\Models\InstalledModule::current()->where('path', self::NUB)->sole();
+        $this->assertSame($installed->integrity->toSri(), $draft[0]->module->integrity);
         $this->assertSame(1, $draft[0]->configVersion);
 
         // 2. Publish is refused: `statement` and `answer` are required with no default (MIGRATE-044).

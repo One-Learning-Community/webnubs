@@ -221,7 +221,7 @@ final class WidgetInstallerTest extends PackageTestCase
     }
 
     #[Test]
-    public function installing_a_new_version_replaces_the_row_and_keeps_the_old_file(): void
+    public function installing_a_new_version_adds_a_row_and_keeps_the_old_file(): void
     {
         $one = self::tarball(self::distribution('1.0.0'));
         $two = self::tarball(self::distribution('1.1.0', 'export const w = 2;'));
@@ -231,8 +231,8 @@ final class WidgetInstallerTest extends PackageTestCase
         $first = InstalledModule::firstWhere('name', '@acme/w')->served_path;
         $service->installArchiveBytes($two, self::pin($two));
 
-        $this->assertSame(1, InstalledModule::count());
-        $row = InstalledModule::firstWhere('name', '@acme/w');
+        $this->assertSame(2, InstalledModule::count());
+        $row = InstalledModule::current()->firstWhere('name', '@acme/w');
         $this->assertSame('1.1.0', $row->version);
         $this->assertNotSame($first, $row->served_path);
         $this->assertTrue(Storage::disk('mem')->exists("grout/{$first}"));

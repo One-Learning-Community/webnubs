@@ -26,7 +26,7 @@ final class Outdated
         $available = [];
         $failed = [];
 
-        $rows = InstalledModule::whereNotNull('origin_registry')->whereNotNull('origin_package')->orderBy('name')->get();
+        $rows = InstalledModule::current()->whereNotNull('origin_registry')->whereNotNull('origin_package')->orderBy('name')->get();
         foreach ($rows as $row) {
             try {
                 $latest = $this->registry->latestVersion((string) $row->origin_registry, (string) $row->origin_package);

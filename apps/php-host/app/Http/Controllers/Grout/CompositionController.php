@@ -18,7 +18,7 @@ use JsonException;
 use stdClass;
 use WebNubs\Laravel\Delivery\Models\LearnerState;
 use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
-use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 
 /**
  * The composition pages (quick task 260928-g4h): the author's content list, and one content
@@ -91,7 +91,7 @@ class CompositionController extends Controller
         self::composable($content);
 
         $widgets = $content->authoringWidgets();
-        $modules = InstalledModule::query()->get()->keyBy('path');
+        $resolver = app(ModuleResolver::class);
         $count = count($widgets);
         // How many learners have state stored under each widget id: read, never written (L6).
         $learners = LearnerState::query()
@@ -117,12 +117,12 @@ class CompositionController extends Controller
         foreach ($widgets as $i => $entry) {
             $widgetId = is_string($entry['widgetId'] ?? null) ? $entry['widgetId'] : '';
             $slots = self::slotsOf($entry);
-            $module = is_string($entry['module'] ?? null) ? $modules->get($entry['module']) : null;
+            $module = $resolver->resolve($entry['module'] ?? null);
             $items[] = [
                 'widgetId' => $widgetId,
                 'position' => $i + 1,
                 'count' => $count,
-                'modulePath' => is_string($entry['module'] ?? null) ? $entry['module'] : '',
+                'modulePath' => $module?->path ?? (is_string($entry['module'] ?? null) ? $entry['module'] : ''),
                 'moduleTitle' => $module === null ? 'a module that is not installed' : app(WidgetName::class)->of($module, app()->getLocale()),
                 'learners' => (int) ($learners[$widgetId] ?? 0),
                 'slotCount' => $slots === null ? null : count($slots),
@@ -384,11 +384,11 @@ class CompositionController extends Controller
     private function checkData(ContentInstance $content, AuthoringViewerInputs $viewer): array
     {
         $check = $viewer->draftFor($content);
-        $modules = InstalledModule::query()->get()->keyBy('path');
+        $resolver = app(ModuleResolver::class);
         $editUrls = [];
         foreach ($content->authoringWidgets() as $entry) {
             $widgetId = is_string($entry['widgetId'] ?? null) ? $entry['widgetId'] : '';
-            $module = is_string($entry['module'] ?? null) ? $modules->get($entry['module']) : null;
+            $module = $resolver->resolve($entry['module'] ?? null);
             $editUrls[$widgetId] = $module?->config_version !== null && $widgetId !== ''
                 ? route('author.widget.show', ['content' => $content, 'widget' => $widgetId])
                 : null;

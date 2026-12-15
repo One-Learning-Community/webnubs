@@ -61,10 +61,12 @@ final class ExternalsCheck
      */
     public function assertRuntime(SetManifest $runtime): void
     {
-        foreach (InstalledModule::query()->orderBy('path')->get(['name', 'path', 'externals']) as $module) {
+        // EVERY installed version, not only the current ones: content pinned to a superseded version
+        // still renders it, and a runtime that cannot supply its externals would break that page.
+        foreach (InstalledModule::query()->orderBy('path')->orderByDesc('is_current')->get(['name', 'path', 'externals', 'version', 'is_current']) as $module) {
             foreach ($this->missing(array_values((array) $module->externals), $runtime) as $specifier) {
                 throw new PrebuiltSetRefused(
-                    'Module '.self::who($module->path, $module->name).' declares "'.$specifier.'" in its externals, and this runtime '
+                    'Module '.self::who($module->path, $module->name).($module->is_current ? '' : ' (an older version'.($module->version === null ? '' : " {$module->version}").', still installed for content pinned to it)').' declares "'.$specifier.'" in its externals, and this runtime '
                     ."(build {$runtime->build}) does not supply it. The active runtime is unchanged. (MODULE-039)"
                 );
             }

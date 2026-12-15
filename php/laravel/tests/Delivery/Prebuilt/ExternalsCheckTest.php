@@ -93,6 +93,26 @@ final class ExternalsCheckTest extends PackageTestCase
     }
 
     #[Test]
+    public function a_runtime_is_refused_when_only_a_retained_older_version_needs_a_missing_external(): void
+    {
+        $installer = $this->app->make(WidgetInstaller::class);
+        $installer->trustFolder($this->widgetFolder('@acme/w', ['lit', '@nope/x']));
+        // An update that no longer needs it: the first version stays installed, superseded.
+        $dir = $this->widgetFolder('@acme/w', ['lit']);
+        file_put_contents("{$dir}/w.js", 'export const w = "two";');
+        $installer->trustFolder($dir);
+        $this->assertSame(['@acme/w'], InstalledModule::current()->pluck('name')->all());
+
+        try {
+            $this->sets()->installFolder(SetKind::Runtime, $this->runtimeSet());
+            $this->fail('Expected a refusal.');
+        } catch (\WebNubs\Laravel\Delivery\Prebuilt\PrebuiltSetRefused $e) {
+            $this->assertStringContainsString('@nope/x', $e->getMessage());
+            $this->assertStringContainsString('older version', $e->getMessage());
+        }
+    }
+
+    #[Test]
     public function widget_declaring_supplied_externals_installs(): void
     {
         $this->sets()->installFolder(SetKind::Runtime, $this->runtimeSet());

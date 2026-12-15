@@ -45,7 +45,7 @@ final class RegistryInstaller
     {
         $package = $this->registry->resolve(PackageSpec::parse($spec), $registry);
         $module = $this->read($package, $package->integrity);
-        $existing = InstalledModule::firstWhere('name', $module->descriptor->name);
+        $existing = InstalledModule::current()->firstWhere('name', $module->descriptor->name);
 
         $runtime = $this->active->manifest(SetKind::Runtime);
 
@@ -83,7 +83,7 @@ final class RegistryInstaller
         }
 
         $module = $this->read($package, $approved);
-        $existing = InstalledModule::firstWhere('name', $module->descriptor->name);
+        $existing = InstalledModule::current()->firstWhere('name', $module->descriptor->name);
         if ($existing !== null && ! $allowOriginChange && ! $package->origin()->equals($existing->origin())) {
             throw new RegistryRefused(
                 "{$module->descriptor->name} is already installed from ".self::described($existing->origin())

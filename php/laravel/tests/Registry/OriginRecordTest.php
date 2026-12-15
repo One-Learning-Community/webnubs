@@ -88,7 +88,8 @@ final class OriginRecordTest extends PackageTestCase
 
         $this->assertSame('1.1.0', $row->version);
         $this->assertTrue($row->origin()->equals($origin));
-        $this->assertSame(1, InstalledModule::count());
+        $this->assertSame(2, InstalledModule::count(), 'the update is a second version; the first stays installed');
+        $this->assertSame([$row->id], InstalledModule::current()->pluck('id')->all());
     }
 
     #[Test]

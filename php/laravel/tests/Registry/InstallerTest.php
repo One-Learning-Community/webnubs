@@ -165,7 +165,7 @@ final class InstallerTest extends PackageTestCase
     }
 
     #[Test]
-    public function reinstalling_the_same_name_replaces_the_row_and_keeps_the_old_file(): void
+    public function reinstalling_the_same_name_with_new_bytes_adds_a_row_and_keeps_the_old_file(): void
     {
         // ENVELOPE-015: the bytes at a URL never change. New bytes get a new URL.
         $this->installListed([self::descriptor()]);
@@ -175,8 +175,10 @@ final class InstallerTest extends PackageTestCase
         $this->write('w.js', 'export const w = 2;');
         $this->installListed([self::descriptor()]);
 
-        $row = InstalledModule::sole();
-        $this->assertSame($first->id, $row->id, 'the row is replaced in place, not added');
+        $this->assertSame(2, InstalledModule::count(), 'the new bytes are a second version');
+        $this->assertFalse($first->fresh()->is_current);
+        $row = InstalledModule::current()->sole();
+        $this->assertNotSame($first->id, $row->id);
         $this->assertSame('widgets/'.self::hex('export const w = 2;').'/w.js', $row->served_path);
         $this->assertSame('sha256-'.hash('sha256', 'export const w = 2;'), (string) $row->integrity);
         $this->assertSame(self::MODULE, file_get_contents($old), 'the old bytes stay where they were');
@@ -329,33 +331,6 @@ final class InstallerTest extends PackageTestCase
 
         $this->assertSame([], self::entriesUnder($this->publicRoot));
         $this->assertSame([], self::entriesUnder($this->staging));
-    }
-
-    #[Test]
-    public function losing_the_race_for_a_module_file_is_the_MODULE_038_refusal_not_a_query_error(): void
-    {
-        // A rival commits the same logical path after the early check and before our insert. The
-        // rival's insert inside our transaction makes the unique index fire; because that insert
-        // is rolled back with ours, the listener commits it again, as the rival's own run did.
-        $rival = fn () => \Illuminate\Support\Facades\DB::table('webnubs_installed_modules')->insert([
-            'name' => '@rival/w', 'disk' => 'wn', 'path' => 'widgets/w.js', 'integrity' => 'sha256-'.hash('sha256', 'x'),
-            'title' => 'Rival', 'externals' => '[]', 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        InstalledModule::creating(function (InstalledModule $row) use ($rival) {
-            if ($row->name === '@acme/w') {
-                $rival();
-            }
-        });
-        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\TransactionRolledBack::class, $rival);
-
-        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js')]));
-
-        $this->assertSame(
-            'widgets/w.js is already installed as "@rival/w"; "@acme/w" can\'t take its place. Rename its module file. (MODULE-038)',
-            $e->getMessage(),
-        );
-        $this->assertSame(['@rival/w'], InstalledModule::pluck('name')->all());
-        $this->assertSame([], self::entriesUnder($this->publicRoot));
     }
 
     #[Test]

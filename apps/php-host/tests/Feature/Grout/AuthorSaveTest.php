@@ -67,6 +67,47 @@ class AuthorSaveTest extends TestCase
             ->assertExactJson(['ok' => true]);
     }
 
+    /** The SRI of the current installed module a stored path names. */
+    private function pinFor(string $path): string
+    {
+        return \WebNubs\Laravel\Registry\Models\InstalledModule::current()->where('path', $path)->sole()->integrity->toSri();
+    }
+
+    #[Test]
+    public function saving_pins_an_entry_still_stored_as_a_path_to_the_module_it_was_edited_against(): void
+    {
+        $mcq = $this->modules['widgets/webnubs-widget-mcq.js'];
+        $this->assertSame('widgets/webnubs-widget-mcq.js', json_decode(self::rawWidgets('photosynthesis-demo'))[0]->module);
+
+        $this->putRaw(self::MCQ, $this->body(self::mcqConfig()))->assertOk();
+
+        $module = json_decode(self::rawWidgets('photosynthesis-demo'))[0]->module;
+        $this->assertSame(['url', 'integrity'], array_keys(get_object_vars($module)));
+        $this->assertSame($mcq->integrity->toSri(), $module->integrity);
+    }
+
+    #[Test]
+    public function saving_an_entry_pinned_to_an_older_version_keeps_that_pin(): void
+    {
+        $mcq = $this->modules['widgets/webnubs-widget-mcq.js'];
+        $reference = app(\WebNubs\Laravel\Delivery\Content\ModuleReferences::class)->for($mcq);
+        $content = ContentInstance::where('public_id', 'photosynthesis-demo')->firstOrFail();
+        $widgets = $content->widgets;
+        $widgets[0]['module'] = $reference;
+        $content->update(['widgets' => $widgets]);
+        $mcq->update(['is_current' => false]);
+        $hex = hash('sha256', 'updated bytes');
+        \WebNubs\Laravel\Registry\Models\InstalledModule::create([
+            'path' => $mcq->path, 'name' => $mcq->name, 'disk' => $mcq->disk, 'externals' => [],
+            'served_path' => \WebNubs\Laravel\Registry\Installer::servedPath($mcq->path, $hex), 'integrity' => 'sha256-'.$hex,
+            'title' => $mcq->title, 'config_version' => 1,
+        ]);
+
+        $this->putRaw(self::MCQ, $this->body(self::mcqConfig()))->assertOk();
+
+        $this->assertSame($reference['integrity'], json_decode(self::rawWidgets('photosynthesis-demo'))[0]->module->integrity);
+    }
+
     #[Test]
     public function a_body_that_is_not_a_save_is_malformed_and_writes_nothing(): void
     {
@@ -161,7 +202,14 @@ class AuthorSaveTest extends TestCase
 
         $after = self::entries('unit-review');
         $this->assertStringContainsString('"config":{}', $after[0]);
-        $this->assertSame($before, $after, 'the entry already held {} at 1, so the column is unchanged');
+        // The one thing a first save adds is the pin: the entry's path string becomes {url, integrity}.
+        $old = json_decode($before[0]);
+        $new = json_decode($after[0]);
+        $this->assertSame($this->pinFor($old->module), $new->module->integrity);
+        $this->assertSame(array_keys(get_object_vars($old)), array_keys(get_object_vars($new)));
+        unset($old->module, $new->module);
+        $this->assertEquals($old, $new, 'the entry already held {} at 1, so nothing else moved');
+        $this->assertSame(array_slice($before, 1), array_slice($after, 1));
         $this->assertStringContainsString('"config":{}', self::rawWidgets('unit-review'));
     }
 
@@ -181,7 +229,7 @@ class AuthorSaveTest extends TestCase
         $new = json_decode($after[0]);
         $this->assertSame(array_keys(get_object_vars($old)), array_keys(get_object_vars($new)), 'same keys, same order');
         $this->assertSame($old->widgetId, $new->widgetId);
-        $this->assertSame($old->module, $new->module);
+        $this->assertSame($this->pinFor($old->module), $new->module->integrity, 'the first save pins the path to the module edited');
         $this->assertSame('Roughly how many *seconds* are in a day?', $new->config->stem);
     }
 
@@ -193,9 +241,10 @@ class AuthorSaveTest extends TestCase
         $this->putRaw(self::STEPS, '{"config":{},"configVersion":1}')->assertOk();
 
         $after = json_decode(self::entries('unit-review')[0]);
-        foreach (['widgetId', 'module', 'slots', 'aggregationPolicy', 'unattemptedChildPolicy', 'gates'] as $key) {
+        foreach (['widgetId', 'slots', 'aggregationPolicy', 'unattemptedChildPolicy', 'gates'] as $key) {
             $this->assertEquals($before->{$key}, $after->{$key}, $key);
         }
+        $this->assertSame($this->pinFor($before->module), $after->module->integrity);
         $this->assertSame(array_keys(get_object_vars($before)), array_keys(get_object_vars($after)));
     }
 
@@ -210,11 +259,11 @@ class AuthorSaveTest extends TestCase
                 parent::__construct($check);
             }
 
-            public function publish(ContentInstance $content, string $widgetId, mixed $config, int $configVersion, ?int $installedConfigVersion, string $modulePath, string|Closure $schemaText, ?object $tokens = null): array
+            public function publish(ContentInstance $content, string $widgetId, mixed $config, int $configVersion, ?int $installedConfigVersion, string $modulePath, string|Closure $schemaText, ?object $tokens = null, ?array $moduleReference = null): array
             {
                 $this->calls[] = [$content->public_id, $widgetId, $configVersion, $installedConfigVersion, $modulePath];
 
-                return parent::publish($content, $widgetId, $config, $configVersion, $installedConfigVersion, $modulePath, $schemaText, $tokens);
+                return parent::publish($content, $widgetId, $config, $configVersion, $installedConfigVersion, $modulePath, $schemaText, $tokens, $moduleReference);
             }
         });
 

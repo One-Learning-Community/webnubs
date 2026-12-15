@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\ContentInstance;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 
 class ContentController extends Controller
 {
@@ -68,15 +68,11 @@ class ContentController extends Controller
         }
 
         $widgets = $content->authoringWidgets();
-        $editable = InstalledModule::query()
-            ->whereIn('path', array_filter(array_column($widgets, 'module'), 'is_string'))
-            ->whereNotNull('config_version')
-            ->pluck('path')
-            ->all();
+        $resolver = app(ModuleResolver::class);
 
         $links = [];
         foreach ($widgets as $widget) {
-            if (is_string($widget['widgetId'] ?? null) && in_array($widget['module'] ?? null, $editable, true)) {
+            if (is_string($widget['widgetId'] ?? null) && $resolver->resolve($widget['module'] ?? null)?->config_version !== null) {
                 $links[] = [
                     'widgetId' => $widget['widgetId'],
                     'url' => route('author.widget.show', ['content' => $content, 'widget' => $widget['widgetId']]),

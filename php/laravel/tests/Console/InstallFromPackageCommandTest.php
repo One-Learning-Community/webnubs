@@ -134,10 +134,10 @@ final class InstallFromPackageCommandTest extends PackageTestCase
         $args = ['--package' => '@acme/w@1.1.0', '--integrity' => $w['1.1.0']['integrity']];
 
         $this->artisan('webnubs:install', $args)->expectsOutputToContain('tarball or folder')->assertFailed();
-        $this->assertSame('1.0.0', InstalledModule::firstWhere('name', '@acme/w')->version);
+        $this->assertSame('1.0.0', InstalledModule::current()->firstWhere('name', '@acme/w')->version);
 
         $this->artisan('webnubs:install', $args + ['--allow-origin-change' => true])->assertSuccessful();
-        $this->assertSame('1.1.0', InstalledModule::firstWhere('name', '@acme/w')->version);
+        $this->assertSame('1.1.0', InstalledModule::current()->firstWhere('name', '@acme/w')->version);
     }
 
     #[Test]

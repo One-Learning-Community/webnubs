@@ -115,7 +115,10 @@ class CompositionTest extends TestCase
         $this->assertCount(1, $draft);
         $this->assertSame(['widgetId', 'module', 'config', 'configVersion'], array_keys(get_object_vars($draft[0])));
         $this->assertSame($answer->focus, $draft[0]->widgetId);
-        $this->assertSame(self::ESTIMATE, $draft[0]->module);
+        // The spec's {url, integrity}: the hash names the module, whatever path it has later.
+        $this->assertSame(['url', 'integrity'], array_keys(get_object_vars($draft[0]->module)));
+        $installed = \WebNubs\Laravel\Registry\Models\InstalledModule::current()->where('path', self::ESTIMATE)->sole();
+        $this->assertSame($installed->integrity->toSri(), $draft[0]->module->integrity);
         $this->assertStringContainsString('"config":{}', $columns['draft_widgets']);
         $this->assertSame(1, $draft[0]->configVersion, 'webnubs-estimate ships no form schema, so the ENVELOPE-029 floor');
     }

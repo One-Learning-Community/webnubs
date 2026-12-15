@@ -343,6 +343,11 @@ class InstallCommand extends Command
             if ($facts !== []) {
                 $this->line("{$m->path}: ".implode('; ', $facts));
             }
+
+            $earlier = InstalledModule::where('name', $m->name)->where('id', '!=', $m->id)->count();
+            if ($earlier > 0) {
+                $this->line("{$m->path}: keeping {$earlier} earlier version".($earlier === 1 ? '' : 's').' installed, so content pinned to them still renders.');
+            }
         }
 
         $this->info(count($modules).' module(s)'.($fileCount === 0 ? '' : " and {$fileCount} file(s)").' installed.');

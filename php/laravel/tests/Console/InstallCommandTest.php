@@ -107,6 +107,22 @@ final class InstallCommandTest extends PackageTestCase
     }
 
     #[Test]
+    public function installing_new_bytes_says_the_earlier_version_is_kept(): void
+    {
+        $this->distribution();
+        $this->artisan('webnubs:install', ['from' => $this->source, '--manifest' => $this->manifestFile()])
+            ->doesntExpectOutputToContain('earlier version')
+            ->assertSuccessful();
+
+        $this->write('dist/w.js', 'export const w = 2;');
+        $this->artisan('webnubs:install', ['from' => $this->source, '--trust-on-first-install' => true])
+            ->expectsOutputToContain('keeping 1 earlier version')
+            ->assertSuccessful();
+
+        $this->assertSame(2, InstalledModule::where('name', '@acme/w')->count());
+    }
+
+    #[Test]
     public function a_manifest_whose_pin_is_wrong_is_refused_and_nothing_is_installed(): void
     {
         $this->distribution();

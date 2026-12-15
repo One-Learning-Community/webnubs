@@ -26,4 +26,21 @@ final class ModuleNotInstalled extends RuntimeException
             .'Run `php artisan webnubs:install` for it again before serving this content.'
         );
     }
+
+    /** A pinned module whose hash no installed version has. `$hint` names a different installed version, when one is likely. */
+    public static function forIntegrity(string $integrity, string $widgetId, ?string $hint = null): self
+    {
+        return new self($integrity, $widgetId,
+            "Widget \"{$widgetId}\" is pinned to a module with the hash {$integrity}, and no installed version of any module has it."
+            .($hint === null ? ' Install the version this content was authored against.' : " {$hint}")
+        );
+    }
+
+    /** `module` is neither a path string nor an object with a string `integrity`. */
+    public static function malformed(string $widgetId): self
+    {
+        return new self('', $widgetId,
+            "Widget \"{$widgetId}\" has a `module` that is not a module reference: expected a logical path, or an object with a string `integrity` (and a `url`)."
+        );
+    }
 }

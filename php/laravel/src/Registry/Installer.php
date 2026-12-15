@@ -192,13 +192,15 @@ final class Installer
     }
 
     /**
-     * MODULE-038: a logical path is held by one widget name. Another name may not take it.
+     * MODULE-038: a logical path is held by one widget name. Another name may not take it. Only a
+     * CURRENT row holds a path: a superseded version keeps the path it was installed at, and its
+     * name has moved on.
      *
      * @throws InstallRefused naming the widget that holds the path
      */
     private function assertSlot(VerifiedModule $module): void
     {
-        $holder = InstalledModule::where('path', $module->path)->where('name', '!=', $module->name)->first();
+        $holder = InstalledModule::current()->where('path', $module->path)->where('name', '!=', $module->name)->first();
         if ($holder !== null) {
             throw new InstallRefused(
                 "{$module->path} is already installed as \"{$holder->name}\"; \"{$module->name}\" can't take its place. "
@@ -469,15 +471,20 @@ final class Installer
         return DB::transaction(function () use ($modules, $moduleDisk) {
             $rows = [];
             foreach ($modules as $module) {
+                // Rows of this name and of this path are locked first, so two installs racing for the
+                // same name or path queue here instead of both passing the check below. The unique
+                // path index this replaced was the old backstop; a version may now share a path.
+                InstalledModule::where('name', $module->name)->orWhere('path', $module->path)->lockForUpdate()->get();
                 $this->assertSlot($module);
 
-                $row = InstalledModule::updateOrCreate(
-                    ['name' => $module->name],
-                    [
+                // One row per (name, bytes). New bytes add a version and the old one stays installed,
+                // so content pinned to its hash keeps rendering it. Bytes seen before reuse their row.
+                $row = InstalledModule::firstOrNew(['name' => $module->name, 'integrity' => (string) $module->integrity]);
+                $row->fill([
+                        'is_current' => true,
                         'disk' => $moduleDisk,
                         'path' => $module->path,
                         'source' => $module->sourcePath,
-                        'integrity' => $module->integrity,
                         'title' => $module->title,
                         'served_path' => $module->servedPath,
                         'externals' => $module->externals,
@@ -488,8 +495,9 @@ final class Installer
                         'tokens' => $module->tokens,
                         'origin_registry' => $module->origin?->registry,
                         'origin_package' => $module->origin?->package,
-                    ],
-                );
+                    ]);
+                $row->save();
+                InstalledModule::where('name', $module->name)->where('id', '!=', $row->id)->update(['is_current' => false]);
 
                 // Exactly what this install verified. Old stored files stay on disk, as a
                 // module's old digests do.

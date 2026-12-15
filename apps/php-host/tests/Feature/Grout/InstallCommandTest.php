@@ -157,7 +157,8 @@ class InstallCommandTest extends TestCase
         $this->trustInstall();
         $v2 = $this->servedPathOf('alpha.js');
 
-        $row = InstalledModule::firstWhere('path', 'widgets/alpha.js');
+        $row = InstalledModule::current()->firstWhere('path', 'widgets/alpha.js');
+        $this->assertSame(2, InstalledModule::where('path', 'widgets/alpha.js')->count(), 'the update is a second version');
         $this->assertNotSame($v1, $v2);
         $this->assertSame($v2, $row->served_path);
         $this->assertSame('sha256-'.hash('sha256', 'export const alpha = 2;'), (string) $row->integrity);

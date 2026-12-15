@@ -355,7 +355,8 @@ describe('ordering-catalog-fallback', () => {
     const element = track(await mount(orderingConfig(), { contentLanguage: 'zz' }));
 
     const control = all(element, 'button.move')[0];
-    expect(control.textContent.trim()).toBe('ordering.move.earlier.label');
+    // The printed words are the icon control's tooltip (widget polish, 2026-12-14).
+    expect(control.dataset.tip).toBe('ordering.move.earlier.label');
     expect(control.getAttribute('aria-label')).toBe('ordering.move.earlier.name');
     expect(one(element, 'button.submit').textContent.trim()).toBe('ordering.submit.label');
   });

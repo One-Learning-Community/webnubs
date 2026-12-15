@@ -289,19 +289,38 @@
 .item {
   display: flex;
   align-items: center;
-  gap: var(--wn-space-md, 16px);
+  gap: var(--wn-space-sm, 8px);
   min-block-size: var(--wn-target-min, 44px);
-  padding-block: var(--wn-space-sm, 8px);
-  padding-inline: var(--wn-space-md, 16px);
+  padding-block: var(--wn-space-xs, 4px);
+  padding-inline: var(--wn-space-sm, 8px);
   background-color: var(--wn-surface, #ffffff);
   border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 8px);
+  transition:
+    background-color var(--wn-motion-duration, 120ms) linear,
+    border-color var(--wn-motion-duration, 120ms) linear;
 }
 
+/* The row being moved: focus is in it (on the row, or on one of its arrows). It takes the
+   shared selected tint, so a keyboard learner sees which item the arrows will move. */
+.item:focus-within {
+  background-color: var(--wn-accent-tint, #eaf1fb);
+  border-color: var(--wn-accent, #154a9e);
+}
+
+/* The position as a round badge. */
 .item-position {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.75em;
+  min-block-size: 1.75em;
   font-size: var(--wn-font-size-label, 14px);
   font-weight: var(--wn-font-weight-label, 600);
   color: var(--wn-fg-muted-strong, #424a57);
+  background-color: var(--wn-surface-panel, #f1f3f5);
+  border-radius: 50%;
 }
 
 .item-label {
@@ -315,30 +334,6 @@
   display: flex;
   align-items: center;
   gap: var(--wn-space-xs, 4px);
-}
-
-.move {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: var(--wn-target-min, 44px);
-  min-block-size: var(--wn-target-min, 44px);
-  padding-block: var(--wn-space-xs, 4px);
-  padding-inline: var(--wn-space-sm, 8px);
-  font: inherit;
-  color: var(--wn-fg, #16191d);
-  background-color: var(--wn-surface, #ffffff);
-  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
-  cursor: pointer;
-  transition:
-    opacity var(--wn-motion-duration, 120ms) linear,
-    background-color var(--wn-motion-duration, 120ms) linear,
-    border-color var(--wn-motion-duration, 120ms) linear,
-    outline-color var(--wn-motion-duration, 120ms) linear;
-}
-
-.move:hover {
-  background-color: var(--wn-surface-panel, #f1f3f5);
 }
 
 .move:focus-visible,

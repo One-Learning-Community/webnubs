@@ -368,7 +368,9 @@ export function decodeState(record, itemIds) {
   // for `constructor`. An `itemIds` that is not a usable list is treated as a question with no
   // items rather than as permission — an unconfigured or invalid question has no arrangement to
   // restore to, and inventing one would be the inference `STATE-005` forbids.
-  const known = new Set(Array.isArray(itemIds) ? itemIds.filter((id) => typeof id === 'string') : []);
+  const known = new Set(
+    Array.isArray(itemIds) ? itemIds.filter((id) => typeof id === 'string') : [],
+  );
 
   // The three permutation failures, in the order that makes each report the most specific true
   // thing. Duplicates first: a repeat inside the arrangement is a statement about the record

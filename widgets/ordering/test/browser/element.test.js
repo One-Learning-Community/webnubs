@@ -131,8 +131,10 @@ describe('ordering-list', () => {
     const element = track(await mount(orderingConfig()));
 
     const { earlier, later } = controlsAt(element, 0);
-    const printedEarlier = earlier.textContent.trim();
-    const printedLater = later.textContent.trim();
+    // The printed words are the tooltip each icon-only control shows on hover and focus (widget
+    // polish, 2026-12-14): what a sighted speech-input user reads and says.
+    const printedEarlier = earlier.dataset.tip;
+    const printedLater = later.dataset.tip;
     const label = renderedLabels(element)[0];
 
     // The NAME carries the item, so a screen-reader user moving down a column of otherwise
@@ -154,6 +156,44 @@ describe('ordering-list', () => {
     // The two directions are distinguishable, which the containment assertions above would not
     // catch on a catalog that gave both controls the same words.
     expect(printedEarlier).not.toBe(printedLater);
+  });
+
+  it('ordering-list draws each row with a number badge and two icon arrow buttons', async () => {
+    // The widget polish (2026-12-14): shared icon buttons with tooltips; no grip, because this
+    // widget does not drag; the end buttons stay enabled and full-strength.
+    const element = track(await mount(orderingConfig()));
+    const { earlier, later } = controlsAt(element, 0);
+    for (const control of [earlier, later]) {
+      expect(control.classList.contains('wn-btn')).toBe(true);
+      expect(control.classList.contains('wn-btn--icon')).toBe(true);
+      expect(control.classList.contains('wn-tip')).toBe(true);
+      expect(control.querySelector('svg.wn-icon')).not.toBeNull();
+      expect(control.textContent.trim()).toBe('');
+      expect(getComputedStyle(control).opacity).toBe('1');
+    }
+    expect(earlier.querySelector('svg').children.length).toBe(2);
+    expect(getComputedStyle(earlier, '::after').content).toBe(`"${earlier.dataset.tip}"`);
+    expect(all(element, '.grip, .wn-chip__grip')).toHaveLength(0);
+    expect(getComputedStyle(all(element, '.item-position')[0]).borderTopLeftRadius).not.toBe('0px');
+    expect(one(element, '.submit').classList.contains('wn-btn--primary')).toBe(true);
+
+    earlier.focus();
+    await new Promise((done) => setTimeout(done, 250));
+    expect(getComputedStyle(all(element, 'li.item')[0]).backgroundColor).toBe('rgb(234, 241, 251)');
+  });
+
+  it('ordering-list wraps a long item at 320px with nothing overflowing', async () => {
+    const config = orderingConfig();
+    config.items[0] = {
+      ...config.items[0],
+      label: 'Bring the water to a full rolling boil before pouring it over the leaves in the pot',
+    };
+    const element = track(await mount(config));
+    element.style.display = 'block';
+    element.style.inlineSize = '320px';
+    await settle(element);
+    const list = one(element, '.items');
+    expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
   });
 
   it('ordering-list names the group with the authored prompt, through the platform', async () => {

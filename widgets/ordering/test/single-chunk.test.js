@@ -378,6 +378,7 @@ const REAL_SPECIFIERS = Object.freeze([
   '@webnubs/widget-base',
   '@webnubs/widget-base/lit',
   '@webnubs/widget-base/state',
+  '@webnubs/widget-base/ui',
   'lit',
 ]);
 

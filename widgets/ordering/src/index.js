@@ -138,7 +138,8 @@ import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { block } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
-import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
@@ -463,7 +464,7 @@ export class WidgetClass extends WebNubsElement {
 
   /** `focus()` lands on the first move control; nothing is focusable once the list is submitted. */
   static focusTarget = '.item button.move';
-  static styles = [styles, preferenceStyleSheet()];
+  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
 
   /**
    * This widget's own state, marked so a page cannot assign it. A page that could set the
@@ -881,6 +882,9 @@ export class WidgetClass extends WebNubsElement {
    * One move control.
    *
    * TWO STRINGS PER CONTROL, AND NEITHER IS REDUNDANT. The printed words say what the control does;
+   * since the widget polish (2026-12-14) the control shows an arrow icon and prints its words as a
+   * tooltip on hover and keyboard focus (widget-base's `.wn-tip`, from `data-tip`), so they are
+   * still visible words a speech-input user can read and say;
    * the accessible name says what it does AND to which item. A control printed and named "Move
    * earlier" is one of a column of identical controls to a screen-reader user, who is told the
    * direction and never the thing. A control named only "Move earlier: Boil the water" loses the
@@ -908,12 +912,13 @@ export class WidgetClass extends WebNubsElement {
     return html`
       <button
         type="button"
-        class="move"
+        class="move wn-btn wn-btn--icon wn-tip"
         part="move"
         aria-label=${name}
+        data-tip=${printed}
         @click=${(event) => this.moveFrom(index, delta, event.currentTarget)}
       >
-        ${printed}
+        ${icon(delta < 0 ? 'arrow-up' : 'arrow-down')}
       </button>
     `;
   }
@@ -941,7 +946,12 @@ export class WidgetClass extends WebNubsElement {
    */
   renderSubmit() {
     return html`
-      <button type="button" class="submit" part="submit" @click=${() => this.submitAttempt()}>
+      <button
+        type="button"
+        class="submit wn-btn wn-btn--primary"
+        part="submit"
+        @click=${() => this.submitAttempt()}
+      >
         ${this.text('submit.label')}
       </button>
     `;

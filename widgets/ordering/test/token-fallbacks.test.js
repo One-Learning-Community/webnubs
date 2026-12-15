@@ -126,12 +126,17 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { UI_CSS } from '@webnubs/widget-base/ui';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STYLES = resolve(HERE, '../src/styles.css');
 const ELEMENT = resolve(HERE, '../src/index.js');
 
-const source = readFileSync(STYLES, 'utf8');
+/** This widget's own stylesheet alone, for the cases that damage a position in it. */
+const OWN_SOURCE = readFileSync(STYLES, 'utf8');
+// The widget's own stylesheet and widget-base's shared UI sheet, which it adopts: together they
+// are every rule the widget renders with, so the token contract is asserted over both.
+const source = `${readFileSync(STYLES, 'utf8')}\n${UI_CSS}`;
 
 /**
  * Every token this contract documents, with its documented default.
@@ -213,6 +218,9 @@ const TOKEN_DEFAULTS = Object.freeze({
   '--wn-on-danger': '#ffffff',
   // Motion.
   '--wn-motion-duration': '120ms',
+  '--wn-radius': '8px',
+  '--wn-success': '#17552a',
+  '--wn-success-tint': '#e9f4ec',
 });
 
 /**
@@ -261,33 +269,39 @@ const TOKEN_DEFAULTS = Object.freeze({
  * @type {ReadonlyArray<string>}
  */
 const REQUIRED_REFERENCES = Object.freeze([
-  '--wn-space-xs',
-  '--wn-space-sm',
-  '--wn-space-md',
-  '--wn-space-lg',
-  '--wn-target-min',
-  '--wn-border-width',
-  '--wn-focus-ring-width',
-  '--wn-focus-ring-offset',
-  '--wn-invalid-rail-width',
-  '--wn-font-sans',
-  '--wn-font-size-body',
-  '--wn-line-height-body',
-  '--wn-font-weight-body',
-  '--wn-font-size-label',
-  '--wn-font-weight-label',
-  '--wn-font-size-heading',
-  '--wn-line-height-heading',
-  '--wn-font-weight-heading',
-  '--wn-surface',
-  '--wn-surface-panel',
   '--wn-accent',
+  '--wn-accent-tint',
+  '--wn-border',
+  '--wn-border-subtle',
+  '--wn-border-width',
   '--wn-danger',
   '--wn-danger-tint',
   '--wn-fg',
   '--wn-fg-muted-strong',
-  '--wn-border',
+  '--wn-focus-ring-offset',
+  '--wn-focus-ring-width',
+  '--wn-font-sans',
+  '--wn-font-size-body',
+  '--wn-font-size-heading',
+  '--wn-font-size-label',
+  '--wn-font-weight-body',
+  '--wn-font-weight-heading',
+  '--wn-font-weight-label',
+  '--wn-invalid-rail-width',
+  '--wn-line-height-body',
+  '--wn-line-height-heading',
   '--wn-motion-duration',
+  '--wn-on-accent',
+  '--wn-radius',
+  '--wn-space-lg',
+  '--wn-space-md',
+  '--wn-space-sm',
+  '--wn-space-xs',
+  '--wn-success',
+  '--wn-success-tint',
+  '--wn-surface',
+  '--wn-surface-panel',
+  '--wn-target-min',
 ]);
 
 /**
@@ -399,6 +413,11 @@ function scanTokenReferences(text) {
   let match = pattern.exec(stripped);
   while (match !== null) {
     const token = match[1];
+    if (token.startsWith('--_')) {
+      // A private working value (`--_wn-state` in the shared sheet), never a theme token.
+      match = pattern.exec(stripped);
+      continue;
+    }
     const raw = match[2];
     const fallback = raw === undefined ? null : raw.trim();
     references.push({ token, fallback });
@@ -445,8 +464,9 @@ const PROHIBITED_DECLARATIONS = Object.freeze([
   },
   {
     rule: 'border-radius',
-    requirement: 'UI-SPEC Tokens — no radius token exists in this system',
-    pattern: /border(?:-[a-z]+)*-radius\s*:/g,
+    requirement:
+      'a radius comes from the --wn-radius token (or is 50%, a circle), never a number in the file',
+    pattern: /border(?:-[a-z]+)*-radius\s*:(?![^;]*(?:var\(--wn-radius|\b50%))/g,
   },
   {
     rule: 'text-truncation',
@@ -551,10 +571,21 @@ function findProhibitedDeclarations(text) {
  */
 export function revealedOnInteraction(text) {
   const stripped = stripComments(text);
-  return [...stripped.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-    .filter(([, selector]) => /:hover|:focus/.test(selector))
-    .filter(([, , body]) => /(?:^|[;\s])(?:display|visibility|opacity)\s*:/.test(body))
-    .map(([, selector]) => normalise(selector.split(/[`;]/).pop() ?? selector));
+  return (
+    [...stripped.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, selector]) => /:hover|:focus/.test(selector))
+      // A tooltip is not a control: widget-base's `.wn-tip::after` shows the printed name of an
+      // icon-only control that is always on the page (widget polish, 2026-12-14). The control
+      // itself never appears or disappears, which is what this rule is about.
+      .filter(
+        ([, selector]) =>
+          !/^(?:\s*\.wn-tip:(?:hover|focus-visible)::after\s*,?)+$/.test(
+            selector.split(/[`;]/).pop() ?? selector,
+          ),
+      )
+      .filter(([, , body]) => /(?:^|[;\s])(?:display|visibility|opacity)\s*:/.test(body))
+      .map(([, selector]) => normalise(selector.split(/[`;]/).pop() ?? selector))
+  );
 }
 
 /**
@@ -698,7 +729,9 @@ describe('token-fallbacks', () => {
   it('declares none of the prohibited things, and names the rule if it ever does', () => {
     // One assertion over the whole prohibition list rather than eleven, so adding a rule to the
     // list is enough to enforce it and there is no second place to remember.
-    expect(findProhibitedDeclarations(source)).toEqual([]);
+    // This widget's own choices: the shared sheet styles :disabled for the widgets that disable,
+    // and this one never does (no control here is ever disabled).
+    expect(findProhibitedDeclarations(OWN_SOURCE)).toEqual([]);
   });
 
   it('reveals no control on hover or on focus, which is this widget’s first absence', () => {
@@ -889,7 +922,7 @@ describe('token-fallbacks anti-vacuity', () => {
     // declaration, and `String.replace` takes the first occurrence — so damaging the raw source
     // damages a comment, which the scan strips, which makes the case assert that a stylesheet
     // with no defect in it has no defect in it.
-    const declarations = stripComments(source);
+    const declarations = stripComments(OWN_SOURCE);
     const target = 'var(--wn-font-size-label, 14px)';
     expect(declarations.split(target).length - 1).toBeGreaterThan(1);
     expect(declarations.lastIndexOf(target)).toBeGreaterThan(declarations.length * 0.85);
@@ -928,7 +961,7 @@ describe('token-fallbacks anti-vacuity', () => {
   });
 
   it('catches a preference media query added to the REAL stylesheet, naming the requirement', () => {
-    const manufactured = `${source}\nconst LEAK = css\`@media (prefers-reduced-motion: reduce) { .move { transition: none; } }\`;\n`;
+    const manufactured = `${OWN_SOURCE}\nconst LEAK = css\`@media (prefers-reduced-motion: reduce) { .move { transition: none; } }\`;\n`;
     const findings = findProhibitedDeclarations(manufactured);
     expect(findings.map((finding) => finding.rule)).toEqual([
       'preference-media-query',
@@ -1024,7 +1057,7 @@ describe('token-fallbacks anti-vacuity', () => {
     // being put in order — and it is what somebody reaches for the first time a step runs to
     // three lines and the column looks ragged. The edit turns two distinguishable steps into two
     // identical rows, and a learner who arranges them has arranged a sequence nobody published.
-    const manufactured = `${source}\nconst CLAMP = css\`.item-label { display: -webkit-box; -webkit-line-clamp: 2; overflow: hidden; }\`;\n`;
+    const manufactured = `${OWN_SOURCE}\nconst CLAMP = css\`.item-label { display: -webkit-box; -webkit-line-clamp: 2; overflow: hidden; }\`;\n`;
     const findings = findProhibitedDeclarations(manufactured);
     expect(findings.map((finding) => finding.rule).sort()).toEqual([
       'clipped-label',

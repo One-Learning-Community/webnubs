@@ -893,11 +893,11 @@ describe('no label reaches a markup sink — the structural half', () => {
     expect(CODE.match(/\bblock\b/g)).toHaveLength(2);
     // `markdown` appears exactly once: in the `@webnubs/markdown-dom` import specifier.
     expect(CODE.match(/markdown/g)).toHaveLength(1);
-    // `import` appears exactly 12 times: the twelve import lines at the top (lit,
-    // content-validate, markdown-dom, widget-base, widget-base/lit, widget-base/state,
+    // `import` appears exactly 13 times: the thirteen import lines at the top (lit,
+    // content-validate, markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state,
     // form-schema.json, en.json, keys-reorder.js, score.js, state.js, styles.css?inline). A dynamic
-    // `import(` or a thirteenth import adds one.
-    expect(CODE.match(/\bimport\b/g)).toHaveLength(12);
+    // `import(` or a fourteenth import adds one.
+    expect(CODE.match(/\bimport\b/g)).toHaveLength(13);
     // The JavaScript files this module imports carry no route to the renderer: none names
     // Markdown. (The stylesheet is a plain CSS file, which cannot carry one.)
     for (const [name, code] of [

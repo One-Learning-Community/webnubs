@@ -148,8 +148,9 @@ export const UI_CSS = `
   content: attr(data-tip);
   position: absolute;
   inset-block-end: calc(100% + 6px);
-  inset-inline-start: 50%;
-  translate: -50% 0;
+  /* Aligned to the button's end, not centred: a centred label on the last button of a row
+     reaches past the widget's edge and makes it scroll sideways, even while invisible. */
+  inset-inline-end: 0;
   padding-block: 2px;
   padding-inline: var(--wn-space-sm, 8px);
   white-space: nowrap;

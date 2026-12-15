@@ -146,12 +146,13 @@ const PASSED_NODE_FLOOR = 45;
  * WITHOUT IT, "EVERY SURFACE" IS SATISFIED BY ONE. MEASURED RATHER THAN COPIED, for the same
  * reason the node floor is: this widget has fewer distinct surfaces than the MCQ, because it
  * has no selection state and no correctness state and therefore no tinted rows. Measured
- * three, identically on all three engines — the card surface behind the showing face and the
- * navigation row, the panel fill behind the other face, and the accent fill under the flip
- * control's label. The MCQ's four is not this widget's number and copying it would fail a
+ * two, identically on all three engines — the card surface behind the showing face, the flip
+ * strip and the navigation row, and the panel fill behind the other face. It was three until
+ * the widget polish (2026-12-14) made the flip strip an outlined control rather than an
+ * accent fill. The MCQ's four is not this widget's number and copying it would fail a
  * correct widget.
  */
-const DISTINCT_SURFACE_FLOOR = 3;
+const DISTINCT_SURFACE_FLOOR = 2;
 
 /**
  * A three-card deck with rich text on one front, plain text elsewhere.
@@ -456,10 +457,32 @@ function readColours(page) {
 
     const text = [];
     const boundaries = [];
+    const icons = [];
 
     for (const node of root.querySelectorAll('*')) {
       const style = getComputedStyle(node);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
+
+      // An icon is a non-text graphic: its stroke is the control's colour (`currentColor`),
+      // and on an icon-only control it is the whole visible label.
+      if (node.localName === 'svg' && node.classList.contains('wn-icon')) {
+        // The control around an icon may paint its own surface (a round button does), which
+        // stops `surfaceOf` before it reaches that control's opacity. The opacity of every
+        // ancestor applies to the glyph, so it is multiplied here up to the host.
+        const surface = surfaceOf(node);
+        let opacity = 1;
+        for (let up = node; up !== null && up !== undefined;) {
+          if (up.nodeType === Node.ELEMENT_NODE) opacity *= ownOpacity(up);
+          up = up.parentElement ?? null;
+        }
+        icons.push({
+          label: `${node.parentElement?.localName}.${node.parentElement?.classList[0] ?? ''}`,
+          colour: style.color,
+          background: surface.background,
+          opacity,
+          dimmed: node.closest('[aria-disabled="true"]') !== null,
+        });
+      }
 
       if (holdsOwnText(node)) {
         const surface = surfaceOf(node);
@@ -478,11 +501,10 @@ function readColours(page) {
       // 1.4.11's floor and a decorative divider is exempt. Collecting only the controls would
       // make the exemption invisible and therefore un-auditable.
       //
-      // MEASURED: this widget takes NO decorative exemption. Its only non-control boundaries
-      // are the two card faces, and both clear the non-text floor on their own. The MCQ spec
-      // carries a block asserting that its exemption has not widened; transcribing that block
-      // here would assert against an empty set, which is a check that checks nothing. If a
-      // decorative divider is ever added to this widget, that block is what to copy.
+      // MEASURED: since the widget polish (2026-12-14) this widget draws decorative edges in
+      // `--wn-border-subtle`: the stacked card edges behind the deck and the dashed rule
+      // between a face and the flip strip. Neither bounds a control. The controls are
+      // measured on their side edges below, which are `--wn-border`.
       const widths = [
         style.borderTopWidth,
         style.borderInlineStartWidth,
@@ -501,14 +523,20 @@ function readColours(page) {
           // N-3: at the ends of the deck a navigation control takes the disabled STATE and
           // stays focusable. The dim is an opacity, which is why the composite exists.
           dimmed: node.getAttribute('aria-disabled') === 'true',
-          colour: style.borderTopWidth !== '0px' ? style.borderTopColor : style.borderLeftColor,
+          // The SIDE edge, which every bordered thing here draws: the flip strip's top edge
+          // is a dashed subtle rule dividing it from the face above, a divider rather than
+          // the control's boundary, and its sides and foot are the boundary.
+          colour:
+            style.borderInlineStartWidth !== '0px'
+              ? style.borderInlineStartColor
+              : style.borderTopColor,
           background: surface.background,
           opacity: surface.opacity * ownOpacity(node),
         });
       }
     }
 
-    return { text, boundaries };
+    return { text, boundaries, icons };
   });
 }
 
@@ -676,13 +704,18 @@ test.describe('the rendered Flashcard, analysed and measured', () => {
     // At the start of the deck the previous control takes `aria-disabled` and STAYS
     // FOCUSABLE, dimmed by an opacity rather than by a lighter token. WCAG 1.4.11 would
     // exempt an inactive component's boundary outright; this project does not take that
-    // exemption, because a learner can still reach the control with a key. So both floors
-    // apply to it, and both apply to the value on screen rather than to the token — which is
+    // exemption, because a learner can still reach the control with a key. So the floors
+    // apply to it, and they apply to the value on screen rather than to the token — which is
     // a value no stylesheet holds and only this composite produces.
+    //
+    // SINCE THE WIDGET POLISH (2026-12-14) THE NAVIGATION CONTROLS ARE ROUND ARROW BUTTONS
+    // WITH NO PRINTED WORD: the name is `aria-label`, and what a learner sees is the arrow.
+    // The arrow is a non-text graphic, so it is held to the non-text floor where the printed
+    // label was held to the text floor.
     await mountDeck(page);
-    const { text, boundaries } = await readColours(page);
+    const { boundaries, icons } = await readColours(page);
 
-    const dimmedLabel = text.find((entry) => entry.dimmed);
+    const dimmedGlyph = icons.find((entry) => entry.dimmed);
     const dimmedBoundary = boundaries.find((entry) => entry.isControl && entry.dimmed);
     const litBoundary = boundaries.find((entry) => entry.isControl && !entry.dimmed);
 
@@ -690,39 +723,38 @@ test.describe('the rendered Flashcard, analysed and measured', () => {
     // full opacity every assertion below is the ordinary undimmed measurement wearing this
     // test's name, and it would stay green through a change that removed the dim entirely.
     expect(
-      dimmedLabel,
+      dimmedGlyph,
       'no control reported the disabled state, so nothing here is dimmed',
     ).toBeDefined();
     expect(dimmedBoundary, 'no control BOUNDARY reported the disabled state').toBeDefined();
     expect(litBoundary, 'no undimmed control boundary was found to compare against').toBeDefined();
     expect(
-      dimmedLabel.opacity,
+      dimmedGlyph.opacity,
       'the dimmed control is at full opacity, so the composite below is the declared colour ' +
         'and this case is measuring the undimmed widget under another name',
     ).toBeLessThan(1);
 
-    const labelColour = parseRgb(dimmedLabel.colour);
-    const labelSurface = parseRgb(dimmedLabel.background);
-    const seenLabel = composite(labelColour, labelSurface, dimmedLabel.opacity);
+    const glyphColour = parseRgb(dimmedGlyph.colour);
+    const glyphSurface = parseRgb(dimmedGlyph.background);
+    const seenGlyph = composite(glyphColour, glyphSurface, dimmedGlyph.opacity);
 
     // ── AND THE COMPOSITE IS NOT THE TOKEN. This is the assertion that proves the
     // arithmetic ran: a version of this file that read the declared colour would produce the
-    // same value here and pass every ratio below, because at this opacity the declared
-    // colour clears both floors comfortably. It is the next opacity that would not. ──
+    // same value here and pass every ratio below. ──
     expect(
-      describe(seenLabel),
-      'the composited label is identical to its declared colour, so this case is reading the ' +
+      describe(seenGlyph),
+      'the composited arrow is identical to its declared colour, so this case is reading the ' +
         'token after all and would pass against a dim that made the control unreadable',
-    ).not.toBe(describe(labelColour));
+    ).not.toBe(describe(glyphColour));
 
-    const labelRatio = contrast(seenLabel, labelSurface);
+    const glyphRatio = contrast(seenGlyph, glyphSurface);
     expect(
-      labelRatio,
-      `the dimmed control's label reads as ${describe(seenLabel)} on ` +
-        `${dimmedLabel.background} = ${labelRatio.toFixed(2)}:1, below the documented ` +
-        `${TEXT_CONTRAST_FLOOR}:1 floor. The declared colour is ${dimmedLabel.colour}, which ` +
-        'clears it — the opacity is what a learner sees and the token is not.',
-    ).toBeGreaterThanOrEqual(TEXT_CONTRAST_FLOOR);
+      glyphRatio,
+      `the dimmed control's arrow reads as ${describe(seenGlyph)} on ` +
+        `${dimmedGlyph.background} = ${glyphRatio.toFixed(2)}:1, below the documented ` +
+        `${NON_TEXT_CONTRAST_FLOOR}:1 floor. The declared colour is ${dimmedGlyph.colour}; ` +
+        'the opacity is what a learner sees and the token is not.',
+    ).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_FLOOR);
 
     const boundaryColour = parseRgb(dimmedBoundary.colour);
     const boundarySurface = parseRgb(dimmedBoundary.background);
@@ -734,7 +766,7 @@ test.describe('the rendered Flashcard, analysed and measured', () => {
       `the dimmed control's boundary reads as ${describe(seenBoundary)} on ` +
         `${dimmedBoundary.background} = ${boundaryRatio.toFixed(2)}:1, below the documented ` +
         `${NON_TEXT_CONTRAST_FLOOR}:1 floor. THE BOUNDARY IS THE MEASUREMENT THAT DECIDES ` +
-        'THE OPACITY — the label clears its floor at dims the boundary does not survive.',
+        'THE OPACITY — the arrow clears its floor at dims the boundary does not survive.',
     ).toBeGreaterThanOrEqual(NON_TEXT_CONTRAST_FLOOR);
 
     // ── AND THE DIM IS A DIM RATHER THAN A REPAINT. Two controls sit side by side in the

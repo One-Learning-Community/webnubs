@@ -634,7 +634,7 @@ function readColours(page) {
       if (holdsOwnText(node)) {
         const surface = surfaceOf(node);
         text.push({
-          label: `${node.localName}.${node.className}`,
+          label: `${node.localName}.${node.classList[0] ?? ''}`,
           colour: style.color,
           background: surface.background,
           opacity: surface.opacity,
@@ -657,7 +657,7 @@ function readColours(page) {
         // the border is painted at it and the parent's surface is not.
         const surface = surfaceOf(node.parentElement ?? node);
         boundaries.push({
-          label: `${node.localName}.${node.className}`,
+          label: `${node.localName}.${node.classList[0] ?? ''}`,
           isControl: node.matches('input.field, button.submit'),
           colour:
             style.borderTopWidth !== '0px' ? style.borderTopColor : style.borderInlineStartColor,
@@ -1143,7 +1143,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     await page.keyboard.press('Tab');
     const afterFirstTab = await page.evaluate(() => {
       const active = window.__webnubs.mount.querySelector('#field').renderRoot.activeElement;
-      return active === null ? null : `${active.localName}.${active.className}`;
+      return active === null ? null : `${active.localName}.${active.classList[0] ?? ''}`;
     });
     expect(
       afterFirstTab,
@@ -1170,7 +1170,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
     await page.keyboard.press('Tab');
     const afterSecondTab = await page.evaluate(() => {
       const active = window.__webnubs.mount.querySelector('#field').renderRoot.activeElement;
-      return active === null ? null : `${active.localName}.${active.className}`;
+      return active === null ? null : `${active.localName}.${active.classList[0] ?? ''}`;
     });
 
     if (testInfo.project.name === 'webkit' && process.platform === 'darwin') {
@@ -1205,7 +1205,7 @@ test.describe('the rendered Short Answer field, analysed and measured', () => {
       const active = root.activeElement;
       return {
         recorded: root.querySelector('.recorded-answer')?.textContent ?? null,
-        focus: active === null ? null : `${active.localName}.${active.className}`,
+        focus: active === null ? null : `${active.localName}.${active.classList[0] ?? ''}`,
         outlineWidth: active === null ? null : getComputedStyle(active).outlineWidth,
       };
     });

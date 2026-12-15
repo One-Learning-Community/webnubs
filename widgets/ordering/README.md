@@ -237,15 +237,6 @@ WCAG 2.1 AA".
 
 ### Known gaps, named rather than assumed away
 
-- **The submit control's boundary is the user agent's, and one engine draws it below the floor.**
-  `.submit` has no rule in `src/styles.css`, so its entire appearance is the browser default:
-  measured 21.00:1 on Chromium, 3.19:1 on Firefox and **1.82:1 on WebKit**. WCAG 1.4.11 exempts a
-  component "where the appearance of the component is determined by the user agent and not modified
-  by the author", which is this case exactly — so the floor is not lowered and nothing is excluded
-  from the sweep. What the conformance spec asserts instead is the **exception's precondition**:
-  that no author rule modifies that control's appearance. The day somebody styles `.submit`, the
-  exemption ends, WebKit's 1.82:1 becomes a real AA failure, and the assertion fails on the commit
-  that caused it. The gap is recorded and owed a decision; it is not resolved.
 - **One engine puts none of this widget's controls in the tab order.** On macOS, WebKit excludes
   buttons from the tab sequence unless Full Keyboard Access is on. Every control this widget has is
   a button, so at that platform default a learner on WebKit cannot reach the list by Tab at all —

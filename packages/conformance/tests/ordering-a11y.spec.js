@@ -86,10 +86,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * rule draws — `tests/short-answer-a11y.spec.js` and `tests/viewer-csp.spec.js` name a source
  * tree the same way and neither file acquires an edge by doing so.
  */
-const ORDERING_MODULE = resolve(
-  HERE,
-  '../../../widgets/ordering/dist/webnubs-widget-ordering.js',
-);
+const ORDERING_MODULE = resolve(HERE, '../../../widgets/ordering/dist/webnubs-widget-ordering.js');
 
 /** Whether the widget has been built in this checkout. */
 const ORDERING_BUILT = existsSync(ORDERING_MODULE);
@@ -673,7 +670,9 @@ function readColours(page) {
       if (declarations === undefined || declarations === null) return false;
       for (let index = 0; index < declarations.length; index += 1) {
         const property = declarations[index];
-        if (APPEARANCE_PROPERTIES.some((name) => property === name || property.startsWith(`${name}-`)))
+        if (
+          APPEARANCE_PROPERTIES.some((name) => property === name || property.startsWith(`${name}-`))
+        )
           return true;
       }
       return false;
@@ -715,15 +714,28 @@ function readColours(page) {
 
     const text = [];
     const boundaries = [];
+    const icons = [];
 
     for (const node of root.querySelectorAll('*')) {
       const style = getComputedStyle(node);
       if (style.display === 'none' || style.visibility === 'hidden') continue;
 
+      // An icon is a non-text graphic drawn in its control's colour (`currentColor`). On an
+      // icon-only move control it is everything a learner sees until the tooltip shows.
+      if (node.localName === 'svg' && node.classList.contains('wn-icon')) {
+        const surface = surfaceOf(node);
+        icons.push({
+          label: `${node.parentElement?.localName}.${node.parentElement?.classList[0] ?? ''}`,
+          colour: style.color,
+          background: surface.background,
+          opacity: surface.opacity,
+        });
+      }
+
       if (holdsOwnText(node)) {
         const surface = surfaceOf(node);
         text.push({
-          label: `${node.localName}.${node.className}`,
+          label: `${node.localName}.${node.classList[0] ?? ''}`,
           colour: style.color,
           background: surface.background,
           opacity: surface.opacity,
@@ -741,7 +753,7 @@ function readColours(page) {
         // element's own opacity is then additional to whatever the parent accumulated.
         const surface = surfaceOf(node.parentElement ?? node);
         boundaries.push({
-          label: `${node.localName}.${node.className}`,
+          label: `${node.localName}.${node.classList[0] ?? ''}`,
           isControl: node.matches('button.move, button.submit'),
           authorRules: authorRulesFor(node),
           colour:
@@ -753,7 +765,7 @@ function readColours(page) {
       }
     }
 
-    return { text, boundaries };
+    return { text, boundaries, icons };
   });
 }
 
@@ -920,7 +932,7 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     // Only the text half here. The boundaries are the next case's subject, because on this
     // widget they need an argument about WCAG 1.4.11's author-unmodified exception that would
     // bury the text sweep if it lived in the same case.
-    const { text } = await readColours(page);
+    const { text, icons } = await readColours(page);
 
     expect(text.length, 'no text was found inside the widget').toBeGreaterThan(0);
 
@@ -955,49 +967,41 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     ).toBe('(none)');
 
     // ── EVERY MOVE CONTROL WAS IN THE SWEEP, not just one. Eight identical controls is exactly
-    // the shape where a selector that matched the first would look like it had covered them. ──
-    const moveText = text.filter((entry) => entry.label.trim() === 'button.move');
+    // the shape where a selector that matched the first would look like it had covered them.
+    // Since the widget polish (2026-12-14) a move control prints no words: it shows an arrow,
+    // with the words in a tooltip, so the arrow is measured, as a graphic, at the non-text
+    // floor. ──
+    const moveIcons = icons.filter((entry) => entry.label === 'button.move');
     expect(
-      moveText.length,
-      'the sweep did not measure two move controls per row. They carry the only text in this ' +
-        'widget that sits inside a control, so a short count means the sweep missed them.',
+      moveIcons.length,
+      'the sweep did not measure two move arrows per row, so it missed some of the controls',
     ).toBe(QUESTION.items.length * 2);
+    const iconFailures = [];
+    for (const entry of moveIcons) {
+      const background = parseRgb(entry.background);
+      const seen = composite(parseRgb(entry.colour), background, entry.opacity);
+      const ratio = contrast(seen, background);
+      if (ratio < NON_TEXT_CONTRAST_FLOOR) {
+        iconFailures.push(
+          `${entry.label} arrow ${describe(seen)} on ${entry.background} = ${ratio.toFixed(2)}:1`,
+        );
+      }
+    }
+    expect(
+      iconFailures.join('\n') || '(none)',
+      `move arrows below the documented ${NON_TEXT_CONTRAST_FLOOR}:1 floor`,
+    ).toBe('(none)');
   });
 
-  test('holds the non-text floor on the controls this project styled, and records the one it does not', async ({
+  test('holds the non-text floor on every control, all of which this project now styles', async ({
     page,
-  }, testInfo) => {
-    // ══ THE HARDEST CASE IN THIS FILE, AND THE ONE THAT WOULD HAVE BEEN A CARVE-OUT IF WRITTEN
-    // CARELESSLY. Measured 2026-08-31 on all three engines, the boundary of `button.submit`
-    // reads:
-    //
-    //     chromium 21.00:1   firefox 3.19:1   webkit 1.82:1
-    //
-    // WebKit is BELOW the 3:1 non-text floor. Chromium is above it by a mile. Firefox clears it
-    // by 0.19. The three disagree because none of those colours is this project's: `.submit` has
-    // NO RULE in `widgets/ordering/src/styles.css` — the element renders sixteen classes and the
-    // stylesheet declares fourteen of them — so the control's entire appearance is the user
-    // agent's default, and the three user agents draw a button differently.
-    //
-    // WCAG 1.4.11 ANTICIPATES EXACTLY THIS AND EXEMPTS IT, IN ITS OWN WORDS: the criterion
-    // applies to "visual information required to identify user interface components and states,
-    // EXCEPT for inactive components or WHERE THE APPEARANCE OF THE COMPONENT IS DETERMINED BY
-    // THE USER AGENT AND NOT MODIFIED BY THE AUTHOR". A control this project never styled is the
-    // exception's central case, not a loophole found for it.
-    //
-    // SO THE FLOOR IS NOT LOWERED AND NOTHING IS EXCLUDED. Every control this project STYLED is
-    // held to 3:1 on all three engines. The unstyled one is held to the exception's own
-    // PRECONDITION instead — that no author rule reaches it — which is a condition this file can
-    // check and which is the thing that would silently stop being true. The day somebody adds a
-    // rule for `.submit`, the exception evaporates, WebKit's 1.82:1 becomes a real AA failure,
-    // and the assertion below fails on the commit that caused it rather than at an audit two
-    // phases later.
-    //
-    // THIS IS A RECORDED FINDING AND IT IS OWED A DECISION, not a resolved question. It is
-    // written up in `widgets/ordering/README.md`'s known gaps and in this plan's summary, and
-    // `widgets/ordering/src/styles.css` is not this plan's file to change. The debt itself is
-    // already carried as an equality ledger by
-    // `widgets/ordering/test/token-fallbacks.test.js`. ══
+  }) => {
+    // ══ THIS CASE ONCE RECORDED AN EXEMPTION, AND THE WIDGET POLISH (2026-12-14) ENDED IT.
+    // `button.submit` had no rule of its own, so its look was the user agent's and WCAG 1.4.11's
+    // "determined by the user agent and not modified by the author" exception applied (measured
+    // 2026-08-31: chromium 21.00:1, firefox 3.19:1, webkit 1.82:1). The submit control is now
+    // widget-base's shared primary button, so the exception is gone and, as this case always
+    // said it would be, the submit control is measured at the full floor on every engine. ══
     await mountList(page);
     const { boundaries } = await readColours(page);
 
@@ -1012,20 +1016,17 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
       'the sweep did not find every move control',
     ).toBe(QUESTION.items.length * 2);
 
-    const styled = controls.filter((entry) => entry.authorRules.appearance.length > 0);
+    // ── EVERY CONTROL IS STYLED BY THIS PROJECT, so no control can lean on the exception. ──
     const unstyled = controls.filter((entry) => entry.authorRules.appearance.length === 0);
-
     expect(
-      [...new Set(styled.map((entry) => entry.label.trim()))].join(', '),
-      'the set of controls this project styles has changed. The move controls carry rules in ' +
-        '`widgets/ordering/src/styles.css`; if another control has joined them it is now subject ' +
-        'to the full non-text floor and must be measured, not exempted.',
-    ).toBe('button.move');
+      [...new Set(unstyled.map((entry) => entry.label.trim()))].join(', ') || '(none)',
+      'a control has no appearance rule of this project, so its look is the user agent’s ' +
+        'again and differs across engines; style it or record the exemption here',
+    ).toBe('(none)');
 
-    // ── THE FLOOR, ON EVERY STYLED CONTROL, ON ALL THREE ENGINES. Measured 4.52:1 on chromium,
-    // firefox and webkit alike. ──
+    // ── THE FLOOR, ON EVERY CONTROL, ON ALL THREE ENGINES. ──
     const boundaryFailures = [];
-    for (const entry of styled) {
+    for (const entry of controls) {
       const background = parseRgb(entry.background);
       const colour = parseRgb(entry.colour);
       if (background === null || colour === null || colour.a === 0) continue;
@@ -1040,47 +1041,8 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     }
     expect(
       boundaryFailures.join('\n') || '(none)',
-      `control boundaries below the documented ${NON_TEXT_CONTRAST_FLOOR}:1 floor, among the ` +
-        'controls this project styles',
+      `control boundaries below the documented ${NON_TEXT_CONTRAST_FLOOR}:1 floor`,
     ).toBe('(none)');
-
-    // ── THE RULE DETECTOR IS NOT BLIND, WHICH IS WHAT MAKES THE NEXT ASSERTION WORTH ANYTHING.
-    // "No author rule modifies its appearance" is trivially true of a detector that cannot read
-    // the stylesheet at all — `adoptedStyleSheets` unavailable, `cssRules` throwing on a
-    // cross-origin sheet, a selector syntax the engine refuses. So the unstyled control is
-    // required to be matched by the blanket `box-sizing` reset, which is a rule the detector can
-    // only report by having genuinely parsed and matched the widget's own stylesheet. ──
-    for (const entry of unstyled) {
-      expect(
-        entry.authorRules.other.length,
-        `no rule of any kind was found matching ${entry.label.trim()}, which means this ` +
-          'detector read no stylesheet rather than that the control is unstyled. Every element ' +
-          'in this widget matches its blanket box-sizing reset.',
-      ).toBeGreaterThanOrEqual(1);
-    }
-
-    // ── AND THE EXCEPTION'S PRECONDITION, ASSERTED RATHER THAN ASSUMED. ──
-    expect(
-      unstyled.map((entry) => entry.label.trim()).join(', '),
-      'the submit control has acquired an author rule. WCAG 1.4.11 exempts a component whose ' +
-        'appearance is determined by the user agent AND NOT MODIFIED BY THE AUTHOR; styling it ' +
-        'at all ends the exemption, and its boundary then has to meet 3:1 on every engine — ' +
-        `which on ${testInfo.project.name} it currently does not do by default. Add the ` +
-        'measurement to this case rather than deleting this assertion.',
-    ).toBe('button.submit');
-
-    // The measured ratios are REPORTED on every run so the finding stays visible rather than
-    // living only in this comment, and so a change on any engine is legible in the output.
-    for (const entry of unstyled) {
-      const background = parseRgb(entry.background);
-      const colour = parseRgb(entry.colour);
-      const ratio = contrast(composite(colour, background, entry.opacity), background);
-      console.log(
-        `[ordering] user-agent-determined control ${entry.label.trim()} on ` +
-          `${testInfo.project.name}: boundary ${entry.colour} on ${entry.background} = ` +
-          `${ratio.toFixed(2)}:1 (WCAG 1.4.11 author-unmodified exception applies)`,
-      );
-    }
   });
 
   test('exposes the list as a sequence, with every item’s position programmatically determinable', async ({
@@ -1183,7 +1145,9 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
           const label = row.querySelector('span.item-label').textContent.trim();
           return [...row.querySelectorAll('button.move')].map((button) => ({
             itemLabel: label,
-            printed: button.textContent.trim(),
+            // The words a learner sees: the tooltip on hover and focus (`data-tip`), since the
+            // widget polish made the control an arrow with no printed text.
+            printed: (button.getAttribute('data-tip') ?? '').trim(),
             name: button.getAttribute('aria-label'),
             type: button.getAttribute('type'),
             disabled: button.disabled,
@@ -1200,7 +1164,10 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
       // control does; the accessible name says what it does AND to which item. A control
       // printed and named "Move earlier" is one of a column of eight identical controls to a
       // learner using a screen reader, who is told the direction and never the thing. ──
-      expect(control.printed, 'a move control renders no visible text').toBeTruthy();
+      expect(
+        control.printed,
+        'a move control shows no words, not even in its tooltip',
+      ).toBeTruthy();
       expect(control.name, 'a move control carries no accessible name').toBeTruthy();
       expect(
         control.name.includes(control.printed),
@@ -1405,10 +1372,7 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
             /(^|\s)ordering\.[a-z.]+(\s|$)/.test(String(spoken[0])),
             `the refusal announced a catalog KEY ("${spoken[0]}") rather than a sentence`,
           ).toBe(false);
-          expect(
-            String(spoken[0]).trim(),
-            'the refusal announced an empty string',
-          ).not.toBe('');
+          expect(String(spoken[0]).trim(), 'the refusal announced an empty string').not.toBe('');
         } else {
           // The move succeeded, so this end is not a boundary for this chord's direction. What
           // must NOT have happened is a wrap.
@@ -1440,10 +1404,9 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     await focusRow(page, 1);
     await page.keyboard.press(working[0]);
     const spokenOnMove = await page.evaluate(() => globalThis.__spoken);
-    expect(
-      spokenOnMove.length,
-      'a successful move did not produce exactly one announcement',
-    ).toBe(1);
+    expect(spokenOnMove.length, 'a successful move did not produce exactly one announcement').toBe(
+      1,
+    );
   });
 
   test('cancels the default action of every chord it claims, and of no other', async ({ page }) => {
@@ -1475,9 +1438,7 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
 
     const reordered = observations.filter((entry) => entry.reordered).map((entry) => entry.chord);
     const cancelled = observations.filter((entry) => entry.prevented).map((entry) => entry.chord);
-    const untouched = observations.filter(
-      (entry) => !entry.reordered && !entry.prevented,
-    );
+    const untouched = observations.filter((entry) => !entry.reordered && !entry.prevented);
 
     expect(
       reordered.length,
@@ -1571,7 +1532,10 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
       const active = root.activeElement;
       return active === null
         ? null
-        : { tag: `${active.localName}.${active.className}`, name: active.getAttribute('aria-label') };
+        : {
+            tag: `${active.localName}.${active.classList[0] ?? ''}`,
+            name: active.getAttribute('aria-label'),
+          };
     });
 
     // ── THE ENGINE DIFFERENCE THAT IS A PLATFORM FACT RATHER THAN A WIDGET DEFECT, ASSERTED PER

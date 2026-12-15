@@ -52,13 +52,11 @@
 //
 // ── WHAT THIS FILE CANNOT MEASURE, NAMED SO THE GAP IS NOT MISTAKEN FOR COVERAGE ──
 //
-// THE RADIO'S OWN INDICATOR IS PAINTED BY THE USER AGENT AND IS NOT READABLE THROUGH
-// COMPUTED STYLE. `appearance` computes to `auto` on all three engines and the control
-// reports `border-top-width: 0px`, so the dot and the ring a learner actually looks at are
-// pixels no `getComputedStyle` call returns. What CAN be measured is `accent-color`, the
-// token the engine paints them FROM, and it is measured below against the surface it is
-// painted on. That is an assertion about a declared value and not about the rendered pixels,
-// and it is labelled as such rather than allowed to stand in for the thing it is near.
+// THE RADIO'S RING WAS ONCE PAINTED BY THE USER AGENT, and only its `accent-color` token could
+// be measured. Since the widget polish (2026-12-14) the widget draws the ring itself
+// (`appearance: none`, widget-base's `.wn-mark--radio`), so its border is real computed style
+// and is measured below as pixels. What this file still cannot see is anti-aliasing at the
+// ring's curve, which no `getComputedStyle` call returns.
 //
 // ── WHY REAL BROWSERS, AND WHY THREE ──
 //
@@ -575,12 +573,13 @@ function readColours(page) {
       }
     }
 
-    // The token the user agent paints the radio's dot and ring FROM, read off the control
-    // itself and reported beside the surface it sits on. Not the painted pixels — see this
-    // file's header.
+    // The radio's own ring, read off the control and reported beside the surface it sits on.
+    // The widget draws it (widget-base's `.wn-mark--radio`, `appearance: none`), so its
+    // border is the pixels a learner looks at, not a token the user agent paints from.
     const radios = [...root.querySelectorAll('input[type="radio"]')].map((node) => ({
       appearance: getComputedStyle(node).appearance,
-      accentColor: getComputedStyle(node).accentColor,
+      ring: getComputedStyle(node).borderTopColor,
+      ringWidth: getComputedStyle(node).borderTopWidth,
       background: surfaceOf(node.parentElement).background,
     }));
 
@@ -735,36 +734,30 @@ test.describe('the rendered Rating scale, analysed and measured', () => {
       `control boundaries below the documented ${NON_TEXT_CONTRAST_FLOOR}:1 floor`,
     ).toBe('(none)');
 
-    // ── THE RADIO'S ACCENT TOKEN, MEASURED AS A TOKEN AND LABELLED AS ONE. The dot and the
-    // ring a learner looks at are painted by the user agent from this value, and no
-    // `getComputedStyle` call returns those pixels — `appearance` is `auto` and the control
-    // reports no border of its own. Asserting the token is strictly weaker than asserting
-    // the paint, and it is asserted anyway because a token that failed here could not
-    // possibly produce a passing paint. ──
-    expect(radios.length, 'no radio was found to read an accent from').toBe(SCALE.points.length);
-    const accentFailures = [];
+    // ── THE RADIO'S RING, DRAWN BY THE WIDGET AND MEASURED AS PIXELS. Since the widget polish
+    // (2026-12-14) the radio is the shared drawn ring rather than the platform's, so the
+    // widget owes the indicator and this measures it: every ring has a visible border that
+    // clears the non-text floor on the surface it sits on. ──
+    expect(radios.length, 'no radio was found to read a ring from').toBe(SCALE.points.length);
+    const ringFailures = [];
     for (const radio of radios) {
       expect(
         radio.appearance,
-        'the radio no longer reports the platform appearance, so the user agent may have ' +
-          'stopped painting it and this widget may now owe an indicator of its own',
-      ).toBe('auto');
-      const accent = parseRgb(radio.accentColor);
+        'the radio is painted by the user agent again, so this measures a border nobody sees',
+      ).toBe('none');
+      expect(Number.parseFloat(radio.ringWidth), 'a radio draws no ring').toBeGreaterThan(0);
+      const ring = parseRgb(radio.ring);
       const background = parseRgb(radio.background);
-      if (accent === null || background === null) continue;
-      const ratio = contrast(accent, background);
+      if (ring === null || background === null) continue;
+      const ratio = contrast(ring, background);
       if (ratio < NON_TEXT_CONTRAST_FLOOR) {
-        accentFailures.push(
-          `accent-color ${radio.accentColor} on ${radio.background} = ${ratio.toFixed(2)}:1`,
-        );
+        ringFailures.push(`ring ${radio.ring} on ${radio.background} = ${ratio.toFixed(2)}:1`);
       }
     }
     expect(
-      accentFailures.join('\n') || '(none)',
-      `the accent the user agent paints the radio's indicator from is below the documented ` +
-        `${NON_TEXT_CONTRAST_FLOOR}:1 floor against the surface it sits on. This is the ` +
-        'token and not the pixels; a failure here is certain to be a real one, and a pass ' +
-        'here does not establish that the painted indicator clears the floor.',
+      ringFailures.join('\n') || '(none)',
+      `a radio's ring is below the documented ${NON_TEXT_CONTRAST_FLOOR}:1 floor against ` +
+        'the surface it sits on',
     ).toBe('(none)');
   });
 

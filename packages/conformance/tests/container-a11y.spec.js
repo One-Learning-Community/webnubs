@@ -1005,8 +1005,10 @@ test.describe('E2 — a long authored slot label at 320px, on three engines', ()
         text: heading.textContent.trim(),
         lineHeight,
         height: box.height,
+        headingTop: box.top,
         headingBottom: box.bottom,
         statusTop: status.getBoundingClientRect().top,
+        statusBottom: status.getBoundingClientRect().bottom,
         textOverflow: style.textOverflow,
         overflowWrap: style.overflowWrap,
         scrollWidth: heading.scrollWidth,
@@ -1048,11 +1050,16 @@ test.describe('E2 — a long authored slot label at 320px, on three engines', ()
         '320px would push the layout wider',
     ).toBe('anywhere');
 
-    // IT DID NOT OVERLAP THE LINE BELOW IT.
+    // IT DID NOT OVERLAP THE STATUS LINE. Since the widget polish (2026-12-14) the status
+    // ("Step 1 of 3") sits ABOVE the heading, so what is asserted is that the two boxes share
+    // no row, in whichever order they stack.
     expect(
-      measured.statusTop,
-      `${where} the wrapped heading overlaps the step status line`,
-    ).toBeGreaterThanOrEqual(measured.headingBottom - 1);
+      measured.statusBottom <= measured.headingTop + 1 ||
+        measured.statusTop >= measured.headingBottom - 1,
+      `${where} the wrapped heading overlaps the step status line ` +
+        `(heading ${measured.headingTop}–${measured.headingBottom}, ` +
+        `status ${measured.statusTop}–${measured.statusBottom})`,
+    ).toBe(true);
 
     // AND THE PAGE DID NOT GAIN A HORIZONTAL SCROLLBAR.
     expect(

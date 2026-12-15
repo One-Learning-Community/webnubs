@@ -9,7 +9,12 @@
 #   - a tag `laravel/vX.Y.Z` pushes the tag `vX.Y.Z`, at the split commit, to the mirror. Composer's
 #     versions are git tags, so tagging is how the package is released;
 #   - a manual run does a DRY RUN by default: it computes the split and reports its head, and pushes
-#     nothing. Untick `dry_run` to push.
+#     nothing. Untick `dry_run` to push. A manual run only works from `main`, so a branch can never be
+#     pushed to the mirror's `main`.
+#
+# A tag is released only if its commit is on `main` (so nothing unreviewed reaches Packagist), and the
+# deploy key lives in the `laravel-mirror` environment, which should be limited to `main` and tags
+# `laravel/v*`, so a branch's workflow cannot read it.
 #
 # The split is plain `git subtree split`, with no third-party tool or download. It is deterministic,
 # so the same history always yields the same commits and a push is a fast-forward.
@@ -19,7 +24,7 @@
 # suite runs here, not in the mirror, and the installed package leaves tests out (.gitattributes).
 #
 # The only credential is a deploy key with write access to the mirror and nothing else, kept as the
-# secret LARAVEL_MIRROR_DEPLOY_KEY. Until that secret exists, a push to main skips quietly.
+# secret LARAVEL_MIRROR_DEPLOY_KEY in the `laravel-mirror` environment. Until that secret exists, a push to main skips quietly.
 #
 # Every action is pinned by full commit SHA, with its version in a comment.
 
@@ -42,8 +47,9 @@ on:
 permissions:
   contents: read
 
+# One group per ref, so a newer merge to main can never cancel a tag release waiting behind it.
 concurrency:
-  group: split-laravel
+  group: split-laravel-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -54,7 +60,10 @@ env:
 jobs:
   split:
     name: split php/laravel to the mirror
-    if: github.repository == 'One-Learning-Community/webnubs'
+    if: >-
+      github.repository == 'One-Learning-Community/webnubs' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/laravel/v'))
+    environment: laravel-mirror
     runs-on: ubuntu-latest
     steps:
       - name: Check out with full history
@@ -73,6 +82,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$REF_TYPE" = tag ]; then
+            # A release is a commit that is on main: reviewed, and through the gates.
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+              echo "::error::The tag $REF_NAME is not on main. Tag a commit that has been merged."
+              exit 1
+            fi
             tag="${REF_NAME#laravel/}"
             if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
               echo "::error::The tag $REF_NAME is not laravel/vX.Y.Z (or a pre-release such as laravel/v0.2.0-rc.1)."

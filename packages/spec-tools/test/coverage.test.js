@@ -380,8 +380,8 @@ describe('the coverage join', () => {
     // the Laravel package's validation branch. 437 with the distribution descriptor and the
     // install manifest (`MODULE-033`..`-038`, `INTEGRITY-012`..`-014`), all nine normative, from
     // the registry branch. 438 with `MODULE-039` (a runtime supplies each module's externals),
-    // from the learner delivery branch.
-    expect(run.stdout).toContain('438 normative');
+    // from the learner delivery branch. 439 with `FORM-053` (what an asset-ref field accepts).
+    expect(run.stdout).toContain('439 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

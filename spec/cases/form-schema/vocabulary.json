@@ -4,7 +4,9 @@
     "tests": [
       {
         "description": "all twelve field types",
-        "requirement": ["FORM-013"],
+        "requirement": [
+          "FORM-013"
+        ],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -60,7 +62,10 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": ["easy", "hard"],
+              "enum": [
+                "easy",
+                "hard"
+              ],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -136,7 +141,10 @@
       },
       {
         "description": "a thirteenth field type",
-        "requirement": ["FORM-013", "FORM-046"],
+        "requirement": [
+          "FORM-013",
+          "FORM-046"
+        ],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -192,7 +200,10 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": ["easy", "hard"],
+              "enum": [
+                "easy",
+                "hard"
+              ],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -273,7 +284,10 @@
       },
       {
         "description": "a member the vocabulary does not define",
-        "requirement": ["FORM-006", "FORM-046"],
+        "requirement": [
+          "FORM-006",
+          "FORM-046"
+        ],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -330,7 +344,10 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": ["easy", "hard"],
+              "enum": [
+                "easy",
+                "hard"
+              ],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -411,7 +428,10 @@
       },
       {
         "description": "an annotation with no label",
-        "requirement": ["FORM-008", "FORM-046"],
+        "requirement": [
+          "FORM-008",
+          "FORM-046"
+        ],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -466,7 +486,10 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": ["easy", "hard"],
+              "enum": [
+                "easy",
+                "hard"
+              ],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -547,7 +570,10 @@
       },
       {
         "description": "a description that is not a string",
-        "requirement": ["FORM-009", "FORM-046"],
+        "requirement": [
+          "FORM-009",
+          "FORM-046"
+        ],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -604,7 +630,10 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": ["easy", "hard"],
+              "enum": [
+                "easy",
+                "hard"
+              ],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -685,7 +714,10 @@
       },
       {
         "description": "an annotation with no field type",
-        "requirement": ["FORM-010", "FORM-046"],
+        "requirement": [
+          "FORM-010",
+          "FORM-046"
+        ],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -740,7 +772,10 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": ["easy", "hard"],
+              "enum": [
+                "easy",
+                "hard"
+              ],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -821,7 +856,10 @@
       },
       {
         "description": "an order that is not an integer",
-        "requirement": ["FORM-011", "FORM-046"],
+        "requirement": [
+          "FORM-011",
+          "FORM-046"
+        ],
         "schema": {
           "configVersion": 4,
           "type": "object",
@@ -877,7 +915,10 @@
             },
             "difficulty": {
               "type": "string",
-              "enum": ["easy", "hard"],
+              "enum": [
+                "easy",
+                "hard"
+              ],
               "x-grout": {
                 "label": "flashcard.difficulty.label",
                 "field": "enum",
@@ -953,6 +994,293 @@
         "errors": [
           {
             "pointer": "/properties/title/x-grout/order"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "x-grout.accept is a list of media types, on asset-ref fields only",
+    "tests": [
+      {
+        "description": "a list of media types on an asset-ref field",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  "image/*",
+                  "application/pdf"
+                ]
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a single exact type",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  "image/png"
+                ]
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "no accept at all is still valid",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "an empty list",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": []
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/image/x-grout/accept"
+          }
+        ]
+      },
+      {
+        "description": "an entry that is not a string",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  5
+                ]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/image/x-grout/accept/0"
+          }
+        ]
+      },
+      {
+        "description": "an uppercase media type",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  "Image/PNG"
+                ]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/image/x-grout/accept/0"
+          }
+        ]
+      },
+      {
+        "description": "a wildcard for the whole type",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  "*/*"
+                ]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/image/x-grout/accept/0"
+          }
+        ]
+      },
+      {
+        "description": "a wildcard that is not the whole subtype",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  "image/p*"
+                ]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/image/x-grout/accept/0"
+          }
+        ]
+      },
+      {
+        "description": "a duplicate entry",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "asset-ref",
+                "order": 10,
+                "accept": [
+                  "image/*",
+                  "image/*"
+                ]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/image/x-grout/accept"
+          }
+        ]
+      },
+      {
+        "description": "accept on a field that is not asset-ref",
+        "requirement": [
+          "FORM-053"
+        ],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "string",
+              "x-grout": {
+                "label": "card.image.label",
+                "field": "string",
+                "order": 10,
+                "accept": [
+                  "image/*"
+                ]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/image/x-grout"
           }
         ]
       }

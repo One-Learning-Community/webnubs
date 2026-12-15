@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 289,
+  "notYetAssertedCeiling": 290,
   "entries": [
     {
       "id": "A11Y-001",
@@ -1590,6 +1590,11 @@
       "id": "TEXT-016",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-dom/test/browser/render.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:444."
+    },
+    {
+      "id": "FORM-053",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/form-schema/vocabulary.json (the x-grout.accept group) and the two x-grout.schema.json copies the JS and PHP install gates both read, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1056."
     }
   ]
 }

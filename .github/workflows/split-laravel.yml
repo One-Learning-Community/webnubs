@@ -14,6 +14,10 @@
 # The split is plain `git subtree split`, with no third-party tool or download. It is deterministic,
 # so the same history always yields the same commits and a push is a fast-forward.
 #
+# The mirror is the library as a package: source, config, migrations, routes and resources. Eleven of its
+# tests compare against files elsewhere in this repo (spec/cases and the JS schema copies), so the test
+# suite runs here, not in the mirror, and the installed package leaves tests out (.gitattributes).
+#
 # The only credential is a deploy key with write access to the mirror and nothing else, kept as the
 # secret LARAVEL_MIRROR_DEPLOY_KEY. Until that secret exists, a push to main skips quietly.
 #

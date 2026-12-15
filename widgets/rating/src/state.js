@@ -204,7 +204,9 @@ function restore(value) {
  */
 export function encodeStateValue(pointId) {
   if (typeof pointId !== 'string' || pointId === '') {
-    throw new TypeError('encodeStateValue expects the chosen point identifier as a non-empty string.');
+    throw new TypeError(
+      'encodeStateValue expects the chosen point identifier as a non-empty string.',
+    );
   }
   return { v: STATE_VERSION, p: pointId };
 }

@@ -58,6 +58,20 @@ afterEach(() => {
 /** @param {object[]} events */
 const respondedEvents = (events) => events.filter((event) => event.verb === 'item.responded');
 
+describe('the shared look (widget polish, 2026-12-14)', () => {
+  it('submits with the shared primary button and rounds the field to match', async () => {
+    const host = recordingHost();
+    const element = await mount(questionConfig());
+    const button = one(element, '.submit');
+    expect(button.classList.contains('wn-btn')).toBe(true);
+    expect(button.classList.contains('wn-btn--primary')).toBe(true);
+    expect(getComputedStyle(button).borderTopLeftRadius).toBe('8px');
+    expect(getComputedStyle(one(element, '.field')).borderTopLeftRadius).toBe('8px');
+    element.remove();
+    host.detach();
+  });
+});
+
 describe('short-answer-field', () => {
   it('short-answer-field renders the author’s question and one operable, labelled field', async () => {
     const element = track(await mount(questionConfig()));

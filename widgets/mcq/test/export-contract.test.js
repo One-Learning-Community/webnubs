@@ -782,7 +782,7 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     'const score = this.formatScore(this.retainedScore);',
     '<div class="confirm" @keydown=${(event) => this.onConfirmKeyDown(event)}>',
     'const found = keys.filter((option) => this.selection.includes(option.id)).length;',
-    ": this.text(this.attemptScore >= threshold ? 'verdict.pass' : 'verdict.fail');",
+    'const passed = threshold === undefined ? null : this.attemptScore >= threshold;',
     'const band = selectBand(this.derivedBands(), this.attemptScore);',
   ];
   const CONFIG_LINES = [
@@ -807,7 +807,7 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     '@click=${() => this.submitAttempt()}',
     '@click=${() => this.requestRetry()}',
     '@click=${() => this.retry()}',
-    '<button type="button" class="control confirm-cancel" @click=${() => this.cancelRetry()}>',
+    '@click=${() => this.cancelRetry()}',
     '@click=${() => this.activateOption(index)}',
     '<div class="confirm" @keydown=${(event) => this.onConfirmKeyDown(event)}>',
     'onConfirmKeyDown(event) {',
@@ -840,6 +840,8 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     'options.push({ id: option.id, label: option.label, correct: option.correct === true });',
     "if (marker === 'correct' || marker === 'missed') classes.push('option--correct');",
     "if (marker === 'incorrect') classes.push('option--incorrect');",
+    'if (marker !== null) classes.push(`is-${marker}`);',
+    "else if (chosen && !this.scored) classes.push('is-selected');",
   ];
 
   /**
@@ -950,10 +952,10 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
       expect_(`${name} tokens`, count(code, new RegExp(`\\b${name}\\b`, 'g')) === expected);
     }
 
-    // `option` and `options` are counted in `renderActivity` alone, where the row is built: 12 and
-    // 4. (Elsewhere in the module they are the scoring and keyboard code, which the allowlist
+    // `option` and `options` are counted in `renderActivity` alone, where the row is built: 13 and
+    // 4 (the thirteenth is the shared `wn-option` class name). (Elsewhere in the module they are the scoring and keyboard code, which the allowlist
     // below covers line by line.)
-    expect_('activity option tokens', count(activity, /\boption\b/g) === 12);
+    expect_('activity option tokens', count(activity, /\boption\b/g) === 13);
     expect_('activity options tokens', count(activity, /\boptions\b/g) === 4);
 
     // (h) THE CLASS-LEVEL GUARD: LEARNER INPUT IS READ ON AN ALLOWLIST OF LINES. Every route to a
@@ -1020,11 +1022,11 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     expect_('inline tokens', count(code, /\binline\b/g) === 3);
     // `markdown` appears once: in the `@webnubs/markdown-dom` import specifier.
     expect_('markdown tokens', count(code, /markdown/g) === 1);
-    // `import` appears 16 times: the sixteen import lines at the top (lit, content-validate,
-    // markdown-dom, widget-base, widget-base/lit, widget-base/state, widget-base/attempts,
+    // `import` appears 17 times: the seventeen import lines at the top (lit, content-validate,
+    // markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
     // widget-base/keys-single, form-schema.json, bands.js, feedback.js, en.json,
-    // keys-multiple.js, score.js, state.js, styles.css?inline). A dynamic `import(` or a seventeenth adds one.
-    expect_('import tokens', count(code, /\bimport\b/g) === 16);
+    // keys-multiple.js, score.js, state.js, styles.css?inline). A dynamic `import(` or an eighteenth adds one.
+    expect_('import tokens', count(code, /\bimport\b/g) === 17);
 
     // (e) NO CALLABLE ROUTE: no helper that takes the text as a parameter, and no computed member
     // access at all (`this['render' + 'Question'](...)` is how a method is reached without its

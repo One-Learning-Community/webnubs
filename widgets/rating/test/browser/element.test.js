@@ -41,6 +41,30 @@ afterEach(() => {
 /** @param {object[]} events */
 const respondedEvents = (events) => events.filter((event) => event.verb === 'item.responded');
 
+describe('the shared look (widget polish, 2026-12-14)', () => {
+  it('draws each point as a shared row with an empty ring until it is chosen', async () => {
+    const element = track(await mount(scaleConfig()));
+    const rows = all(element, '.point');
+    expect(rows.every((row) => row.classList.contains('wn-option'))).toBe(true);
+    const marks = all(element, '.point input');
+    expect(marks.every((mark) => mark.classList.contains('wn-mark--radio'))).toBe(true);
+    // The rating bug: every point drew a solid dot. An unchosen ring has no fill.
+    for (const mark of marks)
+      expect(getComputedStyle(mark).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+
+    marks[2].click();
+    await settle(element);
+    await new Promise((done) => setTimeout(done, 250));
+    // The chosen point is styled from :checked, not from a class (see styles.css).
+    const [chosenRow, otherRow] = [2, 1].map((i) => all(element, '.point')[i]);
+    expect(getComputedStyle(chosenRow).backgroundColor).toBe('rgb(234, 241, 251)');
+    expect(getComputedStyle(otherRow).backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(getComputedStyle(all(element, '.point input')[2]).borderTopColor).toBe(
+      'rgb(21, 74, 158)',
+    );
+  });
+});
+
 describe('rating-scale', () => {
   it('rating-scale renders every authored point as an operable control carrying its label', async () => {
     const config = scaleConfig();

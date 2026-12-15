@@ -154,6 +154,7 @@ import { validate } from '@webnubs/content-validate';
 import { block } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
@@ -290,7 +291,7 @@ export class WidgetClass extends WebNubsElement {
     },
   };
   static focusTarget = (root) => root.querySelector('input.field');
-  static styles = [styles, preferenceStyleSheet()];
+  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
 
   static properties = {
     recorded: { state: true },
@@ -378,7 +379,9 @@ export class WidgetClass extends WebNubsElement {
           aria-describedby="question"
           @input=${() => this.onInput()}
         />
-        <button class="submit" part="submit" type="submit">${this.text('submit.label')}</button>
+        <button class="submit wn-btn wn-btn--primary" part="submit" type="submit">
+          ${this.text('submit.label')}
+        </button>
       </form>
       ${this.renderHint()} ${this.renderRecorded()}
     `;

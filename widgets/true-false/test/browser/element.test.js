@@ -70,6 +70,47 @@ describe('before and without a usable config (LIFECYCLE-010)', () => {
   }
 });
 
+describe('the shared look (widget polish, 2026-12-14)', () => {
+  test('rows, radios, buttons and a coloured feedback line with an icon', async () => {
+    recordingHost();
+    const element = await mount(VALID);
+    const rows = options(element);
+    expect(rows.every((row) => row.classList.contains('wn-option'))).toBe(true);
+    expect(rows.every((row) => row.querySelector('.wn-mark.wn-mark--radio'))).toBe(true);
+    expect(one(element, '.check').classList.contains('wn-btn--primary')).toBe(true);
+
+    await choose(element, 1);
+    expect(options(element)[1].classList.contains('is-selected')).toBe(true);
+    expect(options(element)[1].querySelector('.wn-mark.is-on')).not.toBeNull();
+    expect(options(element)[0].querySelector('.wn-mark.is-on')).toBeNull();
+
+    await check(element);
+    await wait(250);
+    const wrong = options(element)[1];
+    expect(wrong.classList.contains('is-incorrect')).toBe(true);
+    expect(getComputedStyle(wrong).borderTopColor).toBe('rgb(143, 30, 24)');
+    const feedback = one(element, '.feedback');
+    expect(feedback.classList.contains('wn-feedback')).toBe(true);
+    expect(feedback.classList.contains('wn-feedback--danger')).toBe(true);
+    expect(feedback.querySelector('svg.wn-icon')).not.toBeNull();
+    expect(one(element, '.verdict').classList.contains('wn-feedback__title')).toBe(true);
+    const retry = one(element, '.retry');
+    expect(retry.classList.contains('wn-btn--secondary')).toBe(true);
+    expect(retry.querySelector('svg.wn-icon')).not.toBeNull();
+  });
+
+  test('a right answer turns its row and the feedback line green', async () => {
+    recordingHost();
+    const element = await mount(VALID);
+    await choose(element, 0);
+    await check(element);
+    await wait(250);
+    expect(options(element)[0].classList.contains('is-correct')).toBe(true);
+    expect(getComputedStyle(options(element)[0]).borderTopColor).toBe('rgb(23, 85, 42)');
+    expect(one(element, '.feedback').classList.contains('wn-feedback--success')).toBe(true);
+  });
+});
+
 describe('rendering', () => {
   test('a radiogroup labelled by the statement in the same root, and nothing emitted', async () => {
     const host = recordingHost();

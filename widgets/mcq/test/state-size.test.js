@@ -78,26 +78,33 @@ const OPTIONS = Object.freeze([
  * encoders are now under test and each shape has to be put through both. `encoded` is
  * derived here so every assertion below reads the same string.
  */
-const CANONICAL = Object.freeze([
-  {
-    name: 'unsubmitted, single-answer',
-    model: { selectedIds: ['b'], attempt: 1 },
-    policy: 'highest',
-    expected: 23,
-  },
-  {
-    name: 'submitted, single-answer, retained score present',
-    model: { selectedIds: ['b'], attempt: 1, scored: true, retainedScore: 0.75 },
-    policy: 'highest',
-    expected: 38,
-  },
-  {
-    name: 'submitted, five of eight selected, retained score present',
-    model: { selectedIds: ['a', 'b', 'c', 'd', 'e'], attempt: 1, scored: true, retainedScore: 0.75 },
-    policy: 'highest',
-    expected: 54,
-  },
-].map((shape) => Object.freeze({ ...shape, encoded: encodeState(shape.model, shape.policy) })));
+const CANONICAL = Object.freeze(
+  [
+    {
+      name: 'unsubmitted, single-answer',
+      model: { selectedIds: ['b'], attempt: 1 },
+      policy: 'highest',
+      expected: 23,
+    },
+    {
+      name: 'submitted, single-answer, retained score present',
+      model: { selectedIds: ['b'], attempt: 1, scored: true, retainedScore: 0.75 },
+      policy: 'highest',
+      expected: 38,
+    },
+    {
+      name: 'submitted, five of eight selected, retained score present',
+      model: {
+        selectedIds: ['a', 'b', 'c', 'd', 'e'],
+        attempt: 1,
+        scored: true,
+        retainedScore: 0.75,
+      },
+      policy: 'highest',
+      expected: 54,
+    },
+  ].map((shape) => Object.freeze({ ...shape, encoded: encodeState(shape.model, shape.policy) })),
+);
 
 /** Same information, keys somebody made readable. Rejected. */
 const VERBOSE_KEYS = JSON.stringify({
@@ -142,10 +149,15 @@ describe('the measurement function is the stringify of the boundary function', (
     // The omissions are where the byte numbers come from. If they had stayed with the
     // stringify wrapper, the record crossing the boundary would be the bigger one and the
     // table below would describe a string nothing stored — which is the double-encoding defect restated.
-    expect(encodeStateValue({ selectedIds: [], attempt: 1 }, 'highest')).toEqual({ v: STATE_VERSION, a: 1 });
+    expect(encodeStateValue({ selectedIds: [], attempt: 1 }, 'highest')).toEqual({
+      v: STATE_VERSION,
+      a: 1,
+    });
     expect(
-      encodeStateValue({ selectedIds: ['a'], attempt: 2, scored: true, retainedScore: 0.5 }, 'latest')
-        ,
+      encodeStateValue(
+        { selectedIds: ['a'], attempt: 2, scored: true, retainedScore: 0.5 },
+        'latest',
+      ),
     ).toEqual({ v: STATE_VERSION, s: ['a'], a: 2, d: 1 });
     expect(
       encodeStateValue(
@@ -546,7 +558,9 @@ describe('encodeStateValue refuses a model this widget could not have produced',
 
   it('throws rather than writing a record with no attempt number', () => {
     expect(() => encodeStateValue({ selectedIds: ['a'] }, 'highest')).toThrow(TypeError);
-    expect(() => encodeStateValue({ selectedIds: ['a'], attempt: 0 }, 'highest')).toThrow(TypeError);
+    expect(() => encodeStateValue({ selectedIds: ['a'], attempt: 0 }, 'highest')).toThrow(
+      TypeError,
+    );
     expect(() => encodeStateValue({ selectedIds: ['a'], attempt: 1.5 }, 'highest')).toThrow(
       TypeError,
     );
@@ -585,9 +599,7 @@ describe('the state version is independent of everything else', () => {
   });
 
   it('is stamped on every record', () => {
-    expect(encodeStateValue({ selectedIds: ['a'], attempt: 1 }, 'highest').v).toBe(
-      STATE_VERSION,
-    );
+    expect(encodeStateValue({ selectedIds: ['a'], attempt: 1 }, 'highest').v).toBe(STATE_VERSION);
     expect(JSON.parse(encodeState({ selectedIds: ['a'], attempt: 1 }, 'highest')).v).toBe(
       STATE_VERSION,
     );

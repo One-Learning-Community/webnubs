@@ -16,6 +16,7 @@
   "exports": {
     ".": "./src/index.js",
     "./state": "./src/state.js",
+    "./look": "./src/look.js",
     "./catalog": "./src/messages/en.json",
     "./styles": "./src/styles.css",
     "./package.json": "./package.json"

@@ -49,7 +49,11 @@
  does carry such a query and is CORRECT to, because the studio is the host. Nothing here extends
  that permission.
 
- NO BORDER RADIUS ANYWHERE, AND THE REASON IS THAT THERE IS NOTHING TO REFERENCE. Measured
+ A RADIUS ONLY FROM THE TOKEN. This used to read "no border radius anywhere", because no radius
+ token existed and a rounded corner would have been a bare number. `--wn-radius` now exists, with
+ a documented default (8px), and widget-base's shared rows read it, which is exactly the
+ condition the rule below named. The scan now refuses a radius that is not the token (or 50%).
+ The original reasoning, kept for the record: Measured
  against `04-UI-SPEC.md`: NO RADIUS TOKEN EXISTS IN THIS SYSTEM — the contract's spacing
  section enumerates the widths exempt from the multiple-of-four rule (`--wn-border-width`,
  `--wn-border-width-strong`, `--wn-focus-ring-width`, `--wn-focus-ring-offset`,
@@ -244,26 +248,30 @@
 }
 
 .point {
-  display: flex;
-  align-items: center;
-  gap: var(--wn-space-xs, 4px);
-  min-block-size: var(--wn-target-min, 44px);
-  padding-block: var(--wn-space-sm, 8px);
-  padding-inline: var(--wn-space-md, 16px);
-  background-color: var(--wn-surface, #ffffff);
-  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
-  cursor: pointer;
-  transition:
-    opacity var(--wn-motion-duration, 120ms) linear,
-    background-color var(--wn-motion-duration, 120ms) linear,
-    border-color var(--wn-motion-duration, 120ms) linear,
-    outline-color var(--wn-motion-duration, 120ms) linear;
+  gap: var(--wn-space-sm, 8px);
 }
 
+/* The native radio stays the control (its keyboard and its name are the platform's); it is
+   drawn as widget-base's shared ring (`.wn-mark--radio`), which is why its own appearance is
+   switched off. Before this the native dot drew solid in some themes, so every point looked
+   chosen. */
 .point input[type='radio'] {
-  flex: none;
+  appearance: none;
   margin: 0;
-  accent-color: var(--wn-accent, #154a9e);
+}
+
+/* The chosen point, from `:checked` and never from a class: the platform moves a radio group's
+   checked state itself (selection follows focus), so a class would be a second copy of the
+   selection that could disagree with it. These are the shared sheet's selected row and filled
+   ring (`.wn-option.is-selected`, `.wn-mark--radio.is-on`), keyed on the native state. */
+.point:has(input[type='radio']:checked) {
+  background-color: var(--wn-accent-tint, #eaf1fb);
+  border-color: var(--wn-accent, #154a9e);
+  box-shadow: inset 0 0 0 1px var(--wn-accent, #154a9e);
+}
+
+.point input[type='radio']:checked {
+  border: 0.3125em solid var(--wn-accent, #154a9e);
 }
 
 .point input[type='radio']:focus-visible {

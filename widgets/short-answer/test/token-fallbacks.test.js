@@ -84,11 +84,16 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { UI_CSS } from '@webnubs/widget-base/ui';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STYLES = resolve(HERE, '../src/styles.css');
 
-const source = readFileSync(STYLES, 'utf8');
+/** This widget's own stylesheet alone, for the cases that damage a position in it. */
+const OWN_SOURCE = readFileSync(STYLES, 'utf8');
+// The widget's own stylesheet and widget-base's shared UI sheet, which it adopts: together they
+// are every rule the widget renders with, so the token contract is asserted over both.
+const source = `${readFileSync(STYLES, 'utf8')}\n${UI_CSS}`;
 
 /**
  * Every token this contract documents, with its documented default.
@@ -168,6 +173,9 @@ const TOKEN_DEFAULTS = Object.freeze({
   '--wn-on-danger': '#ffffff',
   // Motion.
   '--wn-motion-duration': '120ms',
+  '--wn-radius': '8px',
+  '--wn-success': '#17552a',
+  '--wn-success-tint': '#e9f4ec',
 });
 
 /**
@@ -214,34 +222,40 @@ const TOKEN_DEFAULTS = Object.freeze({
  * @type {ReadonlyArray<string>}
  */
 const REQUIRED_REFERENCES = Object.freeze([
-  '--wn-space-sm',
-  '--wn-space-md',
-  '--wn-space-lg',
-  '--wn-space-xl',
-  '--wn-target-min',
-  '--wn-border-width',
-  '--wn-focus-ring-width',
-  '--wn-focus-ring-offset',
-  '--wn-invalid-rail-width',
-  '--wn-font-sans',
-  '--wn-font-size-body',
-  '--wn-line-height-body',
-  '--wn-font-weight-body',
-  '--wn-font-size-label',
-  '--wn-font-weight-label',
-  '--wn-font-size-heading',
-  '--wn-line-height-heading',
-  '--wn-font-weight-heading',
-  '--wn-surface',
-  '--wn-surface-panel',
   '--wn-accent',
-  '--wn-on-accent',
+  '--wn-accent-tint',
+  '--wn-border',
+  '--wn-border-subtle',
+  '--wn-border-width',
   '--wn-danger',
   '--wn-danger-tint',
   '--wn-fg',
   '--wn-fg-muted-strong',
-  '--wn-border',
+  '--wn-focus-ring-offset',
+  '--wn-focus-ring-width',
+  '--wn-font-sans',
+  '--wn-font-size-body',
+  '--wn-font-size-heading',
+  '--wn-font-size-label',
+  '--wn-font-weight-body',
+  '--wn-font-weight-heading',
+  '--wn-font-weight-label',
+  '--wn-invalid-rail-width',
+  '--wn-line-height-body',
+  '--wn-line-height-heading',
   '--wn-motion-duration',
+  '--wn-on-accent',
+  '--wn-radius',
+  '--wn-space-lg',
+  '--wn-space-md',
+  '--wn-space-sm',
+  '--wn-space-xl',
+  '--wn-space-xs',
+  '--wn-success',
+  '--wn-success-tint',
+  '--wn-surface',
+  '--wn-surface-panel',
+  '--wn-target-min',
 ]);
 
 /**
@@ -309,6 +323,11 @@ function scanTokenReferences(text) {
   let match = pattern.exec(stripped);
   while (match !== null) {
     const token = match[1];
+    if (token.startsWith('--_')) {
+      // A private working value (`--_wn-state` in the shared sheet), never a theme token.
+      match = pattern.exec(stripped);
+      continue;
+    }
     const raw = match[2];
     const fallback = raw === undefined ? null : raw.trim();
     references.push({ token, fallback });
@@ -355,12 +374,13 @@ const PROHIBITED_DECLARATIONS = Object.freeze([
   },
   {
     rule: 'border-radius',
-    requirement: 'UI-SPEC Tokens — no radius token exists in this system',
-    pattern: /border(?:-[a-z]+)*-radius\s*:/g,
+    requirement:
+      'a radius comes from the --wn-radius token (or is 50%, a circle), never a number in the file',
+    pattern: /border(?:-[a-z]+)*-radius\s*:(?![^;]*(?:var\(--wn-radius|\b50%))/g,
   },
   {
     rule: 'text-truncation',
-    requirement: "UI-SPEC L-3 / STATE-016 — a truncated answer is a different answer",
+    requirement: 'UI-SPEC L-3 / STATE-016 — a truncated answer is a different answer',
     pattern: /(?:text-overflow\s*:|-webkit-line-clamp\s*:)/g,
   },
   {
@@ -569,7 +589,7 @@ describe('token-fallbacks anti-vacuity', () => {
     // declaration, and `String.replace` takes the first occurrence — so damaging the raw source
     // damages a comment, which the scan strips, which makes the case assert that a stylesheet
     // with no defect in it has no defect in it.
-    const declarations = stripComments(source);
+    const declarations = stripComments(OWN_SOURCE);
     const target = 'var(--wn-fg-muted-strong, #424a57)';
     expect(declarations.split(target)).toHaveLength(2);
     expect(declarations.lastIndexOf(target)).toBeGreaterThan(declarations.length * 0.9);

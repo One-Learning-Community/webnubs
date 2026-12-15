@@ -66,7 +66,8 @@ import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { block, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
-import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import { attemptLimit } from '@webnubs/widget-base/attempts';
 import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
@@ -308,7 +309,7 @@ export class WidgetClass extends WebNubsElement {
     return root.querySelector('.control');
   };
 
-  static styles = [styles, preferenceStyleSheet()];
+  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
 
   /**
    * `static properties` rather than decorators, per the header. The six host inputs are the
@@ -749,9 +750,11 @@ export class WidgetClass extends WebNubsElement {
           const label = typeof option.label === 'string' ? option.label : '';
           const labelNode = this.memo(`option:${option.id}`, label, () => inline(label, LINKS));
 
-          const classes = ['option'];
+          const classes = ['option', 'wn-option'];
           if (marker === 'correct' || marker === 'missed') classes.push('option--correct');
           if (marker === 'incorrect') classes.push('option--incorrect');
+          if (marker !== null) classes.push(`is-${marker}`);
+          else if (chosen && !this.scored) classes.push('is-selected');
 
           /* eslint-disable lit-a11y/click-events-have-key-events --
              The keyboard for this row is owned by the module attached to the GROUP, and the rule
@@ -770,9 +773,12 @@ export class WidgetClass extends WebNubsElement {
               @click=${() => this.activateOption(index)}
             >
               <span
-                class="mark ${multiple ? 'mark--multiple' : 'mark--single'}"
+                class="mark wn-mark ${
+                  multiple ? 'mark--multiple wn-mark--check' : 'mark--single wn-mark--radio'
+                } ${chosen ? 'is-on' : ''}"
                 aria-hidden="true"
-              ></span>
+                >${multiple && chosen ? icon('check') : nothing}</span
+              >
               <span class="option-label">${labelNode}</span>
               ${marker === null ? nothing : renderMarker(marker, this.text(MARKER_KEYS[marker]))}
             </div>
@@ -831,7 +837,7 @@ export class WidgetClass extends WebNubsElement {
         <div class="controls">
           <button
             type="button"
-            class="control control--primary submit"
+            class="control control--primary wn-btn wn-btn--primary submit"
             part="submit"
             @click=${() => this.submitAttempt()}
           >
@@ -848,7 +854,7 @@ export class WidgetClass extends WebNubsElement {
       <div class="controls">
         <button
           type="button"
-          class="control control--primary retry"
+          class="control control--primary wn-btn wn-btn--primary retry"
           part="retry"
           @click=${() => this.requestRetry()}
         >
@@ -872,12 +878,16 @@ export class WidgetClass extends WebNubsElement {
         <div class="controls">
           <button
             type="button"
-            class="control control--destructive confirm-proceed"
+            class="control control--destructive wn-btn confirm-proceed"
             @click=${() => this.retry()}
           >
             ${this.text('confirm.proceed')}
           </button>
-          <button type="button" class="control confirm-cancel" @click=${() => this.cancelRetry()}>
+          <button
+            type="button"
+            class="control wn-btn wn-btn--secondary confirm-cancel"
+            @click=${() => this.cancelRetry()}
+          >
             ${this.text('confirm.cancel')}
           </button>
         </div>
@@ -916,10 +926,8 @@ export class WidgetClass extends WebNubsElement {
       readOwn(this.config, 'passThreshold'),
       this.platformThreshold,
     );
-    const verdict =
-      threshold === undefined
-        ? null
-        : this.text(this.attemptScore >= threshold ? 'verdict.pass' : 'verdict.fail');
+    const passed = threshold === undefined ? null : this.attemptScore >= threshold;
+    const verdict = passed === null ? null : this.text(passed ? 'verdict.pass' : 'verdict.fail');
 
     const band = selectBand(this.derivedBands(), this.attemptScore);
     const bandText = band !== null && typeof band.feedback === 'string' ? band.feedback : null;
@@ -928,7 +936,13 @@ export class WidgetClass extends WebNubsElement {
         ? nothing
         : this.memo(`band:${band.from}`, bandText, () => block(bandText, LINKS));
 
-    return renderFeedbackRegion({ regionId: 'feedback', scoreLine, verdict, band: bandCopy });
+    return renderFeedbackRegion({
+      regionId: 'feedback',
+      scoreLine,
+      verdict,
+      passed,
+      band: bandCopy,
+    });
   }
 
   /**

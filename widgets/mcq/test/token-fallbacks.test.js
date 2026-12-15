@@ -27,11 +27,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { UI_CSS } from '@webnubs/widget-base/ui';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STYLES = resolve(HERE, '../src/styles.css');
 
-const source = readFileSync(STYLES, 'utf8');
+// The widget's own stylesheet and widget-base's shared UI sheet, which it adopts: together they
+// are every rule the widget renders with, so the token contract is asserted over both.
+const source = `${readFileSync(STYLES, 'utf8')}\n${UI_CSS}`;
 
 /**
  * Every token this contract documents, with its documented default.
@@ -100,6 +103,10 @@ const TOKEN_DEFAULTS = Object.freeze({
   '--wn-on-danger': '#ffffff',
   // Motion.
   '--wn-motion-duration': '120ms',
+  // The shared UI sheet's (widget-base `./ui`, 2026-12-14): control radius and the result green.
+  '--wn-radius': '8px',
+  '--wn-success': '#17552a',
+  '--wn-success-tint': '#e9f4ec',
 });
 
 /**
@@ -119,7 +126,6 @@ const REQUIRED_REFERENCES = Object.freeze([
   '--wn-space-xl',
   '--wn-target-min',
   '--wn-border-width',
-  '--wn-border-width-strong',
   '--wn-focus-ring-width',
   '--wn-focus-ring-offset',
   '--wn-invalid-rail-width',
@@ -136,7 +142,6 @@ const REQUIRED_REFERENCES = Object.freeze([
   '--wn-font-weight-heading',
   '--wn-surface',
   '--wn-surface-panel',
-  '--wn-surface-sunken',
   '--wn-accent',
   '--wn-danger',
   '--wn-fg',
@@ -148,6 +153,9 @@ const REQUIRED_REFERENCES = Object.freeze([
   '--wn-on-accent',
   '--wn-on-danger',
   '--wn-motion-duration',
+  '--wn-radius',
+  '--wn-success',
+  '--wn-success-tint',
 ]);
 
 /**
@@ -208,6 +216,11 @@ function scanTokenReferences(text) {
   let match = pattern.exec(stripped);
   while (match !== null) {
     const token = match[1];
+    if (token.startsWith('--_')) {
+      // A private working value (`--_wn-state` in the shared sheet), never a theme token.
+      match = pattern.exec(stripped);
+      continue;
+    }
     const raw = match[2];
     const fallback = raw === undefined ? null : raw.trim();
     references.push({ token, fallback });
@@ -245,7 +258,7 @@ describe('token-fallbacks', () => {
       '.root',
       '.question',
       '.options',
-      '.option--correct',
+      '.wn-option.is-correct',
       '.control',
       '.feedback',
       '.notice',

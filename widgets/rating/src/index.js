@@ -40,6 +40,7 @@ import { validate } from '@webnubs/content-validate';
 import { block } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
@@ -126,7 +127,7 @@ export class WidgetClass extends WebNubsElement {
   };
   static focusTarget = (root) =>
     root.querySelector('input[type="radio"]:checked') ?? root.querySelector('input[type="radio"]');
-  static styles = [styles, preferenceStyleSheet()];
+  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
 
   static properties = {
     selectedId: { state: true },
@@ -190,13 +191,15 @@ export class WidgetClass extends WebNubsElement {
   renderPoint(point, index, total) {
     const id = String(readOwn(point, 'id'));
     const label = String(readOwn(point, 'label'));
+    const chosen = this.selectedId === id;
     return html`
-      <label class="point" part="point">
+      <label class="point wn-option" part="point">
         <input
+          class="wn-mark wn-mark--radio"
           type="radio"
           name="rating-point"
           .value=${id}
-          .checked=${this.selectedId === id}
+          .checked=${chosen}
           @change=${() => this.choosePoint(id, label, index, total)}
         />
         <span class="point-label" part="point-label">${label}</span>

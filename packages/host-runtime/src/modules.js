@@ -94,6 +94,16 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
     resolvedFrom: 'self',
   }),
   Object.freeze({
+    specifier: '@webnubs/widget-base/icons',
+    file: 'widget-base-icons.js',
+    resolvedFrom: 'self',
+  }),
+  Object.freeze({
+    specifier: '@webnubs/widget-base/ui',
+    file: 'widget-base-ui.js',
+    resolvedFrom: 'self',
+  }),
+  Object.freeze({
     specifier: '@webnubs/widget-base/solid',
     file: 'widget-base-solid.js',
     resolvedFrom: 'self',

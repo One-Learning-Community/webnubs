@@ -126,129 +126,32 @@
 /*
  The option group and its rows.
 
- THE WHOLE ROW IS THE HIT AREA, NOT A BOX AROUND A SMALL CONTROL. A minimum block size
- rather than a block size, so a wrapped label lengthens the row instead of clipping — a
- fixed row height is the standard way to fail the text-spacing requirement, and an MCQ is
- nothing but rows.
+ THE ROWS, THEIR MARKS AND THEIR RESULT STATES ARE WIDGET-BASE'S SHARED LOOK (`./ui`:
+ `.wn-option`, `.wn-mark`, `.wn-status`), so an MCQ row looks like every other widget's answer
+ row. What stays here is layout: the column of rows, and the label that wraps.
 
- The inline-start border is a transparent rail at full width from the start, so the marked
- states below colour it rather than adding it. A rail that appeared on scoring would shift
- every row's content by three pixels at the moment the learner is reading it.
+ THE WHOLE ROW IS STILL THE HIT AREA, NOT A BOX AROUND A SMALL CONTROL, and it still has a
+ minimum block size rather than a block size, so a wrapped label lengthens the row instead of
+ clipping. Labels wrap and never truncate (`L-3`): an elided answer option is an unanswerable
+ question.
 
- The focus ring is one of the accent's four reserved uses. Its offset is load-bearing rather
- than decorative: on an accent-filled control the ring clears the 3:1 non-text floor only
- because the gap exposes the surface behind it.
-
- The selected mark is the second reserved use. Labels wrap and never truncate (`L-3`): an
- elided answer option is an unanswerable question.
+ CORRECT IS NOW THE SUCCESS GREEN, NOT THE ACCENT (Dan's decision, 2026-12-14, overturning the
+ earlier "accent, not green" rule). The worry that rule carried, red against green being
+ invisible to many learners, is answered by never letting colour carry the result alone: a
+ correct row has a solid ringed border and a ringed-check icon with the word "Correct"; a
+ missed key has a DASHED border and a dashed-ring icon with its own words; a wrong row has a
+ ringed cross and "Incorrect". The three are distinguishable in a greyscale screenshot. Blue
+ now means only "selected" and "the main action".
  */
 .options {
   display: flex;
   flex-direction: column;
   gap: var(--wn-space-sm, 8px);
-  padding: var(--wn-space-md, 16px);
-  background-color: var(--wn-surface-panel, #f1f3f5);
-  border: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
 }
-
-.option {
-  display: flex;
-  align-items: center;
-  gap: var(--wn-space-sm, 8px);
-  min-block-size: var(--wn-target-min, 44px);
-  padding: var(--wn-space-sm, 8px) var(--wn-space-md, 16px);
-  background-color: var(--wn-surface, #ffffff);
-  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
-  border-inline-start: var(--wn-invalid-rail-width, 3px) solid transparent;
-  cursor: pointer;
-  transition:
-    background-color var(--wn-motion-duration, 120ms) linear,
-    border-color var(--wn-motion-duration, 120ms) linear,
-    outline-color var(--wn-motion-duration, 120ms) linear,
-    opacity var(--wn-motion-duration, 120ms) linear;
-}
-
-.option:focus-visible,
-.control:focus-visible,
-.feedback:focus-visible {
-  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
-  outline-offset: var(--wn-focus-ring-offset, 2px);
-}
-
-.option[aria-disabled='true'] {
-  cursor: default;
-  background-color: var(--wn-surface-sunken, #e9ecef);
-}
-
-.mark {
-  flex: none;
-  inline-size: var(--wn-space-md, 16px);
-  block-size: var(--wn-space-md, 16px);
-  border: var(--wn-border-width-strong, 2px) solid var(--wn-border, #6f7784);
-  transition: background-color var(--wn-motion-duration, 120ms) linear;
-}
-
-.mark--single {
-  border-radius: 50%;
-}
-
-.option[aria-checked='true'] .mark {
-  background-color: var(--wn-accent, #154a9e);
-  border-color: var(--wn-accent, #154a9e);
-}
-
 .option-label {
   flex: 1 1 auto;
   min-inline-size: 0;
   overflow-wrap: anywhere;
-}
-
-/*
- Per-option state after scoring: a fill, a rail, a glyph and visible text.
-
- CORRECT IS THE ACCENT AND NOT A SUCCESS GREEN. Red against green is the single worst
- pairing available and a correct-versus-incorrect distinction carried by those two hues is
- invisible to a large minority of learners. There is no third semantic colour in this
- widget, and the accent already carries correctness through the selected mark.
-
- A TINT IS A FILL AND NEVER A BOUNDARY: both tints measure near 1.15:1 against white. The
- RAIL is what carries the non-text contrast requirement, so a change that drops a rail on
- the grounds that the tint already shows the region removes the only element meeting it.
-
- The marker text is the Label role at the full text contrast floor, because 14px is not
- WCAG large text and the floor this contract documents is 7:1 rather than 4.5:1.
- */
-.option--correct {
-  background-color: var(--wn-accent-tint, #eaf1fb);
-  border-inline-start-color: var(--wn-accent, #154a9e);
-}
-
-.option--incorrect {
-  background-color: var(--wn-danger-tint, #fcecea);
-  border-inline-start-color: var(--wn-danger, #8f1e18);
-}
-
-.marker {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--wn-space-xs, 4px);
-  flex: none;
-  font-size: var(--wn-font-size-label, 14px);
-  font-weight: var(--wn-font-weight-label, 600);
-  line-height: var(--wn-line-height-label, 1.5);
-}
-
-.marker--correct,
-.marker--missed {
-  color: var(--wn-accent, #154a9e);
-}
-
-.marker--incorrect {
-  color: var(--wn-danger, #8f1e18);
-}
-
-.marker svg {
-  flex: none;
 }
 
 /*
@@ -257,9 +160,10 @@
  EXACTLY ONE ACCENT-FILLED CONTROL EXISTS AT A TIME, and it is the widget's single visual
  anchor. A second filled control would take that away one control at a time.
 
- At the narrow width a control takes the full inline size rather than overflowing, and it
- GROWS to fit its label: no block size, no truncation, so a localized label wraps to two
- lines and the box gets taller instead of clipping.
+ The controls are widget-base's shared buttons (`.wn-btn`), as wide as their label. A control
+ GROWS to fit its label: no block size, no truncation, so a localized label wraps to two lines
+ and the box gets taller instead of clipping. The retry control stays accent-filled after
+ scoring because of the rule above, even though other widgets outline their "Try again".
  */
 .meta {
   margin-block-start: var(--wn-space-sm, 8px);
@@ -277,36 +181,13 @@
 }
 
 .control {
-  flex: 1 1 auto;
-  min-block-size: var(--wn-target-min, 44px);
-  padding: var(--wn-space-sm, 8px) var(--wn-space-md, 16px);
-  font-family: inherit;
-  font-size: var(--wn-font-size-body, 16px);
-  font-weight: var(--wn-font-weight-label, 600);
-  line-height: var(--wn-line-height-body, 1.5);
-  color: var(--wn-fg, #16191d);
-  background-color: transparent;
-  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
-  cursor: pointer;
   overflow-wrap: anywhere;
-  transition:
-    background-color var(--wn-motion-duration, 120ms) linear,
-    border-color var(--wn-motion-duration, 120ms) linear,
-    outline-color var(--wn-motion-duration, 120ms) linear;
 }
-
-.control--primary {
-  color: var(--wn-on-accent, #ffffff);
-  background-color: var(--wn-accent, #154a9e);
-  border-color: var(--wn-accent, #154a9e);
-}
-
 .control--destructive {
   color: var(--wn-on-danger, #ffffff);
   background-color: var(--wn-danger, #8f1e18);
   border-color: var(--wn-danger, #8f1e18);
 }
-
 .confirm {
   margin-block-start: var(--wn-space-lg, 24px);
   padding: var(--wn-space-md, 16px);
@@ -331,9 +212,15 @@
  */
 .feedback {
   margin-block-start: var(--wn-space-xl, 32px);
-  padding: var(--wn-space-md, 16px);
-  background-color: var(--wn-surface-panel, #f1f3f5);
   overflow-wrap: anywhere;
+}
+.feedback:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+}
+.feedback-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
 }
 
 .score-line {
@@ -345,7 +232,7 @@
 }
 
 .verdict {
-  margin-block: var(--wn-space-sm, 8px) 0;
+  margin-block: var(--wn-space-xs, 4px) 0;
   font-size: var(--wn-font-size-heading, 20px);
   font-weight: var(--wn-font-weight-heading, 600);
   line-height: var(--wn-line-height-heading, 1.2);
@@ -353,6 +240,7 @@
 
 .band {
   margin-block-start: var(--wn-space-sm, 8px);
+  color: var(--wn-fg, #16191d);
 }
 
 .band > :first-child {

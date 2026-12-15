@@ -85,9 +85,9 @@ sentinel is a second meaning for a number that already has one and the first per
 
 ## Two catalogs, and they are not the same catalog
 
-| File               | Who reads it                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `authoring/en.json`     | An **author**, in the studio. The `FORM-028` field catalog: schema labels and descriptions. |
+| File                   | Who reads it                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `authoring/en.json`    | An **author**, in the studio. The `FORM-028` field catalog: schema labels and descriptions. |
 | `src/messages/en.json` | A **learner**. Every runtime display string.                                                |
 
 A translator localising the editor touches the first and nothing else. Four catalogs exist across

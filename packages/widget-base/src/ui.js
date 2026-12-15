@@ -157,7 +157,7 @@ export const UI_CSS = `
   font-weight: var(--wn-font-weight-label, 600);
   color: var(--wn-surface, #ffffff);
   background-color: var(--wn-fg, #16191d);
-  border-radius: 4px;
+  border-radius: calc(var(--wn-radius, 8px) / 2);
   pointer-events: none;
   opacity: 0;
   z-index: 1;
@@ -269,7 +269,7 @@ export const UI_CSS = `
   border: 2px solid var(--wn-fg-muted-strong, #424a57);
 }
 .wn-mark--check {
-  border-radius: 4px;
+  border-radius: calc(var(--wn-radius, 8px) / 2);
 }
 .wn-mark--radio {
   border-radius: 50%;

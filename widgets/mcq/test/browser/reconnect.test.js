@@ -12,7 +12,7 @@ afterEach(() => {
   host?.detach();
 });
 
-test('an element moved in the page keeps saving the learner\'s work', async () => {
+test("an element moved in the page keeps saving the learner's work", async () => {
   host = recordingHost();
   element = await mount(singleAnswerConfig());
   element.remove();

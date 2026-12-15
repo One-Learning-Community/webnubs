@@ -80,8 +80,7 @@ function annotations(node, pointer = '', found = []) {
     // The root's `x-grout` names the widget (FORM-042); it is not a field annotation.
     if (key === 'x-grout') {
       if (pointer !== '') found.push({ pointer: `${pointer}/x-grout`, annotation: child });
-    }
-    else annotations(child, `${pointer}/${key}`, found);
+    } else annotations(child, `${pointer}/${key}`, found);
   }
   return found;
 }
@@ -179,12 +178,10 @@ describe('the presentation vocabulary is the closed one', () => {
   it('carries no catalog entry no annotation asks for', () => {
     // The other direction. A stale key is a string a translator is asked to translate for
     // a field that no longer exists, and it is the half nobody checks.
-    const asked = new Set(
-      [
-        schema['x-grout'].name,
-        ...declared.flatMap(({ annotation }) => [annotation.label, annotation.description]),
-      ],
-    );
+    const asked = new Set([
+      schema['x-grout'].name,
+      ...declared.flatMap(({ annotation }) => [annotation.label, annotation.description]),
+    ]);
     const orphans = Object.keys(catalog).filter((key) => key !== '//' && !asked.has(key));
     expect(orphans).toEqual([]);
   });

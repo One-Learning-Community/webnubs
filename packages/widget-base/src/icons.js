@@ -119,8 +119,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export function iconElement(name, options = {}) {
   const list = iconShapes(name);
   const svg = /** @type {SVGSVGElement} */ (document.createElementNS(SVG_NS, 'svg'));
-  for (const [key, value] of Object.entries(ICON_SVG_ATTRIBUTES)) svg.setAttribute(key, value);
+  // `class` first, then the rest in `ICON_SVG_ATTRIBUTES` order: the same order the Lit helper's
+  // template writes, so a Lit build and a plain-DOM build of one widget serialise identically.
   svg.setAttribute('class', iconClass(options));
+  for (const [key, value] of Object.entries(ICON_SVG_ATTRIBUTES)) svg.setAttribute(key, value);
   for (const [shape, attrs] of list) {
     const child = document.createElementNS(SVG_NS, shape);
     for (const [key, value] of Object.entries(attrs)) child.setAttribute(key, String(value));

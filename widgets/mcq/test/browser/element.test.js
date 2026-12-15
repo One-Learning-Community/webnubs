@@ -327,6 +327,40 @@ describe('attempt-start', () => {
     }
   });
 
+  it('draws the shared rows, marks, statuses, buttons and feedback line', async () => {
+    // The widget polish (2026-12-14): one look across the widgets, from widget-base's UI sheet.
+    host = recordingHost();
+    const element = track(await mount(multipleAnswerConfig()));
+
+    const rows = all(element, '.option');
+    expect(rows.every((row) => row.classList.contains('wn-option'))).toBe(true);
+    expect(rows.every((row) => row.querySelector('.wn-mark.wn-mark--check'))).toBe(true);
+    expect(one(element, '.submit').classList.contains('wn-btn--primary')).toBe(true);
+
+    rows[0].click();
+    await settle(element);
+    expect(all(element, '.option')[0].classList.contains('is-selected')).toBe(true);
+    expect(all(element, '.option')[0].querySelector('.wn-mark.is-on .wn-icon')).not.toBeNull();
+
+    all(element, '.option')[2].click();
+    await settle(element);
+    one(element, '.submit').click();
+    await settle(element);
+
+    // Colours fade over the motion duration (120ms); read them once the fade has ended.
+    await new Promise((done) => setTimeout(done, 250));
+    const [right, missed, wrong] = [0, 1, 2].map((i) => all(element, '.option')[i]);
+    expect(right.classList.contains('is-correct')).toBe(true);
+    expect(missed.classList.contains('is-missed')).toBe(true);
+    expect(wrong.classList.contains('is-incorrect')).toBe(true);
+    expect(right.querySelector('.wn-status.wn-status--success')).not.toBeNull();
+    expect(missed.querySelector('.wn-status.wn-status--success')).not.toBeNull();
+    expect(wrong.querySelector('.wn-status.wn-status--danger')).not.toBeNull();
+    expect(getComputedStyle(right).borderTopColor).toBe('rgb(23, 85, 42)');
+    expect(one(element, '.feedback').classList.contains('wn-feedback')).toBe(true);
+    expect(element.shadowRoot.adoptedStyleSheets.length).toBeGreaterThanOrEqual(3);
+  });
+
   it('renders no feedback region at all before the first commit', async () => {
     // E5 `empty`, and A-9: not an empty box and not a placeholder.
     host = recordingHost();

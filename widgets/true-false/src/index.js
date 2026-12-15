@@ -26,7 +26,9 @@ import {
   scoreAttempt,
 } from '@webnubs/widget-base/attempts';
 import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
-import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
+import { feedbackClass, feedbackIcon, markClass, optionClass } from './look.js';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
@@ -70,7 +72,7 @@ class WebnubsTrueFalse extends WebNubsElement {
   static state = trueFalseState;
   static focusTarget = (root) =>
     root.querySelector('.option[tabindex="0"]') ?? root.querySelector('.action');
-  static styles = [styles, preferenceStyleSheet()];
+  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
 
   static properties = {
     attempt: { state: true },
@@ -218,14 +220,18 @@ class WebnubsTrueFalse extends WebNubsElement {
        `choose`. `test/browser/keyboard.test.js` asserts the traversal against real focus. */
     return html`
       <div
-        class="option"
+        class=${optionClass({
+          chosen: this.response === value,
+          checked: this.checked,
+          correct: this.response === this.answer,
+        })}
         part="option"
         role="radio"
         aria-checked=${this.response === value ? 'true' : 'false'}
         aria-disabled=${this.checked ? 'true' : 'false'}
         @click=${() => this.choose(index)}
       >
-        <span class="mark" aria-hidden="true"></span>
+        <span class=${markClass(this.response === value)} aria-hidden="true"></span>
         <span class="option-label">${label}</span>
       </div>
     `;
@@ -234,7 +240,12 @@ class WebnubsTrueFalse extends WebNubsElement {
 
   renderCheck() {
     return html`
-      <button type="button" class="action check" part="check" @click=${() => this.check()}>
+      <button
+        type="button"
+        class="action wn-btn wn-btn--primary check"
+        part="check"
+        @click=${() => this.check()}
+      >
         ${this.text('action.check')}
       </button>
       ${this.needsAnswer ? html`<p class="needs-answer">${this.text('needsAnswer')}</p>` : nothing}
@@ -246,25 +257,28 @@ class WebnubsTrueFalse extends WebNubsElement {
     const authored = readOwn(this.config, this.response ? 'trueFeedback' : 'falseFeedback');
     const hasFeedback = typeof authored === 'string' && authored !== '';
     return html`
-      <div class="feedback" part="feedback" tabindex="-1">
-        <p class="verdict" part="verdict">${this.verdictText(correct)}</p>
-        ${
+      <div class=${feedbackClass(correct)} part="feedback" tabindex="-1">
+        ${icon(feedbackIcon(correct))}
+        <div class="feedback-text">
+          <p class="verdict wn-feedback__title" part="verdict">${this.verdictText(correct)}</p>
+          ${
           hasFeedback
-            ? html`<p class="choice-feedback">
+            ? html`<p class="choice-feedback wn-feedback__body">
                 ${this.memo('feedback', authored, () => markdown(authored))}
               </p>`
             : nothing
         }
+        </div>
       </div>
       ${
         this.attemptsRemain
           ? html`<button
               type="button"
-              class="action retry"
+              class="action wn-btn wn-btn--secondary retry"
               part="retry"
               @click=${() => this.retry()}
             >
-              ${this.text('action.retry')}
+              ${icon('retry')} ${this.text('action.retry')}
             </button>`
           : nothing
       }

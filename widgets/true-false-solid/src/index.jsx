@@ -34,6 +34,14 @@ import { defineSolidWidget } from '@webnubs/widget-base/solid';
 import { readOwn } from '@webnubs/widget-base/state';
 import en from '@webnubs/widget-true-false/catalog' with { type: 'json' };
 import { trueFalseState } from '@webnubs/widget-true-false/state';
+import {
+  feedbackClass,
+  feedbackIcon,
+  markClass,
+  optionClass,
+} from '@webnubs/widget-true-false/look';
+import { iconElement } from '@webnubs/widget-base/icons';
+import { UI_CSS } from '@webnubs/widget-base/ui';
 import STYLES from '@webnubs/widget-true-false/styles?inline';
 import formSchema from '../form-schema.json' with { type: 'json' };
 
@@ -202,14 +210,18 @@ function TrueFalse(w) {
       >
         {CHOICES.map((value, index) => (
           <div
-            class="option"
+            class={optionClass({
+              chosen: response() === value,
+              checked: checked(),
+              correct: response() === answer(),
+            })}
             part="option"
             role="radio"
             aria-checked={response() === value ? 'true' : 'false'}
             aria-disabled={checked() ? 'true' : 'false'}
             on:click={() => choose(index)}
           >
-            <span class="mark" aria-hidden="true"></span>
+            <span class={markClass(response() === value)} aria-hidden="true"></span>
             <span class="option-label">{w.text(value ? 'option.true' : 'option.false')}</span>
           </div>
         ))}
@@ -218,7 +230,12 @@ function TrueFalse(w) {
         when={checked()}
         fallback={
           <>
-            <button type="button" class="action check" part="check" on:click={check}>
+            <button
+              type="button"
+              class="action wn-btn wn-btn--primary check"
+              part="check"
+              on:click={check}
+            >
               {w.text('action.check')}
             </button>
             <Show when={needsAnswer()}>
@@ -227,17 +244,25 @@ function TrueFalse(w) {
           </>
         }
       >
-        <div class="feedback" part="feedback" tabindex="-1">
-          <p class="verdict" part="verdict">
-            {verdictText(response() === answer())}
-          </p>
-          <Show when={feedback()}>
-            <p class="choice-feedback">{feedback()}</p>
-          </Show>
+        <div class={feedbackClass(response() === answer())} part="feedback" tabindex="-1">
+          {iconElement(feedbackIcon(response() === answer()))}
+          <div class="feedback-text">
+            <p class="verdict wn-feedback__title" part="verdict">
+              {verdictText(response() === answer())}
+            </p>
+            <Show when={feedback()}>
+              <p class="choice-feedback wn-feedback__body">{feedback()}</p>
+            </Show>
+          </div>
         </div>
         <Show when={remain()}>
-          <button type="button" class="action retry" part="retry" on:click={retry}>
-            {w.text('action.retry')}
+          <button
+            type="button"
+            class="action wn-btn wn-btn--secondary retry"
+            part="retry"
+            on:click={retry}
+          >
+            {iconElement('retry')} {w.text('action.retry')}
           </button>
         </Show>
       </Show>
@@ -259,7 +284,7 @@ const WebnubsTrueFalseSolid = defineSolidWidget(
       root.querySelector('.option[tabindex="0"]') ?? root.querySelector('.action'),
   },
   TrueFalse,
-  { styles: [STYLES] },
+  { styles: [STYLES, UI_CSS] },
 );
 
 export { WebnubsTrueFalseSolid as WidgetClass };

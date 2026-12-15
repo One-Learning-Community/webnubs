@@ -35,6 +35,7 @@
 // and this is the file where the temptation is strongest because the words are short.
 
 import { html, nothing } from 'lit';
+import { icon } from '@webnubs/widget-base/lit';
 
 /**
  * The three states an option can be in after submit, and the catalog key each resolves
@@ -73,52 +74,28 @@ export function markerKindFor(isCorrect, isSelected) {
 }
 
 /**
- * The three glyphs, as distinct SHAPES rather than as one shape in three colours.
- *
- * Each is 16 by 16, drawn in `currentColor`, and hidden from the accessibility tree because
- * the visible text beside it says the same thing. A glyph set that differed only by colour
- * would satisfy the letter of "a glyph, a label and a fill" and fail its purpose, so the
- * three are a check, a check inside a ring, and a cross — distinguishable in a greyscale
+ * The three glyphs, as distinct SHAPES rather than as one shape in three colours: a ringed
+ * check, a dashed ring with a check, and a ringed cross, from widget-base's shared icon set so
+ * they match every other widget's. Each is hidden from the accessibility tree because the
+ * visible text beside it says the same thing, and each is distinguishable in a greyscale
  * screenshot, which is the test worth applying to them.
  *
- * @type {Readonly<Record<string, () => unknown>>}
+ * @type {Readonly<Record<string, string>>}
  */
 const GLYPHS = Object.freeze(
   Object.assign(Object.create(null), {
-    correct: () => html`
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <path
-          d="M2 8.5 L6 12.5 L14 3.5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="square"
-        />
-      </svg>
-    `,
-    missed: () => html`
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" stroke-width="1.5" />
-        <path
-          d="M4.5 8.25 L7 10.75 L11.5 5.5"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.75"
-          stroke-linecap="square"
-        />
-      </svg>
-    `,
-    incorrect: () => html`
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-        <path
-          d="M3 3 L13 13 M13 3 L3 13"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="square"
-        />
-      </svg>
-    `,
+    correct: 'circle-check',
+    missed: 'circle-check-dashed',
+    incorrect: 'circle-x',
+  }),
+);
+
+/** The shared status tone each marker takes. */
+const TONES = Object.freeze(
+  Object.assign(Object.create(null), {
+    correct: 'success',
+    missed: 'success',
+    incorrect: 'danger',
   }),
 );
 
@@ -137,8 +114,8 @@ export function renderMarker(kind, label) {
   if (typeof kind !== 'string' || !Object.hasOwn(GLYPHS, kind)) return nothing;
 
   return html`
-    <span class="marker marker--${kind}">
-      ${GLYPHS[kind]()}
+    <span class="marker marker--${kind} wn-status wn-status--${TONES[kind]}">
+      ${icon(GLYPHS[kind])}
       <span class="marker-text">${label}</span>
     </span>
   `;
@@ -172,23 +149,29 @@ export function renderMarker(kind, label) {
  * @param {string} parts.scoreLine The resolved `{correct} of {total} correct` line.
  * @param {string|null} parts.verdict The resolved verdict, or `null` when no threshold is in
  *   force.
+ * @param {boolean|null} [parts.passed] Whether the verdict is a pass, which colours the line and
+ *   picks its icon; `null` (no threshold) leaves it uncoloured and without an icon.
  * @param {unknown} parts.band The author's range feedback, already rendered, or `nothing`.
  * @returns {unknown} A Lit template.
  */
-export function renderFeedbackRegion({ regionId, scoreLine, verdict, band }) {
+export function renderFeedbackRegion({ regionId, scoreLine, verdict, passed = null, band }) {
+  const tone = passed === null ? '' : passed ? 'wn-feedback--success' : 'wn-feedback--danger';
   return html`
-    <div class="feedback" part="feedback" id=${regionId} tabindex="-1">
-      <p class="score-line">${scoreLine}</p>
-      ${
-        typeof verdict === 'string' && verdict !== ''
-          ? html`<p class="verdict" part="verdict">${verdict}</p>`
-          : nothing
-      }
-      ${
-        band === nothing || band === null || band === undefined
-          ? nothing
-          : html`<div class="band">${band}</div>`
-      }
+    <div class="feedback wn-feedback ${tone}" part="feedback" id=${regionId} tabindex="-1">
+      ${passed === null ? nothing : icon(passed ? 'circle-check' : 'circle-x')}
+      <div class="feedback-text">
+        <p class="score-line">${scoreLine}</p>
+        ${
+          typeof verdict === 'string' && verdict !== ''
+            ? html`<p class="verdict wn-feedback__title" part="verdict">${verdict}</p>`
+            : nothing
+        }
+        ${
+          band === nothing || band === null || band === undefined
+            ? nothing
+            : html`<div class="band wn-feedback__body">${band}</div>`
+        }
+      </div>
     </div>
   `;
 }

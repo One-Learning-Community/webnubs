@@ -36,6 +36,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Authoring files
+    |--------------------------------------------------------------------------
+    |
+    | The editor's form schema, catalogs and migrations, served from private storage on this
+    | origin by webnubs/laravel's authoring route, under /author/files. Off unless authoring is
+    | switched on (D-10): AuthoringEnabled answers 404 otherwise.
+    |
+    */
+
+    'authoring' => [
+        'routes' => true,
+        'prefix' => 'author/files',
+        'middleware' => ['web', \App\Http\Middleware\AuthoringEnabled::class],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Learner delivery
     |--------------------------------------------------------------------------
     |

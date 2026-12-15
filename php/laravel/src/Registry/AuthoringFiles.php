@@ -3,6 +3,8 @@
 namespace WebNubs\Laravel\Registry;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Route;
+use LogicException;
 use RuntimeException;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
@@ -19,6 +21,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
  * hashed with the row's own integrity algorithm, compared in constant time, and those same
  * bytes are what is returned. A file that no longer matches its install record is never served.
  *
+ * The package's own route for these files is `routes/authoring.php`, off unless `webnubs.authoring.routes`.
  * This class is for authoring only. The render path never constructs it (MIGRATE-011).
  */
 final readonly class AuthoringFiles
@@ -35,6 +38,26 @@ final readonly class AuthoringFiles
             ->where('role', $role->value)
             ->where('locale', $role === FileRole::Catalog ? $locale : '')
             ->first();
+    }
+
+    /**
+     * The URL the editor fetches the row's bytes from: the package's authoring route, which names one
+     * set of bytes by the row's digest.
+     *
+     * @throws LogicException the route is not enabled (`webnubs.authoring.routes`)
+     */
+    public function url(InstalledModuleFile $file): string
+    {
+        if (! Route::has('webnubs.authoring.file')) {
+            throw new LogicException('The authoring-file route is off. Set webnubs.authoring.routes to true, or serve these files from your own route.');
+        }
+
+        return route('webnubs.authoring.file', [
+            'module' => $file->installed_module_id,
+            'role' => $file->role->value,
+            'locale' => $file->locale === '' ? '-' : $file->locale,
+            'digest' => self::digest($file),
+        ]);
     }
 
     /** The row's digest as it appears in a URL: the first 16 hex of its stored directory. */

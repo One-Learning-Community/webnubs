@@ -26,4 +26,11 @@ interface Placement
      * @param  array<string, mixed>  $created
      */
     public function remove(array $created): void;
+
+    /**
+     * Delete one placed name, and any directory that leaves empty. A name that is not there, or one
+     * that climbs out of the root, is ignored. The caller has already checked that nothing still
+     * uses the bytes: names are content-addressed, so another install may share one.
+     */
+    public function forget(string $path): void;
 }

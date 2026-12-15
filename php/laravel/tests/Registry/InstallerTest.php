@@ -247,6 +247,11 @@ final class InstallerTest extends PackageTestCase
                     {
                         $this->real->remove($created);
                     }
+
+                    public function forget(string $path): void
+                    {
+                        $this->real->forget($path);
+                    }
                 };
             }
         });
@@ -294,6 +299,11 @@ final class InstallerTest extends PackageTestCase
                     public function remove(array $created): void
                     {
                         $this->real->remove($created);
+                    }
+
+                    public function forget(string $path): void
+                    {
+                        $this->real->forget($path);
                     }
                 };
             }

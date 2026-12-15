@@ -30,12 +30,14 @@ use WebNubs\Laravel\Console\InstallCommand;
 use WebNubs\Laravel\Console\IntegrityCommand;
 use WebNubs\Laravel\Console\ManifestCommand;
 use WebNubs\Laravel\Console\OutdatedCommand;
+use WebNubs\Laravel\Console\UninstallCommand;
 use WebNubs\Laravel\Console\PlayerCommand;
 use WebNubs\Laravel\Console\RuntimeCommand;
 use WebNubs\Laravel\Delivery\ExternalsCheck;
 use WebNubs\Laravel\Delivery\Prebuilt\ActiveSets;
 use WebNubs\Laravel\Delivery\Prebuilt\PrebuiltSet;
 use WebNubs\Laravel\Registry\AuthoringFiles;
+use WebNubs\Laravel\Registry\Uninstaller;
 use WebNubs\Laravel\Registry\FormSchemaGate;
 use WebNubs\Laravel\Registry\Installer;
 use WebNubs\Laravel\Registry\Remote\Outdated;
@@ -64,6 +66,7 @@ final class WebNubsServiceProvider extends ServiceProvider
         $config = $this->app['config'];
         $config->set('webnubs.registry', array_replace($defaults['registry'], (array) $config->get('webnubs.registry', [])));
 
+        $config->set('webnubs.authoring', array_replace($defaults['authoring'], (array) $config->get('webnubs.authoring', [])));
         $config->set('webnubs.delivery', array_replace($defaults['delivery'], (array) $config->get('webnubs.delivery', [])));
 
         $sources = (array) $config->get('webnubs.sources', []);
@@ -111,6 +114,11 @@ final class WebNubsServiceProvider extends ServiceProvider
 
         $this->app->bind(WidgetInstaller::class, fn ($app) => new WidgetInstaller(
             $app->make(Installer::class),
+            $app['config']->get('webnubs.registry'),
+        ));
+
+        $this->app->bind(Uninstaller::class, fn ($app) => new Uninstaller(
+            $app->make(PlacementFactory::class),
             $app['config']->get('webnubs.registry'),
         ));
 
@@ -167,12 +175,16 @@ final class WebNubsServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'webnubs');
         Blade::componentNamespace('WebNubs\\Laravel\\Delivery\\View', 'webnubs');
 
+        if ($this->app['config']->get('webnubs.authoring.routes')) {
+            $this->loadRoutesFrom(__DIR__.'/../routes/authoring.php');
+        }
+
         if ($this->app['config']->get('webnubs.delivery.routes')) {
             $this->loadRoutesFrom(__DIR__.'/../routes/delivery.php');
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallCommand::class, IntegrityCommand::class, ManifestCommand::class, OutdatedCommand::class, RuntimeCommand::class, PlayerCommand::class]);
+            $this->commands([InstallCommand::class, IntegrityCommand::class, ManifestCommand::class, OutdatedCommand::class, UninstallCommand::class, RuntimeCommand::class, PlayerCommand::class]);
 
             $this->publishes([__DIR__.'/../config/webnubs.php' => config_path('webnubs.php')], 'webnubs-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'webnubs-migrations');

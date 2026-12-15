@@ -174,4 +174,37 @@ final class LocalPlacementTest extends PackageTestCase
 
         return $out;
     }
+
+    #[Test]
+    public function forget_unlinks_the_file_and_the_directories_it_leaves_empty_but_never_the_root(): void
+    {
+        File::ensureDirectoryExists($this->staging);
+        $placement = new LocalPlacement($this->root, $this->staging);
+        $created = [];
+        $placement->put('widgets/abc/x.js', 'one', hash('sha256', 'one'), $created);
+        $placement->put('widgets/def/y.js', 'two', hash('sha256', 'two'), $created);
+
+        $placement->forget('widgets/abc/x.js');
+
+        $this->assertFileDoesNotExist("{$this->root}/widgets/abc/x.js");
+        $this->assertDirectoryDoesNotExist("{$this->root}/widgets/abc");
+        $this->assertFileExists("{$this->root}/widgets/def/y.js", 'a sibling is untouched');
+
+        $placement->forget('widgets/def/y.js');
+        $this->assertDirectoryDoesNotExist("{$this->root}/widgets");
+        $this->assertDirectoryExists($this->root);
+    }
+
+    #[Test]
+    public function forget_of_a_missing_file_or_a_path_that_climbs_out_is_a_no_op(): void
+    {
+        File::ensureDirectoryExists($this->staging);
+        file_put_contents("{$this->base}/outside.txt", 'keep');
+        $placement = new LocalPlacement($this->root, $this->staging);
+
+        $placement->forget('widgets/none/x.js');
+        $placement->forget('../outside.txt');
+
+        $this->assertFileExists("{$this->base}/outside.txt");
+    }
 }

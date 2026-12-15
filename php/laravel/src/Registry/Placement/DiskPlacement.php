@@ -74,4 +74,17 @@ final class DiskPlacement implements Placement
             }
         }
     }
+
+    public function forget(string $path): void
+    {
+        if (in_array('..', explode('/', $path), true) || trim($path, '/') === '') {
+            return;
+        }
+
+        try {
+            $this->disk->delete($this->prefix === '' ? $path : "{$this->prefix}/{$path}");
+        } catch (Throwable) {
+            // best effort: an orphaned object is harmless
+        }
+    }
 }

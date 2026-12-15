@@ -30,15 +30,10 @@ final readonly class AuthoringFiles
         return $this->registry->file($module, $role, $locale);
     }
 
-    /** The digest-bearing URL the author page fetches the row's bytes from. */
+    /** The digest-bearing URL the author page fetches the row's bytes from: the package's authoring route. */
     public function url(InstalledModuleFile $file): string
     {
-        return route('author.file', [
-            'module' => $file->installed_module_id,
-            'role' => $file->role->value,
-            'locale' => $file->locale === '' ? '-' : $file->locale,
-            'digest' => self::digest($file),
-        ]);
+        return $this->registry->url($file);
     }
 
     /** The row's digest as it appears in a URL: the first 16 hex of its stored directory. */

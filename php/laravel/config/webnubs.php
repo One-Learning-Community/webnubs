@@ -37,6 +37,13 @@ return [
         ],
     ],
 
+    // The editor's files (form schema, catalogs, migrations) on the page's own origin.
+    'authoring' => [
+        'routes' => false,                    // register the authoring-file route
+        'prefix' => 'webnubs/authoring',      // URL prefix: <prefix>/<module id>/<role>/<locale or ->/<digest>
+        'middleware' => ['web'],              // add the host's authentication here; the package adds none
+    ],
+
     'delivery' => [
         'routes' => false,                    // register the default routes
         'prefix' => 'webnubs',                // URL prefix and route-name prefix (`webnubs.state.show`)

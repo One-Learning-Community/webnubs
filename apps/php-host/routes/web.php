@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\Grout\AuthorController;
-use App\Http\Controllers\Grout\AuthoringFileController;
 use App\Http\Controllers\Grout\CompositionController;
 use App\Http\Controllers\Grout\OperatorController;
 use App\Http\Controllers\Grout\WidgetThemeController;
@@ -41,8 +40,9 @@ Route::middleware([PlayerPolicyHeader::class.':inline', AuthoringEnabled::class]
         ->name('author.widget.show');
 });
 
-// The author page's save (D-08) and its authoring files (D-06). JSON and file bytes, not pages,
-// so outside the CSP group; in the web group for the session and CSRF. Off unless enabled (D-10).
+// The author page's save (D-08) and the composition operations. JSON, not pages, so outside the
+// CSP group; in the web group for the session and CSRF. Off unless enabled (D-10). The authoring
+// files are webnubs/laravel's route under /author/files, registered by config/webnubs.php `authoring`.
 Route::middleware(AuthoringEnabled::class)->group(function () {
     Route::put('/author/content/{content}/widgets/{widget}', [AuthorController::class, 'update'])
         ->middleware('throttle:grout')
@@ -63,17 +63,6 @@ Route::middleware(AuthoringEnabled::class)->group(function () {
         Route::put('/author/content/{content}/container', [CompositionController::class, 'updateContainer'])->name('author.compose.container');
         Route::put('/author/widgets/theme', [WidgetThemeController::class, 'update'])->name('author.widgets.theme');
     });
-
-    // Identity, never a path: a module id, a closed role set (never the element manifest), a
-    // locale or `-`, and the row's 16-hex digest.
-    Route::get('/author/files/{module}/{role}/{locale}/{digest}', AuthoringFileController::class)
-        ->where([
-            'module' => '[0-9]+',
-            'role' => 'form-schema|catalog|migrations',
-            'locale' => '-|[a-z]{2,3}(-[A-Za-z0-9]{1,8})*',
-            'digest' => '[0-9a-f]{16}',
-        ])
-        ->name('author.file');
 });
 
 // The learner endpoints (state, events, incidents, token refresh and the frame document) are

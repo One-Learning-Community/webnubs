@@ -177,4 +177,18 @@ final class DiskPlacementTest extends PackageTestCase
 
         $this->assertInstanceOf(DiskPlacement::class, (new PlacementFactory)->for('mem', 'grout', '/unused'));
     }
+
+    #[Test]
+    public function forget_deletes_one_named_object_and_nothing_else(): void
+    {
+        $disk = $this->disk();
+        $created = [];
+        $placement = new DiskPlacement($disk, 'grout');
+        $this->place($placement, 'widgets/abc/x.js', 'one', $created);
+        $this->place($placement, 'widgets/def/y.js', 'two', $created);
+
+        $placement->forget('widgets/abc/x.js');
+
+        $this->assertSame(['grout/widgets/def/y.js'], $disk->allFiles());
+    }
 }

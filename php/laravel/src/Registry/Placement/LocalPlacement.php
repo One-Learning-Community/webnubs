@@ -91,6 +91,26 @@ final class LocalPlacement implements Placement
         }
     }
 
+    public function forget(string $path): void
+    {
+        if (in_array('..', explode('/', $path), true) || trim($path, '/') === '') {
+            return;
+        }
+
+        $target = "{$this->root}/{$path}";
+        if (! is_file($target) && ! is_link($target)) {
+            return;
+        }
+        @unlink($target);
+
+        // Up to, never including, the root; rmdir only removes a directory that is left empty.
+        for ($dir = dirname($target); $dir !== $this->root && str_starts_with($dir, "{$this->root}/"); $dir = dirname($dir)) {
+            if (! @rmdir($dir)) {
+                break;
+            }
+        }
+    }
+
     /**
      * Write verified bytes to a fresh temp name in the staging directory, outside the web root.
      *

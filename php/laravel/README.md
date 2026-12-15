@@ -165,7 +165,8 @@ its hash keeps rendering the code it was authored against. Installing bytes you 
 that version current again. Use `InstalledModule::current()` for anything that lists or authors
 widgets, and `InstalledModule::findByIntegrity()` to look one up by hash.
 
-Two consequences. Nothing removes an old version yet, so they accumulate until an uninstall exists.
+Two consequences. `webnubs:uninstall` removes one (see "Removing a widget"), but nothing prunes them for you, so they
+accumulate until you do.
 And activating a runtime checks every installed version, including old ones: a runtime that can't
 supply an old version's externals is refused, naming it, because a page using that version would break.
 
@@ -174,7 +175,7 @@ supply an old version's externals is refused, naming it, because a page using th
 | Disk | Holds | Why |
 | --- | --- | --- |
 | Module disk | The module files, under `module_prefix`. | Learners load these, so it has to be reachable from the web. |
-| Authoring disk | The element manifest, form schema, catalogs and migrations files, under `authoring_prefix`, in a folder named for the digest. | Only authors read them. The editor loads them as code or data, and they must come from the page's own origin. The host serves authoring files itself; this disk is not meant to be public. |
+| Authoring disk | The element manifest, form schema, catalogs and migrations files, under `authoring_prefix`, in a folder named for the digest. | Only authors read them. The editor loads them as code or data, and they must come from the page's own origin. The package's authoring route serves them (see "Serving authoring files"); this disk is not meant to be public. |
 
 Either disk may be a local disk or any other Laravel filesystem driver. A local disk is written by
 hard link from a staging folder. Any other disk is written through the filesystem contract.
@@ -182,6 +183,30 @@ hard link from a staging folder. Any other disk is written through the filesyste
 `WebNubs\Laravel\Registry\AuthoringFiles` reads an installed widget's authoring files back. You
 find a file by its record (module, role, locale), never by a path from a request. `verifiedBytes()`
 hashes the bytes against the install record before it returns them, and throws if they differ.
+
+### Serving authoring files
+
+The editor needs a widget's form schema, catalogs and migrations on the page's own origin. The package
+has a route for them, off by default:
+
+```php
+// config/webnubs.php
+'authoring' => [
+    'routes' => true,
+    'prefix' => 'webnubs/authoring',               // <prefix>/<module id>/<role>/<locale or ->/<digest>
+    'middleware' => ['web', 'auth', 'can:author'], // yours; the package adds no authentication
+],
+```
+
+`AuthoringFiles::url($file)` gives the URL for an `InstalledModuleFile`. It throws if the route is off.
+A URL is built only from identities: a module id, a role (`form-schema`, `catalog` or `migrations`; the
+element manifest is never served), a locale or `-`, and the file's digest. Nothing from a request is a
+path. The bytes are read from the authoring disk and checked against the install record before they
+are sent, and a file that no longer matches answers 503 and is not sent. A digest that isn't the
+row's is a 404, so a URL names one set of bytes and is cached for a year.
+
+The migrations file is code. The route serves it for the editor only; nothing on the learner path
+references it.
 
 ### Installing from a registry
 
@@ -210,6 +235,10 @@ php artisan webnubs:install --package=@acme/widget          # shows what it foun
 php artisan webnubs:install --package=@acme/widget@1.2.0 --integrity=sha512-...   # approves that hash
 php artisan webnubs:outdated                                # lists widgets with a newer version
 ```
+
+`RegistryInstaller::inspect()` returns a `Candidate`. Its `hasFormSchema` says whether the package
+carries a form schema, so a wizard can refuse a widget the editor has no form for before it installs
+anything. The install preview prints the same fact.
 
 `--integrity` is how a script approves. There is no `--yes`: an install is approved by a person who has
 seen the hash, or by whoever names it. `--registry=<url>` asks a different registry for one run.
@@ -249,6 +278,22 @@ environment, not in the database. A token is sent only to its own registry's ori
 This doesn't check npm's signature or provenance, and it doesn't list or search widgets. The package
 trusts the registry to give the right hash for a version, and the person's approval to say it's the
 right widget.
+
+### Removing a widget
+
+```bash
+php artisan webnubs:uninstall @acme/widget                       # every version, after asking
+php artisan webnubs:uninstall @acme/widget --integrity=sha256-…  # one version
+php artisan webnubs:uninstall @acme/widget --force               # don't ask
+```
+
+`Uninstaller::widget($name)` and `Uninstaller::version($name, $integrity)` do the same from code, and
+return an `UninstallReport`. A version is named by its hash, in hex or base64. The current version can't
+go while older ones stay: remove the whole widget, or install the version you want to keep so it
+becomes current. Files are shared by content, so a file goes only when no remaining version uses it.
+
+The package can't see your content. If any of it still names a version you remove, that placement
+stops rendering and says the module isn't installed. Check your content first.
 
 ### Where the integrity value comes from
 
@@ -308,6 +353,8 @@ exits non-zero when it refuses.
 `php artisan webnubs:outdated` lists the installed widgets that have a newer version in their registry.
 It changes nothing.
 
+`php artisan webnubs:uninstall <name> [--integrity=<value>] [--force]` removes a widget or one version.
+
 `php artisan webnubs:integrity <file>` prints a file's integrity value, `sha512-<base64>`, on one line:
 the value the install commands take as `--integrity`.
 
@@ -346,7 +393,8 @@ Publish it with `php artisan vendor:publish --tag=webnubs-config`. The keys sit 
 | `http_timeout` | 30 | Seconds one registry request may take, reading its body included. |
 | `http_connect_timeout` | 5 | Seconds to connect to a registry. |
 
-Registries are set under `webnubs.sources`; see "Installing from a registry".
+Registries are set under `webnubs.sources`; see "Installing from a registry". The authoring route is set
+under `webnubs.authoring` (`routes`, `prefix`, `middleware`); see "Serving authoring files".
 
 ### Tables
 
@@ -558,7 +606,9 @@ if you list one twice, or list an id your `ContentResolver` doesn't know.
 A placement can fail without taking the page down. If content names a module that isn't installed,
 or names a `configVersion` the module's form schema isn't at, that placement shows the reason in its
 own status line and the rest still mount. If the runtime or the player isn't installed, the page
-throws `RuntimeNotInstalled` or `PlayerNotInstalled`.
+throws `RuntimeNotInstalled` or `PlayerNotInstalled`. A page that only views or edits content needs the
+runtime alone: `RuntimeImportMap::forPage()` maps the runtime, and adds the player's entries only when a
+player is installed.
 
 To write the markup yourself, ask `PlayerPage` for the data:
 

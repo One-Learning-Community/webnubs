@@ -99,14 +99,14 @@ describe('the shared look (widget polish, 2026-12-14)', () => {
     expect(retry.querySelector('svg.wn-icon')).not.toBeNull();
   });
 
-  test('a right answer turns its row and the feedback line green', async () => {
+  test('a right answer turns its row and the feedback line the success colour', async () => {
     recordingHost();
     const element = await mount(VALID);
     await choose(element, 0);
     await check(element);
     await wait(250);
     expect(options(element)[0].classList.contains('is-correct')).toBe(true);
-    expect(getComputedStyle(options(element)[0]).borderTopColor).toBe('rgb(23, 85, 42)');
+    expect(getComputedStyle(options(element)[0]).borderTopColor).toBe('rgb(3, 88, 124)');
     expect(one(element, '.feedback').classList.contains('wn-feedback--success')).toBe(true);
   });
 });

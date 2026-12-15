@@ -105,8 +105,8 @@ const TOKEN_DEFAULTS = Object.freeze({
   '--wn-motion-duration': '120ms',
   // The shared UI sheet's (widget-base `./ui`, 2026-12-14): control radius and the result green.
   '--wn-radius': '8px',
-  '--wn-success': '#17552a',
-  '--wn-success-tint': '#e9f4ec',
+  '--wn-success': '#03587c',
+  '--wn-success-tint': '#edf5f8',
 });
 
 /**

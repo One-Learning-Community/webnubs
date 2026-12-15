@@ -68,15 +68,15 @@ function mount(markup, { dir, hostStyle } = {}) {
 const css = (el, prop) => getComputedStyle(el).getPropertyValue(prop).trim();
 
 describe('the shared stylesheet', () => {
-  it('colours a correct row green, a wrong one red, and dashes a missed one', () => {
+  it('colours a correct row with success, a wrong one with danger, and dashes a missed one', () => {
     const { q, host } = mount(html`
       <div class="wn-option is-correct">a</div>
       <div class="wn-option is-incorrect">b</div>
       <div class="wn-option is-missed">c</div>
       <div class="wn-option is-selected">d</div>
     `);
-    expect(css(q('.is-correct'), 'border-top-color')).toBe('rgb(23, 85, 42)');
-    expect(css(q('.is-correct'), 'background-color')).toBe('rgb(233, 244, 236)');
+    expect(css(q('.is-correct'), 'border-top-color')).toBe('rgb(3, 88, 124)');
+    expect(css(q('.is-correct'), 'background-color')).toBe('rgb(237, 245, 248)');
     expect(css(q('.is-incorrect'), 'border-top-color')).toBe('rgb(143, 30, 24)');
     expect(css(q('.is-missed'), 'border-top-style')).toBe('dashed');
     expect(css(q('.is-selected'), 'border-top-color')).toBe('rgb(21, 74, 158)');

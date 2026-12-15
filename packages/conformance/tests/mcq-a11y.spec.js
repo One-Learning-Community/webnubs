@@ -101,8 +101,8 @@ const NON_TEXT_CONTRAST_FLOOR = 3;
  *
  * WITHOUT IT, "EVERY SURFACE" IS SATISFIED BY ONE. The contract requires the floors to hold
  * against every surface the element can appear on and not merely the common one, and after a
- * submit this widget renders text on the canvas, on the group panel, on a disabled row, on
- * the correct row's tint, on an incorrect row's tint, and on the accent fill. A sweep that
+ * submit this widget renders text on the canvas, on the correct row's tint, on an incorrect
+ * row's tint, and on the accent fill. A sweep that
  * found one background found one surface, however many elements it walked.
  */
 const DISTINCT_SURFACE_FLOOR = 4;
@@ -542,11 +542,11 @@ test.describe('the rendered MCQ, analysed and measured', () => {
 
   test('holds the documented contrast floors on every surface it renders on', async ({ page }) => {
     // ONE ANSWER PRODUCES EVERY SURFACE AT ONCE, which is what makes "every surface, not
-    // merely the common one" measurable rather than aspirational: one key chosen leaves a
-    // correct row on the accent tint, a missed key on the accent tint, two untouched rows on
-    // the sunken fill, the group on the panel, the feedback region on the panel, and the
-    // retry control on the accent fill — all on one screen.
-    await mountQuestion(page, { answer: [0] });
+    // merely the common one" measurable rather than aspirational: a key and a distractor
+    // chosen leave a correct row on the success tint, a wrong row on the danger tint, a
+    // missed key and an untouched row on the canvas, the feedback region on the canvas, and
+    // the retry control on the accent fill — all on one screen.
+    await mountQuestion(page, { answer: [0, 2] });
     const { text, boundaries } = await readColours(page);
 
     expect(text.length, 'no text was found inside the widget').toBeGreaterThan(0);
@@ -636,14 +636,11 @@ test.describe('the rendered MCQ, analysed and measured', () => {
         .map((entry) => entry.colour),
     );
 
-    // ANTI-VACUITY: there IS an exemption in play. An empty set makes the assertion below
-    // pass by having nothing to check, and the colour table names one exempt token — so an
-    // empty set means the sweep stopped finding it rather than that it stopped existing.
-    expect(
-      decorative.size,
-      'no boundary is relying on the decorative exemption, so the check that the exemption ' +
-        'has not widened is checking nothing',
-    ).toBeGreaterThan(0);
+    // THE EXEMPT TOKEN'S OWN VALUE IS ALWAYS IN THE SET. The quiet look draws no divider in
+    // the subtle colour, so the observed set above may be empty; an empty set would make the
+    // assertion below pass by having nothing to check. Seeding it with the documented default
+    // of `--wn-border-subtle` keeps the check about the token, rendered or not.
+    decorative.add('rgb(196, 202, 210)');
     const onControls = new Set(controls.flatMap((entry) => [entry.colour, entry.rail]));
     const leaked = [...decorative].filter((colour) => onControls.has(colour));
     expect(

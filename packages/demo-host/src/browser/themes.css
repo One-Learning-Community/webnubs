@@ -24,20 +24,22 @@
   --wn-danger: #ff9b92;
   --wn-danger-tint: #3d1d1b;
   --wn-on-danger: #1a0705;
-  --wn-success: #7fd69a;
-  --wn-success-tint: #17301f;
+  --wn-success: #2ac5f4;
+  --wn-success-tint: #152b32;
 
   /* Raised contrast: what this theme becomes when the learner asks for more contrast. Muted
      text and borders already become full-strength text without these; they only push the
-     theme further. Every text pair clears the 7:1 floor; the lowest is danger on the sunken
-     surface at 8.33:1 (fg 14.23–21:1, accent 8.4–12.39:1, danger 8.33–12.29:1 across
-     surface, panel, sunken and both tints; on-accent 11.05:1, on-danger 11.41:1). Success is 8.11–10.25:1 across the surfaces and its own
-     tint before raising, and raised success is 14.58:1 on black. */
+     theme further. Every text pair clears the 7:1 floor; the lowest is success on the sunken
+     surface at 7.04:1 (fg 14.23–21:1, accent 8.4–12.39:1, danger 8.33–12.29:1 across
+     surface, panel, sunken and both tints; on-accent 11.05:1, on-danger 11.41:1). Success is 7.04–8.89:1
+     across the surfaces and its own tint before raising, and raised success is 12.06:1 on
+     black. Success is a light petrol blue, not a green: no green holding 7:1 stays apart
+     from danger under protanopia or deuteranopia (the MCQ conformance check). */
   --wn-contrast-more-fg: #ffffff;
   --wn-contrast-more-surface: #000000;
   --wn-contrast-more-accent: #a9c8ff;
   --wn-contrast-more-danger: #ffb3ab;
-  --wn-contrast-more-success: #9be8b2;
+  --wn-contrast-more-success: #70cfff;
 
   /* Shape and spacing: the widgets' defaults, declared so the probe covers every token. */
   --wn-border-width: 1px;

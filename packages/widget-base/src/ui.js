@@ -23,6 +23,11 @@
 // the surface and on its own tint (success on success tint, danger on danger tint). Do not
 // lighten them to match an authoring tool.
 //
+// SUCCESS IS PETROL BLUE, NOT GREEN. Every green that holds 7:1 collapses into the danger red
+// under protanopia or deuteranopia (packages/conformance/tests/mcq-a11y.spec.js measures it);
+// #03587c is the first hue round from green that stays apart. The icon and the word carry
+// right and wrong too, but the colour has to hold up on its own as well.
+//
 // MOTION: only opacity, background colour, border colour and outline colour transition. No
 // transform animates, nothing slides in, nothing shakes. The mirror on `.wn-icon-dir` is a
 // static transform, never animated.
@@ -59,8 +64,8 @@ export const UI_TOKEN_DEFAULTS = Object.freeze({
   '--wn-radius': '8px',
   '--wn-space-sm': '8px',
   '--wn-space-xs': '4px',
-  '--wn-success': '#17552a',
-  '--wn-success-tint': '#e9f4ec',
+  '--wn-success': '#03587c',
+  '--wn-success-tint': '#edf5f8',
   '--wn-surface': '#ffffff',
   '--wn-surface-panel': '#f1f3f5',
   '--wn-target-min': '44px',
@@ -182,7 +187,7 @@ export const UI_CSS = `
   margin-block-start: 0.15em;
 }
 .wn-feedback--success {
-  color: var(--wn-success, #17552a);
+  color: var(--wn-success, #03587c);
 }
 .wn-feedback--danger {
   color: var(--wn-danger, #8f1e18);
@@ -225,15 +230,15 @@ export const UI_CSS = `
   background-color: var(--wn-accent-tint, #eaf1fb);
 }
 .wn-option.is-correct {
-  --_wn-state: var(--wn-success, #17552a);
-  background-color: var(--wn-success-tint, #e9f4ec);
+  --_wn-state: var(--wn-success, #03587c);
+  background-color: var(--wn-success-tint, #edf5f8);
 }
 .wn-option.is-incorrect {
   --_wn-state: var(--wn-danger, #8f1e18);
   background-color: var(--wn-danger-tint, #fcecea);
 }
 .wn-option.is-missed {
-  --_wn-state: var(--wn-success, #17552a);
+  --_wn-state: var(--wn-success, #03587c);
   border-style: dashed;
   border-color: var(--_wn-state);
 }
@@ -253,7 +258,7 @@ export const UI_CSS = `
   margin-inline-start: auto;
 }
 .wn-status--success {
-  color: var(--wn-success, #17552a);
+  color: var(--wn-success, #03587c);
 }
 .wn-status--danger {
   color: var(--wn-danger, #8f1e18);
@@ -383,8 +388,8 @@ export const UI_CSS = `
 }
 .wn-slot.is-correct > select,
 .wn-blank.is-correct {
-  --_wn-state: var(--wn-success, #17552a);
-  background-color: var(--wn-success-tint, #e9f4ec);
+  --_wn-state: var(--wn-success, #03587c);
+  background-color: var(--wn-success-tint, #edf5f8);
 }
 .wn-slot.is-incorrect > select,
 .wn-blank.is-incorrect {

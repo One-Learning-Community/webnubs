@@ -21,7 +21,7 @@ afterEach(teardown);
 const all = (element, selector) => [...element.renderRoot.querySelectorAll(selector)];
 
 describe('typed blanks', () => {
-  test('are boxes, dashed while empty, then green or red with a status after checking', async () => {
+  test('are boxes, dashed while empty, then success or danger with a status after checking', async () => {
     recordingHost();
     const element = await mount(VALID);
     const [first, second] = blanks(element);
@@ -37,7 +37,7 @@ describe('typed blanks', () => {
     await wait(250);
     expect(blanks(element)[0].classList.contains('is-correct')).toBe(true);
     expect(blanks(element)[1].classList.contains('is-incorrect')).toBe(true);
-    expect(getComputedStyle(blanks(element)[0]).borderTopColor).toBe('rgb(23, 85, 42)');
+    expect(getComputedStyle(blanks(element)[0]).borderTopColor).toBe('rgb(3, 88, 124)');
     const [right, wrong] = all(element, '.mark');
     expect(right.classList.contains('wn-status--success')).toBe(true);
     expect(wrong.classList.contains('wn-status--danger')).toBe(true);

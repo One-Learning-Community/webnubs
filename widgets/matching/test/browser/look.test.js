@@ -59,7 +59,7 @@ describe('the match table', () => {
     await wait(250);
     expect(slot(0).classList.contains('is-correct')).toBe(true);
     expect(slot(1).classList.contains('is-incorrect')).toBe(true);
-    expect(getComputedStyle(slots(element)[0]).borderTopColor).toBe('rgb(23, 85, 42)');
+    expect(getComputedStyle(slots(element)[0]).borderTopColor).toBe('rgb(3, 88, 124)');
     const [right, wrong] = all(element, '.mark');
     expect(right.classList.contains('wn-status--success')).toBe(true);
     expect(wrong.classList.contains('wn-status--danger')).toBe(true);

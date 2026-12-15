@@ -24,11 +24,11 @@
 // wrong and never learns which answer was right, which is the entire value of showing the
 // breakdown at all.
 //
-// THERE IS NO SUCCESS GREEN HERE, AND THE ABSENCE IS AN ACCESSIBILITY DECISION RATHER THAN A
+// THE SUCCESS COLOUR IS NOT GREEN, AND THE ABSENCE IS AN ACCESSIBILITY DECISION RATHER THAN A
 // CONSISTENCY ONE. Red against green is the single worst pairing available: a correct and
 // incorrect distinction carried by those two hues is invisible to a large minority of men.
-// Correct is the accent, which the selected mark already is, so a selected-and-correct option
-// reads as one thing rather than as two colours agreeing.
+// Correct takes `--wn-success`, a petrol blue that stays apart from the danger red under every
+// simulated deficiency, and the icon and the word carry the result as well.
 //
 // THIS MODULE IMPORTS `lit` AND NOTHING ELSE. Every display string arrives already resolved
 // from the caller's catalog: a literal here would be an untranslatable string in a component,

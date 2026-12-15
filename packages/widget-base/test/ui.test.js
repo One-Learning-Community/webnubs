@@ -51,8 +51,8 @@ describe('UI_CSS', () => {
   });
 
   it('declares the success colours', () => {
-    expect(UI_TOKEN_DEFAULTS['--wn-success']).toBe('#17552a');
-    expect(UI_TOKEN_DEFAULTS['--wn-success-tint']).toBe('#e9f4ec');
+    expect(UI_TOKEN_DEFAULTS['--wn-success']).toBe('#03587c');
+    expect(UI_TOKEN_DEFAULTS['--wn-success-tint']).toBe('#edf5f8');
   });
 
   it('holds 7:1 for result text on the surface and on its own tint', () => {

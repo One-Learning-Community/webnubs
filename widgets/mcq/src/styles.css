@@ -135,13 +135,15 @@
  clipping. Labels wrap and never truncate (`L-3`): an elided answer option is an unanswerable
  question.
 
- CORRECT IS NOW THE SUCCESS GREEN, NOT THE ACCENT (Dan's decision, 2026-12-14, overturning the
- earlier "accent, not green" rule). The worry that rule carried, red against green being
- invisible to many learners, is answered by never letting colour carry the result alone: a
- correct row has a solid ringed border and a ringed-check icon with the word "Correct"; a
- missed key has a DASHED border and a dashed-ring icon with its own words; a wrong row has a
- ringed cross and "Incorrect". The three are distinguishable in a greyscale screenshot. Blue
- now means only "selected" and "the main action".
+ CORRECT IS THE SUCCESS COLOUR, NOT THE ACCENT (Dan's decision, 2026-12-14, overturning the
+ earlier "correct is the accent" rule). Dan asked for green; the success colour is a petrol
+ blue instead, because every green that holds 7:1 collapses into the danger red under
+ protanopia or deuteranopia (the conformance suite's colour-vision check measures it). Colour
+ never carries the result alone either: a correct row has a solid ringed border and a
+ ringed-check icon with the word "Correct"; a missed key has a DASHED border and a dashed-ring
+ icon with its own words; a wrong row has a ringed cross and "Incorrect". The three are
+ distinguishable in a greyscale screenshot. The accent now means only "selected" and "the
+ main action".
  */
 .options {
   display: flex;

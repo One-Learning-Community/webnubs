@@ -195,8 +195,8 @@ const TOKEN_DEFAULTS = Object.freeze({
   // Motion — `A-15`.
   '--wn-motion-duration': '120ms',
   '--wn-radius': '8px',
-  '--wn-success': '#17552a',
-  '--wn-success-tint': '#e9f4ec',
+  '--wn-success': '#03587c',
+  '--wn-success-tint': '#edf5f8',
 });
 
 /**

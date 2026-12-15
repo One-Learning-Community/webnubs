@@ -356,7 +356,7 @@ describe('attempt-start', () => {
     expect(right.querySelector('.wn-status.wn-status--success')).not.toBeNull();
     expect(missed.querySelector('.wn-status.wn-status--success')).not.toBeNull();
     expect(wrong.querySelector('.wn-status.wn-status--danger')).not.toBeNull();
-    expect(getComputedStyle(right).borderTopColor).toBe('rgb(23, 85, 42)');
+    expect(getComputedStyle(right).borderTopColor).toBe('rgb(3, 88, 124)');
     expect(one(element, '.feedback').classList.contains('wn-feedback')).toBe(true);
     expect(element.shadowRoot.adoptedStyleSheets.length).toBeGreaterThanOrEqual(3);
   });

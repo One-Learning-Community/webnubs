@@ -48,7 +48,8 @@ concurrency:
 
 env:
   PREFIX: php/laravel
-  MIRROR: git@github.com:One-Learning-Community/webnubs-laravel.git
+  MIRROR_HOST: github.com
+  MIRROR_REPO: One-Learning-Community/webnubs-laravel
 
 jobs:
   split:
@@ -128,7 +129,7 @@ jobs:
           # Check it against https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
           echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND='ssh -i ~/.ssh/mirror_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes'
-          git remote add mirror "$MIRROR"
+          git remote add mirror "git@${MIRROR_HOST}:${MIRROR_REPO}.git"
           if [ "$REF_TYPE" = tag ]; then
             git push mirror "$HEAD:refs/tags/$TAG"
           else

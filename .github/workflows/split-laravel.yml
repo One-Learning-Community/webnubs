@@ -1,0 +1,133 @@
+# Keep the read-only Composer mirror of php/laravel up to date.
+#
+# Packagist needs a composer.json at a repository root, and the Laravel package lives in
+# `php/laravel` of this monorepo. This workflow splits that folder's history into a mirror
+# repository, `One-Learning-Community/webnubs-laravel`, which Packagist reads. The mirror is a
+# product of this repo: nobody edits it, issues and pull requests belong here.
+#
+#   - a push to main that touches php/laravel/ pushes the split to the mirror's `main`;
+#   - a tag `laravel/vX.Y.Z` pushes the tag `vX.Y.Z`, at the split commit, to the mirror. Composer's
+#     versions are git tags, so tagging is how the package is released;
+#   - a manual run does a DRY RUN by default: it computes the split and reports its head, and pushes
+#     nothing. Untick `dry_run` to push.
+#
+# The split is plain `git subtree split`, with no third-party tool or download. It is deterministic,
+# so the same history always yields the same commits and a push is a fast-forward.
+#
+# The only credential is a deploy key with write access to the mirror and nothing else, kept as the
+# secret LARAVEL_MIRROR_DEPLOY_KEY. Until that secret exists, a push to main skips quietly.
+#
+# Every action is pinned by full commit SHA, with its version in a comment.
+
+name: split-laravel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'php/laravel/**'
+      - '.github/workflows/split-laravel.yml'
+    tags: ['laravel/v*']
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Compute the split and report it, push nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: split-laravel
+  cancel-in-progress: false
+
+env:
+  PREFIX: php/laravel
+  MIRROR: git@github.com:One-Learning-Community/webnubs-laravel.git
+
+jobs:
+  split:
+    name: split php/laravel to the mirror
+    if: github.repository == 'One-Learning-Community/webnubs'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out with full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Work out what to push
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          KEY: ${{ secrets.LARAVEL_MIRROR_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" = tag ]; then
+            tag="${REF_NAME#laravel/}"
+            if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+              echo "::error::The tag $REF_NAME is not laravel/vX.Y.Z (or a pre-release such as laravel/v0.2.0-rc.1)."
+              exit 1
+            fi
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$EVENT" = workflow_dispatch ] && [ "$DRY_RUN" = true ]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            echo "A dry run: the split is computed and nothing is pushed." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -z "$KEY" ]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            if [ "$EVENT" = workflow_dispatch ] || [ "$REF_TYPE" = tag ]; then
+              echo "::error::LARAVEL_MIRROR_DEPLOY_KEY is not set, so nothing can be pushed."
+              exit 1
+            fi
+            echo "::notice::The mirror is not configured yet (no LARAVEL_MIRROR_DEPLOY_KEY); skipping the push."
+          else
+            echo "push=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Split the history of php/laravel
+        id: split
+        run: |
+          set -euo pipefail
+          git config user.name  "split-laravel"
+          git config user.email "split-laravel@users.noreply.github.com"
+          head="$(git subtree split --prefix="$PREFIX" "$GITHUB_SHA")"
+          test -n "$head"
+          git ls-tree --name-only "$head" | grep -qx composer.json
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          {
+            echo "Split head: \`$head\`"
+            echo
+            echo "Root of the split:"
+            echo '```'
+            git ls-tree --name-only "$head"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push to the mirror
+        if: steps.plan.outputs.push == 'true'
+        env:
+          KEY: ${{ secrets.LARAVEL_MIRROR_DEPLOY_KEY }}
+          HEAD: ${{ steps.split.outputs.head }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/mirror_key
+          chmod 600 ~/.ssh/mirror_key
+          # GitHub's published ed25519 host key, so the first connection is not taken on trust.
+          # Check it against https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND='ssh -i ~/.ssh/mirror_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes'
+          git remote add mirror "$MIRROR"
+          if [ "$REF_TYPE" = tag ]; then
+            git push mirror "$HEAD:refs/tags/$TAG"
+          else
+            git push mirror "$HEAD:refs/heads/main"
+          fi
+          rm -f ~/.ssh/mirror_key

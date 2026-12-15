@@ -2,12 +2,15 @@
 '@webnubs/build-config': minor
 '@webnubs/conformance': minor
 '@webnubs/content-validate': minor
+'@webnubs/editor': minor
 '@webnubs/eslint-config': minor
 '@webnubs/form-schema': minor
+'@webnubs/host-runtime': minor
 '@webnubs/installer': minor
 '@webnubs/markdown-dom': minor
 '@webnubs/markdown': minor
 '@webnubs/migrate': minor
+'@webnubs/player': minor
 '@webnubs/protocol-types': minor
 '@webnubs/studio-editor': minor
 '@webnubs/telemetry-scorm12': minor

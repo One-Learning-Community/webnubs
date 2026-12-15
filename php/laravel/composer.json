@@ -4,6 +4,11 @@
     "type": "library",
     "license": "Apache-2.0",
     "keywords": ["grout", "webnubs", "laravel", "learning content", "json schema"],
+    "homepage": "https://github.com/One-Learning-Community/webnubs",
+    "support": {
+        "issues": "https://github.com/One-Learning-Community/webnubs/issues",
+        "source": "https://github.com/One-Learning-Community/webnubs/tree/main/php/laravel"
+    },
     "require": {
         "php": "^8.5",
         "illuminate/console": "^13.0",

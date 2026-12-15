@@ -178,10 +178,10 @@ describe('inert-swap-animated', () => {
     expect(back.hasAttribute('inert')).toBe(true);
     expect(front.getAttribute('aria-hidden')).toBeNull();
     expect(back.getAttribute('aria-hidden')).toBe('true');
-    expect(one(element, 'button.flip').getAttribute('aria-expanded')).toBe('false');
+    expect(one(element, 'button.flip').textContent.trim()).toBe('Show back');
   });
 
-  it('reports itself expanded in the activation task, before the faces swap', async () => {
+  it('names the next side in the activation task, before the faces swap', async () => {
     const element = track(await mountWithMotion(threeCardDeck(), false));
     const card = one(element, '.card');
     const front = one(element, '.face--front');
@@ -196,7 +196,7 @@ describe('inert-swap-animated', () => {
     // screen reader reads the old value.
     flip.click();
 
-    expect(flip.getAttribute('aria-expanded')).toBe('true');
+    expect(flip.textContent.trim()).toBe('Show front');
     expect(card.classList.contains('card--flipped')).toBe(true);
     expect(front.hasAttribute('inert')).toBe(false);
     expect(back.hasAttribute('inert')).toBe(true);
@@ -277,14 +277,14 @@ describe('inert-swap-animated', () => {
     expect(one(element, '.card').contains(flip)).toBe(false);
   });
 
-  it('gives the flip control one constant name that carries no card text', async () => {
-    // `G-2` and `C-5`. The label and the expanded state are two channels for one fact, and two
-    // channels can contradict: "Show front, expanded, button" is a sentence with two subjects.
-    // The disclosure pattern keeps the label constant and lets the state carry the state.
+  it('names the flip control for the next side, and never with card text', async () => {
+    // `G-2`, and `C-5` as revised in the widget polish (2026-12-14): the name says what the
+    // control does next ("Show back", then "Show front") and the expanded state is gone, so there
+    // is one channel and nothing to contradict it. It still never carries card text.
     const element = track(await mountWithMotion(revealedTextDeck(), false));
     const card = one(element, '.card');
     const flip = one(element, 'button.flip');
-    const label = enCatalog['flashcard.flip.label'];
+    const label = enCatalog['flashcard.flip.show.back'];
 
     // No hidden name to diverge from the visible one: the accessible name is computed from
     // contents, so the visible text IS the name.
@@ -295,14 +295,14 @@ describe('inert-swap-animated', () => {
     flip.click();
     await until(() => !pendingSwap(card).pending);
 
-    expect(flip.textContent.trim()).toBe(label);
+    expect(flip.textContent.trim()).toBe(enCatalog['flashcard.flip.show.front']);
     expect(flip.textContent).not.toContain('zarquon');
     expect(flip.textContent).not.toContain('What is the marker?');
   });
 });
 
 describe('inert-swap-reduced', () => {
-  it('changes the expanded state, the visible face and the inert attribute in one task', async () => {
+  it('changes the flip label, the visible face and the inert attribute in one task', async () => {
     // CRITERION 2 OF THIS PHASE, FIRST HALF: the swap is SYNCHRONOUS, and that is a different
     // path rather than the same path with a zero delay — `setTimeout(fn, 0)` is still a task
     // boundary, and this assertion would fail against one.
@@ -318,7 +318,7 @@ describe('inert-swap-reduced', () => {
 
     flip.click();
 
-    expect(flip.getAttribute('aria-expanded')).toBe('true');
+    expect(flip.textContent.trim()).toBe('Show front');
     expect(front.hasAttribute('inert')).toBe(true);
     expect(back.hasAttribute('inert')).toBe(false);
     expect(front.getAttribute('aria-hidden')).toBe('true');
@@ -427,7 +427,7 @@ describe('inert-swap-cancelled', () => {
 
     flip.click();
     expect(pendingSwap(card)).toEqual({ pending: true, target: 'front' });
-    expect(flip.getAttribute('aria-expanded')).toBe('false');
+    expect(flip.textContent.trim()).toBe('Show back');
 
     await until(() => !pendingSwap(card).pending);
 

@@ -197,7 +197,7 @@ describe('deck-navigation', () => {
     one(element, '.next').click();
     await settle(element);
     expect(boundaryState(element)).toEqual({ previous: 'false', next: 'true' });
-    expect(positionText(element)).toBe('Card 3 of 3');
+    expect(positionText(element)).toBe('3 of 3');
   });
 
   it('gives neither control the disabling attribute in any state, on either deck size', async () => {
@@ -241,9 +241,9 @@ describe('deck-navigation', () => {
     one(element, '.previous').click();
     await settle(element);
 
-    expect(positionText(element)).toBe('Card 1 of 3');
+    expect(positionText(element)).toBe('1 of 3');
     expect(showingLabel(element)).toBe('Back');
-    expect(one(element, '.flip').getAttribute('aria-expanded')).toBe('true');
+    expect(one(element, '.flip').textContent.trim()).toBe('Show front');
     expect(host.announcements).toHaveLength(announcementsBefore);
     expect(host.events).toHaveLength(eventsBefore);
   });
@@ -261,11 +261,11 @@ describe('deck-navigation', () => {
     one(element, '.next').click();
     await settle(element);
 
-    expect(positionText(element)).toBe('Card 2 of 3');
+    expect(positionText(element)).toBe('2 of 3');
     expect(showingLabel(element)).toBe('Front');
     expect(one(element, '.face--front').hasAttribute('inert')).toBe(false);
     expect(one(element, '.face--back').hasAttribute('inert')).toBe(true);
-    expect(one(element, '.flip').getAttribute('aria-expanded')).toBe('false');
+    expect(one(element, '.flip').textContent.trim()).toBe('Show back');
     expect(one(element, '.card').classList.contains('card--flipped')).toBe(false);
   });
 
@@ -281,12 +281,12 @@ describe('deck-navigation', () => {
     one(element, '.flip').click();
     await settle(element);
     expect(showingLabel(element)).toBe('Back');
-    expect(one(element, '.flip').getAttribute('aria-expanded')).toBe('true');
+    expect(one(element, '.flip').textContent.trim()).toBe('Show front');
 
     one(element, '.flip').click();
     await settle(element);
     expect(showingLabel(element)).toBe('Front');
-    expect(one(element, '.flip').getAttribute('aria-expanded')).toBe('false');
+    expect(one(element, '.flip').textContent.trim()).toBe('Show back');
   });
 
   it('reads a one-card deck in the singular plural category', async () => {
@@ -377,7 +377,7 @@ describe('deck-boundary-focus', () => {
     one(element, '.next').click();
     await settle(element);
 
-    expect(positionText(element)).toBe('Card 3 of 3');
+    expect(positionText(element)).toBe('3 of 3');
     expect(one(element, '.next').getAttribute('aria-disabled')).toBe('true');
 
     // Named rather than compared, so the failure line SAYS where focus went. `expected
@@ -426,7 +426,7 @@ describe('deck-boundary-focus', () => {
     one(element, '.next').click();
     await settle(element);
 
-    expect(positionText(element)).toBe('Card 2 of 3');
+    expect(positionText(element)).toBe('2 of 3');
     expect(document.activeElement).toBe(anchor);
     expect(focusedIn(element)).toBeNull();
   });
@@ -442,11 +442,9 @@ describe('deck-keys-inert', () => {
       const event = press(flip, key);
 
       expect(`${key}: ${event.defaultPrevented}`).toBe(`${key}: false`);
-      expect(`${key}: ${positionText(element)}`).toBe(`${key}: Card 1 of 3`);
+      expect(`${key}: ${positionText(element)}`).toBe(`${key}: 1 of 3`);
       expect(`${key}: ${showingLabel(element)}`).toBe(`${key}: Front`);
-      expect(`${key}: ${one(element, '.flip').getAttribute('aria-expanded')}`).toBe(
-        `${key}: false`,
-      );
+      expect(`${key}: ${one(element, '.flip').textContent.trim()}`).toBe(`${key}: Show back`);
     }
   });
 
@@ -457,7 +455,7 @@ describe('deck-keys-inert', () => {
     const element = track(await mountWithMotion(threeCardDeck(), NO_MOTION));
     one(element, '.next').click();
     await settle(element);
-    expect(positionText(element)).toBe('Card 2 of 3');
+    expect(positionText(element)).toBe('2 of 3');
 
     for (const key of READING_KEYS) {
       const target = one(element, '.next');
@@ -465,7 +463,7 @@ describe('deck-keys-inert', () => {
       const event = press(target, key);
 
       expect(`${key}: ${event.defaultPrevented}`).toBe(`${key}: false`);
-      expect(`${key}: ${positionText(element)}`).toBe(`${key}: Card 2 of 3`);
+      expect(`${key}: ${positionText(element)}`).toBe(`${key}: 2 of 3`);
       expect(`${key}: ${showingLabel(element)}`).toBe(`${key}: Front`);
       expect(`${key}: ${focusedIn(element) === target}`).toBe(`${key}: true`);
     }
@@ -496,7 +494,7 @@ describe('deck-focus-method', () => {
     await settle(element);
     anchor.focus();
 
-    expect(positionText(element)).toBe('Card 3 of 3');
+    expect(positionText(element)).toBe('3 of 3');
     expect(element.focus()).toBe(true);
     expect(focusedIn(element)).toBe(one(element, '.flip'));
   });

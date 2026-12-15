@@ -14,5 +14,10 @@
   "flashcard.card.asset.label": "Image",
   "flashcard.card.asset.description": "Optional. Shown on the front of the card. Paste the address of an image already added to this content.",
   "flashcard.card.alt.label": "Image description",
-  "flashcard.card.alt.description": "What the image shows, for a learner who cannot see it. Needed once an image is set."
+  "flashcard.card.alt.description": "What the image shows, for a learner who cannot see it. Needed once an image is set.",
+
+  "flashcard.frontLabel.label": "Name of the front",
+  "flashcard.frontLabel.description": "Optional. What to call the first side, such as Term or Question. Shown on the card and the flip button. Leave empty for \"Front\".",
+  "flashcard.backLabel.label": "Name of the back",
+  "flashcard.backLabel.description": "Optional. What to call the second side, such as Definition or Answer. Leave empty for \"Back\"."
 }

@@ -54,7 +54,7 @@ describe('records the widget has saved', () => {
       expect(showing(element)).toEqual({
         label: 'Front',
         text: `Prompt ${index + 1}`,
-        position: `Card ${index + 1} of 5`,
+        position: `${index + 1} of 5`,
       });
       expect(element.expanded).toBe(false);
       expect(host.events).toEqual([]);
@@ -76,14 +76,14 @@ describe('records the widget has saved', () => {
     expect(showing(element)).toEqual({
       label: 'Back',
       text: 'Answer 3',
-      position: 'Card 3 of 5',
+      position: '3 of 5',
     });
   });
 
   it('shows the first card when nothing was saved', async () => {
     const element = await mount(deck(5));
     mounted.push(element);
-    expect(showing(element).position).toBe('Card 1 of 5');
+    expect(showing(element).position).toBe('1 of 5');
     expect(discards).toEqual([]);
   });
 
@@ -99,7 +99,7 @@ describe('records the widget has saved', () => {
       host.stored = record;
       const element = await mount(deck(5));
       mounted.push(element);
-      expect(showing(element).position).toBe('Card 1 of 5');
+      expect(showing(element).position).toBe('1 of 5');
       expect(discards).toEqual([reason]);
       expect(warn).toHaveBeenCalledOnce();
     });

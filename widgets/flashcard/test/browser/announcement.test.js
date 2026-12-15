@@ -233,7 +233,7 @@ describe('flip-announcement', () => {
 
     expect(host.announcements).toEqual([sentence('back', 1, 1)]);
     expect(host.announcements[0]).not.toBe('flashcard.announce.back');
-    expect(one(element, '.position').textContent.trim()).toBe('Card 1 of 1');
+    expect(one(element, '.position').textContent.trim()).toBe('1 of 1');
   });
 });
 
@@ -244,7 +244,7 @@ describe('announcement-silence', () => {
     const element = track(await mountWithMotion(threeCardDeck(), NO_MOTION));
 
     expect(host.announcements).toHaveLength(0);
-    expect(one(element, '.position').textContent.trim()).toBe('Card 1 of 3');
+    expect(one(element, '.position').textContent.trim()).toBe('1 of 3');
   });
 
   it('makes zero announce calls when prior state is restored at a later card', async () => {
@@ -256,7 +256,7 @@ describe('announcement-silence', () => {
     const element = track(await mountWithMotion(threeCardDeck(), NO_MOTION));
 
     expect(host.reads).toHaveLength(1);
-    expect(one(element, '.position').textContent.trim()).toBe('Card 3 of 3');
+    expect(one(element, '.position').textContent.trim()).toBe('3 of 3');
     expect(host.announcements).toHaveLength(0);
   });
 });
@@ -325,7 +325,7 @@ describe('announcement-delivery-independent', () => {
     flip.click();
 
     expect(host.announcements).toHaveLength(1);
-    expect(flip.getAttribute('aria-expanded')).toBe('true');
+    expect(flip.textContent.trim()).toBe('Show front');
     expect(front.hasAttribute('inert')).toBe(true);
     expect(back.hasAttribute('inert')).toBe(false);
     expect(pendingSwap(card).pending).toBe(false);
@@ -345,7 +345,7 @@ describe('announcement-delivery-independent', () => {
 
     one(element, 'button.next').click();
 
-    expect(one(element, '.position').textContent.trim()).toBe('Card 2 of 3');
+    expect(one(element, '.position').textContent.trim()).toBe('2 of 3');
     expect(host.events.map((event) => event.verb)).toEqual(['attempt.started', 'progress.changed']);
     expect(host.writes).toEqual([{ v: 1, i: 1 }]);
   });

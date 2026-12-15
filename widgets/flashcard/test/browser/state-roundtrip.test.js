@@ -141,7 +141,7 @@ describe('state-roundtrip', () => {
     const first = track(await mount(config));
     await advance(first, 6);
 
-    expect(one(first, '.position').textContent.trim()).toBe('Card 7 of 10');
+    expect(one(first, '.position').textContent.trim()).toBe('7 of 10');
     const written = host.stored;
 
     first.remove();
@@ -151,11 +151,11 @@ describe('state-roundtrip', () => {
 
     // The record was not rewritten on the way back in: the restore is a READ.
     expect(host.stored).toBe(written);
-    expect(one(second, '.position').textContent.trim()).toBe('Card 7 of 10');
+    expect(one(second, '.position').textContent.trim()).toBe('7 of 10');
     expect(one(second, '.face--front').hasAttribute('inert')).toBe(false);
     expect(one(second, '.face--back').hasAttribute('inert')).toBe(true);
     expect(showingLabel(second)).toBe('Front');
-    expect(one(second, '.flip').getAttribute('aria-expanded')).toBe('false');
+    expect(one(second, '.flip').textContent.trim()).toBe('Show back');
     expect(discards).toEqual([]);
   });
 
@@ -175,7 +175,7 @@ describe('state-roundtrip', () => {
 
     const second = track(await mount(config));
 
-    expect(one(second, '.position').textContent.trim()).toBe('Card 7 of 10');
+    expect(one(second, '.position').textContent.trim()).toBe('7 of 10');
     expect(host.announcements).toEqual([]);
     expect(host.events).toEqual([]);
   });
@@ -229,7 +229,7 @@ describe('state-roundtrip', () => {
     const largeRecord = host.stored;
 
     expect(one(small, '.position')).not.toBeNull();
-    expect(one(large, '.position').textContent.trim()).toBe('Card 2 of 500');
+    expect(one(large, '.position').textContent.trim()).toBe('2 of 500');
     expect(storedBytes(largeRecord)).toBe(smallBytes);
     expect(largeRecord).toEqual(smallRecord);
 
@@ -257,7 +257,7 @@ describe('state-roundtrip', () => {
 
     const second = track(await mount(config));
 
-    expect(one(second, '.position').textContent.trim()).toBe('Card 7 of 10');
+    expect(one(second, '.position').textContent.trim()).toBe('7 of 10');
     expect(document.activeElement).toBe(anchor);
     expect(second.renderRoot.activeElement).toBeNull();
   });
@@ -275,7 +275,7 @@ describe('state-discard', () => {
     const element = track(await mount(deckOf(10)));
 
     expect(discards).toEqual(['unrecognised-version']);
-    expect(one(element, '.position').textContent.trim()).toBe('Card 1 of 10');
+    expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(showingLabel(element)).toBe('Front');
 
     // NO ERROR IS RENDERED. Discarding an unreadable record is the conformant behaviour, not
@@ -300,8 +300,8 @@ describe('state-discard', () => {
     // the claim; the discard reason is the operator's copy of it. A case that checked the flag
     // first would report a clamp as "the wrong reason was reported" rather than as "the
     // learner is on a card they never reached".
-    expect(one(element, '.position').textContent.trim()).toBe('Card 1 of 5');
-    expect(one(element, '.position').textContent.trim()).not.toBe('Card 5 of 5');
+    expect(one(element, '.position').textContent.trim()).toBe('1 of 5');
+    expect(one(element, '.position').textContent.trim()).not.toBe('5 of 5');
     expect(one(element, '.face--front .face-content').textContent).toContain('Prompt 1');
     expect(discards).toEqual(['index-out-of-range']);
     expect(one(element, '.previous').getAttribute('aria-disabled')).toBe('true');
@@ -316,7 +316,7 @@ describe('state-discard', () => {
     const element = track(await mount(deckOf(10)));
 
     expect(discards).toEqual(['not-a-record']);
-    expect(one(element, '.position').textContent.trim()).toBe('Card 1 of 10');
+    expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(one(element, '.notice')).toBeNull();
   });
 
@@ -332,7 +332,7 @@ describe('state-discard', () => {
     const element = track(await mount(deckOf(10)));
 
     expect(discards).toEqual(['not-a-record']);
-    expect(one(element, '.position').textContent.trim()).toBe('Card 1 of 10');
+    expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(one(element, '.notice')).toBeNull();
   });
 
@@ -344,7 +344,7 @@ describe('state-discard', () => {
     const element = track(await mount(deckOf(10)));
 
     expect(discards).toEqual(['uninterpretable']);
-    expect(one(element, '.position').textContent.trim()).toBe('Card 1 of 10');
+    expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(showingLabel(element)).toBe('Front');
     expect(one(element, '.notice')).toBeNull();
   });

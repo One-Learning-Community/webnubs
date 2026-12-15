@@ -24,7 +24,9 @@
         "front": "What does the browser do with the HTML it receives?",
         "back": "It reads it, fetches what it refers to (styles, scripts, images) and draws the page."
       }
-    ]
+    ],
+    "frontLabel": "Question",
+    "backLabel": "Answer"
   },
   "savedState": {
     "v": 1,

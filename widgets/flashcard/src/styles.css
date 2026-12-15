@@ -108,8 +108,8 @@
  strongest, because a "card" invites a fixed width and a centred column looks composed in a
  screenshot — and then fights every container it is ever placed in. Refuse it.
 
- THE POSITION INDICATOR IS OUTSIDE THE ROTATION CONTAINER (`N-5`) and reads `Card {n} of
- {total}` on both faces at all times. It is the Label role in the muted-strong colour, which
+ THE POSITION INDICATOR IS OUTSIDE THE ROTATION CONTAINER (`N-5`) and reads `{n} of {total}`
+ on both faces at all times, between the two arrows (widget polish, 2026-12-14). It is the Label role in the muted-strong colour, which
  at 14px is not WCAG "large text" and therefore takes the full 7:1 floor — met at 8.94:1 on
  the surface. **It is not accent.** "All the widget's own chrome is accent" is the failure
  the reserved-for list exists to prevent, and this is the first place it would arrive.
@@ -122,8 +122,33 @@
   perspective: 800px;
 }
 
+/* The deck: two card edges peek out behind the current card, so it reads as a stack. They are
+   decoration (aria-hidden, nothing in them) and do not turn with the card. */
+.deck-stack {
+  position: relative;
+  padding-block-end: 10px;
+  padding-inline-end: 10px;
+}
+.deck-edge {
+  position: absolute;
+  background-color: var(--wn-surface, #ffffff);
+  border: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+  border-radius: calc(var(--wn-radius, 8px) + 2px);
+}
+.deck-edge--far {
+  inset-block: 10px 0;
+  inset-inline: 10px 0;
+}
+.deck-edge--near {
+  inset-block: 5px 5px;
+  inset-inline: 5px 5px;
+}
+.card-wrap {
+  position: relative;
+}
+
 .position {
-  margin-block: 0 var(--wn-space-sm, 8px);
+  margin-block: 0;
   font-size: var(--wn-font-size-label, 14px);
   font-weight: var(--wn-font-weight-label, 600);
   line-height: var(--wn-line-height-label, 1.5);
@@ -231,12 +256,27 @@
   visibility: hidden;
 }
 
+.card {
+  cursor: pointer;
+}
+
+/* Each face is the card's upper part; the flip strip below it is the foot. A stripe across the
+   top names the side by colour as well as by its label: accent on the front, muted on the back. */
 .face {
   grid-area: 1 / 1;
   min-inline-size: 0;
   padding: var(--wn-space-md, 16px);
   border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-block-start: 5px solid var(--wn-accent, #154a9e);
+  border-block-end: 0;
+  border-start-start-radius: calc(var(--wn-radius, 8px) + 2px);
+  border-start-end-radius: calc(var(--wn-radius, 8px) + 2px);
   overflow-wrap: anywhere;
+}
+
+.face--front .face-content {
+  font-size: 1.2em;
+  text-align: center;
 }
 
 .face--front {
@@ -247,12 +287,13 @@
 
 .face--back {
   background-color: var(--wn-surface-panel, #f1f3f5);
+  border-block-start-color: var(--wn-fg-muted-strong, #424a57);
   backface-visibility: hidden;
   transform: rotateY(180deg);
 }
 
 .face-label {
-  margin-block: 0 var(--wn-space-xs, 4px);
+  margin-block: 0 var(--wn-space-sm, 8px);
   font-size: var(--wn-font-size-label, 14px);
   font-weight: var(--wn-font-weight-label, 600);
   line-height: var(--wn-line-height-label, 1.5);
@@ -292,8 +333,9 @@
 /*
  The three controls: one flip, and two neutral navigation buttons.
 
- THE ACCENT IS RESERVED FOR EXACTLY TWO THINGS IN THIS WIDGET and the list is closed: the
- flip control's fill, and the focus ring. The card boundary is not accent, the face label is
+ THE ACCENT IS RESERVED FOR EXACTLY THREE THINGS IN THIS WIDGET and the list is closed: the
+ flip control (since the widget polish, 2026-12-14, its text and icon on the card's foot rather
+ than a fill), the front face's top stripe, and the focus ring. The card boundary is not accent, the face label is
  not accent, the position indicator is not accent, and **Previous and Next are not accent** —
  they are transparent fill, an ordinary boundary and ordinary text. The MCQ's list had four
  entries; this widget has no selection state and no correctness state, so two of them have no
@@ -338,59 +380,54 @@
  anywhere and therefore nothing that behaves differently inside an embedded frame.
 */
 
-.flip,
-.previous,
-.next {
-  min-block-size: var(--wn-target-min, 44px);
-  padding-block: var(--wn-space-sm, 8px);
-  padding-inline: var(--wn-space-md, 16px);
-  font-family: inherit;
-  font-size: var(--wn-font-size-body, 16px);
-  font-weight: var(--wn-font-weight-body, 400);
-  line-height: var(--wn-line-height-body, 1.5);
-  text-align: center;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-  transition:
-    opacity var(--wn-motion-duration, 120ms) linear,
-    background-color var(--wn-motion-duration, 120ms) linear,
-    border-color var(--wn-motion-duration, 120ms) linear,
-    outline-color var(--wn-motion-duration, 120ms) linear;
-}
-
-.flip:focus-visible,
-.previous:focus-visible,
-.next:focus-visible {
+.flip:focus-visible {
   outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
   outline-offset: var(--wn-focus-ring-offset, 2px);
 }
 
+/* The flip strip: the card's foot, joined to the face above by a dashed rule, and the one flip
+   control. Accent text with the flip icon; it does not turn with the card. */
 .flip {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wn-space-sm, 8px);
   inline-size: 100%;
-  margin-block-start: var(--wn-space-lg, 24px);
-  color: var(--wn-on-accent, #ffffff);
-  background-color: var(--wn-accent, #154a9e);
-  border: var(--wn-border-width, 1px) solid var(--wn-accent, #154a9e);
+  min-block-size: var(--wn-target-min, 44px);
+  padding-block: var(--wn-space-xs, 4px);
+  padding-inline: var(--wn-space-md, 16px);
+  font-family: inherit;
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+  line-height: var(--wn-line-height-label, 1.5);
+  overflow-wrap: anywhere;
+  color: var(--wn-accent, #154a9e);
+  background-color: var(--wn-surface, #ffffff);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-block-start: var(--wn-border-width, 1px) dashed var(--wn-border-subtle, #c4cad2);
+  border-end-start-radius: calc(var(--wn-radius, 8px) + 2px);
+  border-end-end-radius: calc(var(--wn-radius, 8px) + 2px);
+  cursor: pointer;
+  transition:
+    background-color var(--wn-motion-duration, 120ms) linear,
+    outline-color var(--wn-motion-duration, 120ms) linear;
 }
 
+.flip:hover {
+  background-color: var(--wn-accent-tint, #eaf1fb);
+}
+
+/* The two round arrows (widget-base's `.wn-btn--round`, neutral) with the position between them. */
 .nav {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--wn-space-sm, 8px);
-  margin-block-start: var(--wn-space-xl, 32px);
+  margin-block-start: var(--wn-space-md, 16px);
 }
 
-.previous,
-.next {
-  flex: 1 1 10rem;
-  color: var(--wn-fg, #16191d);
-  background-color: transparent;
-  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
-}
-
-.previous[aria-disabled='true'],
-.next[aria-disabled='true'] {
+.nav .previous[aria-disabled='true'],
+.nav .next[aria-disabled='true'] {
   opacity: 0.8;
   cursor: default;
 }

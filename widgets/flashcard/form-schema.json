@@ -3,7 +3,9 @@
   "$id": "urn:webnubs:widgets:flashcard",
   "title": "Flashcard deck — config schema, revision 1",
   "description": "The second reference widget's authoring contract, and the one that pushes on the form library on purpose: a repeatable group, BOTH Markdown tiers in a single item, and an asset reference nested inside the repeat rather than at deck level. Two shape decisions carry the weight and both are stated where they are made: the image description is conditionally required through `dependentSchemas`, so an image with nothing said about it fails validation rather than rendering; and the deck declares no maximum item count, because the runtime cost of deck size is constant and the honest limit is the authoring page's length. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022).",
-  "x-grout": { "name": "flashcard.name" },
+  "x-grout": {
+    "name": "flashcard.name"
+  },
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,
@@ -84,6 +86,30 @@
             "required": ["alt"]
           }
         }
+      }
+    },
+    "frontLabel": {
+      "$comment": "The name of the card's first side, shown on its header and on the flip strip (\"Show Term\"). Plain text, never Markdown. Optional; absent, the learner's catalog says \"Front\". Added in the widget polish (2026-12-14) in revision 1, because nothing was published yet.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "x-grout": {
+        "label": "flashcard.frontLabel.label",
+        "description": "flashcard.frontLabel.description",
+        "field": "string",
+        "order": 20
+      }
+    },
+    "backLabel": {
+      "$comment": "The name of the card's second side, as frontLabel. Absent, \"Back\". Announcements never use it: they stay whole translated sentences (C-6).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "x-grout": {
+        "label": "flashcard.backLabel.label",
+        "description": "flashcard.backLabel.description",
+        "field": "string",
+        "order": 30
       }
     }
   }

@@ -72,7 +72,8 @@ import { html, nothing, unsafeCSS } from 'lit';
 import { validate } from '@webnubs/content-validate';
 import { block, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
-import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import formSchema from '../form-schema.json' with { type: 'json' };
 import {
@@ -301,7 +302,7 @@ export class WidgetClass extends WebNubsElement {
   // nothing. Focus moves there only when the caller asks (F-11): never on flip, navigation or
   // restore. Both notice states have no flip control, so `focus()` declines there.
   static focusTarget = '.flip';
-  static styles = [styles, preferenceStyleSheet()];
+  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
 
   /**
    * `static properties` rather than decorators, per the header. The host inputs are declared
@@ -431,8 +432,12 @@ export class WidgetClass extends WebNubsElement {
 
     return html`
       <div class="deck" part="deck">
-        ${this.renderPosition(index, total)} ${this.renderCard(cards[index], index)}
-        ${this.renderFlip()} ${this.renderNav(index, total)}
+        <div class="deck-stack">
+          <span class="deck-edge deck-edge--far" aria-hidden="true"></span>
+          <span class="deck-edge deck-edge--near" aria-hidden="true"></span>
+          <div class="card-wrap">${this.renderCard(cards[index], index)} ${this.renderFlip()}</div>
+        </div>
+        ${this.renderNav(index, total)}
       </div>
     `;
   }
@@ -490,12 +495,22 @@ export class WidgetClass extends WebNubsElement {
     const rotation = this.expanded ? ' card--flipped' : '';
     const motionless = this.staticFlip ? ' card--static' : '';
 
+    /* eslint-disable lit-a11y/click-events-have-key-events --
+       A click on the card is a pointer shortcut to the flip strip below it, which is the one
+       keyboard and assistive-technology control (`onCardClick`). A key handler here would be a
+       second, competing route; the strip already takes Enter and Space as a native button. */
     return html`
-      <div id="card" class="card${rotation}${motionless}" part="card">
+      <div
+        id="card"
+        class="card${rotation}${motionless}"
+        part="card"
+        @click=${(event) => this.onCardClick(event)}
+      >
         ${this.renderFace(FRONT, card, index, showingBack)}
         ${this.renderFace(BACK, card, index, !showingBack)}
       </div>
     `;
+    /* eslint-enable lit-a11y/click-events-have-key-events */
   }
 
   /**
@@ -526,7 +541,7 @@ export class WidgetClass extends WebNubsElement {
         aria-hidden=${hidden ? 'true' : nothing}
       >
         <p class="face-label" part="face-label">
-          ${this.text(isFront ? 'face.front' : 'face.back')}
+          ${isFront ? this.sideNames().front : this.sideNames().back}
         </p>
         <div class="face-content" part="face-content">
           ${isFront ? this.renderImage(card) : nothing}
@@ -628,15 +643,8 @@ export class WidgetClass extends WebNubsElement {
    */
   renderFlip() {
     return html`
-      <button
-        type="button"
-        class="flip"
-        part="flip"
-        aria-expanded=${this.expanded ? 'true' : 'false'}
-        aria-controls="card"
-        @click=${() => this.flip()}
-      >
-        ${this.text('flip.label')}
+      <button type="button" class="flip flip-strip" part="flip" @click=${() => this.flip()}>
+        ${icon('flip')} ${this.flipLabel()}
       </button>
     `;
   }
@@ -677,21 +685,24 @@ export class WidgetClass extends WebNubsElement {
       <div class="nav" part="nav">
         <button
           type="button"
-          class="previous"
+          class="previous wn-btn wn-btn--round"
           part="previous"
+          aria-label=${this.text('previous.label')}
           aria-disabled=${atFirst ? 'true' : 'false'}
           @click=${() => this.goToCard(index - 1, total)}
         >
-          ${this.text('previous.label')}
+          ${icon('chevron-left', { dir: true })}
         </button>
+        ${this.renderPosition(index, total)}
         <button
           type="button"
-          class="next"
+          class="next wn-btn wn-btn--round"
           part="next"
+          aria-label=${this.text('next.label')}
           aria-disabled=${atLast ? 'true' : 'false'}
           @click=${() => this.goToCard(index + 1, total)}
         >
-          ${this.text('next.label')}
+          ${icon('chevron-right', { dir: true })}
         </button>
       </div>
     `;
@@ -757,6 +768,45 @@ export class WidgetClass extends WebNubsElement {
    *
    * @returns {void}
    */
+  /**
+   * The two sides' names: the author's (`frontLabel`, `backLabel`, plain text) or the learner
+   * catalog's "Front" and "Back". They name the header and the flip strip only; announcements
+   * stay whole translated sentences (C-6).
+   *
+   * @returns {{front: string, back: string, authored: boolean}}
+   */
+  sideNames() {
+    const front = readOwn(this.config, 'frontLabel');
+    const back = readOwn(this.config, 'backLabel');
+    const named = (value) => typeof value === 'string' && value !== '';
+    return {
+      front: named(front) ? front : this.text('face.front'),
+      back: named(back) ? back : this.text('face.back'),
+      authored: named(front) || named(back),
+    };
+  }
+
+  /** The flip strip's words: "Show back" and "Show front", or "Show {name}" for author names. */
+  flipLabel() {
+    const names = this.sideNames();
+    if (!names.authored) return this.text(this.expanded ? 'flip.show.front' : 'flip.show.back');
+    return this.text('flip.show', { side: this.expanded ? names.front : names.back });
+  }
+
+  /**
+   * A click on the card itself flips it: a pointer shortcut to the flip strip, which stays the
+   * one control for keyboards and assistive technology (a card holding lists and images cannot
+   * itself be a button without being flattened). A click on anything interactive on the card,
+   * a link above all, is that thing's own and never flips.
+   *
+   * @param {MouseEvent} event
+   */
+  onCardClick(event) {
+    const target = /** @type {Element | null} */ (event.target);
+    if (target?.closest?.('a, button, input, select, textarea, summary')) return;
+    this.flip();
+  }
+
   flip() {
     const card = this.rotationContainer();
     if (card === null) return;

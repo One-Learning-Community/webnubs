@@ -124,9 +124,12 @@ export const UI_CSS = `
 .wn-btn--round {
   border-radius: 50%;
 }
+/* A dimmed control. 0.8, not lower: measured on the flashcard's neutral buttons against the
+   surface, it is the lowest opacity that keeps the label at 7:1 and the boundary at 3:1, and a
+   control dimmed with aria-disabled is still in the tab order. */
 .wn-btn:disabled,
 .wn-btn[aria-disabled='true'] {
-  opacity: 0.45;
+  opacity: 0.8;
   cursor: default;
 }
 .wn-btn:focus-visible,

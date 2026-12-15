@@ -233,7 +233,7 @@ describe('deck-progress-only', () => {
 
     await walkToEnd(element, 2);
 
-    expect(one(element, '.position').textContent.trim()).toBe('Card 3 of 3');
+    expect(one(element, '.position').textContent.trim()).toBe('3 of 3');
     expect(progressEvents()).toHaveLength(2);
     expect(progressEvents().at(-1).payload).toEqual({ progress: 1 });
   });
@@ -379,7 +379,7 @@ describe('completion-gap', () => {
     expect(element.renderRoot.textContent).not.toMatch(CELEBRATION);
     expect(one(element, '.next').getAttribute('aria-disabled')).toBe('true');
     expect(one(element, '.flip')).not.toBeNull();
-    expect(one(element, '.position').textContent.trim()).toBe('Card 3 of 3');
+    expect(one(element, '.position').textContent.trim()).toBe('3 of 3');
   });
 
   it('renders no completion surface on a one-card deck, which is at full progress on sight', async () => {
@@ -417,7 +417,7 @@ describe('telemetry-delivery-independent', () => {
 
     // Every step AFTER the throwing call happened. `writes` is the one that matters: it is
     // the learner's position, and it is the only fact in this list that is not also on screen.
-    expect(one(element, '.position').textContent.trim()).toBe('Card 2 of 3');
+    expect(one(element, '.position').textContent.trim()).toBe('2 of 3');
     expect(host.announcements).toHaveLength(1);
     expect(host.writes).toEqual([{ v: 1, i: 1 }]);
     expect(verbs()).toEqual([START_VERB, PROGRESS_VERB]);

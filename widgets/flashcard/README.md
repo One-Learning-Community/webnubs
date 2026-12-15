@@ -147,6 +147,16 @@ five cards is studying a deck nobody wrote. There is no loading state and its ab
 structural: the deck arrives whole in the content JSON when the element upgrades, so there is no
 per-card fetch to show a skeleton for.
 
+## Naming the two sides
+
+A deck may name its sides: `frontLabel` and `backLabel`, optional plain text up to 40 characters
+(a vocabulary deck says "Term" and "Definition", a quiz "Question" and "Answer"). Absent, the
+learner's catalog says "Front" and "Back". The names show on the card's header and on the flip
+strip ("Show Definition"). They are not used in announcements, which stay whole translated
+sentences ("Back, card 2 of 4"): a translated word dropped into a translated sentence breaks its
+grammar in many languages. They are content, so they never reach telemetry. They were added in
+config revision 1, without a migration, because nothing had been published yet.
+
 ## The announcement, and the live region this widget does not have
 
 `A11Y-005` forbids a widget creating a live region, including through a role with implicit live

@@ -627,7 +627,8 @@ describe('the runtime catalog carries the Copywriting Contract', () => {
 
   it('holds every string the design contract names', () => {
     const required = [
-      'Flip card',
+      'Show back',
+      'Show front',
       'Front',
       'Back',
       'Previous card',
@@ -639,13 +640,15 @@ describe('the runtime catalog carries the Copywriting Contract', () => {
     expect(required.filter((string) => !values().includes(string))).toEqual([]);
   });
 
-  it('carries ONE flip label and no per-face variants (C-5)', () => {
-    // The label and the expanded state are two channels for one fact, and two channels can
-    // contradict: a control labelled "show front" while reporting itself expanded is read
-    // aloud as a sentence with two subjects. The disclosure pattern keeps the label constant.
-    expect(CATALOG['flashcard.flip.label']).toBe('Flip card');
-    expect(CATALOG['flashcard.flip.label.front']).toBeUndefined();
-    expect(CATALOG['flashcard.flip.label.back']).toBeUndefined();
+  it('names the flip control for the side it shows next, and carries no expanded state (C-5, revised)', () => {
+    // C-5 kept the label constant because a label and an expanded state are two channels for one
+    // fact that can contradict ("show front, expanded"). The widget polish (Dan, 2026-12-14) chose
+    // the words that say what the control does next and DROPPED THE EXPANDED STATE, so there is
+    // one channel again. The face change is still announced as a whole sentence.
+    expect(CATALOG['flashcard.flip.show.back']).toBe('Show back');
+    expect(CATALOG['flashcard.flip.show.front']).toBe('Show front');
+    expect(CATALOG['flashcard.flip.label']).toBeUndefined();
+    expect(CODE).not.toMatch(/aria-expanded/);
   });
 
   it('carries exactly two announcement shapes, each a whole sentence (C-6, A-21)', () => {
@@ -712,11 +715,11 @@ describe('the string resolver', () => {
   });
 
   it('resolves a key that is present', () => {
-    expect(resolveText('en', 'flashcard.flip.label')).toBe('Flip card');
+    expect(resolveText('en', 'flashcard.flip.show.back')).toBe('Show back');
   });
 
   it('resolves a regional tag against its language’s catalog', () => {
-    expect(resolveText('en-GB', 'flashcard.flip.label')).toBe('Flip card');
+    expect(resolveText('en-GB', 'flashcard.flip.show.back')).toBe('Show back');
   });
 
   it('renders a missing key verbatim, never blank and never in another language', () => {
@@ -739,19 +742,19 @@ describe('the string resolver', () => {
     for (const total of [1, 2, 20]) {
       expect(
         resolveText('en', 'flashcard.position', { count: total, values: { n: 1, total } }),
-      ).toBe(`Card 1 of ${total}`);
+      ).toBe(`1 of ${total}`);
     }
   });
 
   it('substitutes only the names the caller supplied, and leaves the rest standing', () => {
     expect(resolveText('en', 'flashcard.position', { count: 2, values: { n: 1, total: 2 } })).toBe(
-      'Card 1 of 2',
+      '1 of 2',
     );
     // An unsupplied placeholder stays visible rather than blanking: a visible `{total}` is a
     // searchable defect, an empty gap is a sentence that reads as finished and says something
     // false.
     expect(resolveText('en', 'flashcard.position', { count: 2, values: { n: 1 } })).toBe(
-      'Card 1 of {total}',
+      '1 of {total}',
     );
   });
 

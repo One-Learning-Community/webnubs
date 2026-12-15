@@ -77,8 +77,7 @@ function annotations(node, pointer = '', found = []) {
     // The root's `x-grout` names the widget (FORM-042); it is not a field annotation.
     if (key === 'x-grout') {
       if (pointer !== '') found.push({ pointer: `${pointer}/x-grout`, annotation: child });
-    }
-    else annotations(child, `${pointer}/${key}`, found);
+    } else annotations(child, `${pointer}/${key}`, found);
   }
   return found;
 }
@@ -91,9 +90,9 @@ describe('the published deck schema', () => {
     // no orphan key, no unknown field type, no format keyword — and an empty parse
     // satisfies all of them at once.
     expect(schema.configVersion).toBe(1);
-    expect(Object.keys(schema.properties)).toEqual(['cards']);
-    // Six: the deck's repeat group, plus the five fields inside one card.
-    expect(declared).toHaveLength(6);
+    expect(Object.keys(schema.properties)).toEqual(['cards', 'frontLabel', 'backLabel']);
+    // Eight: the deck's repeat group, the five fields inside one card, and the two side names.
+    expect(declared).toHaveLength(8);
   });
 
   it('passes the meta-schema, the forbidden-keyword walk, and compilation', () => {
@@ -190,12 +189,10 @@ describe('the published deck schema', () => {
   it('carries no catalog entry no annotation asks for', () => {
     // The other direction, and it is the half nobody checks. A stale key is a string a
     // translator is asked to translate for a field that no longer exists.
-    const asked = new Set(
-      [
-        schema['x-grout'].name,
-        ...declared.flatMap(({ annotation }) => [annotation.label, annotation.description]),
-      ],
-    );
+    const asked = new Set([
+      schema['x-grout'].name,
+      ...declared.flatMap(({ annotation }) => [annotation.label, annotation.description]),
+    ]);
     const orphans = Object.keys(authorCatalog).filter(
       (key) => !key.startsWith('//') && !asked.has(key),
     );
@@ -323,6 +320,22 @@ describe('the conditional image description, at the tier that enforces it', () =
     const result = validate(deck(), schema, ENVELOPE);
     expect(result.errors.map((error) => `${error.instancePath} ${error.keyword}`)).toEqual([]);
     expect(result.valid).toBe(true);
+  });
+
+  it('accepts author names for the two sides, and a deck with neither', () => {
+    // The widget polish (2026-12-14): a vocabulary deck says Term/Definition, a quiz Question/Answer.
+    const named = { ...deck(), frontLabel: 'Term', backLabel: 'Definition' };
+    expect(validate(named, schema, ENVELOPE).valid).toBe(true);
+    expect(validate({ ...deck(), frontLabel: '**Q**' }, schema, ENVELOPE).valid).toBe(true);
+    expect(validate(deck(), schema, ENVELOPE).valid).toBe(true);
+  });
+
+  it('refuses an empty side name, and one longer than forty characters', () => {
+    expect(validate({ ...deck(), frontLabel: '' }, schema, ENVELOPE).valid).toBe(false);
+    expect(validate({ ...deck(), backLabel: 'x'.repeat(41) }, schema, ENVELOPE).valid).toBe(false);
+    expect(schema.properties.frontLabel['x-grout'].field).toBe('string');
+    expect(authorCatalog[schema.properties.frontLabel['x-grout'].label]).toBeTruthy();
+    expect(authorCatalog[schema.properties.backLabel['x-grout'].label]).toBeTruthy();
   });
 
   it('refuses a card carrying an image with no description', () => {

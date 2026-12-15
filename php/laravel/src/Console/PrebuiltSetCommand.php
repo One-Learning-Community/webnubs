@@ -25,7 +25,7 @@ abstract class PrebuiltSetCommand extends Command
             return $this->refuse("Pass the {$kind->value} folder (its dist/), or --archive=<file> with --integrity=<value>.");
         }
         if ($archive !== null && $this->option('integrity') === null) {
-            return $this->refuse('Pass --integrity=<value>, the pin for the archive. Installing an archive nothing vouches for is not an option.');
+            return $this->refuse('Pass --integrity=<value>, the pin for the archive. Installing an archive nothing vouches for is not an option. Take it from whoever published the tarball; to print the value for a tarball you packed yourself, run `php artisan webnubs:integrity <file>`.');
         }
         if ($archive === null && $this->option('integrity') !== null) {
             return $this->refuse('--integrity pins a tarball; pass it with --archive.');

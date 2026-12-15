@@ -3,6 +3,7 @@
 namespace WebNubs\Laravel\Registry;
 
 use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Remote\Origin;
 
 final readonly class VerifiedModule
 {
@@ -37,6 +38,7 @@ final readonly class VerifiedModule
         public ?array $customFieldTags = null,
         /** the theming tokens the element manifest declares (MODULE-031); null when none */
         public ?array $tokens = null,
+        public ?Origin $origin = null,
     ) {}
 
     /**
@@ -49,7 +51,7 @@ final readonly class VerifiedModule
         return new self(
             $this->name, $this->path, $this->integrity, $this->title, $this->bytes, $this->recordedOnly,
             $this->servedPath, $this->sha256, $this->files, $this->externals, $this->archiveIntegrity,
-            $this->version, $configVersion, $this->sourcePath, $customFieldTags, $tokens,
+            $this->version, $configVersion, $this->sourcePath, $customFieldTags, $tokens, $this->origin,
         );
     }
 }

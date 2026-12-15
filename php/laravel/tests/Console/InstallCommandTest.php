@@ -2,6 +2,7 @@
 
 namespace Tests\Console;
 
+use Illuminate\Support\Facades\Artisan;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\PackageTestCase;
 use Tests\Registry\InstallsDistributions;
@@ -230,6 +231,18 @@ final class InstallCommandTest extends PackageTestCase
         $row = InstalledModule::firstWhere('name', '@acme/w');
         $this->assertSame('2.0.0', $row->version);
         $this->assertNotNull($row->archive_integrity);
+    }
+
+    #[Test]
+    public function the_integrity_command_prints_the_pin_an_archive_installs_with(): void
+    {
+        [$file] = $this->archive();
+
+        Artisan::call('webnubs:integrity', ['file' => $file]);
+        $printed = trim(Artisan::output());
+
+        $this->artisan('webnubs:install', ['--archive' => $file, '--integrity' => $printed])->assertSuccessful();
+        $this->assertSame(1, InstalledModule::where('name', '@acme/w')->count());
     }
 
     #[Test]

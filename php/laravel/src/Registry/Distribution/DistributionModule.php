@@ -3,6 +3,7 @@
 namespace WebNubs\Laravel\Registry\Distribution;
 
 use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Registry\Remote\Origin;
 
 /** One widget of a Distribution: its descriptor, the module's bytes, and its other files. */
 final readonly class DistributionModule
@@ -22,5 +23,15 @@ final readonly class DistributionModule
         public string $sourceLabel,
         public ?string $archiveIntegrity = null,
         public ?string $version = null,
+        public ?Origin $origin = null,
     ) {}
+
+    /** The same module, installed from a registry: the registry and package it came from are recorded with it. */
+    public function withOrigin(Origin $origin): self
+    {
+        return new self(
+            $this->descriptor, $this->moduleBytes, $this->moduleIntegrity, $this->files, $this->sourceLabel,
+            $this->archiveIntegrity, $this->version, $origin,
+        );
+    }
 }

@@ -27,7 +27,9 @@ use WebNubs\Laravel\Delivery\State\EloquentStateStore;
 use WebNubs\Laravel\Delivery\State\StateStore;
 use WebNubs\Laravel\Delivery\Support\MissingBinding;
 use WebNubs\Laravel\Console\InstallCommand;
+use WebNubs\Laravel\Console\IntegrityCommand;
 use WebNubs\Laravel\Console\ManifestCommand;
+use WebNubs\Laravel\Console\OutdatedCommand;
 use WebNubs\Laravel\Console\PlayerCommand;
 use WebNubs\Laravel\Console\RuntimeCommand;
 use WebNubs\Laravel\Delivery\ExternalsCheck;
@@ -36,6 +38,10 @@ use WebNubs\Laravel\Delivery\Prebuilt\PrebuiltSet;
 use WebNubs\Laravel\Registry\AuthoringFiles;
 use WebNubs\Laravel\Registry\FormSchemaGate;
 use WebNubs\Laravel\Registry\Installer;
+use WebNubs\Laravel\Registry\Remote\Outdated;
+use WebNubs\Laravel\Registry\Remote\PackageRegistry;
+use WebNubs\Laravel\Registry\Remote\RegistryInstaller;
+use WebNubs\Laravel\Registry\Remote\Sources;
 use WebNubs\Laravel\Registry\Placement\PlacementFactory;
 use WebNubs\Laravel\Registry\WidgetInstaller;
 use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
@@ -60,12 +66,34 @@ final class WebNubsServiceProvider extends ServiceProvider
 
         $config->set('webnubs.delivery', array_replace($defaults['delivery'], (array) $config->get('webnubs.delivery', [])));
 
+        $sources = (array) $config->get('webnubs.sources', []);
+        $config->set('webnubs.sources', [
+            'default' => array_replace($defaults['sources']['default'], (array) ($sources['default'] ?? [])),
+            'scopes' => (array) ($sources['scopes'] ?? $defaults['sources']['scopes']),
+        ]);
+
         $this->registerDelivery();
 
         $this->app->singleton(SettingsCheck::class);
         $this->app->singleton(EnvelopeCheck::class);
         $this->app->singleton(FormSchemaCheck::class);
         $this->app->singleton(NeedsAttention::class);
+
+        $this->app->singleton(Sources::class, fn ($app) => new Sources($app['config']->get('webnubs.sources')));
+        $this->app->bind(PackageRegistry::class, fn ($app) => new PackageRegistry(
+            $app->make(Sources::class),
+            $app->make(\Illuminate\Http\Client\Factory::class),
+            $app['config']->get('webnubs.registry'),
+        ));
+
+        $this->app->bind(Outdated::class, fn ($app) => new Outdated($app->make(PackageRegistry::class)));
+        $this->app->bind(RegistryInstaller::class, fn ($app) => new RegistryInstaller(
+            $app->make(PackageRegistry::class),
+            $app->make(Installer::class),
+            $app->make(ActiveSets::class),
+            $app->make(ExternalsCheck::class),
+            $app['config']->get('webnubs.registry'),
+        ));
 
         $this->app->bind(Installer::class, fn ($app) => new Installer(
             $app->make(PlacementFactory::class),
@@ -144,7 +172,7 @@ final class WebNubsServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([InstallCommand::class, ManifestCommand::class, RuntimeCommand::class, PlayerCommand::class]);
+            $this->commands([InstallCommand::class, IntegrityCommand::class, ManifestCommand::class, OutdatedCommand::class, RuntimeCommand::class, PlayerCommand::class]);
 
             $this->publishes([__DIR__.'/../config/webnubs.php' => config_path('webnubs.php')], 'webnubs-config');
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'webnubs-migrations');

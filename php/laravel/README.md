@@ -96,7 +96,8 @@ manifest of what it recorded, and `installFolder` installs from such a manifest.
 same for a folder with no `grout.json`, using a descriptor you build.
 
 `installArchiveFile` and `installArchiveBytes` take an integrity value as `<algorithm>-<digest>`, in base64 or hex. `sha512-` in
-base64, the form npm and `pnpm pack` report, verifies, and so does `sha256-` in hex.
+base64, the form npm uses, verifies, and so does `sha256-` in hex. `pnpm pack` prints no hash; see
+"Where the integrity value comes from" below.
 
 An install is all or nothing. A refusal leaves no record, and removes only the files that run
 placed.
@@ -151,6 +152,115 @@ hard link from a staging folder. Any other disk is written through the filesyste
 find a file by its record (module, role, locale), never by a path from a request. `verifiedBytes()`
 hashes the bytes against the install record before it returns them, and throws if they differ.
 
+### Installing from a registry
+
+You can install a widget by name and version from any npm-compatible registry: npm itself, or one you
+run. You don't bring a tarball or a hash. The registry's metadata names the tarball and its hash, and
+the package installs only what a person approves.
+
+It takes two steps, and they share no state, so a host can run them as two requests.
+
+1. **Inspect.** `RegistryInstaller::inspect('@acme/widget@1.2.0')` looks the package up, downloads it,
+   reads it in memory and returns a `Candidate`. Nothing is installed. A tag such as `latest` works
+   here, and the result names the exact version it stood for.
+2. **Install.** `RegistryInstaller::install('@acme/widget@1.2.0', $approvedIntegrity)` takes that exact
+   version and the hash the person approved. It asks the registry again and refuses if the hash has
+   changed. It installs only bytes that match the approved hash. That hash is the pin.
+
+A `Candidate` carries what a person needs to decide: the package and its exact version, the widget's
+name and title, the version its own tarball states, what it imports and which of those the active
+runtime doesn't supply, the module's size, the hash, and what the install would do to the widget of
+that name (`Change::New`, `Update`, `Reinstall`, `Downgrade` or `OtherOrigin`).
+
+From the command line:
+
+```bash
+php artisan webnubs:install --package=@acme/widget          # shows what it found, then asks
+php artisan webnubs:install --package=@acme/widget@1.2.0 --integrity=sha512-...   # approves that hash
+php artisan webnubs:outdated                                # lists widgets with a newer version
+```
+
+`--integrity` is how a script approves. There is no `--yes`: an install is approved by a person who has
+seen the hash, or by whoever names it. `--registry=<url>` asks a different registry for one run.
+
+**What is refused**
+
+- A package whose widget isn't named for the package itself, or whose tarball states a different
+  version from the registry's. Otherwise one package could install under another's widget name.
+- Replacing a widget that was installed from a tarball, a folder or another registry. The host has to
+  say so (`allowOriginChange: true`, or `--allow-origin-change`).
+- A version whose metadata lists no sha256, sha384 or sha512 hash.
+- A tarball that isn't on the registry's own host or a host its source lists, a plain `http://`
+  address (except one on this machine), a redirect, or a body over the size limits. A server that
+  fetches whatever address a remote file names can be turned on its own network, so these are closed.
+
+**Where a widget came from.** The registry URL and package name are recorded in
+`origin_registry` and `origin_package`. A tarball or folder install over that row clears them,
+because someone brought that file by hand.
+
+**Updates.** `Outdated::check()`, which `webnubs:outdated` prints, asks the registry each widget came
+from for its metadata. It lists the widgets whose `latest` tag is a stable version above the installed
+one. It downloads and installs nothing: an update is a new approval of an exact version. A registry
+that can't be asked is listed under `failed` and doesn't stop the others, and the command exits 1.
+
+**Configuration.** `webnubs.sources` holds a `default` registry (npmjs.org) and `scopes`, which map a
+package scope to its own `url`, `token` and `tarball_hosts`, as `.npmrc` does. Keep tokens in your
+environment, not in the database. A token is sent only to its own registry's origin.
+
+```php
+'sources' => [
+    'default' => ['url' => 'https://registry.npmjs.org', 'token' => null, 'tarball_hosts' => []],
+    'scopes' => ['@acme' => ['url' => 'https://npm.acme.example', 'token' => env('ACME_NPM_TOKEN'), 'tarball_hosts' => []]],
+],
+```
+
+This doesn't check npm's signature or provenance, and it doesn't list or search widgets. The package
+trusts the registry to give the right hash for a version, and the person's approval to say it's the
+right widget.
+
+### Where the integrity value comes from
+
+If you install from a registry (see above), you don't need this section: the registry gives the hash.
+It is for a tarball you hold.
+
+`--integrity` is a fingerprint of the tarball: its sha512 hash. The install commands won't take a
+tarball without one. It's how they know the file is the one you meant to install, byte for byte.
+
+Where you get it depends on whose tarball it is.
+
+**A widget someone else published.** Ask the publisher, or read it from the registry. For a package
+on npm, this prints it:
+
+```bash
+npm view <name>@<version> dist.integrity
+```
+
+Take it from the publisher when you decide to trust the package, and keep it. From then on, the
+install commands refuse any file that doesn't match, so a later swap is caught. Don't take the value
+from a mirror, or from a link that also handed you the file: a swapped file would come with a
+matching hash.
+
+**A tarball you packed yourself.** `pnpm pack` doesn't print a hash, so ask the package for one:
+
+```bash
+php artisan webnubs:integrity path/to/widget.tgz
+# example output: sha512-iOSBg+Iked7nVJr2n876dwB/lihNJD1pQbyB5tKqY+3QnDQ+DhOSGOZbScZP/u8PJoOUfv0iAOwzrKmsIOLayA==
+```
+
+It prints that one line and nothing else, so it drops straight into the install command:
+
+```bash
+php artisan webnubs:install --archive=widget.tgz --integrity="$(php artisan webnubs:integrity widget.tgz)"
+```
+
+On a machine without the package, the same value comes from
+`echo "sha512-$(openssl dgst -sha512 -binary widget.tgz | openssl base64 -A)"`. The hex form works too:
+`shasum -a 512` prints it, followed by the file name. Keep only the hex and write it as `sha512-<hex>`.
+
+A hash you take from the file in your hand only proves the file hasn't changed since. It says
+nothing about who made it. That's fine for something you built yourself. For anything that came from
+someone else, use the publisher's value.
+
 ### Commands
 
 `php artisan webnubs:install` installs and records widgets. It prints a table of what it placed and
@@ -159,8 +269,15 @@ exits non-zero when it refuses.
 | Form | What it does |
 | --- | --- |
 | `webnubs:install --archive=<file> --integrity=<value>` | `installArchiveFile`. Stands alone: it takes no folder and no other flag. |
+| `webnubs:install --package=<name>[@<version>] [--registry=<url>] [--integrity=<value>] [--allow-origin-change]` | `RegistryInstaller`. Shows the package, then installs on approval. Stands alone like `--archive`. |
 | `webnubs:install <folder> --manifest=<file>` | `installFolder`, every file verified. |
 | `webnubs:install <folder> --trust-on-first-install` | `trustFolder` when the folder has a `grout.json`. Digests are recorded, not checked. |
+
+`php artisan webnubs:outdated` lists the installed widgets that have a newer version in their registry.
+It changes nothing.
+
+`php artisan webnubs:integrity <file>` prints a file's integrity value, `sha512-<base64>`, on one line:
+the value the install commands take as `--integrity`.
 
 Without a `grout.json`, `--trust-on-first-install` takes these flags to describe the folder:
 
@@ -193,6 +310,11 @@ Publish it with `php artisan vendor:publish --tag=webnubs-config`. The keys sit 
 | `staging` | `storage/app/webnubs/install-incoming` | Where a local placement stages bytes before hard-linking them into place. It has to sit outside the web root. An archive is read in memory and never waits here. |
 | `max_archive_bytes` | 10 MiB | The largest archive accepted. |
 | `max_entry_bytes` | 5 MiB | The largest single file inside an archive. |
+| `max_metadata_bytes` | 5 MiB | The most metadata one registry lookup may return. |
+| `http_timeout` | 30 | Seconds one registry request may take, reading its body included. |
+| `http_connect_timeout` | 5 | Seconds to connect to a registry. |
+
+Registries are set under `webnubs.sources`; see "Installing from a registry".
 
 ### Tables
 
@@ -352,6 +474,9 @@ php artisan webnubs:player  path/to/player/dist
 php artisan webnubs:runtime --archive=webnubs-host-runtime-0.0.0.tgz --integrity=sha512-...
 php artisan webnubs:player  --archive=webnubs-player-0.0.0.tgz      --integrity=sha512-...
 ```
+
+The integrity value comes from the publisher, or from `php artisan webnubs:integrity <file>` for a
+tarball you packed yourself. See "Where the integrity value comes from".
 
 The command verifies every file against the descriptor, places the set as an immutable build at
 `<module_prefix>/<runtime_dir or player_dir>/<build>/`, and makes it the active one. The build name

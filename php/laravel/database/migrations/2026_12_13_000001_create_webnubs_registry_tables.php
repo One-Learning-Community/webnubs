@@ -46,7 +46,7 @@ return new class extends Migration
             $table->string('source_path');
             $table->timestamps();
 
-            $table->unique(['installed_module_id', 'role', 'locale']);
+            $table->unique(['installed_module_id', 'role', 'locale'], 'IDX_installed_module_files_unique');
         });
     }
 

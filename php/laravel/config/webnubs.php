@@ -18,6 +18,23 @@ return [
         // Size limits on an archive and on each file inside it, in bytes.
         'max_archive_bytes' => 10 * 1024 * 1024,
         'max_entry_bytes' => 5 * 1024 * 1024,
+
+        // Installing from a registry: the most metadata one lookup may return, and the seconds a
+        // request may take to connect and to finish.
+        'max_metadata_bytes' => 5 * 1024 * 1024,
+        'http_timeout' => 30,
+        'http_connect_timeout' => 5,
+    ],
+
+    // The registries widgets are installed from by name and version. A scope maps to its own
+    // registry, as `.npmrc` maps `@scope:registry`; anything else uses `default`. A token is sent
+    // only to its own registry's origin. `tarball_hosts` lists hosts, besides the registry's own,
+    // that its tarballs may be served from. A registry must be https, or http on this machine.
+    'sources' => [
+        'default' => ['url' => 'https://registry.npmjs.org', 'token' => null, 'tarball_hosts' => []],
+        'scopes' => [
+            // '@acme' => ['url' => 'https://npm.acme.example', 'token' => env('ACME_NPM_TOKEN'), 'tarball_hosts' => []],
+        ],
     ],
 
     'delivery' => [

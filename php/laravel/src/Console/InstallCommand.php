@@ -6,17 +6,25 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Integrity\MalformedIntegrity;
+use WebNubs\Laravel\Integrity\UnsupportedHashAlgorithm;
 use WebNubs\Laravel\Registry\Distribution\Descriptor;
 use WebNubs\Laravel\Registry\Distribution\DescriptorRefused;
 use WebNubs\Laravel\Registry\InstallRefused;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
+use WebNubs\Laravel\Registry\Remote\Candidate;
+use WebNubs\Laravel\Registry\Remote\Change;
+use WebNubs\Laravel\Registry\Remote\RegistryInstaller;
 use WebNubs\Laravel\Registry\WidgetInstaller;
 
 #[Signature('webnubs:install
     {from? : The widget distribution folder. Every path in a manifest or a flag is relative to it}
     {--archive= : A widget tarball (a .tgz) to install instead of a folder; needs --integrity}
-    {--integrity= : With --archive: the integrity value that pins the tarball, e.g. sha512-<base64> (INTEGRITY-012)}
+    {--integrity= : With --archive: the integrity value that pins the tarball, e.g. sha512-<base64> (INTEGRITY-012). With --package: the hash you approve, so no question is asked}
+    {--package= : A package to install from a registry, name or name@version; a tag such as latest names a version to approve}
+    {--registry= : With --package: the registry to ask, instead of the configured one}
+    {--allow-origin-change : With --package: replace a widget that was installed from somewhere else}
     {--manifest= : Listed manifest to verify the folder against (INTEGRITY-001)}
     {--trust-on-first-install : Record digests without verifying anything, to bootstrap}
     {--name= : With trust-on-first-install and no grout.json: the widget name}
@@ -26,16 +34,24 @@ use WebNubs\Laravel\Registry\WidgetInstaller;
     {--schema= : With trust-on-first-install and no grout.json: the form schema, form-schema.json}
     {--i18n= : With trust-on-first-install and no grout.json: a directory whose *.json files are catalogs, each named for its locale}
     {--migrations= : With trust-on-first-install and no grout.json: the migrations entry}')]
-#[Description('Verify a widget distribution (a tarball and its integrity, or a folder and a manifest), then install and record it')]
+#[Description('Verify a widget distribution (a tarball and its integrity, a folder and a manifest, or a package from a registry), then install and record it')]
 class InstallCommand extends Command
 {
     /** The flags that describe a layout. A folder with a grout.json or a manifest already has one. */
     private const LAYOUT_FLAGS = ['name', 'title', 'module', 'elements', 'schema', 'i18n', 'migrations'];
 
-    public function handle(WidgetInstaller $installer): int
+    public function handle(WidgetInstaller $installer, RegistryInstaller $registry): int
     {
         $archive = $this->option('archive');
         $from = $this->argument('from');
+        $package = $this->option('package');
+
+        if ($package === null && ($this->option('registry') !== null || $this->option('allow-origin-change'))) {
+            return $this->refuse('--registry and --allow-origin-change go with --package.');
+        }
+        if ($package !== null) {
+            return $this->fromPackage($registry, (string) $package, $from);
+        }
 
         if ($archive !== null) {
             return $this->fromArchive($installer, (string) $archive, $from);
@@ -48,6 +64,71 @@ class InstallCommand extends Command
         }
 
         return $this->fromFolder($installer, (string) $from);
+    }
+
+    private function fromPackage(RegistryInstaller $registry, string $package, ?string $from): int
+    {
+        $others = array_values(array_filter(
+            ['archive', 'manifest', 'trust-on-first-install', ...self::LAYOUT_FLAGS],
+            fn (string $flag) => $this->option($flag) !== null && $this->option($flag) !== false,
+        ));
+        if ($from !== null || $others !== []) {
+            return $this->refuse('--package stands alone. Drop '.($from !== null ? 'the folder' : '--'.implode(', --', $others)).'.');
+        }
+
+        $url = $this->option('registry') === null ? null : (string) $this->option('registry');
+        try {
+            $candidate = $registry->inspect($package, $url);
+        } catch (InstallRefused $e) {
+            return $this->refuse($e->getMessage());
+        }
+        $this->preview($candidate);
+
+        $shown = $candidate->integrity->toSri();
+        $given = $this->option('integrity');
+        if ($given !== null) {
+            try {
+                $approved = Integrity::parse((string) $given);
+            } catch (MalformedIntegrity|UnsupportedHashAlgorithm $e) {
+                return $this->refuse('The --integrity value cannot be read: '.$e->getMessage());
+            }
+            if ($approved->algorithm !== $candidate->integrity->algorithm || ! hash_equals($approved->digest, $candidate->integrity->digest)) {
+                return $this->refuse("The hash you gave is not the one the registry reports for {$candidate->package->spec()} ({$shown}). Check it, and approve the hash shown.");
+            }
+        } elseif (! $this->input->isInteractive()) {
+            return $this->refuse("A run with no one to ask cannot approve an install. Pass --integrity={$shown} to approve exactly this hash.");
+        } elseif (! $this->confirm('Install this?', false)) {
+            $this->line('Nothing was installed.');
+
+            return self::SUCCESS;
+        }
+
+        return $this->perform(
+            fn () => $registry->install($candidate->package->spec(), $shown, $url, (bool) $this->option('allow-origin-change')),
+            verified: true,
+        );
+    }
+
+    private function preview(Candidate $c): void
+    {
+        $change = match ($c->change) {
+            Change::New => 'a new widget',
+            Change::Update => "an update from {$c->installedVersion}",
+            Change::Reinstall => "the same version as installed ({$c->installedVersion})",
+            Change::Downgrade => "a downgrade from {$c->installedVersion}",
+            Change::OtherOrigin => "replaces {$c->widget}, installed from ".($c->installedOrigin === null ? 'a tarball or folder' : "{$c->installedOrigin->package} at {$c->installedOrigin->registry}").'; needs --allow-origin-change',
+        };
+        $imports = $c->externals === [] ? 'none' : implode(', ', $c->externals);
+        if ($c->unsuppliedExternals !== []) {
+            $imports .= ' (the active runtime does not supply: '.implode(', ', $c->unsuppliedExternals).')';
+        }
+
+        $this->line("Package:   {$c->package->spec()} from {$c->package->source->url}");
+        $this->line("Widget:    {$c->widget} (\"{$c->title}\")");
+        $this->line("This is:   {$change}");
+        $this->line("Imports:   {$imports}");
+        $this->line("Module:    {$c->moduleBytes} bytes");
+        $this->line("Integrity: {$c->integrity->toSri()}");
     }
 
     private function fromArchive(WidgetInstaller $installer, string $archive, ?string $from): int
@@ -64,7 +145,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
         if ($integrity === null) {
-            $this->error('Pass --integrity=<value>, the pin for the archive. Installing an archive nothing vouches for is not an option.');
+            $this->error('Pass --integrity=<value>, the pin for the archive. Installing an archive nothing vouches for is not an option. Take it from whoever published the tarball; to print the value for a tarball you packed yourself, run `php artisan webnubs:integrity <file>`.');
 
             return self::FAILURE;
         }

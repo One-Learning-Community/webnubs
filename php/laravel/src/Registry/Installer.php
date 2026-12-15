@@ -316,7 +316,7 @@ final class Installer
             title: $descriptor->title, bytes: $module->moduleBytes, recordedOnly: $integrity === null,
             servedPath: self::servedPath($path, $sha256), sha256: $sha256, files: $files,
             externals: $descriptor->externals, archiveIntegrity: $module->archiveIntegrity, version: $module->version,
-            sourcePath: $descriptor->module,
+            sourcePath: $descriptor->module, origin: $module->origin,
         );
     }
 
@@ -486,6 +486,8 @@ final class Installer
                         'config_version' => $module->configVersion,
                         'custom_field_tags' => $module->customFieldTags,
                         'tokens' => $module->tokens,
+                        'origin_registry' => $module->origin?->registry,
+                        'origin_package' => $module->origin?->package,
                     ],
                 );
 

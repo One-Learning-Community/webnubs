@@ -217,15 +217,25 @@
  those gaps. NO FIXED BLOCK SIZE, so the heading and the status line wrap within the band and
  the band grows: the page lengthens and there is no inner scroller.
  */
+/* The step header (widget polish, 2026-12-14): no grey band. "Step 1 of 3" sits above the
+   title (grid rows, so the heading stays first in the reading order), the score pill at the
+   end of the header, and a segmented bar under them. */
 .band {
-  padding: var(--wn-space-md, 16px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'status score'
+    'heading score'
+    'bar bar';
+  align-items: start;
+  column-gap: var(--wn-space-md, 16px);
   margin-block-end: var(--wn-space-lg, 24px);
-  background-color: var(--wn-surface-panel, #f1f3f5);
-  border-block-end: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  background-color: var(--wn-surface, #ffffff);
 }
 
 .step-heading {
-  margin-block: 0 var(--wn-space-sm, 8px);
+  grid-area: heading;
+  margin-block: 0;
   font-size: var(--wn-font-size-heading, 20px);
   font-weight: var(--wn-font-weight-heading, 600);
   line-height: var(--wn-line-height-heading, 1.2);
@@ -238,6 +248,7 @@
 }
 
 .step-status {
+  grid-area: status;
   display: flex;
   flex-wrap: wrap;
   gap: var(--wn-space-xs, 4px);
@@ -250,6 +261,25 @@
 
 .step-locked {
   font-weight: var(--wn-font-weight-label, 600);
+}
+
+/* One segment per step, filled up to the current one. Decoration (aria-hidden): the position is
+   in words above, and moving is only Previous and Next. It shows progress and never score. */
+.steps-bar {
+  grid-area: bar;
+  display: flex;
+  gap: var(--wn-space-xs, 4px);
+  margin-block-start: var(--wn-space-sm, 8px);
+}
+.steps-bar > span {
+  flex: 1 1 0;
+  padding-block: 2.5px;
+  border-radius: calc(var(--wn-radius, 8px) / 2);
+  background-color: var(--wn-surface-panel, #f1f3f5);
+  box-shadow: inset 0 0 0 1px var(--wn-border, #6f7784);
+}
+.steps-bar > span.is-done {
+  background-color: var(--wn-fg-muted-strong, #424a57);
 }
 
 /*
@@ -309,24 +339,13 @@
 .controls {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: var(--wn-space-sm, 8px);
   margin-block-start: var(--wn-space-lg, 24px);
 }
 
 .step-control {
-  flex: 1 1 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: var(--wn-target-min, 44px);
   min-block-size: var(--wn-target-min, 44px);
-  padding-block: var(--wn-space-sm, 8px);
-  padding-inline: var(--wn-space-md, 16px);
-  font: inherit;
-  color: var(--wn-fg, #16191d);
-  background-color: var(--wn-surface, #ffffff);
-  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
-  cursor: pointer;
   overflow-wrap: anywhere;
   transition:
     opacity var(--wn-motion-duration, 120ms) linear,
@@ -339,15 +358,13 @@
   background-color: var(--wn-surface-panel, #f1f3f5);
 }
 
-.step-control:focus-visible {
-  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
-  outline-offset: var(--wn-focus-ring-offset, 2px);
-}
-
 /*
  The score readout.
 
- ITS OWN LINE, LAST, AND NEVER FUSED WITH THE POSITION (LY-2, AG-7). It is a status about the
+ A PILL AT THE END OF THE HEADER, AND NEVER FUSED WITH THE POSITION (LY-2, AG-7). Until the
+ widget polish (2026-12-14) it was its own line, last; Dan chose the header pill, so it is read
+ after the heading and the position rather than after the controls. It stays its own element,
+ and the steps bar beside it shows progress only. It is a status about the
  whole activity rather than about the step, so putting it first would make it the first thing
  read on every step change. Keeping it in its own element is AG-7: a single shape encoding
  progress AND score is `CONTAINER-015`'s conflation drawn instead of computed, which is why
@@ -361,10 +378,15 @@
  `--wn-space-xl` `32px` from the controls row above it — § Spacing's own entry for that gap.
  */
 .score {
+  grid-area: score;
   display: flex;
   flex-wrap: wrap;
   gap: var(--wn-space-xs, 4px);
-  margin-block: var(--wn-space-xl, 32px) 0;
+  margin-block: 0;
+  padding-block: 2px;
+  padding-inline: var(--wn-space-sm, 8px);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: calc(var(--wn-radius, 8px) * 99);
   font-size: var(--wn-font-size-label, 14px);
   line-height: var(--wn-line-height-body, 1.5);
   color: var(--wn-fg-muted-strong, #424a57);

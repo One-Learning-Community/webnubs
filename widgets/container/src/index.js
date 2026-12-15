@@ -336,7 +336,8 @@
 
 import { html, nothing, unsafeCSS } from 'lit';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
-import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
 
 import en from './messages/en.json' with { type: 'json' };
 import {
@@ -572,7 +573,7 @@ export class WidgetClass extends WebNubsElement {
    */
   static unconfigured = 'ready';
 
-  static styles = [styles, preferenceStyleSheet()];
+  static styles = [styles, uiStyleSheet(), preferenceStyleSheet()];
 
   /**
    * What this container adds to the base's six host inputs, `static properties` rather than
@@ -746,7 +747,7 @@ export class WidgetClass extends WebNubsElement {
           `,
         )}
       </div>
-      ${hasSequence(total) ? this.renderControls() : nothing} ${this.renderScore()}
+      ${hasSequence(total) ? this.renderControls() : nothing}
     `;
   }
 
@@ -801,6 +802,14 @@ export class WidgetClass extends WebNubsElement {
           <span class="step-position ${positionMissing ? 'unresolved' : ''}">${position}</span>
           ${locked ? this.renderLockedMarker() : nothing}
         </p>
+        ${this.renderScore()}
+        ${
+          hasSequence(total)
+            ? html`<div class="steps-bar" aria-hidden="true">
+                ${places.map((_, index) => html`<span class=${index <= at ? 'is-done' : ''}></span>`)}
+              </div>`
+            : nothing
+        }
       </div>
     `;
   }
@@ -847,19 +856,23 @@ export class WidgetClass extends WebNubsElement {
       <div class="controls" part="controls">
         <button
           type="button"
-          class="step-control ${isMissing(previous, 'previous.label') ? 'unresolved' : ''}"
+          class="step-control wn-btn wn-btn--secondary ${
+            isMissing(previous, 'previous.label') ? 'unresolved' : ''
+          }"
           part="previous"
           @click=${() => this.goPrevious()}
         >
-          ${previous}
+          ${icon('arrow-left', { dir: true })} ${previous}
         </button>
         <button
           type="button"
-          class="step-control ${isMissing(next, 'next.label') ? 'unresolved' : ''}"
+          class="step-control wn-btn wn-btn--secondary ${
+            isMissing(next, 'next.label') ? 'unresolved' : ''
+          }"
           part="next"
           @click=${() => this.goNext()}
         >
-          ${next}
+          ${next} ${icon('arrow-right', { dir: true })}
         </button>
       </div>
     `;

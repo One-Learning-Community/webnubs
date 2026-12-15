@@ -366,14 +366,15 @@ describe('container-live-region-absent', () => {
     // nodes reports, so every state asserts it actually visited something, and the populated
     // state — the richest tree this widget renders — asserts a floor high enough that a walk
     // that stopped at the first level could not reach it. ──
-    // The four counts are MEASURED against the trees these states render — 13, 4, 8 and 14, the
-    // last being the populated tree plus the `Locked` marker. Exact rather than a floor, and
+    // The four counts are MEASURED against the trees these states render — 22, 4, 8 and 23, the
+    // last being the populated tree plus the `Locked` marker. (22, not 13, since the widget polish:
+    // the steps bar and its two segments, and an arrow icon of three nodes in each control.) Exact rather than a floor, and
     // deliberately so: a change to the rendered tree should bring somebody back to this file to
     // re-run the walk, rather than sliding under a lower bound that was chosen to be safe.
-    expect(scans.populated.walked).toBe(13);
+    expect(scans.populated.walked).toBe(22);
     expect(scans.empty.walked).toBe(4);
     expect(scans.single.walked).toBe(8);
-    expect(scans.locked.walked).toBe(14);
+    expect(scans.locked.walked).toBe(23);
   });
 
   it('container-live-region-absent creates none across a complete interaction either', async () => {

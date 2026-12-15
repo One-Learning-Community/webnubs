@@ -37,6 +37,10 @@ jobs:
   release:
     name: version or publish
     needs: gates
+    # The environment the npm trusted publishers name. It is limited to the main branch, so a workflow
+    # on any other branch cannot obtain the publish credential. It has no required reviewer: this job
+    # also just opens the Version PR, and merging that PR is the human decision to publish.
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: write

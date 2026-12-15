@@ -192,11 +192,33 @@ final class RuntimeImportMapTest extends PackageTestCase
     }
 
     #[Test]
-    public function no_player_names_webnubs_player(): void
+    public function a_page_without_a_player_maps_the_runtime_alone(): void
     {
         $this->preparePages(player: false);
 
-        foreach (['forPage', 'forFrame', 'forFramedOuterPage'] as $method) {
+        $map = $this->map()->forPage();
+
+        $this->assertArrayHasKey('@webnubs/viewer', $map['imports']);
+        $this->assertArrayNotHasKey('@webnubs/player/embed', $map['imports']);
+        foreach (array_keys($map['integrity']) as $url) {
+            $this->assertStringNotContainsString('/player/', $url);
+        }
+    }
+
+    #[Test]
+    public function a_page_with_a_player_still_maps_the_players_entries(): void
+    {
+        $this->preparePages();
+
+        $this->assertArrayHasKey('@webnubs/player/embed', $this->map()->forPage()['imports']);
+    }
+
+    #[Test]
+    public function the_frame_and_the_framed_outer_page_still_need_the_player(): void
+    {
+        $this->preparePages(player: false);
+
+        foreach (['forFrame', 'forFramedOuterPage'] as $method) {
             try {
                 $this->map()->$method();
                 $this->fail("{$method} should refuse");

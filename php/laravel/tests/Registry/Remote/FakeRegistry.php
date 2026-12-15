@@ -16,9 +16,10 @@ trait FakeRegistry
     /**
      * A widget tarball for `$name` at `$version`: a grout.json, one module and a package.json.
      *
-     * @param  array{descriptorName?: string, packageVersion?: string, externals?: list<string>}  $over
+     * @param  array{descriptorName?: string, packageVersion?: string, externals?: list<string>, formSchema?: string}  $over
      *                                                                                                     `descriptorName` lets a package carry a descriptor named for another widget;
-     *                                                                                                     `packageVersion` lets its package.json disagree with the version it is served under.
+     *                                                                                                     `packageVersion` lets its package.json disagree with the version it is served under;
+     *                                                                                                     `formSchema` is the bytes of a form-schema.json the tarball carries.
      * @return array{bytes: string, integrity: string}
      */
     protected function fakeWidget(string $name, string $version, array $over = []): array
@@ -33,9 +34,13 @@ trait FakeRegistry
                 'title' => 'Widget '.$widget,
                 'module' => $module,
                 'externals' => $over['externals'] ?? [],
+                ...(isset($over['formSchema']) ? ['formSchema' => 'form-schema.json'] : []),
             ], JSON_UNESCAPED_SLASHES))
             ->file("package/{$module}", "export const widget = '{$widget}@{$version}';")
             ->file('package/package.json', (string) json_encode(['name' => $name, 'version' => $over['packageVersion'] ?? $version]));
+        if (isset($over['formSchema'])) {
+            $tar->file('package/form-schema.json', $over['formSchema']);
+        }
         $bytes = $tar->gz();
 
         return ['bytes' => $bytes, 'integrity' => Integrity::ofBytes($bytes, HashAlgorithm::Sha512)->toSri()];

@@ -64,6 +64,17 @@ final class InstallFromPackageCommandTest extends PackageTestCase
     }
 
     #[Test]
+    public function the_preview_says_when_the_package_has_no_form_schema(): void
+    {
+        $this->serve('@acme/w', ['1.0.0']);
+
+        $this->artisan('webnubs:install', ['--package' => '@acme/w'])
+            ->expectsOutputToContain('no form schema')
+            ->expectsConfirmation('Install this?', 'no')
+            ->assertSuccessful();
+    }
+
+    #[Test]
     public function it_installs_nothing_when_the_admin_says_no(): void
     {
         $this->serve('@acme/w', ['1.0.0']);

@@ -128,6 +128,7 @@ class InstallCommand extends Command
         $this->line("This is:   {$change}");
         $this->line("Imports:   {$imports}");
         $this->line("Module:    {$c->moduleBytes} bytes");
+        $this->line('Form:      '.($c->hasFormSchema ? 'has a form schema' : 'no form schema, so the editor has no form to show for it'));
         $this->line("Integrity: {$c->integrity->toSri()}");
     }
 

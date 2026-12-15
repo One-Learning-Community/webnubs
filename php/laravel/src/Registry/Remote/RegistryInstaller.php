@@ -11,6 +11,7 @@ use WebNubs\Laravel\Integrity\UnsupportedHashAlgorithm;
 use WebNubs\Laravel\Registry\Archive\ArchiveReader;
 use WebNubs\Laravel\Registry\Distribution\Distribution;
 use WebNubs\Laravel\Registry\Distribution\DistributionModule;
+use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Installer;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
@@ -57,6 +58,7 @@ final class RegistryInstaller
             array_values($module->descriptor->externals),
             $runtime === null ? [] : $this->externals->missing($module->descriptor->externals, $runtime),
             strlen($module->moduleBytes),
+            array_any($module->files, fn ($file) => $file->role === FileRole::FormSchema),
             $package->integrity,
             $existing?->version,
             $existing?->origin(),

@@ -31,17 +31,24 @@ final class RuntimeImportMap
     ) {}
 
     /**
-     * The runtime's specifiers, `@webnubs/viewer`, and the player's entries.
+     * The runtime's specifiers and `@webnubs/viewer`, and the player's entries when a player is
+     * installed. A page that only views or edits content (the runtime, no player) gets the
+     * runtime alone; a page that boots placements refuses for its missing player on its own,
+     * when it looks up the boot script.
      *
      * @return array{imports: array<string, string>, integrity: array<string, string>}
      *
      * @throws RuntimeNotInstalled
-     * @throws PlayerNotInstalled
      */
     public function forPage(): array
     {
+        return $this->map($this->active->manifest(SetKind::Player));
+    }
+
+    /** @return array{imports: array<string, string>, integrity: array<string, string>} */
+    private function map(?SetManifest $player): array
+    {
         $runtime = $this->runtime();
-        $player = $this->player();
 
         $imports = [];
         foreach ($runtime->imports as $specifier => $file) {
@@ -65,8 +72,8 @@ final class RuntimeImportMap
         }
 
         return [
-            'imports' => [...$imports, ...$this->playerImports($player)],
-            'integrity' => [...$integrity, ...$this->playerIntegrity($player)],
+            'imports' => [...$imports, ...($player === null ? [] : $this->playerImports($player))],
+            'integrity' => [...$integrity, ...($player === null ? [] : $this->playerIntegrity($player))],
         ];
     }
 
@@ -74,10 +81,13 @@ final class RuntimeImportMap
      * The frame document's map: the page's, which already holds the port adapter only a frame imports.
      *
      * @return array{imports: array<string, string>, integrity: array<string, string>}
+     *
+     * @throws RuntimeNotInstalled
+     * @throws PlayerNotInstalled
      */
     public function forFrame(): array
     {
-        return $this->forPage();
+        return $this->map($this->player());
     }
 
     /**

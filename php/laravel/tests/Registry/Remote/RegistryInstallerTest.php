@@ -86,6 +86,17 @@ final class RegistryInstallerTest extends PackageTestCase
     }
 
     #[Test]
+    public function inspect_says_whether_the_package_carries_a_form_schema(): void
+    {
+        $schema = '{"\$schema":"https://json-schema.org/draft/2020-12/schema","configVersion":1,"type":"object","properties":{"a":{"type":"string","x-grout":{"label":"a.label","field":"string"}}}}';
+        $this->serve('@acme/with', ['1.0.0'], over: ['formSchema' => $schema]);
+        $this->serve('@acme/without', ['1.0.0']);
+
+        $this->assertTrue($this->installer()->inspect('@acme/with')->hasFormSchema);
+        $this->assertFalse($this->installer()->inspect('@acme/without')->hasFormSchema);
+    }
+
+    #[Test]
     public function inspect_resolves_a_tag_and_names_the_exact_version(): void
     {
         $this->serve('w', ['1.0.0', '1.1.0'], latest: '1.0.0');

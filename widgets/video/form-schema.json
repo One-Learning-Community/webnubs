@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:video",
+  "title": "Video with intermissions — config schema, revision 1",
+  "description": "The embedded video this container plays. The intermissions themselves (which nub, its label, its time, any gates) are authored on the container's envelope entry, not here: a slot's time is ENVELOPE-044, beside its slotId and label.",
+  "x-grout": {
+    "name": "video.name"
+  },
+  "configVersion": 1,
+  "$comment": "Content names a provider and a video id, never a URL, so content cannot make this widget frame an arbitrary page. `provider` is a closed set of one; a second provider is a new revision of this schema and a new adapter in src/providers/. The id is exactly eleven characters here; that they are YouTube's alphabet (letters, digits, `-` and `_`) is checked in the widget's own code (`extraChecks`), because FORM-041 forbids `pattern` in a form schema. So a URL, a path or a query string is refused at authoring time either way, and never spliced into a frame address.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provider", "videoId", "title"],
+  "properties": {
+    "provider": {
+      "type": "string",
+      "enum": ["youtube"],
+      "default": "youtube",
+      "x-grout": {
+        "label": "video.provider.label",
+        "description": "video.provider.description",
+        "field": "enum",
+        "order": 10
+      }
+    },
+    "videoId": {
+      "type": "string",
+      "minLength": 11,
+      "maxLength": 11,
+      "x-grout": {
+        "label": "video.videoId.label",
+        "description": "video.videoId.description",
+        "field": "string",
+        "order": 20
+      }
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "video.title.label",
+        "description": "video.title.description",
+        "field": "string",
+        "order": 30
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "video.play": "Play",
+  "video.pause": "Pause",
+  "video.captions": "Captions",
+  "video.position": "Position in video",
+  "video.time": "{current} of {duration}",
+  "video.intermissions": "Intermissions",
+  "video.intermission.name": "{time}, {label}",
+  "video.intermission.name.locked": "{time}, {label}, locked",
+  "video.intermission.unlabelled": "Intermission",
+  "video.continue": "Continue",
+  "video.locked": "Locked",
+  "video.announce.open": "Intermission: {label}",
+
+  "video.empty.heading": "This video has no intermissions",
+  "video.empty.body": "It was published without anything placed in it. The video still plays.",
+
+  "video.error.heading": "This video could not be loaded",
+  "video.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
+  "video.check.videoId": "A YouTube video ID is eleven letters, digits, hyphens or underscores.",
+  "video.refused.untimed": "Its intermissions are missing times, or their times are out of order.",
+  "video.refused.frame": "The video player didn't start. The site may not allow YouTube videos to play here."
+}

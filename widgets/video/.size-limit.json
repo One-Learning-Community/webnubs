@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Video widget module, 14,087 B brotli measured at first build (2026-12-16, Node v24.19.0, `pnpm --filter @webnubs/widget-video build`). The limit is 14.79 kB, 703 B above the measurement (4.99%), the same proportional headroom the sibling widgets take, for compressor output varying across toolchain versions and not for anything a later change adds. Most of the weight is `@webnubs/content-validate` and the inlined form schema, which validate the config at render time as every leaf widget does; the container skips both because its form schema is empty. Do not raise this limit without an attribution table.",
+    "path": "dist/webnubs-widget-video.js",
+    "limit": "14.79 KB",
+    "brotli": true
+  }
+]

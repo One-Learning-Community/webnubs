@@ -31,6 +31,7 @@
     "@webnubs/widget-rating",
     "@webnubs/widget-short-answer",
     "@webnubs/widget-true-false",
-    "@webnubs/widget-true-false-solid"
+    "@webnubs/widget-true-false-solid",
+    "@webnubs/widget-video"
   ]
 }

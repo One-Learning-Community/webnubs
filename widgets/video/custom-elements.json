@@ -1,0 +1,209 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WidgetClass",
+          "tagName": "webnubs-video",
+          "description": "A container that plays an embedded YouTube video and pauses at each slot's authored time (ENVELOPE-044) to present the nub the host placed there. It draws its own play, seek and captions controls over a controls-hidden frame, stops playback at the first slot the host says is unavailable, and lists every intermission as a button. It is never shown a child's state, stores nothing and records nothing. Extends @webnubs/widget-base's WebNubsElement.",
+          "superclass": {
+            "name": "WebNubsElement",
+            "package": "@webnubs/widget-base"
+          },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "capabilities",
+              "static": true,
+              "type": {
+                "text": "ReadonlyArray<string>"
+              },
+              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift. ONE MEMBER, NOT FOUR, AND THE NARROWNESS IS THE WIDGET. readState and writeState are absent because this container stores nothing of the learner's — the step it is on is not an answer, and persisting it would make a container's chrome a thing a learner can be restored into. recordEvent is absent because a container answers no question, so it has no attempt, no response and no result to report; the events a host cares about are its children's. announce is the one it genuinely calls, on every step move and on every refusal at a sequence boundary."
+            },
+            {
+              "kind": "field",
+              "name": "config",
+              "type": {
+                "text": "object | null"
+              },
+              "description": "The authored configuration, validated at render time against this widget's own form-schema.json (FORM-026, SCHEMA-03). THAT DOCUMENT DECLARES NO PROPERTIES AND ITS EMPTINESS IS ARGUED IN ITS OWN $comment: everything an author writes about a container — the ordered slot list, each slot's label, the aggregation policy, the unattempted-child policy and the gating conditions — is authored on the container's ENVELOPE ENTRY under 02-content-envelope.md §11, so a form schema offering the same fields would be a second place one fact is authored. Null until a host assigns it, and that window is a third render state rather than an error (LIFECYCLE-023)."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": {
+                "text": "string"
+              },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir inside this widget's own root and nothing outside it. The widget does not read a language attribute from the document. It localises this widget's own chrome only — a slot's label is the author's content and is never translated by this bundle."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). PUSHED, never queried: A11Y-012 forbids a widget determining this by reading a user preference media feature, because in an embedded deployment the widget's environment is not the learner's. Applied as a custom property inside the widget's own root. Nothing in this widget's motion carries information — a step change is not animated at all, and only a control's own chrome transitions — so zeroing the duration is a complete answer here rather than a partial one."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": {
+                "text": "'normal' | 'more'"
+              },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from a contrast preference media feature. On 'more' the widget raises the page's theme rather than replacing it (UI-SPEC A-19): text and surface stay the theme's own, muted text and borders become full-strength text, and the control boundary takes the strong border width. A theme may tune the result with --wn-contrast-more-fg, -surface, -accent and -danger; with no theme, text is black on white. Applied through widget-base's shared preferences stylesheet, as a class on the widget's own root."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "One half of the learner-state key (06-state.md). CARRIED EVEN THOUGH THIS WIDGET STORES NOTHING, on the same terms every sibling carries it: it is what a widget names in its own diagnostics, and a host that set neither half would leave this element naming an empty scope."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The other half of the state key. See contentInstanceId."
+            },
+            {
+              "kind": "field",
+              "name": "slots",
+              "type": {
+                "text": "ReadonlyArray<{slotId: string, label: string, at: number}> | null"
+              },
+              "description": "The intermissions, in authored order, pushed by the host: each slot's id, plain-text label and authored time in seconds (ENVELOPE-044). Every slot must carry a time and the times must not run backwards (ENVELOPE-045); otherwise the element shows its error notice."
+            },
+            {
+              "kind": "field",
+              "name": "slotAvailability",
+              "type": {
+                "text": "Record<string, boolean> | null"
+              },
+              "description": "One boolean per slot id, from the host's gates (CONTAINER-021). Playback and seeking stop at the authored time of the first slot whose entry is false; a slot the map leaves out is available."
+            },
+            {
+              "kind": "field",
+              "name": "aggregate",
+              "type": {
+                "text": "{state: 'absent'} | {state: 'scored', value: number} | null"
+              },
+              "description": "The aggregate the host computed. Accepted and not shown: the nubs report their own results, and a running percentage beside a video is noise."
+            },
+            {
+              "kind": "field",
+              "name": "providers",
+              "static": true,
+              "type": {
+                "text": "Readonly<Record<string, {embedSrc(videoId: string, origin: string): string, create(frame: HTMLIFrameElement): Player}>>"
+              },
+              "description": "The video providers this element can frame, by the config's provider value. YouTube only. The seam a second provider goes into."
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": "«slotId»",
+              "description": "One named slot per intermission, named by its slotId. The host assigns each child; only the open intermission's slot is rendered, inside the element's own panel."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "stage",
+              "description": "The bordered region holding the video frame and the intermission panels."
+            },
+            {
+              "name": "frame",
+              "description": "The provider's player frame. Shrunk to nothing, never display: none, while an intermission is open, so the player keeps its state."
+            },
+            {
+              "name": "panel",
+              "description": "One intermission's wrapper, the element's own node, around the slot. Only the open one is rendered."
+            },
+            {
+              "name": "continue",
+              "description": "Closes the open intermission. After one opened by playback, resumes the video from its time. Absent on a locked slot."
+            },
+            {
+              "name": "controls",
+              "description": "The row of play, position, time and captions controls."
+            },
+            {
+              "name": "play",
+              "description": "Play and pause, one toggle whose visible text is its name."
+            },
+            {
+              "name": "scrubber",
+              "description": "The position, a native range input capped at the first locked slot's time."
+            },
+            {
+              "name": "time",
+              "description": "The current time and the duration, as text."
+            },
+            {
+              "name": "captions",
+              "description": "Captions on or off, with aria-pressed. On by default."
+            },
+            {
+              "name": "intermissions",
+              "description": "The list of intermission buttons: the route to each nub that does not depend on seeing the video."
+            },
+            {
+              "name": "intermission",
+              "description": "One intermission's button. Never disabled; a locked one is named locked."
+            },
+            {
+              "name": "notice",
+              "description": "The notice shown instead of the player when the slots have no usable times, the video id is not one, or the player did not start."
+            },
+            {
+              "name": "notice-heading",
+              "description": "The notice's heading."
+            },
+            {
+              "name": "notice-body",
+              "description": "The notice's body."
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": {
+            "name": "WidgetClass",
+            "module": "src/index.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": {
+            "name": "suggestedTagName",
+            "module": "src/index.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": {
+            "name": "capabilities",
+            "module": "src/index.js"
+          }
+        }
+      ]
+    }
+  ]
+}

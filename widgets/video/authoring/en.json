@@ -1,0 +1,10 @@
+{
+  "video.name": "Video with intermissions",
+  "video.provider.label": "Video service",
+  "video.provider.description": "Where the video is hosted. YouTube is the only one so far.",
+  "video.provider.youtube": "YouTube",
+  "video.videoId.label": "YouTube video ID",
+  "video.videoId.description": "The eleven characters after “v=” in the video's address, such as dQw4w9WgXcQ. Check the video has captions: they are turned on for learners, but this widget can't create them.",
+  "video.title.label": "Video title",
+  "video.title.description": "What the video is, in a few words. Screen readers announce it as the name of the player."
+}

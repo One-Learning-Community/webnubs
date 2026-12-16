@@ -1,0 +1,113 @@
+# `@webnubs/widget-video`
+
+A video with intermissions. It plays an embedded YouTube video and pauses at authored times to
+show another nub, such as a multiple-choice question at 1:30 or a fill-in-the-blanks at 4:10. When
+the learner continues, the video picks up where it stopped.
+
+It's a container, like `widgets/container`, the stepper. The host puts each nub in a named slot and
+tells the container what it needs to know. The difference is that this container presents its
+slots on a timeline rather than as steps.
+
+## How an author sets one up
+
+The video itself is the widget's config, set in `form-schema.json`:
+
+| Field      | What it is                                                                         |
+| ---------- | ---------------------------------------------------------------------------------- |
+| `provider` | Where the video is hosted. Only `"youtube"` is supported so far.                   |
+| `videoId`  | The video's eleven-character YouTube ID, such as `dQw4w9WgXcQ`. It's never a URL.  |
+| `title`    | A few words naming the video. Screen readers announce it as the player's name.     |
+
+The intermissions are written on the container's entry in the content envelope, the same way the
+stepper's steps are. Each slot has a `slotId`, a `label`, the nub it holds and an `at`. The `at` is
+the number of seconds into the video at which that nub appears. Every slot needs an `at`, and the
+times must not run backwards (spec `02-content-envelope.md` §11.8).
+
+`grout.json` declares `"slotTiming": "timeline"`. That tells a host this module needs a time on
+every slot, so the host can refuse content that's missing one while the author is still editing it
+(spec `MODULE-040`).
+
+## Making a learner answer before going on
+
+The widget has no setting for this. It's done with the host's ordinary gates. The author gates each
+intermission on the one before it being complete. In grout-host, the container editor's "Require
+answers to continue" checkbox writes that chain of gates for them.
+
+The host works out which intermissions are available and tells the widget. The widget stops
+playback at the first one it's told is locked. The learner can't play or seek past that moment.
+
+This is deliberately looser than "you can't pass 1:30 until you've answered the question at 1:30".
+A learner can watch up to the *next* intermission before answering the current one. That's because
+the spec never shows a container whether its children have been answered. A container only learns
+which slots are available, so the first locked slot is the only place it can stop.
+
+## What the learner sees and does
+
+- **The video**, with its own play/pause button, a position slider, the time, and a captions
+  toggle. YouTube's controls are hidden, because the widget can't stop a learner dragging
+  YouTube's own slider past a locked intermission.
+- **At each intermission**, the video pauses and the nub appears in its place, under the
+  intermission's label. Focus moves to that label, and the host announces "Intermission: Check-in".
+  The Continue button closes it and resumes the video from that moment.
+- **Two intermissions at the same moment** open one after the other at a single pause.
+- **A list of every intermission**, as buttons in time order. This is the way to each nub that
+  doesn't depend on seeing the video. Any intermission can be opened from here at any time. A
+  locked one is named "locked", and its panel says Locked with no Continue button. None of these
+  buttons is ever disabled, because a disabled button drops out of the keyboard order.
+- **Captions** are turned on by default. The widget can turn them on, but it can't create them, so
+  check that the video has captions.
+
+Seeking over an intermission doesn't open it. Playing through one that's already been shown in
+this visit doesn't pause again.
+
+## What this widget does not do
+
+- **No other video services.** YouTube only. `WidgetClass.providers` is where a second one would
+  go.
+- **No self-hosted video.** There's no `<video>` element, no caption files and no asset picking.
+- **No YouTube script.** The usual way to control a YouTube player is to load
+  `youtube.com/iframe_api` into the page. That's unpinned third-party code, so this widget talks to
+  the player frame with messages instead (`src/providers/youtube.js`). YouTube doesn't document
+  that message format. It has been stable for years, but if it changes, that one file changes.
+- **It remembers nothing.** A reload starts the video from the beginning. Like the stepper, it
+  stores no learner state.
+- **No score.** The host pushes the activity's score, and this widget accepts it and doesn't show
+  it. Each nub reports its own result.
+- **It never looks inside a nub.** It doesn't read anything off a child, and it doesn't reach into
+  the light DOM. `test/container-boundary.test.js` checks the source for that.
+- **No nesting.** A video's intermissions are ordinary nubs, never another container.
+
+## Two problems you'll meet
+
+- **After a reload, the gates lock again.** The viewer rebuilds gating only from the current visit,
+  so a learner who answered the first intermission and reloads is stopped at the second one again,
+  even though the first shows their saved answer. This is a known viewer gap, not something this
+  widget can fix.
+- **A nub that fails to load never completes.** If the next intermission is gated on it, the video
+  stops there for good. The stepper has the same problem; here it's more visible.
+
+## What a host page needs
+
+The page's Content Security Policy must allow the player frame:
+`frame-src https://www.youtube-nocookie.com`. If the frame is blocked, or the player doesn't answer
+within 15 seconds, the widget says so instead of showing a blank box.
+
+## What the module exports
+
+| Export             | What it is                                                                |
+| ------------------ | ------------------------------------------------------------------------- |
+| `WidgetClass`      | The element class (`MODULE-011`).                                         |
+| `suggestedTagName` | `webnubs-video`, a suggestion. The host decides the real name.            |
+| `capabilities`     | `['announce']`. The widget calls no other host service.                   |
+
+## Commands
+
+```sh
+pnpm --filter @webnubs/widget-video build   # one ES module into dist/, with its map and element manifest
+pnpm --filter @webnubs/widget-video size    # the byte budget in .size-limit.json
+pnpm vitest run widgets/video               # the node tests and the browser tests
+pnpm gate:determinism                       # builds everything twice and compares the bytes
+```
+
+The browser tests never reach YouTube. They replace the player with a fake one through
+`WidgetClass.providers` and frame a blank page.

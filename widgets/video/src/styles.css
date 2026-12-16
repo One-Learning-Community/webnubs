@@ -1,0 +1,166 @@
+/*
+ The video container's static styles. Every custom-property reference carries a fallback equal
+ to the token's documented default, for the reason widgets/container/src/styles.css gives: a
+ widget on a bare page inherits no token layer, and a reference with no fallback collapses
+ silently there.
+
+ THE CONTAINER OWNS NO ACCENT FILL BUT ONE. Each intermission holds a nub that already has its
+ own primary control, so Continue is neutral. The play button is the one accent fill: while no
+ intermission is open it is the only thing to do.
+
+ A CLOSED PANEL IS `display: none` ON THE CONTAINER'S OWN WRAPPER, which removes the slotted nub
+ from the accessibility tree and the tab order without touching the child (the stepper's SL-2).
+ THE FRAME IS NEVER `display: none`. Hiding a playing iframe that way can unload or stall the
+ player, so while a panel is open the frame is shrunk to nothing and hidden from assistive
+ technology and pointer input instead, and keeps its state.
+*/
+
+:host {
+  display: block;
+}
+
+.root {
+  box-sizing: border-box;
+  inline-size: 100%;
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  font-family: var(
+    --wn-font-sans,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif
+  );
+  font-size: var(--wn-font-size-body, 16px);
+  font-weight: var(--wn-font-weight-body, 400);
+  line-height: var(--wn-line-height-body, 1.5);
+}
+
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: inherit;
+}
+
+.stage {
+  position: relative;
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 8px);
+  overflow: hidden;
+  background-color: var(--wn-surface-panel, #f1f3f5);
+}
+
+.frame {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.frame.is-covered {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel {
+  padding: var(--wn-space-md, 16px);
+  background-color: var(--wn-surface, #ffffff);
+}
+
+.panel.is-hidden {
+  display: none;
+}
+
+.panel-heading {
+  margin-block: 0 var(--wn-space-md, 16px);
+  font-size: var(--wn-font-size-heading, 20px);
+  font-weight: var(--wn-font-weight-heading, 600);
+  line-height: var(--wn-line-height-heading, 1.2);
+  overflow-wrap: anywhere;
+}
+
+.panel-heading:focus-visible,
+.scrubber:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+}
+
+.panel-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--wn-space-sm, 8px);
+  margin-block-start: var(--wn-space-md, 16px);
+}
+
+.locked {
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wn-space-sm, 8px);
+  margin-block-start: var(--wn-space-sm, 8px);
+}
+
+.scrubber {
+  flex: 1 1 12rem;
+  min-inline-size: 8rem;
+  accent-color: var(--wn-accent, #154a9e);
+}
+
+.time {
+  font-size: var(--wn-font-size-label, 14px);
+  color: var(--wn-fg-muted-strong, #424a57);
+  font-variant-numeric: tabular-nums;
+}
+
+.intermissions {
+  margin-block-start: var(--wn-space-md, 16px);
+}
+
+.intermissions-heading {
+  margin-block: 0 var(--wn-space-xs, 4px);
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+
+.intermissions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-xs, 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intermission .at {
+  font-variant-numeric: tabular-nums;
+  margin-inline-end: var(--wn-space-xs, 4px);
+}
+
+.notice {
+  padding: var(--wn-space-md, 16px);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 8px);
+}
+
+.notice-heading {
+  margin-block: 0 var(--wn-space-xs, 4px);
+  font-weight: var(--wn-font-weight-heading, 600);
+}
+
+.notice-body {
+  margin-block: 0;
+}

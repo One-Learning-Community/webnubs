@@ -1,0 +1,53 @@
+{
+  "name": "@webnubs/widget-video",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "A container that plays an embedded YouTube video and pauses at each slot's authored time to present the nub placed there. Blocking is the host's gates; the widget stops at the first slot it is told is unavailable and is never shown a child's state.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "widgets/video"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "authoring",
+    "form-schema.json",
+    "custom-elements.json",
+    "grout.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "size": "size-limit"
+  },
+  "dependencies": {
+    "@webnubs/content-validate": "workspace:*"
+  },
+  "peerDependencies": {
+    "lit": "catalog:",
+    "@webnubs/widget-base": "workspace:*"
+  },
+  "devDependencies": {
+    "@cfworker/json-schema": "4.1.1",
+    "@size-limit/file": "13.0.3",
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/build-config": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
+    "@webnubs/nub-kit": "workspace:*",
+    "lit": "catalog:",
+    "playwright": "1.62.1",
+    "size-limit": "13.0.3",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

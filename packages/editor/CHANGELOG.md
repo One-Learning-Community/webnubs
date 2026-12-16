@@ -1,5 +1,11 @@
 # @webnubs/editor
 
+## 0.1.1
+
+### Patch Changes
+
+- ffc9d8e: Vue is a peer dependency of `^3.5.0`, not the one release the editor was built against, so a host on a newer Vue 3.5 no longer gets a peer warning.
+
 ## 0.1.0
 
 ### Minor Changes

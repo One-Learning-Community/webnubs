@@ -35,7 +35,7 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
-    "vue": "catalog:"
+    "vue": "^3.5.0"
   },
   "dependencies": {
     "@formkit/vue": "2.1.2",

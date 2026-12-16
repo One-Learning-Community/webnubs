@@ -1,24 +1,25 @@
-# Release: every gate, then Changesets.
+# Release: the Version PR opens at once; publishing waits for the gates.
 #
-# On a push to main, the first job runs the whole of ci.yml. Only if every gate passes does the
-# last job run `changesets/action`, which does one of two things:
+# On a push to main, `changesets/action` does one of two things, and each has its own job:
 #
-#   - while changesets are pending, it opens (or updates) a "Version packages" pull request that
-#     applies them: versions bumped, changelogs written, changeset files removed;
-#     GitHub does not start workflows for a pull request opened with GITHUB_TOKEN, so that pull
-#     request shows no checks. That is expected: merging it pushes to main, and that push runs
-#     every gate again before anything is published, unless scripts/release-plan.sh finds the
-#     push is only that merge, on a tree the gates already passed (see below);
-#   - once that pull request is merged and no changeset is pending, it runs `pnpm release`, which
-#     builds and publishes every package whose version is not yet on npm, then tags each one.
+#   - while changesets are pending, the `version` job opens (or updates) a "Version packages" pull
+#     request that applies them: versions bumped, changelogs written, changeset files removed. It
+#     does not wait for the gates, because opening a pull request publishes nothing. It has no
+#     publish script and no npm credential, so it cannot ship a package. GitHub does not start
+#     workflows for a pull request opened with GITHUB_TOKEN, so that pull request shows no checks;
+#     that is expected. Merging it is the decision to publish;
+#   - once that pull request is merged and no changeset is pending, the `publish` job runs
+#     `pnpm release`, which builds and publishes every package whose version is not yet on npm,
+#     then tags each one. It runs only after every gate passes, with one exception below.
 #
-# The one push that skips the gates is a merged "Version packages" pull request. It changes
-# version numbers and changelogs and nothing else, so its tree is the one the gates passed on the
-# commit before it. scripts/release-plan.sh skips them only when the push is a single commit titled
-# "Version packages", touches only changeset files, changelogs and the "version" line of a
-# package.json, and the commit before it has a passing run of both gate jobs. Any doubt runs them.
+# The gates (all of ci.yml) run on every push. The one push that does not wait for a second run is
+# a merged "Version packages" pull request. It changes version numbers and changelogs and nothing
+# else, so its tree is the one the gates passed on the commit before it. scripts/release-plan.sh
+# skips them only when the push is a single commit titled "Version packages", touches only
+# changeset files, changelogs and the "version" line of a package.json, and the commit before it has
+# a passing run of both gate jobs. Any doubt runs them.
 #
-# There is no npm token. npm trusted publishing gives this workflow a short-lived credential
+# There is no npm token. npm trusted publishing gives the publish job a short-lived credential
 # through GitHub's OIDC token (`id-token: write`), and each publish carries a provenance
 # statement that links the package to this repository, this workflow and this commit.
 #
@@ -46,12 +47,24 @@ jobs:
       checks: read
     outputs:
       skip: ${{ steps.plan.outputs.skip }}
+      mode: ${{ steps.mode.outputs.mode }}
     steps:
       - name: Check out with full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Are changesets pending
+        id: mode
+        # The same test changesets/action makes: any changeset file other than the README means
+        # the next step is a version pull request, so nothing is published.
+        run: |
+          mode=publish
+          for f in .changeset/*.md; do
+            [ -e "$f" ] && [ "$f" != .changeset/README.md ] && mode=version
+          done
+          echo "mode=$mode" >>"$GITHUB_OUTPUT"
 
       - name: Decide
         id: plan
@@ -67,20 +80,55 @@ jobs:
     if: needs.plan.outputs.skip != 'true'
     uses: ./.github/workflows/ci.yml
 
-  release:
-    name: version or publish
+  version:
+    name: open the version pull request
+    needs: plan
+    if: needs.plan.outputs.mode == 'version'
+    runs-on: ubuntu-latest
+    # No environment and no id-token: this job cannot obtain the npm credential.
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Check out with full history and tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Enable the pinned package manager
+        run: corepack enable
+
+      - name: Install the pinned Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install with a frozen lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Open or update the version pull request
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          # No publish-script: whatever happens, this job publishes nothing.
+          version-script: pnpm changeset version
+          commit-message: 'chore: version packages'
+          pr-title: Version packages
+
+  publish:
+    name: publish
     needs: [plan, gates]
     # A skipped `gates` job would skip this one too, unless the condition says what skipping means:
     # it is fine only when the plan decided to skip them.
-    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.gates.result == 'success' || needs.plan.outputs.skip == 'true') }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.mode == 'publish' && (needs.gates.result == 'success' || needs.plan.outputs.skip == 'true') }}
     # The environment the npm trusted publishers name. It is limited to the main branch, so a workflow
-    # on any other branch cannot obtain the publish credential. It has no required reviewer: this job
-    # also just opens the Version PR, and merging that PR is the human decision to publish.
+    # on any other branch cannot obtain the publish credential. It has no required reviewer: merging
+    # the Version PR is the human decision to publish.
     environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
       id-token: write
 
     steps:
@@ -101,14 +149,9 @@ jobs:
       - name: Install with a frozen lockfile
         run: pnpm install --frozen-lockfile
 
-      - name: Open the version pull request, or publish
+      - name: Publish what is not yet on npm
         uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          # v2 renamed these inputs; the old names now fail the step. The GitHub token
-          # comes from the action's `github-token` input, which defaults to the workflow token.
-          version-script: pnpm changeset version
           publish-script: pnpm release
-          commit-message: 'chore: version packages'
-          pr-title: Version packages
         env:
           NPM_CONFIG_PROVENANCE: 'true'

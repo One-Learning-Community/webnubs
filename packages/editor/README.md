@@ -89,7 +89,7 @@ inline objects in your template is fine. `problems` is the one prop it reads liv
 
 - **`content`**, an event, once when the settings open and after every edit after that:
   `{config, configVersion}`, the whole document. With theming on it also carries `tokens` and
-  `themeInvalid`. If the settings could not be brought up to the installed version (one of the
+  `themeInvalid`. If the settings could not be updated to the installed version (one of the
   widget's upgrade steps failed), the editor shows that it could not open them, and sends no
   `content` at all: those settings are at no version the widget describes.
 - **`check()`**, through a template ref. Call it before you save. It runs, in order:

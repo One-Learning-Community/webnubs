@@ -6,7 +6,7 @@
   "viewer/mount/structure/heading": "Part of this activity could not be shown.",
   "viewer/mount/structure/body": "It was published with a structure this activity cannot read, so that part was not run. This is a content fault, not a problem with your work. Ask whoever published this content to correct it.",
   "viewer/over-budget/heading": "Your progress cannot be saved",
-  "viewer/over-budget/body/one": "{widgetTitle} tried to save more information than this course can store. Nothing was saved and nothing was lost from what you can see on screen — but if you leave this page, your answers will not come back. Tell your instructor or administrator before you continue.",
-  "viewer/over-budget/body/other": "These activities tried to save more information than this course can store. Nothing was saved and nothing was lost from what you can see on screen — but if you leave this page, your answers will not come back. Tell your instructor or administrator before you continue.",
+  "viewer/over-budget/body/one": "{widgetTitle} tried to save more information than this course can store. Nothing was saved. What you see on screen is still there, but if you leave this page, your answers will not come back. Tell your instructor or administrator before you continue.",
+  "viewer/over-budget/body/other": "These activities tried to save more information than this course can store. Nothing was saved. What you see on screen is still there, but if you leave this page, your answers will not come back. Tell your instructor or administrator before you continue.",
   "viewer/over-budget/unnamed": "An activity on this page"
 }

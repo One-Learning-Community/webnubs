@@ -2,7 +2,7 @@
   "rating.error.heading": "This question could not be loaded",
   "rating.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "rating.empty.heading": "This question has nothing to choose from",
-  "rating.empty.body": "The question was published without any answers to pick between. There is nothing to show. Ask whoever published this content to correct it.",
+  "rating.empty.body": "The question was published without any answers to pick between, so there is nothing to show. Ask whoever published this content to correct it.",
   "rating.announce.selected.one": "Selected {label}, {n} of {total}",
   "rating.announce.selected.other": "Selected {label}, {n} of {total}",
   "rating.diagnostic.discarded": "Stored learner state was discarded ({reason}). The question is showing as unanswered.",

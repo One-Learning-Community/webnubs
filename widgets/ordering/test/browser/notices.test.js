@@ -170,8 +170,8 @@ describe('ordering-notices', () => {
       'This question has nothing to put in order',
     );
     expect(one(element, '.notice-body').textContent.trim()).toBe(
-      'The question was published without enough things to arrange. ' +
-        'There is nothing to show. Ask whoever published this content to correct it.',
+      'The question was published without enough things to arrange, ' +
+        'so there is nothing to show. Ask whoever published this content to correct it.',
     );
     expect(all(element, 'li.item')).toHaveLength(0);
   });

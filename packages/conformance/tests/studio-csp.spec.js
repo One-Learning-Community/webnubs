@@ -174,7 +174,7 @@ test.describe('the studio under a restrictive content policy', () => {
     // The refusal takes focus at its heading, and the one live region carries it.
     await expect(page.locator('.wn-refusal__heading')).toBeFocused();
     await expect(page.locator('.wn-live-region')).toHaveText(
-      'Cannot publish yet — 3 fields need a value',
+      'Cannot publish yet: 3 fields need a value',
     );
 
     // An entry moves focus into the field it names.

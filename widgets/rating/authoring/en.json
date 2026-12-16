@@ -8,9 +8,9 @@
   "rating.prompt.description": "What you are asking the learner to rate. Markdown; raw HTML is not accepted.",
 
   "rating.points.label": "Scale points",
-  "rating.points.description": "At least two. Each point is what a learner can choose, in the order shown.",
+  "rating.points.description": "The choices a learner picks from, shown in this order. At least two.",
 
   "rating.point.id.label": "Point ID",
   "rating.point.label.label": "What the learner sees",
-  "rating.point.label.description": "The wording on this point, such as “Strongly agree”. Safe to reword later — answers are recorded against the point ID, not this text."
+  "rating.point.label.description": "The wording on this point, such as “Strongly agree”. It is safe to reword it later, because answers are recorded against the point ID, not this text."
 }

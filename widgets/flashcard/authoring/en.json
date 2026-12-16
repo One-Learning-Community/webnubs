@@ -7,7 +7,7 @@
   "flashcard.card.id.label": "Card ID",
 
   "flashcard.card.front.label": "Front of card",
-  "flashcard.card.front.description": "What the learner sees first. One line of Markdown — headings and lists are flattened to plain text.",
+  "flashcard.card.front.description": "What the learner sees first. One line of Markdown. Headings and lists are flattened to plain text.",
   "flashcard.card.back.label": "Back of card",
   "flashcard.card.back.description": "What the learner sees after flipping. Markdown; raw HTML is not accepted.",
 

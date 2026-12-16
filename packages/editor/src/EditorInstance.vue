@@ -65,7 +65,7 @@ function stoppedReason(warning) {
   if (warning.kind === 'failed') {
     return `its upgrade from version ${warning.fromVersion} to ${warning.toVersion} failed (${warning.reason}), so these settings cannot be opened at the installed version`;
   }
-  return `these settings cannot be brought up to the installed version (${warning.kind})`;
+  return `these settings cannot be updated to the installed version (${warning.kind})`;
 }
 
 /** No theme section: what FormRoot is given when the host passes no `tokens`. */
@@ -450,7 +450,7 @@ export default defineComponent({
 
     <section class="wn-editor-preview" aria-labelledby="wn-editor-preview-heading">
       <h2 id="wn-editor-preview-heading">Preview</h2>
-      <p>Rendered by the same viewer learners get, with no store. Nothing done here is saved.</p>
+      <p>This is the same viewer learners use, except that nothing you do here is saved.</p>
       <div ref="previewRoot" class="wn-preview__stage wn-editor-preview__root"></div>
       <p class="wn-editor-preview__status">{{ previewStatus }}</p>
     </section>

@@ -2,8 +2,8 @@
   "ordering.error.heading": "This question could not be loaded",
   "ordering.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "ordering.empty.heading": "This question has nothing to put in order",
-  "ordering.empty.body": "The question was published without enough things to arrange. There is nothing to show. Ask whoever published this content to correct it.",
-  "ordering.instruction": "Put these in order. Use the move controls on each row.",
+  "ordering.empty.body": "The question was published without enough things to arrange, so there is nothing to show. Ask whoever published this content to correct it.",
+  "ordering.instruction": "Put these in order using the move buttons on each row.",
   "ordering.move.earlier.label": "Move earlier",
   "ordering.move.earlier.name": "Move earlier: {label}",
   "ordering.move.later.label": "Move later",
@@ -12,10 +12,10 @@
   "ordering.recorded": "Your order was recorded.",
   "ordering.announce.moved.one": "Moved {label} to position {n} of {total}",
   "ordering.announce.moved.other": "Moved {label} to position {n} of {total}",
-  "ordering.announce.refused.one": "{label} cannot move further. It is position {n} of {total}",
-  "ordering.announce.refused.other": "{label} cannot move further. It is position {n} of {total}",
+  "ordering.announce.refused.one": "{label} can't move further. It's at position {n} of {total}",
+  "ordering.announce.refused.other": "{label} can't move further. It's at position {n} of {total}",
   "ordering.diagnostic.discarded": "Stored learner state was discarded ({reason}). The list is showing its starting order.",
   "ordering.diagnostic.notSaved": "Learner state was not saved ({code}). The arrangement on screen is unaffected; only the saving of it failed.",
   "ordering.check.empty": "Add at least two things for learners to arrange.",
-  "ordering.check.items.duplicateId": "Two items share this identifier. Give each item its own."
+  "ordering.check.items.duplicateId": "Two items have the same ID. Give each item its own."
 }

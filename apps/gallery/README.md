@@ -105,7 +105,7 @@ Before the first run, enable Pages in the repository settings with the source "G
 
 A theme is a set of `--wn-*` values on the document root (`@webnubs/demo-host/themes.css`, which `src/themes.css` imports). The widgets read
 them through their shadow roots with their own defaults as fallback, so most of a theme works
-with no widget changes. The **Dark** option is a rough probe, made to find where that stops
+with no widget changes. The **Dark** option is a rough draft, made to find where that stops
 being true. It does not try to be a finished theme. What it found:
 
 1. **Fixed: raised contrast now keeps the theme.** It used to force `--wn-fg: #000000` and

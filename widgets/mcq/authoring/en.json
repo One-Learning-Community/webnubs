@@ -11,13 +11,13 @@
   "mcq.option.correct.label": "This option is correct",
 
   "mcq.multipleAnswer.label": "Learners may choose more than one option",
-  "mcq.multipleAnswer.description": "Choose this before writing the answer key. It selects the interaction and the keyboard behaviour, and the number of correct options is checked against it.",
+  "mcq.multipleAnswer.description": "Set this before you mark the correct options. It changes how learners pick their answers, keyboard included, and the number of correct options is checked against it.",
 
   "mcq.passThreshold.label": "Score needed to pass",
   "mcq.passThreshold.description": "A share of the total, between 0 and 1. Leave empty to use the passing score set by the platform.",
 
   "mcq.scorePolicy.label": "Which attempt counts",
-  "mcq.scorePolicy.description": "Keep the best attempt, or keep the most recent one. Keeping the most recent means a retry can lower a learner's score, and they are asked to confirm before it does.",
+  "mcq.scorePolicy.description": "Keep the best attempt or the most recent one. If you keep the most recent, a retry can lower a learner's score, so they're asked to confirm first.",
 
   "mcq.maxAttempts.label": "Attempts allowed",
   "mcq.maxAttempts.description": "Leave empty for unlimited attempts.",

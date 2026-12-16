@@ -17,7 +17,7 @@
   "webnubs-fill-blanks.action.retry": "Try again",
   "webnubs-fill-blanks.attempt.counter": "Attempt {n} of {max}",
   "webnubs-fill-blanks.empty.heading": "This activity has no content yet",
-  "webnubs-fill-blanks.empty.body": "Nothing has been configured for this activity, so there is nothing to do here yet.",
+  "webnubs-fill-blanks.empty.body": "This activity hasn't been set up yet, so there's nothing to do here.",
   "webnubs-fill-blanks.error.heading": "This activity could not be loaded",
   "webnubs-fill-blanks.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "webnubs-fill-blanks.diagnostic.discarded": "Stored learner state was discarded ({reason}). The activity has started from a clean state.",

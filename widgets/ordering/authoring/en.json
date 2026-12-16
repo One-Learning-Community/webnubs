@@ -8,9 +8,9 @@
   "ordering.prompt.description": "What the learner is putting in order, and why. Markdown; raw HTML is not accepted.",
 
   "ordering.items.label": "Items, in the correct order",
-  "ordering.items.description": "Type these in the order that is CORRECT. Learners are shown the same items reversed and put them right. At least two.",
+  "ordering.items.description": "Enter them in the correct order. Learners see them reversed and have to put them back. At least two.",
 
   "ordering.item.id.label": "Item ID",
   "ordering.item.label.label": "What the learner sees",
-  "ordering.item.label.description": "The wording on this item, such as “Boil the water”. Safe to reword later — answers are recorded against the item ID, not this text. Changing the ID is not: it discards saved arrangements."
+  "ordering.item.label.description": "The wording on this item, such as “Boil the water”. It is safe to reword it later, because answers are recorded against the item ID, not this text. Changing the ID discards saved arrangements."
 }

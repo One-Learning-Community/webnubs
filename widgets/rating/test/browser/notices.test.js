@@ -143,8 +143,8 @@ describe('rating-notices', () => {
       'This question has nothing to choose from',
     );
     expect(one(element, '.notice-body').textContent.trim()).toBe(
-      'The question was published without any answers to pick between. ' +
-        'There is nothing to show. Ask whoever published this content to correct it.',
+      'The question was published without any answers to pick between, ' +
+        'so there is nothing to show. Ask whoever published this content to correct it.',
     );
   });
 

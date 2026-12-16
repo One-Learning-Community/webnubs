@@ -30,13 +30,13 @@ export function editorSentence(reason) {
     case EDITOR_REASONS.notOpen:
       return 'The settings are not open yet, so there is nothing to save. Nothing was saved.';
     case EDITOR_REASONS.notUpgraded:
-      return 'These settings could not be brought up to the installed version of the widget, so they cannot be saved as they are. Nothing was saved.';
+      return 'These settings could not be updated to the installed version of the widget, so they cannot be saved as they are. Nothing was saved.';
     case EDITOR_REASONS.themeInvalid:
       return 'A theme value is marked as not valid. Nothing was saved. Fix or reset it in the Theme section, then try again.';
     case EDITOR_REASONS.invalidHere:
       return 'Some fields are not valid. Nothing was saved. Fix the fields listed here, then try again.';
     default:
-      return `The editor refused this (${reason}). Nothing was saved.`;
+      return `The editor refused to save this (${reason}). Nothing was saved.`;
   }
 }
 

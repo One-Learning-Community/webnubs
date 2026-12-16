@@ -63,7 +63,7 @@ export const CHROME_EN = Object.freeze({
   'studio.unbuilt.heading': 'This editor could not be built.',
   'studio.unbuilt.body': '{artifact} did not pass validation: {reason}.',
   'studio.unbuilt.advice':
-    'The widget was installed with a schema the studio cannot read — this is a packaging fault, not a content fault. Ask an administrator to reinstall the widget.',
+    'The widget was installed with a schema the studio cannot read. This is a packaging fault, not a content fault. Ask an administrator to reinstall the widget.',
 
   // A field the adapter could not build. Same rule: a packaging fault, named.
   'studio.diagnostic.heading': 'This field could not be built.',
@@ -79,7 +79,7 @@ export const CHROME_EN = Object.freeze({
     'The reference {offending} points at nothing this studio will follow.',
   'studio.diagnostic.circular-ref': 'The reference {offending} points back at itself.',
   'studio.diagnostic.recursive-schema':
-    'The field {offending} contains itself, which describes a form of no fixed depth.',
+    'The field {offending} contains itself, so the form would have no fixed depth.',
   'studio.diagnostic.repeat-without-items':
     'The repeating group {offending} does not say what one item looks like.',
   'studio.diagnostic.unknown':
@@ -149,7 +149,7 @@ export const CHROME_EN = Object.freeze({
   // E7 empty: the placeholder IS the empty state for a text control, so it says what
   // the control accepts rather than repeating the label.
   'studio.markdown.placeholder': 'Write in Markdown',
-  'studio.markdownInline.placeholder': 'Write in Markdown — inline formatting only',
+  'studio.markdownInline.placeholder': 'Write in Markdown (inline formatting only)',
 
   'studio.markdown.flattened.one':
     '{n} formatting element was removed because this field accepts inline formatting only: {list}.',
@@ -338,14 +338,14 @@ export const CHROME_EN = Object.freeze({
   'studio.publish.published': 'Content published.',
 
   // `{n}` is filled by the resolver, which also selects the plural category.
-  'studio.publish.refusal.heading.one': 'Cannot publish yet — {n} field needs a value',
-  'studio.publish.refusal.heading.other': 'Cannot publish yet — {n} fields need a value',
+  'studio.publish.refusal.heading.one': 'Cannot publish yet: {n} field needs a value',
+  'studio.publish.refusal.heading.other': 'Cannot publish yet: {n} fields need a value',
   // WHY THOSE FIELDS ARE SUDDENLY REQUIRED, said plainly. Without the middle clause an
   // author reads the refusal as the studio having changed its mind about content they
   // published last week — which is very nearly what happened, and the sentence is the
   // difference between that and a defect they will report.
   'studio.publish.refusal.body':
-    'This content was written against an older version of the widget. These fields were added since, they have no default, and they are required. Fill them in, then publish.',
+    'This content was written for an older version of the widget. These fields were added since then, have no default, and are required. Fill them in, then publish.',
   // A field inside a repeated item names the item, because "Weight" three times over
   // is a list an author cannot act on.
   'studio.publish.refusal.entry.inItem': '{label} in {item}',
@@ -353,17 +353,17 @@ export const CHROME_EN = Object.freeze({
   // The widget's own check refused the content (LIFECYCLE-031). Its messages are the widget's
   // words, so the heading says whose verdict it is and the body says what it means for learners.
   'studio.publish.widgetRefusal.heading.one':
-    "Cannot publish yet — the widget can't use {n} setting",
+    "Cannot publish yet: the widget can't use {n} setting",
   'studio.publish.widgetRefusal.heading.other':
-    "Cannot publish yet — the widget can't use {n} settings",
+    "Cannot publish yet: the widget can't use {n} settings",
   'studio.publish.widgetRefusal.body':
     "The widget checked these settings and can't show them to learners. Fix each one, then publish.",
   // When no problem names a field — the check failed, had not loaded, or refused the content as
   // a whole — "N settings" would count things the author cannot find, so the refusal says this.
   'studio.publish.widgetRefusal.unplaced.heading':
-    'Cannot publish yet — the widget did not accept these settings',
+    'Cannot publish yet: the widget did not accept these settings',
   'studio.publish.widgetRefusal.unplaced.body':
-    "Learners can't be shown this content until the widget accepts it. The reason is below.",
+    "Learners can't see this content until the widget accepts it. The reason is below.",
   // One entry: the field, then the widget's message about it.
   'studio.publish.widgetRefusal.entry': '{label}: {message}',
   // The check threw or answered in a shape the protocol does not allow: a refusal, never a pass.

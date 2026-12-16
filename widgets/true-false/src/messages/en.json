@@ -9,7 +9,7 @@
   "webnubs-true-false.verdict.incorrect.false": "Not quite. The statement is false.",
   "webnubs-true-false.attempt.counter": "Attempt {n} of {max}",
   "webnubs-true-false.empty.heading": "This activity has no content yet",
-  "webnubs-true-false.empty.body": "Nothing has been configured for this activity, so there is nothing to do here yet.",
+  "webnubs-true-false.empty.body": "This activity hasn't been set up yet, so there's nothing to do here.",
   "webnubs-true-false.error.heading": "This activity could not be loaded",
   "webnubs-true-false.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "webnubs-true-false.diagnostic.discarded": "Stored learner state was discarded ({reason}). The activity has started from a clean state.",

@@ -154,6 +154,10 @@ for (const theme of ['default', 'dark']) {
       await mounted(page);
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        // A frame's contents are the provider's (the video examples embed YouTube's player, whose
+        // own markup varies from load to load). The frame element itself, its title included, is
+        // still checked.
+        .options({ iframes: false })
         .analyze();
       expect(
         results.violations.map(
@@ -219,6 +223,10 @@ for (const theme of ['default', 'dark']) {
         expect(roots.filter((root) => root.surface !== surface)).toEqual([]);
         const results = await new AxeBuilder({ page })
           .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          // A frame's contents are the provider's (the video examples embed YouTube's player, whose
+          // own markup varies from load to load). The frame element itself, its title included, is
+          // still checked.
+          .options({ iframes: false })
           .analyze();
         expect(
           results.violations.map(

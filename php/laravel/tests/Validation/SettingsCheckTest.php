@@ -45,7 +45,8 @@ final class SettingsCheckTest extends TestCase
     {
         $schema = self::schema('{"$defs":{"a":{"$ref":"#/$defs/b"},"b":{"$ref":"#/$defs/a"}},"properties":{"p":{"$ref":"#/$defs/a"}}}');
         $verdict = (new SettingsCheck)->check(json_decode('{"p":1}'), $schema);
-        $this->assertIsBool($verdict->valid);
+        $this->assertFalse($verdict->valid);
+        $this->assertSame('validator', $verdict->errors[0]->keyword);
     }
 
     public function test_an_asset_ref_with_no_metadata_gives_one_asset_ref_error(): void

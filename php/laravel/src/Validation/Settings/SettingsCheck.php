@@ -30,6 +30,14 @@ final class SettingsCheck
     {
         $errors = [];
 
+        // The validator recurses without end on a `$ref` that leads back to itself through `$ref`
+        // alone, and on some builds that ends the whole process, not just this check.
+        if (self::refLoops($schema, $schema)) {
+            return new SettingsVerdict(false, [
+                new SettingsError('', 'validator', null, 'This value could not be checked against the schema.'),
+            ]);
+        }
+
         try {
             $validator = new CompliantValidator(max_errors: PHP_INT_MAX, stop_at_first_error: false);
             $validator->parser()->setOption('defaultDraft', '2020-12');
@@ -61,6 +69,27 @@ final class SettingsCheck
         }
 
         return new SettingsVerdict($errors === [], $errors);
+    }
+
+    /** True when some `$ref` in the schema, followed through `$ref` alone, comes back to a subschema it has already passed. */
+    private static function refLoops(object $root, mixed $node): bool
+    {
+        if (is_array($node)) {
+            return array_any($node, fn ($child) => self::refLoops($root, $child));
+        }
+        if (! is_object($node)) {
+            return false;
+        }
+
+        $seen = [];
+        for ($at = $node; is_object($at); $at = FieldWalk::resolve($root, $at->{'$ref'} ?? null)) {
+            if (isset($seen[spl_object_id($at)])) {
+                return true;
+            }
+            $seen[spl_object_id($at)] = true;
+        }
+
+        return array_any(get_object_vars($node), fn ($child) => self::refLoops($root, $child));
     }
 
     private function field(string $field, mixed $value, string $pointer, ?object $metadata): ?SettingsError

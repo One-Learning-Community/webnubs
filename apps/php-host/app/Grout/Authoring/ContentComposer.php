@@ -55,7 +55,7 @@ class ContentComposer
     public const ENTRY_KEYS = ['widgetId', 'module', 'config', 'configVersion', 'slots', 'aggregationPolicy', 'unattemptedChildPolicy', 'gates', 'tokens'];
 
     /** A slot member's keys, exactly (ENVELOPE-031, ENVELOPE-032). */
-    private const SLOT_KEYS = ['slotId', 'childWidgetId', 'label'];
+    private const SLOT_KEYS = ['slotId', 'childWidgetId', 'label', 'at'];
 
     /**
      * The aggregation policies an author may choose (R8): CONTAINER-008's closed set less
@@ -421,9 +421,9 @@ class ContentComposer
      *
      * @throws ContentCheckFailed
      */
-    public function editContainer(ContentInstance $content, string $widgetId, mixed $slots, mixed $aggregationPolicy, mixed $unattemptedChildPolicy, mixed $gates): array
+    public function editContainer(ContentInstance $content, string $widgetId, mixed $slots, mixed $aggregationPolicy, mixed $unattemptedChildPolicy, mixed $gates, ?bool $requireAnswers = null): array
     {
-        return $this->commit($content, function (ContentInstance $fresh, array $widgets) use ($widgetId, $slots, $aggregationPolicy, $unattemptedChildPolicy, $gates) {
+        return $this->commit($content, function (ContentInstance $fresh, array $widgets) use ($widgetId, $slots, $aggregationPolicy, $unattemptedChildPolicy, $gates, $requireAnswers) {
             $i = self::indexOf($widgets, $widgetId) ?? abort(404);
             if (! array_key_exists('slots', $widgets[$i])) {
                 return self::refused([self::problem('host:not-a-container', "/widgets/{$i}",
@@ -446,6 +446,22 @@ class ContentComposer
 
                     return (object) (['slotId' => $slotId] + get_object_vars($slot));
                 }, $slots);
+
+                // A timed container's slots are kept in time order (ENVELOPE-045), so an author
+                // never has to drag a row to match its time. A stable sort, and only when every
+                // slot has a usable time: anything else is refused below with its own message.
+                if (self::timed($widgets[$i]) && self::everySlotTimed($slots)) {
+                    usort($slots, fn (stdClass $a, stdClass $b) => $a->at <=> $b->at);
+                }
+
+                if ($requireAnswers !== null) {
+                    $chain = self::answerChain($slots);
+                    if ($requireAnswers) {
+                        $gates = $chain;
+                    } elseif (self::sameGates($gates, $chain)) {
+                        $gates = [];
+                    }
+                }
             }
 
             $widgets[$i]['slots'] = $slots;
@@ -640,7 +656,7 @@ class ContentComposer
             }
 
             if (array_key_exists('slots', $entry)) {
-                array_push($problems, ...self::containerProblems($entry, $at, $widgetId));
+                array_push($problems, ...self::containerProblems($entry, $at, $widgetId, $row?->slot_timing === 'timeline'));
             } else {
                 foreach (self::CONTAINER_KEYS as $key) {
                     if (array_key_exists($key, $entry)) {
@@ -664,7 +680,7 @@ class ContentComposer
      * @param  array<string, mixed>  $entry
      * @return list<array<string, mixed>>
      */
-    private static function containerProblems(array $entry, string $at, ?string $widgetId): array
+    private static function containerProblems(array $entry, string $at, ?string $widgetId, bool $timed = false): array
     {
         $problems = [];
         $slots = $entry['slots'];
@@ -693,6 +709,16 @@ class ContentComposer
                 if (($label = self::labelProblem($slot->label ?? null)) !== null) {
                     $problems[] = self::problem('ENVELOPE-032', "{$slotAt}/label", $label, $widgetId);
                 }
+                if (property_exists($slot, 'at') && ! self::usableTime($slot->at)) {
+                    $problems[] = self::problem('ENVELOPE-044', "{$slotAt}/at",
+                        'Write each slot\'s time as minutes and seconds, like 1:30. It is stored as a number of seconds, zero or more (ENVELOPE-044). Nothing was saved.', $widgetId);
+                } elseif ($timed && ! property_exists($slot, 'at')) {
+                    $problems[] = self::problem('MODULE-040', $slotAt,
+                        'This container plays its slots on a timeline, so every slot needs a time. Nothing was saved.', $widgetId);
+                } elseif (! $timed && property_exists($slot, 'at')) {
+                    $problems[] = self::problem('MODULE-040', "{$slotAt}/at",
+                        'This container shows its slots as steps, not on a timeline, so a slot can\'t carry a time. Nothing was saved.', $widgetId);
+                }
             }
         }
 
@@ -716,6 +742,60 @@ class ContentComposer
         }
 
         return $problems;
+    }
+
+    /** Whether an entry's module presents its slots on a timeline (MODULE-040). */
+    private static function timed(array $entry): bool
+    {
+        return app(ModuleResolver::class)->resolve($entry['module'] ?? null)?->slot_timing === 'timeline';
+    }
+
+    /** ENVELOPE-044's time: a finite number of seconds, zero or more. JSON carries no infinities. */
+    private static function usableTime(mixed $at): bool
+    {
+        return (is_int($at) || is_float($at)) && $at >= 0;
+    }
+
+    /** @param  list<mixed>  $slots */
+    private static function everySlotTimed(array $slots): bool
+    {
+        foreach ($slots as $slot) {
+            if (! $slot instanceof stdClass || ! property_exists($slot, 'at') || ! self::usableTime($slot->at)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * The "require answers to continue" gates: each slot opens when the slot before it is
+     * complete. On a timed container that is what stops a learner passing an intermission they
+     * have not answered (ENVELOPE-046 lets a gate look only backwards, which this always does).
+     *
+     * @param  list<mixed>  $slots
+     * @return list<stdClass>
+     */
+    public static function answerChain(array $slots): array
+    {
+        $ids = [];
+        foreach ($slots as $slot) {
+            if ($slot instanceof stdClass && is_string($slot->slotId ?? null)) {
+                $ids[] = $slot->slotId;
+            }
+        }
+        $chain = [];
+        for ($n = 1; $n < count($ids); $n++) {
+            $chain[] = (object) ['slotId' => $ids[$n], 'observedSlotId' => $ids[$n - 1], 'aspect' => 'complete', 'equals' => true];
+        }
+
+        return $chain;
+    }
+
+    /** Whether a gates value is exactly the given list of conditions, in order and key for key. */
+    public static function sameGates(mixed $gates, array $chain): bool
+    {
+        return is_array($gates) && json_encode(array_values($gates)) === json_encode($chain);
     }
 
     /**
@@ -890,6 +970,8 @@ class ContentComposer
             in_array($code, ['duplicate-slot-id', 'dangling-slot', 'double-claim', 'self-claim'], true) => 'ENVELOPE-031',
             $code === 'container-claims-container' => 'host:one-nesting-level',
             $code === 'gate-aspect-not-observable' => 'CONTAINER-028',
+            $code === 'gate-observes-later-slot' => 'ENVELOPE-046',
+            str_starts_with($code, 'slot-time') => 'ENVELOPE-045',
             str_starts_with($code, 'gate') => 'ENVELOPE-035',
             default => $code,
         };

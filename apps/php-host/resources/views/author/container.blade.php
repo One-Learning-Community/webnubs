@@ -40,7 +40,11 @@
 <form data-op="container">
   <fieldset>
     <legend>Slots</legend>
+    @if ($timed)
+    <p>Each slot holds one widget of this content, shown when the video reaches the slot's time (minutes and seconds, like 1:30). Slots are kept in time order when you save. Its label names it for a reader (ENVELOPE-032). A widget can be in one slot of one container.</p>
+    @else
     <p>Each slot holds one widget of this content, in the order listed here. Its label names that step for a reader (ENVELOPE-032). A widget can be in one slot of one container.</p>
+    @endif
     <ol class="rows" id="slot-rows">
       @foreach ($slots as $slot)
       <li data-slot-row>
@@ -54,6 +58,9 @@
           </select>
         </label>
         <label>Label <input type="text" name="label" value="{{ $slot['label'] }}" maxlength="200" autocomplete="off"></label>
+        @if ($timed)
+        <label>Time <input type="text" name="at" value="{{ $slot['at'] }}" placeholder="m:ss" inputmode="numeric" size="8" autocomplete="off"></label>
+        @endif
         <button type="button" data-row="up">Move slot up</button>
         <button type="button" data-row="down">Move slot down</button>
         <button type="button" data-row="remove">Remove slot</button>
@@ -71,6 +78,9 @@
           </select>
         </label>
         <label>Label <input type="text" name="label" value="" maxlength="200" autocomplete="off"></label>
+        @if ($timed)
+        <label>Time <input type="text" name="at" value="" placeholder="m:ss" inputmode="numeric" size="8" autocomplete="off"></label>
+        @endif
         <button type="button" data-row="up">Move slot up</button>
         <button type="button" data-row="down">Move slot down</button>
         <button type="button" data-row="remove">Remove slot</button>
@@ -101,6 +111,17 @@
       </label>
     </p>
   </fieldset>
+
+  @if ($timed)
+  <fieldset>
+    <legend>Answers</legend>
+    <p><label><input type="checkbox" name="requireAnswers" @checked($requireAnswers) @disabled($customGates)> Require answers to continue</label></p>
+    <p>When this is on, the video won't play past a slot until the slot before it is complete. Saving writes that as gates, one per slot after the first.</p>
+    @if ($customGates)
+    <p>This container has custom gates. Remove them below to use this option instead.</p>
+    @endif
+  </fieldset>
+  @endif
 
   <fieldset>
     <legend>Gates</legend>

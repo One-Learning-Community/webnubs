@@ -16,9 +16,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 use WebNubs\Laravel\Delivery\Models\LearnerState;
 use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
-use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 
 /**
  * The composition pages (quick task 260928-g4h): the author's content list, and one content
@@ -292,14 +292,23 @@ class CompositionController extends Controller
             'slotId' => $string($slot, 'slotId'),
             'childWidgetId' => $string($slot, 'childWidgetId'),
             'label' => $string($slot, 'label'),
+            'at' => $slot instanceof stdClass && (is_int($slot->at ?? null) || is_float($slot->at ?? null)) ? self::clock($slot->at) : '',
         ], $slots);
         $gates = is_array($entry['gates'] ?? null) ? $entry['gates'] : [];
+        // A timed module (MODULE-040) gets a time per slot and the answer-chain checkbox. The
+        // checkbox is ticked only when the gates are exactly that chain; any other gates are
+        // "custom", and the checkbox leaves them alone.
+        $timed = app(ModuleResolver::class)->resolve($entry['module'] ?? null)?->slot_timing === 'timeline';
+        $chained = $gates !== [] && ContentComposer::sameGates($gates, ContentComposer::answerChain($slots));
 
         return view('author.container', [
             'content' => $content,
             'widgetId' => $widget,
             'children' => $children,
             'slots' => $rows,
+            'timed' => $timed,
+            'requireAnswers' => $chained,
+            'customGates' => $gates !== [] && ! $chained,
             'savedSlots' => array_values(array_filter($rows, fn (array $row) => $row['slotId'] !== '')),
             'aggregationPolicy' => is_string($entry['aggregationPolicy'] ?? null) ? $entry['aggregationPolicy'] : '',
             'unattemptedChildPolicy' => is_string($entry['unattemptedChildPolicy'] ?? null) ? $entry['unattemptedChildPolicy'] : '',
@@ -323,21 +332,28 @@ class CompositionController extends Controller
         ]);
     }
 
-    /** PUT /author/content/{content}/container {widgetId, slots, aggregationPolicy, unattemptedChildPolicy, gates}. */
+    /**
+     * PUT /author/content/{content}/container {widgetId, slots, aggregationPolicy,
+     * unattemptedChildPolicy, gates[, requireAnswers]}. `requireAnswers`, when sent, is a boolean:
+     * true replaces the gates with the answer chain, false clears that chain (MODULE-040's timed
+     * containers; the composer documents both).
+     */
     public function updateContainer(ContentInstance $content, Request $request, ContentComposer $composer): JsonResponse
     {
         self::composable($content);
-        $body = self::body($request, ['widgetId', 'slots', 'aggregationPolicy', 'unattemptedChildPolicy', 'gates']);
+        $keys = ['widgetId', 'slots', 'aggregationPolicy', 'unattemptedChildPolicy', 'gates'];
+        $body = self::body($request, $keys, [...$keys, 'requireAnswers']);
         if ($body instanceof JsonResponse) {
             return $body;
         }
-        if (! is_string($body->widgetId)) {
+        $requireAnswers = $body->requireAnswers ?? null;
+        if (! is_string($body->widgetId) || ($requireAnswers !== null && ! is_bool($requireAnswers))) {
             return self::malformed();
         }
 
         // Type faults inside slots, policies and gates are verdicts (the composer's), not 422s.
         return self::run(fn () => $composer->editContainer(
-            $content, $body->widgetId, $body->slots, $body->aggregationPolicy, $body->unattemptedChildPolicy, $body->gates,
+            $content, $body->widgetId, $body->slots, $body->aggregationPolicy, $body->unattemptedChildPolicy, $body->gates, $requireAnswers,
         ));
     }
 
@@ -399,6 +415,17 @@ class CompositionController extends Controller
     }
 
     // ---------------------------------------------------------------------------------------
+
+    /** Seconds as an author writes them: m:ss, or h:mm:ss from an hour. */
+    private static function clock(int|float $seconds): string
+    {
+        $whole = (int) floor(max(0, $seconds));
+        $h = intdiv($whole, 3600);
+        $m = intdiv($whole % 3600, 60);
+        $s = str_pad((string) ($whole % 60), 2, '0', STR_PAD_LEFT);
+
+        return $h > 0 ? sprintf('%d:%02d:%s', $h, $m, $s) : "{$m}:{$s}";
+    }
 
     /**
      * An entry's `slots` when it is a container (a list there), else null.

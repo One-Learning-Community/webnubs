@@ -61,10 +61,16 @@ const OPERATIONS = {
       slots: rows(form, '#slot-rows > [data-slot-row]').map((row) => {
         // A new row has no slotId; the server mints one from its label.
         const slotId = row.querySelector('input[name="slotId"]');
+        // A timed container's time (MODULE-040): m:ss or h:mm:ss becomes seconds. A blank time
+        // is left out and anything unreadable is sent as typed, so the server refuses either
+        // with its own message rather than this page guessing.
+        const at = row.querySelector('input[name="at"]');
+        const typed = at?.value.trim() ?? '';
         return {
           ...(slotId ? { slotId: slotId.value } : {}),
           childWidgetId: row.querySelector('select[name="childWidgetId"]')?.value ?? '',
           label: row.querySelector('input[name="label"]')?.value ?? '',
+          ...(at && typed !== '' ? { at: seconds(typed) ?? typed } : {}),
         };
       }),
       aggregationPolicy: field(form, 'aggregationPolicy'),
@@ -75,6 +81,9 @@ const OPERATIONS = {
         aspect: row.querySelector('select[name="aspect"]')?.value ?? '',
         equals: row.querySelector('select[name="equals"]')?.value === 'true',
       })),
+      // Sent only when the checkbox is there and usable: custom gates disable it, and then the
+      // gates above are saved as they are.
+      ...requireAnswers(form),
     }),
     done: () => ({ heading: 'container-heading' }),
   },
@@ -110,6 +119,20 @@ let inFlight = false;
 function field(form, name) {
   const control = form.elements.namedItem(name);
   return control && 'value' in control ? control.value : '';
+}
+
+/** "1:30" or "1:02:05" as seconds; null for anything else, including "1:75". */
+function seconds(text) {
+  const match = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(text);
+  if (match === null) return null;
+  const [, h, m, s] = match;
+  if (h !== undefined && Number(m) > 59) return null;
+  return Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s);
+}
+
+function requireAnswers(form) {
+  const box = form.elements.namedItem('requireAnswers');
+  return box instanceof HTMLInputElement && !box.disabled ? { requireAnswers: box.checked } : {};
 }
 
 function rows(form, selector) {

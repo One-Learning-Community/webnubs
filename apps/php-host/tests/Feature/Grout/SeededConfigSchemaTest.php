@@ -7,6 +7,7 @@ use Database\Seeders\DemoContentSeeder;
 use Database\Seeders\MixedFrameworksDemoSeeder;
 use Database\Seeders\TrueFalseDemoSeeder;
 use Database\Seeders\TrueFalseSolidDemoSeeder;
+use Database\Seeders\VideoDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\Test;
@@ -49,7 +50,7 @@ class SeededConfigSchemaTest extends TestCase
         'widgets/webnubs-estimate.js' => 'ships no form schema; FORM-001 obliges one only of a distribution that offers an editor',
     ];
 
-    private const SAMPLE_WIDGETS = ['container', 'flashcard', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid'];
+    private const SAMPLE_WIDGETS = ['container', 'fill-blanks', 'flashcard', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
 
     private const SCRIPT = <<<'JS'
         import { readFileSync } from 'node:fs';
@@ -76,6 +77,7 @@ class SeededConfigSchemaTest extends TestCase
         $this->seed(TrueFalseDemoSeeder::class);
         $this->seed(TrueFalseSolidDemoSeeder::class);
         $this->seed(MixedFrameworksDemoSeeder::class);
+        $this->seed(VideoDemoSeeder::class);
         $workspace = rtrim((string) config('grout.workspace'), '/');
 
         $items = [];

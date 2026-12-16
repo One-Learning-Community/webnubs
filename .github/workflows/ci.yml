@@ -247,4 +247,6 @@ jobs:
 
       - name: Package tests, every spec case included
         working-directory: php/laravel
-        run: vendor/bin/phpunit
+        timeout-minutes: 10
+        # --debug names each test as it starts, so a hang shows which one.
+        run: vendor/bin/phpunit --debug

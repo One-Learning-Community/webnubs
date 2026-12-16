@@ -121,13 +121,24 @@ function field(form, name) {
   return control && 'value' in control ? control.value : '';
 }
 
-/** "1:30" or "1:02:05" as seconds; null for anything else, including "1:75". */
+/** "1:30", "1:30.25" or "1:02:05" as seconds; null for anything else, including "1:75". */
 function seconds(text) {
-  const match = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(text);
+  const match = /^(?:(\d+):)?(\d+):([0-5]\d(?:\.\d{1,3})?)$/.exec(text);
   if (match === null) return null;
   const [, h, m, s] = match;
   if (h !== undefined && Number(m) > 59) return null;
   return Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s);
+}
+
+/**
+ * The last custom gate row is gone, so "Require answers to continue" is usable again before the
+ * save, not only after it: enable the checkbox and drop the note that said why it was not.
+ */
+function customGatesGone(form) {
+  const box = form?.elements.namedItem('requireAnswers');
+  if (!(box instanceof HTMLInputElement) || !box.disabled) return;
+  box.disabled = false;
+  form.querySelector('[data-custom-gates]')?.remove();
 }
 
 function requireAnswers(form) {
@@ -172,6 +183,7 @@ function rowControl(button) {
     const add = list.closest('fieldset')?.querySelector('button[data-row="add"]');
     row.remove();
     add?.focus();
+    if (list.id === 'gate-rows' && list.children.length === 0) customGatesGone(list.closest('form'));
   }
 }
 

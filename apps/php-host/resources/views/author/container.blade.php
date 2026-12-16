@@ -118,7 +118,7 @@
     <p><label><input type="checkbox" name="requireAnswers" @checked($requireAnswers) @disabled($customGates)> Require answers to continue</label></p>
     <p>When this is on, the video won't play past a slot until the slot before it is complete. Saving writes that as gates, one per slot after the first.</p>
     @if ($customGates)
-    <p>This container has custom gates. Remove them below to use this option instead.</p>
+    <p data-custom-gates>This container has custom gates. Remove them below to use this option instead.</p>
     @endif
   </fieldset>
   @endif

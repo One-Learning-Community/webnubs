@@ -14,6 +14,7 @@ use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 use WebNubs\Laravel\Delivery\Models\LearnerState;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
+use WebNubs\Laravel\Validation\Envelope\SlotTimingCheck;
 
 /**
  * Every structural operation on a content instance's widget list (quick task 260928-g4h, L1):
@@ -456,9 +457,12 @@ class ContentComposer
 
                 if ($requireAnswers !== null) {
                     $chain = self::answerChain($slots);
+                    // Unticking clears the chain the page showed, which is the saved order's
+                    // when the same save also re-times the slots, as well as the new order's.
+                    $stored = is_array($widgets[$i]['slots']) ? $widgets[$i]['slots'] : [];
                     if ($requireAnswers) {
                         $gates = $chain;
-                    } elseif (self::sameGates($gates, $chain)) {
+                    } elseif (self::sameGates($gates, $chain) || self::sameGates($gates, self::answerChain($stored))) {
                         $gates = [];
                     }
                 }
@@ -712,13 +716,14 @@ class ContentComposer
                 if (property_exists($slot, 'at') && ! self::usableTime($slot->at)) {
                     $problems[] = self::problem('ENVELOPE-044', "{$slotAt}/at",
                         'Write each slot\'s time as minutes and seconds, like 1:30. It is stored as a number of seconds, zero or more (ENVELOPE-044). Nothing was saved.', $widgetId);
-                } elseif ($timed && ! property_exists($slot, 'at')) {
-                    $problems[] = self::problem('MODULE-040', $slotAt,
-                        'This container plays its slots on a timeline, so every slot needs a time. Nothing was saved.', $widgetId);
-                } elseif (! $timed && property_exists($slot, 'at')) {
-                    $problems[] = self::problem('MODULE-040', "{$slotAt}/at",
-                        'This container shows its slots as steps, not on a timeline, so a slot can\'t carry a time. Nothing was saved.', $widgetId);
                 }
+            }
+
+            // MODULE-040 is webnubs/laravel's check; this page words its two faults for an author.
+            foreach (SlotTimingCheck::slotFaults($timed, $slots, "{$at}/slots") as $fault) {
+                $problems[] = self::problem('MODULE-040', $fault->pointer, $fault->code === 'slot-time-missing'
+                    ? 'This container plays its slots on a timeline, so every slot needs a time. Nothing was saved.'
+                    : 'This container shows its slots as steps, not on a timeline, so a slot can\'t carry a time. Nothing was saved.', $widgetId);
             }
         }
 
@@ -792,10 +797,32 @@ class ContentComposer
         return $chain;
     }
 
-    /** Whether a gates value is exactly the given list of conditions, in order and key for key. */
+    /**
+     * Whether a gates value is the given list of conditions: the same conditions, in any order,
+     * each with exactly a gate's four members, whether it arrived as an object or an array.
+     */
     public static function sameGates(mixed $gates, array $chain): bool
     {
-        return is_array($gates) && json_encode(array_values($gates)) === json_encode($chain);
+        if (! is_array($gates) || count($gates) !== count($chain)) {
+            return false;
+        }
+        $key = function (mixed $gate): ?string {
+            $gate = $gate instanceof stdClass ? get_object_vars($gate) : $gate;
+            if (! is_array($gate) || array_diff(array_keys($gate), ['slotId', 'observedSlotId', 'aspect', 'equals']) !== [] || count($gate) !== 4) {
+                return null;
+            }
+
+            return json_encode([$gate['slotId'], $gate['observedSlotId'], $gate['aspect'], $gate['equals']]);
+        };
+        $mine = array_map($key, array_values($gates));
+        $theirs = array_map($key, $chain);
+        if (in_array(null, $mine, true)) {
+            return false;
+        }
+        sort($mine);
+        sort($theirs);
+
+        return $mine === $theirs;
     }
 
     /**

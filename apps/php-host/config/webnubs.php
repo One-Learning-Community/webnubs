@@ -85,6 +85,8 @@ return [
         'runtime_dir' => 'runtime',
         'player_dir' => 'player',
         'isolation' => env('GROUT_ISOLATION', 'inline'),
+        // The video widget frames YouTube's privacy-enhanced player (widgets/video/README.md).
+        'frame_sources' => ['https://www.youtube-nocookie.com'],
         'token_ttl' => (int) env('GROUT_TOKEN_TTL', 7200),
         'token_refresh_grace' => (int) env('GROUT_TOKEN_REFRESH_GRACE', 86400),
         'capacity_bytes' => (int) env('GROUT_STATE_CAPACITY_BYTES', 65536),

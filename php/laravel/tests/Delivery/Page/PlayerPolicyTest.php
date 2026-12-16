@@ -45,6 +45,14 @@ final class PlayerPolicyTest extends PackageTestCase
     }
 
     #[Test]
+    public function configured_frame_sources_let_a_widget_frame_its_player(): void
+    {
+        config(['webnubs.delivery.assets_url' => $this->host.'/grout', 'webnubs.delivery.frame_sources' => ['https://www.youtube-nocookie.com']]);
+
+        $this->assertSame(['https://www.youtube-nocookie.com'], $this->policy()->directives()['frame-src']);
+    }
+
+    #[Test]
     public function an_explicit_inline_mode_under_a_frame_config_keeps_blob(): void
     {
         config(['webnubs.delivery.isolation' => 'frame', 'webnubs.delivery.assets_url' => $this->host.'/grout']);

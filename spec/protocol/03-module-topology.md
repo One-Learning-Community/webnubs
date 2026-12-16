@@ -1144,9 +1144,8 @@ holds the install record can say it once, to an administrator, with the names.
 > at each slot's `at` (`ENVELOPE-044`), and a host **MUST** refuse a descriptor
 > whose `slotTiming` is any other value. A host **MUST** refuse content in which an
 > entry whose module declares `"timeline"` has a slot without `at`, or an entry
-> whose module does not declare it has a slot with `at`, reporting
-> `slot-timing-mismatch` at the entry, and **MUST** do so when the content is
-> authored or published rather than when a learner opens it.
+> whose module does not declare it has a slot with `at`, and **MUST** do so when
+> the content is authored or published rather than when a learner opens it.
 
 **Target:** host
 

@@ -12,9 +12,6 @@
   "video.locked": "Locked",
   "video.announce.open": "Intermission: {label}",
 
-  "video.empty.heading": "This video has no intermissions",
-  "video.empty.body": "It was published without anything placed in it. The video still plays.",
-
   "video.error.heading": "This video could not be loaded",
   "video.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "video.check.videoId": "A YouTube video ID is eleven letters, digits, hyphens or underscores.",

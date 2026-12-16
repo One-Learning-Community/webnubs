@@ -54,6 +54,7 @@ return [
         'runtime_dir' => 'runtime',           // <module_prefix>/runtime/<build>/
         'player_dir' => 'player',             // <module_prefix>/player/<build>/
         'isolation' => 'inline',              // 'inline' | 'frame'
+        'frame_sources' => [],                // origins a widget may frame on an inline page, e.g. the video widget's https://www.youtube-nocookie.com
         'token_ttl' => 7200,
         'token_refresh_grace' => 86400,
         'capacity_bytes' => 65536,            // >= 4096 (STATE-010) or construction throws

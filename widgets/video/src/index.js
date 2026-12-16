@@ -53,7 +53,14 @@ export const capabilities = Object.freeze(['announce']);
 /** How long the player has to answer before the element says it did not start, in ms. */
 const PLAYER_ANSWER_WITHIN = 15_000;
 
-/** The id the open panel's heading carries, inside this element's own root. */
+/**
+ * The id the open panel's heading carries, inside this element's own root.
+ *
+ * The heading is a paragraph, not an `<h1>`..`<h6>` or an `aria-level`, for the stepper's
+ * reason (widgets/container/src/index.js, STEP_HEADING_ID): a widget cannot know its level in
+ * the host page's heading outline, and a wrong level reports a structure the page does not
+ * have. The panel's group is named by it, and focus lands on it when the panel opens.
+ */
 const PANEL_HEADING_ID = 'panel-heading';
 
 /**
@@ -128,11 +135,33 @@ export class WidgetClass extends WebNubsElement {
   /** Slots still to open at the current pause, after the one that is open. */
   #queue = /** @type {string[]} */ ([]);
 
-  /** Whether the open panel was opened by playback (Continue resumes) or by its button. */
-  #openedByPlayback = false;
+  /**
+   * Where playback resumes once the last panel closes: the time of the last slot playback
+   * stopped for, or null when no playback stop is pending (a panel opened from the list on a
+   * stopped video). A detour through the list keeps it, so the learner comes back to where the
+   * video stopped, with the intermissions still due there.
+   */
+  #resumeAt = /** @type {number | null} */ (null);
+
+  /** The video this session's progress belongs to, so a new video starts a new session. */
+  #sessionFor = /** @type {string | null} */ (null);
 
   /** The timer that gives up on a player that never answers. */
   #answerTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
+
+  /** Whether the player has answered at all. */
+  #answered = false;
+
+  /** Whether the video has played to its end since it last played. */
+  #ended = false;
+
+  /**
+   * Where the last seek went, and when. A player's time reports already in flight when the
+   * seek was sent arrive after it; until one lands near the target (or two seconds pass),
+   * reports are from before the seek and must not count as playback over the stretch the seek
+   * jumped. Otherwise dragging the scrubber would open the intermissions it skipped.
+   */
+  #seekTarget = /** @type {{at: number, when: number} | null} */ (null);
 
   constructor() {
     super();
@@ -150,6 +179,34 @@ export class WidgetClass extends WebNubsElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.#dropPlayer();
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    // A frame put back on the page loads again, from the start of the video.
+    if (this.hasUpdated) this.#resetSession();
+  }
+
+  /** @param {Map<string, unknown>} changed */
+  willUpdate(changed) {
+    super.willUpdate?.(changed);
+    const videoId = /** @type {any} */ (this.config)?.videoId ?? '';
+    if (this.#sessionFor !== null && this.#sessionFor !== videoId) this.#resetSession();
+    this.#sessionFor = videoId;
+  }
+
+  /** Forget this session's progress: what was shown, what is due, and where playback was. */
+  #resetSession() {
+    this.#fired.clear();
+    this.#queue = [];
+    this.#resumeAt = null;
+    this.#last = 0;
+    this.#ended = false;
+    this.#seekTarget = null;
+    this.open = null;
+    this.current = 0;
+    this.duration = null;
+    this.playing = false;
   }
 
   /** @returns {ReadonlyArray<import('./timeline.js').TimedPlace>} */
@@ -304,6 +361,7 @@ export class WidgetClass extends WebNubsElement {
               >
                 <span class="at" aria-hidden="true">${formatTime(place.at)}</span>
                 <span aria-hidden="true">${label}</span>
+                ${locked ? html`<span class="lock" aria-hidden="true">${this.text('locked')}</span>` : nothing}
               </button>
             </li>`;
           })}
@@ -341,10 +399,22 @@ export class WidgetClass extends WebNubsElement {
     this.#player = player;
     this.#playerFor = videoId;
 
-    this.#answerTimer = setTimeout(() => {
-      this.frameFailed = true;
-    }, PLAYER_ANSWER_WITHIN);
+    // The wait starts when the frame has loaded, not when it was made: on a slow connection
+    // the embed alone can take longer than the wait, and a working video must not be replaced
+    // by the notice for that. A frame the page's policy blocks still loads (an error page), so
+    // a missing frame-src still ends in the notice.
+    this.#answered = false;
+    const wait = () => {
+      if (this.#answered || this.#player !== player || this.#answerTimer !== null) return;
+      this.#answerTimer = setTimeout(() => {
+        if (!this.#answered && this.#player === player) this.frameFailed = true;
+      }, PLAYER_ANSWER_WITHIN);
+    };
+    frame.addEventListener('load', wait);
+    // A same-origin blank frame has loaded before this line runs; a provider's frame has not.
+    if (frame.contentDocument?.readyState === 'complete') wait();
     player.addEventListener('ready', () => {
+      this.#answered = true;
       if (this.#answerTimer !== null) clearTimeout(this.#answerTimer);
       this.#answerTimer = null;
       if (!this.captions) player.setCaptions(false);
@@ -371,17 +441,29 @@ export class WidgetClass extends WebNubsElement {
   /** @param {{current: number, duration: number | null}} detail */
   #onTime({ current, duration }) {
     if (typeof duration === 'number' && duration > 0) this.duration = duration;
+    if (this.#seekTarget !== null) {
+      const stale = Math.abs(current - this.#seekTarget.at) > 1.5;
+      if (stale && Date.now() - this.#seekTarget.when < 2000) return;
+      this.#seekTarget = null;
+    }
     const from = this.#last;
     this.#last = current;
     this.current = current;
-    if (!this.playing || this.open !== null) return;
 
+    // The fence holds whatever else is going on, an open panel included: the frame behind a
+    // panel is still a player, and nothing may carry it past a locked slot.
     const fence = this.#fence;
+    if (!this.playing || this.open !== null) {
+      if (current > fence + 0.5) {
+        this.#pause();
+        this.#seekTo(fence);
+      }
+      return;
+    }
+
     if (current >= fence) {
       this.#pause();
-      this.#player?.seek(fence);
-      this.current = fence;
-      this.#last = fence;
+      this.#seekTo(fence);
     }
     const due = crossed(from, Math.min(current, fence), this.#places, this.#fired, false);
     if (due.length > 0) this.#openSlots(due, true);
@@ -389,27 +471,53 @@ export class WidgetClass extends WebNubsElement {
 
   /** @param {string} state */
   #onState(state) {
-    if (state === 'playing') this.playing = true;
+    if (state === 'playing') {
+      this.playing = true;
+      this.#ended = false;
+    }
     if (state === 'paused') this.playing = false;
     if (state !== 'ended') return;
     this.playing = false;
+    this.#ended = true;
     if (this.open !== null) return;
     const due = crossed(this.#last, Infinity, this.#places, this.#fired, true);
     if (due.length > 0) this.#openSlots(due, true);
   }
 
   #play() {
-    const fence = this.#fence;
-    if (this.current > fence) {
-      this.#player?.seek(fence);
-      this.current = fence;
-      this.#last = fence;
+    // Play on an open panel leaves the panel, as Continue does: the video behind it must not
+    // play unseen.
+    if (this.open !== null) {
+      this.#continue();
+      if (this.open !== null || this.playing) return;
     }
+
+    const fence = this.#fence;
+    if (this.current > fence) this.#seekTo(fence);
     if (this.current >= fence) {
-      const locked = this.#places.find((place) => place.at === fence);
-      if (locked !== undefined) this.#openSlots([locked.slotId], false);
+      // Every slot at the fence's moment still to be met: the locked one, and any other there
+      // not yet shown. Never only the first, which may be one already answered.
+      const due = this.#places
+        .filter(
+          (place) =>
+            place.at === fence &&
+            (!this.#fired.has(place.slotId) || isLocked(this.slotAvailability, place.slotId)),
+        )
+        .map((place) => place.slotId);
+      if (due.length > 0) this.#openSlots(due, false);
       return;
     }
+
+    // An intermission at the very moment playback starts from, not yet shown: a slot at 0:00,
+    // or one the fence stopped at while it was locked and the host has since unlocked.
+    const here = this.#places
+      .filter((place) => !this.#fired.has(place.slotId) && Math.abs(place.at - this.current) < 0.5)
+      .map((place) => place.slotId);
+    if (here.length > 0) {
+      this.#openSlots(here, true);
+      return;
+    }
+
     this.playing = true;
     this.#player?.play();
   }
@@ -422,13 +530,19 @@ export class WidgetClass extends WebNubsElement {
   /** @param {number} requested */
   #seek(requested) {
     const to = clampSeek(requested, this.#fence);
-    this.#player?.seek(to);
-    this.current = to;
-    this.#last = to;
+    this.#seekTo(to);
     const scrubber = /** @type {HTMLInputElement | null} */ (
       this.renderRoot.querySelector('.scrubber')
     );
     if (scrubber !== null && Number(scrubber.value) !== to) scrubber.value = String(to);
+  }
+
+  /** @param {number} to */
+  #seekTo(to) {
+    this.#player?.seek(to);
+    this.#seekTarget = { at: to, when: Date.now() };
+    this.current = to;
+    this.#last = to;
   }
 
   #toggleCaptions() {
@@ -450,14 +564,25 @@ export class WidgetClass extends WebNubsElement {
   #openSlots(slotIds, byPlayback) {
     if (this.playing) this.#pause();
     const [first, ...rest] = slotIds;
-    this.#queue = rest;
-    this.#openedByPlayback = byPlayback;
+    if (byPlayback) {
+      this.#queue = rest;
+      const last = this.#places.find((place) => place.slotId === slotIds[slotIds.length - 1]);
+      this.#resumeAt = last?.at ?? null;
+    } else if (this.open === null) {
+      this.#queue = rest;
+      this.#resumeAt = null;
+    } else {
+      // A detour from an open panel: what was still due stays due, after this.
+      this.#queue = [...rest, ...this.#queue];
+    }
     this.#show(first);
   }
 
   /** @param {string} slotId */
   #show(slotId) {
-    this.#fired.add(slotId);
+    // A locked slot is shown but not counted as met: once the host unlocks it, playback must
+    // still stop there.
+    if (!isLocked(this.slotAvailability, slotId)) this.#fired.add(slotId);
     this.open = slotId;
     this.performUpdate();
     this.renderRoot.getElementById(PANEL_HEADING_ID)?.focus();
@@ -474,15 +599,16 @@ export class WidgetClass extends WebNubsElement {
       return;
     }
 
-    const closing = this.#places.find((place) => place.slotId === this.open);
+    const resumeAt = this.#resumeAt;
+    this.#resumeAt = null;
     this.open = null;
     this.performUpdate();
     /** @type {HTMLElement | null} */ (this.renderRoot.querySelector('button.play'))?.focus();
 
-    if (!this.#openedByPlayback || closing === undefined) return;
-    this.#player?.seek(closing.at);
-    this.current = closing.at;
-    this.#last = closing.at;
+    // After the video ended short of this slot, there is nothing left to resume: playing an
+    // ended video starts it again from the beginning.
+    if (resumeAt === null || this.#ended) return;
+    this.#seekTo(resumeAt);
     this.#play();
   }
 }

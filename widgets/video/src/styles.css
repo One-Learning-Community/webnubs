@@ -145,6 +145,13 @@
   list-style: none;
 }
 
+.intermission .lock {
+  margin-inline-start: var(--wn-space-xs, 4px);
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+
 .intermission .at {
   font-variant-numeric: tabular-nums;
   margin-inline-end: var(--wn-space-xs, 4px);

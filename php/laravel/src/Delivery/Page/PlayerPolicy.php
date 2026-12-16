@@ -47,12 +47,17 @@ final class PlayerPolicy
             ];
         }
 
+        // A widget that frames a provider's player (the video widget frames YouTube's) needs
+        // that origin here. None by default: a host lists what its installed widgets frame.
+        $frames = array_values(array_filter((array) config('webnubs.delivery.frame_sources', []), 'is_string'));
+
         return [
             'default-src' => ["'self'"],
             'script-src' => ["'self'", 'blob:', $nonce, ...$cdn],
             'style-src' => ["'self'", $nonce],
             'img-src' => ["'self'", 'data:'],
             'connect-src' => ["'self'", ...$cdn],
+            ...($frames === [] ? [] : ['frame-src' => $frames]),
         ];
     }
 

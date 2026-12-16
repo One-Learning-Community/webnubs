@@ -51,9 +51,12 @@ which slots are available, so the first locked slot is the only place it can sto
   The Continue button closes it and resumes the video from that moment.
 - **Two intermissions at the same moment** open one after the other at a single pause.
 - **A list of every intermission**, as buttons in time order. This is the way to each nub that
-  doesn't depend on seeing the video. Any intermission can be opened from here at any time. A
-  locked one is named "locked", and its panel says Locked with no Continue button. None of these
-  buttons is ever disabled, because a disabled button drops out of the keyboard order.
+  doesn't depend on seeing the video. Any intermission can be opened from here at any time. If
+  the video was stopped at an intermission when the learner did that, Continue brings them back
+  to it. A locked one shows Locked on its button, and its panel says Locked with no Continue
+  button. None of these buttons is ever disabled, because a disabled button drops out of the
+  keyboard order.
+- **Changing the video** starts over: nothing shown with the old video counts as shown.
 - **Captions** are turned on by default. The widget can turn them on, but it can't create them, so
   check that the video has captions.
 

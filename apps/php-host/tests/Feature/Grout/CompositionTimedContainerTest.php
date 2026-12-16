@@ -149,6 +149,33 @@ class CompositionTimedContainerTest extends TestCase
     }
 
     #[Test]
+    public function unticking_require_answers_in_the_save_that_reorders_the_slots_still_clears_the_chain(): void
+    {
+        [$publicId, $video, $a, $b] = $this->world(timed: true);
+        $slots = [
+            ['slotId' => 'one', 'childWidgetId' => $a, 'label' => 'One', 'at' => 30],
+            ['slotId' => 'two', 'childWidgetId' => $b, 'label' => 'Two', 'at' => 90],
+        ];
+        $this->edit($publicId, $video, $slots, [], requireAnswers: true)->assertOk();
+        $saved = array_map(fn ($gate) => (array) $gate, self::draft($publicId)[0]['gates']);
+
+        // The page sends back the gates it showed, the old chain, with "one" moved after "two".
+        $slots[0]['at'] = 120;
+        $this->edit($publicId, $video, $slots, $saved, requireAnswers: false)->assertOk()->assertJson(['ok' => true]);
+        $this->assertSame([], self::draft($publicId)[0]['gates']);
+    }
+
+    #[Test]
+    public function the_editor_keeps_a_fraction_of_a_second(): void
+    {
+        [$publicId, $video, $a] = $this->world(timed: true);
+        $this->edit($publicId, $video, [['slotId' => 'one', 'childWidgetId' => $a, 'label' => 'One', 'at' => 90.25]])->assertOk();
+
+        $html = $this->get("/author/content/{$publicId}/containers/{$video}")->assertOk()->getContent();
+        $this->assertStringContainsString('name="at" value="1:30.25"', $html);
+    }
+
+    #[Test]
     public function the_editor_shows_times_and_the_answer_chain_only_for_a_timed_container(): void
     {
         [$publicId, $video, $a, $b] = $this->world(timed: true);

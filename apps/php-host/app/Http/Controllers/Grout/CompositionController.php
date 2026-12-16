@@ -416,13 +416,22 @@ class CompositionController extends Controller
 
     // ---------------------------------------------------------------------------------------
 
-    /** Seconds as an author writes them: m:ss, or h:mm:ss from an hour. */
+    /**
+     * Seconds as an author writes them: m:ss, or h:mm:ss from an hour, with any fraction kept to
+     * the millisecond (1:30.25), so saving the form again does not move the slot.
+     */
     private static function clock(int|float $seconds): string
     {
-        $whole = (int) floor(max(0, $seconds));
+        $seconds = max(0, $seconds);
+        $whole = (int) floor($seconds);
+        $ms = (int) round(($seconds - $whole) * 1000);
+        if ($ms === 1000) {
+            $whole++;
+            $ms = 0;
+        }
         $h = intdiv($whole, 3600);
         $m = intdiv($whole % 3600, 60);
-        $s = str_pad((string) ($whole % 60), 2, '0', STR_PAD_LEFT);
+        $s = str_pad((string) ($whole % 60), 2, '0', STR_PAD_LEFT).($ms > 0 ? '.'.rtrim(sprintf('%03d', $ms), '0') : '');
 
         return $h > 0 ? sprintf('%d:%02d:%s', $h, $m, $s) : "{$m}:{$s}";
     }

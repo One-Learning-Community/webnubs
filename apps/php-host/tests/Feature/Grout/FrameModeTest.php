@@ -144,7 +144,10 @@ class FrameModeTest extends TestCase
 
         $this->assertStringContainsString('<script type="importmap"', $response->getContent());
         $this->assertStringContainsString('blob:', $response->headers->get('Content-Security-Policy'));
-        $this->assertStringNotContainsString('frame-src', $response->headers->get('Content-Security-Policy'));
+        // Inline mode frames no document of this host's; it frames only the providers a widget
+        // needs, which grout-host configures as the video widget's YouTube origin.
+        $this->assertStringContainsString('frame-src https://www.youtube-nocookie.com', $response->headers->get('Content-Security-Policy'));
+        $this->assertStringNotContainsString('frame-src https://www.youtube-nocookie.com ', $response->headers->get('Content-Security-Policy'));
         $this->assertStringNotContainsString('"mode":"frame"', $response->getContent());
     }
 

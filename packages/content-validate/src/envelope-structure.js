@@ -65,6 +65,8 @@ export const ENVELOPE_STRUCTURE_CODES = Object.freeze([
   'double-claim',
   'self-claim',
   'container-claims-container',
+  'slot-time-incomplete',
+  'slot-time-out-of-order',
 ]);
 
 /**
@@ -329,9 +331,63 @@ export function validateEnvelopeStructure(envelope) {
 
       claimedBy.set(childWidgetId, { containerWidgetId, slotId });
     });
+
+    const timeFault = slotTimeFault(slots, index, containerWidgetId);
+    if (timeFault !== null) faults.push(timeFault);
   });
 
   return Object.freeze({ valid: faults.length === 0, faults: Object.freeze([...faults]) });
+}
+
+/**
+ * ENVELOPE-045: a slot's time is on every slot of an entry or on none, and never earlier than
+ * the slot before it. At most one fault per entry, the first in slot order.
+ *
+ * WHY ORDER AND TIME MUST AGREE. Array order is the container's presentation order
+ * (ENVELOPE-031), and on a timeline so is the time. Were they allowed to disagree, a host and a
+ * container could each pick one, and pick differently. Equal times are allowed: two children
+ * at one moment are presented one after the other, in array order, at a single pause.
+ *
+ * Only `at`'s PRESENCE is judged here. Its shape (a non-negative number) is the schema's, so a
+ * slot carrying `at: "90"` is a shape fault there and is compared here only if it is a number.
+ *
+ * @param {ReadonlyArray<unknown>} slots
+ * @param {number} index The entry's place in `widgets`.
+ * @param {string} containerWidgetId
+ * @returns {StructureFault | null}
+ */
+function slotTimeFault(slots, index, containerWidgetId) {
+  const timed = slots.map((slot) => Object.hasOwn(Object(slot), 'at'));
+  if (!timed.includes(true)) return null;
+
+  const untimedAt = timed.indexOf(false);
+  if (untimedAt !== -1) {
+    return fault(
+      'slot-time-incomplete',
+      `/widgets/${index}/slots/${untimedAt}`,
+      `The container "${containerWidgetId}" gives some of its slots a time and not the slot ` +
+        `at index ${untimedAt}. ENVELOPE-045 requires a time on every slot of an entry or on ` +
+        'none: a timed presentation has no moment at which to present a child that has no ' +
+        'time. No container was assembled from this entry.',
+    );
+  }
+
+  for (let at = 1; at < slots.length; at += 1) {
+    const before = /** @type {any} */ (slots[at - 1]).at;
+    const here = /** @type {any} */ (slots[at]).at;
+    if (typeof before === 'number' && typeof here === 'number' && here < before) {
+      return fault(
+        'slot-time-out-of-order',
+        `/widgets/${index}/slots/${at}/at`,
+        `The container "${containerWidgetId}" places the slot at index ${at} at ${here} ` +
+          `seconds, before the slot ahead of it at ${before}. ENVELOPE-045 requires slot ` +
+          'order and time order to agree, because each is the order the learner meets the ' +
+          'children in. No container was assembled from this entry.',
+      );
+    }
+  }
+
+  return null;
 }
 
 /**

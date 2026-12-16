@@ -115,10 +115,13 @@
                           "self-claim",
                           "container-claims-container",
                           "double-claim",
+                          "slot-time-incomplete",
+                          "slot-time-out-of-order",
                           "gate-slot-not-declared",
                           "gate-observed-slot-not-declared",
                           "gate-slot-observes-itself",
-                          "gate-slot-conditioned-twice"
+                          "gate-slot-conditioned-twice",
+                          "gate-observes-later-slot"
                         ]
                       }
                     }
@@ -179,6 +182,7 @@
                           "bad-locale",
                           "bad-specifier",
                           "bad-integrity",
+                          "bad-slot-timing",
                           "unsupported-version"
                         ]
                       }

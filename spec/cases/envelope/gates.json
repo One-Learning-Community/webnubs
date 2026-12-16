@@ -4,7 +4,10 @@
     "tests": [
       {
         "description": "a gated step that waits for the step before it",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -64,7 +67,10 @@
       },
       {
         "description": "two steps each gated on a different earlier step",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -144,7 +150,10 @@
       },
       {
         "description": "a gate governing a slot the container does not declare",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -210,7 +219,10 @@
       },
       {
         "description": "a gate observing a slot the container does not declare",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -276,7 +288,10 @@
       },
       {
         "description": "a slot gated on its own state",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -342,7 +357,10 @@
       },
       {
         "description": "two conditions governing one slot",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -428,7 +446,10 @@
       },
       {
         "description": "a condition naming an undeclared slot and observing itself reports the slot first",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -494,7 +515,10 @@
       },
       {
         "description": "two faulty conditions in one entry report only the first",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -566,7 +590,10 @@
       },
       {
         "description": "faults in two containers are both reported",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -685,7 +712,10 @@
       },
       {
         "description": "a structure fault and a gate fault in one document are both reported",
-        "requirement": ["ENVELOPE-035", "ENVELOPE-043"],
+        "requirement": [
+          "ENVELOPE-035",
+          "ENVELOPE-043"
+        ],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -738,6 +768,348 @@
             "pointer": "/widgets/0/slots/1/childWidgetId",
             "code": "dangling-slot"
           },
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-slot-observes-itself"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a timed container's gates look backwards",
+    "tests": [
+      {
+        "description": "a timed slot waiting on the slot before it",
+        "requirement": [
+          "ENVELOPE-046"
+        ],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "video",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q0",
+                  "label": "Step 1",
+                  "at": 30
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q1",
+                  "label": "Step 2",
+                  "at": 90
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-0",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q0",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a timed slot waiting on a later slot",
+        "requirement": [
+          "ENVELOPE-046"
+        ],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "video",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q0",
+                  "label": "Step 1",
+                  "at": 30
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q1",
+                  "label": "Step 2",
+                  "at": 90
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-0",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q0",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-observes-later-slot"
+          }
+        ]
+      },
+      {
+        "description": "a timed slot waiting on a slot at the same moment but later in order",
+        "requirement": [
+          "ENVELOPE-046"
+        ],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "video",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q0",
+                  "label": "Step 1",
+                  "at": 90
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q1",
+                  "label": "Step 2",
+                  "at": 90
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-0",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q0",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/gates",
+            "code": "gate-observes-later-slot"
+          }
+        ]
+      },
+      {
+        "description": "an untimed step may wait on a later step",
+        "requirement": [
+          "ENVELOPE-046"
+        ],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "video",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q0",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q1",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-0",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q0",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a gate observing itself is reported as that, not as looking forward",
+        "requirement": [
+          "ENVELOPE-043",
+          "ENVELOPE-046"
+        ],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "video",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q0",
+                  "label": "Step 1",
+                  "at": 30
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q1",
+                  "label": "Step 2",
+                  "at": 90
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator",
+              "gates": [
+                {
+                  "slotId": "slot-1",
+                  "observedSlotId": "slot-1",
+                  "aspect": "complete",
+                  "equals": true
+                }
+              ]
+            },
+            {
+              "widgetId": "q0",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
           {
             "pointer": "/widgets/0/gates",
             "code": "gate-slot-observes-itself"

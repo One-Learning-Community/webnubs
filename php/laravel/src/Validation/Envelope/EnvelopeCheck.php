@@ -21,15 +21,17 @@ final class EnvelopeCheck
                 if (! is_array($slots) || ! array_is_list($slots)) {
                     continue;
                 }
+                $timed = $slots !== [];
                 $slotIds = [];
                 foreach ($slots as $slot) {
+                    $timed = $timed && is_object($slot) && property_exists($slot, 'at');
                     if (is_object($slot) && property_exists($slot, 'slotId') && is_string($slot->slotId)) {
                         $slotIds[] = $slot->slotId;
                     }
                 }
                 $widgetId = property_exists($entry, 'widgetId') && is_string($entry->widgetId) ? $entry->widgetId : '';
                 $gates = property_exists($entry, 'gates') ? $entry->gates : null;
-                $fault = GateFaults::of($widgetId, $slotIds, $gates, "/widgets/{$index}/gates");
+                $fault = GateFaults::of($widgetId, $slotIds, $gates, "/widgets/{$index}/gates", $timed);
                 if ($fault !== null) {
                     $faults[] = $fault;
                 }

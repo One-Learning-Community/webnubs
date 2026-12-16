@@ -1,7 +1,7 @@
 # 09 — Containers
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.6.0-draft` — **Draft**
+**Version:** `0.7.0-draft` — **Draft**
 **Requirement ID section prefix:** `CONTAINER`
 
 This document specifies containers: widgets that own layout and sequencing over
@@ -46,6 +46,16 @@ document records which side of the contradiction was judged right and why. The
 defect was found in an afternoon and the document was amended rather than worked
 around in code, which is what the paragraph above asks of anyone who finds the
 next one.
+
+**The second container was not a stepper.** A video that pauses at authored
+moments and presents the child placed there needed one more per-slot fact, the
+moment, and nothing else from this section. It is
+[`02-content-envelope.md`](./02-content-envelope.md) §11.8 (`ENVELOPE-044` to
+`ENVELOPE-046`), with the module's declaration in
+[`03-module-topology.md`](./03-module-topology.md) (`MODULE-040`). Blocking a
+learner at an unanswered child is built from the gates of §6, which kept the
+rule that a container is never shown a child's state: a timed container stops at
+the first slot it is told is unavailable, and learns nothing else.
 
 Three specific holes were identified before this section was written, and each
 is closed here rather than left implicit: the timing of aggregation, what a

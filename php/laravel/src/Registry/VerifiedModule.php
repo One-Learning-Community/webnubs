@@ -39,6 +39,8 @@ final readonly class VerifiedModule
         /** the theming tokens the element manifest declares (MODULE-031); null when none */
         public ?array $tokens = null,
         public ?Origin $origin = null,
+        /** the descriptor's `slotTiming` (MODULE-040); null when it declares none */
+        public ?string $slotTiming = null,
     ) {}
 
     /**
@@ -52,6 +54,7 @@ final readonly class VerifiedModule
             $this->name, $this->path, $this->integrity, $this->title, $this->bytes, $this->recordedOnly,
             $this->servedPath, $this->sha256, $this->files, $this->externals, $this->archiveIntegrity,
             $this->version, $configVersion, $this->sourcePath, $customFieldTags, $tokens, $this->origin,
+            $this->slotTiming,
         );
     }
 }

@@ -105,9 +105,47 @@ final class StructureFaults
                 }
                 $claimedBy[$child] = ['container' => $container, 'slot' => $slotId];
             }
+
+            $timeFault = self::slotTimeFault($slots, $index, $container);
+            if ($timeFault !== null) {
+                $faults[] = $timeFault;
+            }
         }
 
         return $faults;
+    }
+
+    /**
+     * ENVELOPE-045: a slot's time is on every slot of an entry or on none, and never earlier
+     * than the slot before it. At most one fault per entry. The port of `slotTimeFault` in
+     * content-validate's `envelope-structure.js`; only presence is judged here, shape is the
+     * schema's.
+     *
+     * @param  list<mixed>  $slots
+     */
+    private static function slotTimeFault(array $slots, int $index, string $container): ?EnvelopeFault
+    {
+        $timed = array_map(fn (mixed $slot) => is_object($slot) && property_exists($slot, 'at'), $slots);
+        if (! in_array(true, $timed, true)) {
+            return null;
+        }
+        $untimedAt = array_search(false, $timed, true);
+        if ($untimedAt !== false) {
+            return new EnvelopeFault('slot-time-incomplete', "/widgets/{$index}/slots/{$untimedAt}",
+                "The container \"{$container}\" gives some of its slots a time and not the slot at index {$untimedAt}. "
+                .'A time goes on every slot or on none (ENVELOPE-045).');
+        }
+        for ($at = 1; $at < count($slots); $at++) {
+            $before = $slots[$at - 1]->at;
+            $here = $slots[$at]->at;
+            if ((is_int($before) || is_float($before)) && (is_int($here) || is_float($here)) && $here < $before) {
+                return new EnvelopeFault('slot-time-out-of-order', "/widgets/{$index}/slots/{$at}/at",
+                    "The container \"{$container}\" places the slot at index {$at} at {$here} seconds, before the slot "
+                    ."ahead of it at {$before}. Slot order and time order must agree (ENVELOPE-045).");
+            }
+        }
+
+        return null;
     }
 
     private static function member(mixed $source, string $key): mixed

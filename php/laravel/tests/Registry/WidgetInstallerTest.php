@@ -82,6 +82,21 @@ final class WidgetInstallerTest extends PackageTestCase
     }
 
     #[Test]
+    public function a_timeline_module_records_its_slot_timing_and_others_record_none(): void
+    {
+        $plain = self::distribution();
+        $gz = self::tarball($plain);
+        $this->service()->installArchiveBytes($gz, self::pin($gz));
+        $this->assertNull(InstalledModule::firstWhere('name', '@acme/w')->slot_timing);
+
+        $timed = self::distribution('2.0.0', 'export const w = 2;');
+        $timed['grout.json'] = json_encode(['slotTiming' => 'timeline'] + json_decode($timed['grout.json'], true));
+        $gz = self::tarball($timed);
+        $this->service()->installArchiveBytes($gz, self::pin($gz));
+        $this->assertSame('timeline', InstalledModule::where('name', '@acme/w')->where('is_current', true)->first()->slot_timing);
+    }
+
+    #[Test]
     public function an_archive_installs_end_to_end_on_a_memory_disk(): void
     {
         $gz = self::tarball(self::distribution());

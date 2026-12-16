@@ -925,3 +925,35 @@ describe('ENVELOPE-036: an entry may carry theme tokens', () => {
     expect(validate(envelope)).toBe(false);
   });
 });
+
+describe('ENVELOPE-044: a slot time', () => {
+  function timedEnvelope(at: unknown): unknown {
+    const envelope = validEnvelope() as unknown as { widgets: Array<Record<string, unknown>> };
+    const [first, second] = envelope.widgets;
+    return {
+      ...envelope,
+      widgets: [
+        {
+          ...first,
+          slots: [{ slotId: 'one', childWidgetId: second.widgetId, label: 'One', at }],
+          aggregationPolicy: 'mean',
+          unattemptedChildPolicy: 'exclude-from-denominator',
+        },
+        second,
+      ],
+    };
+  }
+
+  it('accepts zero and a fractional number of seconds', () => {
+    expect(validate(timedEnvelope(0)), JSON.stringify(validate.errors)).toBe(true);
+    expect(validate(timedEnvelope(250.5)), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it('refuses a negative time', () => {
+    expect(errorsFor(timedEnvelope(-1)).map((e) => e.keyword)).toContain('minimum');
+  });
+
+  it('refuses a time written as text', () => {
+    expect(errorsFor(timedEnvelope('1:30')).map((e) => e.keyword)).toContain('type');
+  });
+});

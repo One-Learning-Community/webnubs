@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 290,
+  "notYetAssertedCeiling": 294,
   "entries": [
     {
       "id": "A11Y-001",
@@ -329,57 +329,57 @@
     {
       "id": "CONTAINER-002",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:86 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:96 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-003",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:101 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:111 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-004",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:132 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:142 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-007",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:170 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:180 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-008",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:192 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:202 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-009",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:207 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:217 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-011",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:239 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:249 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-012",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:247 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:257 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:273 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:283 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:302 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:312 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-015",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:309 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:319 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-016",
@@ -389,52 +389,52 @@
     {
       "id": "CONTAINER-018",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:447 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:457 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-019",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:455 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:465 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-020",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:612 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:622 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-021",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:624 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:634 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-023",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:656 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:666 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-025",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:679 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:689 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-028",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:492 — the closed observable-aspect set, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the seventeen host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:502 — the closed observable-aspect set, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the seventeen host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
     },
     {
       "id": "CONTAINER-029",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:512 — host-side derivation of every aspect, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the seventeen host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:522 — host-side derivation of every aspect, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the seventeen host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
     },
     {
       "id": "CONTAINER-030",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:531 — the absent-rather-than-defaulted rule for an aspect, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the seventeen host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:541 — the absent-rather-than-defaulted rule for an aspect, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the seventeen host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
     },
     {
       "id": "CONTAINER-031",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:338 — the exclusion of a child that emitted result.unscored from its container's aggregate under every policy, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the 20 host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:348 — the exclusion of a child that emitted result.unscored from its container's aggregate under every policy, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the 20 host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
     },
     {
       "id": "ENVELOPE-001",
@@ -525,6 +525,21 @@
       "id": "ENVELOPE-043",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/envelope/gates.json and packages/viewer/src/gating.js — the shared validation cases and this repository's own gate check, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:884."
+    },
+    {
+      "id": "ENVELOPE-044",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/browser/container-mount.test.js — this repository's own viewer test, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:920."
+    },
+    {
+      "id": "ENVELOPE-045",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/envelope/slots.json and packages/content-validate/test/cases/envelope.test.js — the shared validation cases and implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:941."
+    },
+    {
+      "id": "ENVELOPE-046",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/envelope/gates.json and packages/viewer/src/gating.js — the shared validation cases and this repository's own gate check, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:961."
     },
     {
       "id": "FOCUS-003",
@@ -792,6 +807,11 @@
       "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/form-schema/validity.json and packages/form-schema/src/verify.js — the shared validation cases and this repository's own install gate, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:224."
     },
     {
+      "id": "FORM-053",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/form-schema/vocabulary.json (the x-grout.accept group) and the two x-grout.schema.json copies the JS and PHP install gates both read, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1056."
+    },
+    {
       "id": "INTEGRITY-005",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/tests/blob-csp.spec.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:898."
@@ -829,17 +849,17 @@
     {
       "id": "INTEGRITY-012",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Archive rules have no cases here yet; the JS reference installer has no tar reader. Requirement prose at spec/protocol/03-module-topology.md:1139; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Archive rules have no cases here yet; the JS reference installer has no tar reader. Requirement prose at spec/protocol/03-module-topology.md:1160; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1159."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1180."
     },
     {
       "id": "INTEGRITY-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1174."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1195."
     },
     {
       "id": "LIFECYCLE-001",
@@ -1209,37 +1229,42 @@
     {
       "id": "MODULE-033",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. No test checks that a distribution carries the file. packages/installer/src/descriptor.js reads it and spec/cases/distribution/descriptor.json holds its descriptors. Requirement prose at spec/protocol/03-module-topology.md:1045; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. No test checks that a distribution carries the file. packages/installer/src/descriptor.js reads it and spec/cases/distribution/descriptor.json holds its descriptors. Requirement prose at spec/protocol/03-module-topology.md:1046; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-034",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1052."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1053."
     },
     {
       "id": "MODULE-035",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1068."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1069."
     },
     {
       "id": "MODULE-036",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1083."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1084."
     },
     {
       "id": "MODULE-037",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing reads a module for relative imports; this is a requirement on the widget that no host check enforces. Requirement prose at spec/protocol/03-module-topology.md:1098; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing reads a module for relative imports; this is a requirement on the widget that no host check enforces. Requirement prose at spec/protocol/03-module-topology.md:1099; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-038",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing asserts it yet. The JS reference installer does not keep an install record; the PHP package pins it when it lands. Requirement prose at spec/protocol/03-module-topology.md:1110; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing asserts it yet. The JS reference installer does not keep an install record; the PHP package pins it when it lands. Requirement prose at spec/protocol/03-module-topology.md:1111; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-039",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and the suite's host tier has no request through which a host reports an install against a runtime. The ceiling rose from 288 to 289 for this entry. The evidence that exists today is php/laravel/tests/Delivery/Prebuilt/ExternalsCheckTest.php, which refuses a module, a runtime and a player naming the module and the specifier — an implementation test of this repository's own PHP host, NOT coverage of the contract. Requirement prose at spec/protocol/03-module-topology.md:1122; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and the suite's host tier has no request through which a host reports an install against a runtime. The ceiling rose from 288 to 289 for this entry. The evidence that exists today is php/laravel/tests/Delivery/Prebuilt/ExternalsCheckTest.php, which refuses a module, a runtime and a player naming the module and the specifier — an implementation test of this repository's own PHP host, NOT coverage of the contract. Requirement prose at spec/protocol/03-module-topology.md:1123; this entry is the debt, not a discharge of it."
+    },
+    {
+      "id": "MODULE-040",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1140."
     },
     {
       "id": "STANDALONE-001",
@@ -1590,11 +1615,6 @@
       "id": "TEXT-016",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/markdown-dom/test/browser/render.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/08-rich-text.md:444."
-    },
-    {
-      "id": "FORM-053",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/form-schema/vocabulary.json (the x-grout.accept group) and the two x-grout.schema.json copies the JS and PHP install gates both read, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1056."
     }
   ]
 }

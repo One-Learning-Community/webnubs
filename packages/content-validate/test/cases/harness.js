@@ -140,7 +140,9 @@ export function envelopeFaults(envelope) {
       .filter((slot) => typeof slot?.slotId === 'string')
       .map((slot) => slot.slotId);
     try {
-      checkGates({ containerWidgetId: String(entry.widgetId), slotIds, gates: entry.gates });
+      const timed =
+        entry.slots.length > 0 && entry.slots.every((slot) => Object.hasOwn(Object(slot), 'at'));
+      checkGates({ containerWidgetId: String(entry.widgetId), slotIds, gates: entry.gates, timed });
     } catch (error) {
       if (typeof (/** @type {any} */ (error)?.code) !== 'string') throw error;
       faults.push({ pointer: `/widgets/${index}/gates`, code: /** @type {any} */ (error).code });

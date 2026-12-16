@@ -352,10 +352,16 @@ function checkCondition(candidate, declared, containerWidgetId) {
  * ordinary refusal surface at that container's own place in the flow — rather than into a
  * surprise at the first event a child emits.
  *
- * @param {{containerWidgetId?: string, slotIds: readonly string[], gates: unknown}} declaration
+ * `timed` says the container's slots carry times (ENVELOPE-044). On such a container a
+ * condition must observe a slot EARLIER in `slotIds` than the one it governs (ENVELOPE-046):
+ * a timed container cannot let a learner past a locked slot's moment, so a gate waiting on a
+ * later slot waits on something the learner can never reach. A stepper lets a learner step
+ * over a locked step, so the same gate is legitimate there, and `timed` defaults to `false`.
+ *
+ * @param {{containerWidgetId?: string, slotIds: readonly string[], gates: unknown, timed?: boolean}} declaration
  * @returns {ReadonlyArray<{slotId: string, observedSlotId: string, aspect: string, equals: boolean}>}
  */
-export function checkGates({ containerWidgetId, slotIds, gates }) {
+export function checkGates({ containerWidgetId, slotIds, gates, timed = false }) {
   // An entry with no `gates` key carries no gating, which is the ordinary case and not a
   // degraded one. The absence of a gate is never a closed gate.
   if (gates === undefined || gates === null) return Object.freeze([]);
@@ -376,6 +382,17 @@ export function checkGates({ containerWidgetId, slotIds, gates }) {
 
   for (const candidate of gates) {
     const checked = checkCondition(candidate, declared, containerWidgetId);
+
+    if (timed && slotIds.indexOf(checked.observedSlotId) > slotIds.indexOf(checked.slotId)) {
+      throw new GatingError(
+        'gate-observes-later-slot',
+        `The slot "${checked.slotId}" waits on "${checked.observedSlotId}", which comes ` +
+          'after it. No availability was decided. On a timed container a learner cannot ' +
+          'pass a locked slot to reach a later one, so this gate could never open ' +
+          '(ENVELOPE-046).',
+        { containerWidgetId, slotId: checked.slotId },
+      );
+    }
 
     if (governed.has(checked.slotId)) {
       // ── TWO CONDITIONS OVER ONE SLOT IS A COMBINATOR, AND THE GRAMMAR HAS NONE ──

@@ -569,6 +569,29 @@ describe('container-child-attributed-to-itself', () => {
     expect(byId.get('child-alpha').position).toBe(0);
   });
 
+  it('container receives each slot\'s at when the entry carries it (ENVELOPE-044)', async () => {
+    const pushedSlots = async (content) => {
+      const { root } = await boot(content);
+      const element = [...stackOf(root).querySelectorAll('*')].find((candidate) =>
+        Array.isArray(/** @type {any} */ (candidate).slots),
+      );
+      return /** @type {any} */ (element).slots;
+    };
+
+    const timed = page();
+    timed.widgets[1].slots[0].at = 0;
+    timed.widgets[1].slots[1].at = 90;
+    expect(await pushedSlots(timed)).toEqual([
+      { slotId: 'intro', label: 'Warm up', at: 0 },
+      { slotId: 'finale', label: 'The real question', at: 90 },
+    ]);
+
+    // An untimed slot carries no `at` key at all, rather than one that is undefined.
+    const untimed = await pushedSlots(page());
+    expect(untimed.map((slot) => Object.hasOwn(slot, 'at'))).toEqual([false, false]);
+    expect(Object.isFrozen(untimed[0])).toBe(true);
+  });
+
   it('container-child-attributed-to-itself mounts each child in its own box, inside the slot the host assigned', async () => {
     const { root } = await boot(page());
 

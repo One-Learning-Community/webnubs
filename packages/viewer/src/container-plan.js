@@ -168,6 +168,8 @@ export class ContainerPlanError extends Error {
  *   (ENVELOPE-031, CONTAINER-007).
  * @property {string} label The authored plain-text name of the child this slot holds
  *   (ENVELOPE-032).
+ * @property {number} [at] The authored time of this slot, in seconds (ENVELOPE-044). Present
+ *   only when the slot carries one; an untimed placement has no `at` key at all.
  * @property {string} childWidgetId The claimed child's identity. HOST-SIDE ONLY — it is
  *   never pushed into the container, because CONTAINER-024's whole subject is a child's
  *   identity and position travelling through container code.
@@ -431,6 +433,7 @@ export function planContainers(widgets) {
         Object.freeze({
           slotId,
           label: /** @type {any} */ (slot).label,
+          ...(Object.hasOwn(Object(slot), 'at') ? { at: /** @type {any} */ (slot).at } : {}),
           childWidgetId,
           entry: child,
           position,

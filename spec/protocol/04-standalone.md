@@ -1,7 +1,7 @@
 # 04 — Standalone mode
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.6.0-draft` — **Draft**
+**Version:** `0.7.0-draft` — **Draft**
 **Requirement ID section prefix:** `STANDALONE`
 
 A widget must work when there is nothing else on the page. This document

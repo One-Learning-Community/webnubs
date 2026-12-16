@@ -395,6 +395,23 @@ describe('gating-aspect-equality-only', () => {
       checkGates({ containerWidgetId: ASSEMBLY, slotIds: SLOT_IDS, gates: [WELL_FORMED] }),
     ).not.toThrow();
   });
+
+  it('a timed container refuses a gate that waits on a later slot (ENVELOPE-046)', () => {
+    const backwards = condition({ ...WELL_FORMED, slotId: 'intro', observedSlotId: 'finale' });
+
+    expect(() =>
+      checkGates({ containerWidgetId: ASSEMBLY, slotIds: SLOT_IDS, gates: [backwards], timed: true }),
+    ).toThrow(expect.objectContaining({ code: 'gate-observes-later-slot' }));
+
+    // A stepper lets a learner step over a locked step, so the same gate stands there.
+    expect(() =>
+      checkGates({ containerWidgetId: ASSEMBLY, slotIds: SLOT_IDS, gates: [backwards] }),
+    ).not.toThrow();
+
+    expect(() =>
+      checkGates({ containerWidgetId: ASSEMBLY, slotIds: SLOT_IDS, gates: [WELL_FORMED], timed: true }),
+    ).not.toThrow();
+  });
 });
 
 // ────────────────────────────────────────────────────────────────────────────────────────

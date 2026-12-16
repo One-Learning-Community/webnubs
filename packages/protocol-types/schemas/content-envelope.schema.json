@@ -103,6 +103,11 @@
           "type": "string",
           "minLength": 1
         },
+        "at": {
+          "$comment": "ENVELOPE-044: the seconds into a timed container's presentation at which this slot's child is presented. Optional, because only a module declaring slotTiming: timeline (MODULE-040) presents on a timeline, and any other container ignores it. A number rather than a formatted time, because hosts compare and order these and a format would be a second grammar to agree on. JSON carries no infinities, so `minimum: 0` is the whole of 'finite and non-negative'. That every slot of an entry carries one or none does, and that they are non-decreasing in slot order (ENVELOPE-045), are relations between members of one array and belong to packages/content-validate.",
+          "type": "number",
+          "minimum": 0
+        },
         "label": {
           "$comment": "ENVELOPE-032: a plain-text name for the child this slot holds, for a reader. REQUIRED on every slot rather than optional, on the ENVELOPE-016 precedent — an optional label is omitted by exactly the tools and authors whose content most needs one, and the ordinal fallback ('step two of five') then becomes the normal case rather than the degraded one. Nothing else in this protocol carries a per-placement name: an install record is keyed per module, so one module in three slots would be named the same three times. Plain text, not Markdown: a label is announced and rendered as a name, and admitting rich text would put an author's string on a rendering path for the sake of a heading.",
           "type": "string",

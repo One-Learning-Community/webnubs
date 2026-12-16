@@ -1,7 +1,7 @@
 # 06 — Learner state
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.6.0-draft` — **Draft**
+**Version:** `0.7.0-draft` — **Draft**
 **Requirement ID section prefix:** `STATE`
 
 This document specifies how a learner's work is stored: what keys it, how it is

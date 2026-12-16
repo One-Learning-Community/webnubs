@@ -4,35 +4,53 @@
     "tests": [
       {
         "description": "the required members only",
-        "requirement": ["MODULE-033", "MODULE-034"],
+        "requirement": [
+          "MODULE-033",
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": true
       },
       {
         "description": "every member",
-        "requirement": ["MODULE-034", "MODULE-035"],
+        "requirement": [
+          "MODULE-034",
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
           "elementManifest": "custom-elements.json",
           "formSchema": "form-schema.json",
-          "catalogs": { "en": "authoring/en.json", "pt-BR": "authoring/pt-BR.json" },
+          "catalogs": {
+            "en": "authoring/en.json",
+            "pt-BR": "authoring/pt-BR.json"
+          },
           "migrations": "dist/migrations.js"
         },
         "valid": true
       },
       {
         "description": "externals may be empty: the widget needs nothing from the host",
-        "requirement": ["MODULE-009", "MODULE-034"],
+        "requirement": [
+          "MODULE-009",
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
@@ -44,124 +62,178 @@
       },
       {
         "description": "a name without a scope",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": true
       },
       {
         "description": "a name with a tilde and a dot",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@a~b/c.d_e",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": true
       },
       {
         "description": "a name of exactly 214 characters",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": true
       },
       {
         "description": "a title of exactly 200 characters",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
-          "title": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+          "title": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": true
       },
       {
         "description": "a module in the distribution root",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "widget.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": true
       },
       {
         "description": "a path with dots, dashes and underscores inside a segment",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/a.b-c_d.min.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": true
       },
       {
         "description": "a three-letter language tag",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "fil": "a.json" }
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "fil": "a.json"
+          }
         },
         "valid": true
       },
       {
         "description": "a language tag with script and region subtags",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "zh-Hant-TW": "zh.json" }
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "zh-Hant-TW": "zh.json"
+          }
         },
         "valid": true
       },
       {
         "description": "an empty catalogs object",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
           "catalogs": {}
         },
         "valid": true
       },
       {
         "description": "an external that is a scoped package with a subpath",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["@example/widget-base/mixins", "lit/decorators.js"]
+          "externals": [
+            "@example/widget-base/mixins",
+            "lit/decorators.js"
+          ]
         },
         "valid": true
       }
@@ -172,55 +244,98 @@
     "tests": [
       {
         "description": "descriptorVersion missing",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/descriptorVersion", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/descriptorVersion",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "name missing",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "title missing",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "module missing",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "externals missing: \"needs nothing\" is said with [], never by silence",
-        "requirement": ["MODULE-009", "MODULE-034"],
+        "requirement": [
+          "MODULE-009",
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
@@ -228,33 +343,66 @@
           "module": "dist/widget-mcq.js"
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/externals",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "two required members missing, both reported",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
         "faults": [
-          { "pointer": "/name", "code": "missing-member" },
-          { "pointer": "/title", "code": "missing-member" }
+          {
+            "pointer": "/name",
+            "code": "missing-member"
+          },
+          {
+            "pointer": "/title",
+            "code": "missing-member"
+          }
         ]
       },
       {
         "description": "an empty object",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {},
         "valid": false,
         "faults": [
-          { "pointer": "/descriptorVersion", "code": "missing-member" },
-          { "pointer": "/name", "code": "missing-member" },
-          { "pointer": "/title", "code": "missing-member" },
-          { "pointer": "/module", "code": "missing-member" },
-          { "pointer": "/externals", "code": "missing-member" }
+          {
+            "pointer": "/descriptorVersion",
+            "code": "missing-member"
+          },
+          {
+            "pointer": "/name",
+            "code": "missing-member"
+          },
+          {
+            "pointer": "/title",
+            "code": "missing-member"
+          },
+          {
+            "pointer": "/module",
+            "code": "missing-member"
+          },
+          {
+            "pointer": "/externals",
+            "code": "missing-member"
+          }
         ]
       }
     ]
@@ -264,45 +412,75 @@
     "tests": [
       {
         "description": "an extra member \"main\"",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
           "main": "index.js"
         },
         "valid": false,
-        "faults": [{ "pointer": "/main", "code": "unknown-member" }]
+        "faults": [
+          {
+            "pointer": "/main",
+            "code": "unknown-member"
+          }
+        ]
       },
       {
         "description": "a member whose name differs only by case",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
           "Module": "x.js"
         },
         "valid": false,
-        "faults": [{ "pointer": "/Module", "code": "unknown-member" }]
+        "faults": [
+          {
+            "pointer": "/Module",
+            "code": "unknown-member"
+          }
+        ]
       },
       {
         "description": "a member whose name needs escaping in a pointer",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
           "a/b~c": 1
         },
         "valid": false,
-        "faults": [{ "pointer": "/a~1b~0c", "code": "unknown-member" }]
+        "faults": [
+          {
+            "pointer": "/a~1b~0c",
+            "code": "unknown-member"
+          }
+        ]
       }
     ]
   },
@@ -311,135 +489,246 @@
     "tests": [
       {
         "description": "the document is an array",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": [],
         "valid": false,
-        "faults": [{ "pointer": "", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "the document is null",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": null,
         "valid": false,
-        "faults": [{ "pointer": "", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "the document is a string",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": "grout",
         "valid": false,
-        "faults": [{ "pointer": "", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "descriptorVersion is a string",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": "1",
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/descriptorVersion", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/descriptorVersion",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "descriptorVersion is not an integer",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1.5,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/descriptorVersion", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/descriptorVersion",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "name is a number",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": 7,
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "title is null",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": null,
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "module is an object",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
-          "module": { "path": "x.js" },
-          "externals": ["lit", "@example/widget-base"]
+          "module": {
+            "path": "x.js"
+          },
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "formSchema is an array",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "formSchema": ["a.json"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "formSchema": [
+            "a.json"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/formSchema", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/formSchema",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "catalogs is an array",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": ["a.json"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": [
+            "a.json"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/catalogs", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/catalogs",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "a catalog value is a number",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "en": 3 }
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "en": 3
+          }
         },
         "valid": false,
-        "faults": [{ "pointer": "/catalogs/en", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/catalogs/en",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "externals is a string",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
@@ -448,20 +737,35 @@
           "externals": "lit"
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/externals",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "an externals entry is a number",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", 2]
+          "externals": [
+            "lit",
+            2
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals/1", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/externals/1",
+            "code": "wrong-type"
+          }
+        ]
       }
     ]
   },
@@ -470,36 +774,67 @@
     "tests": [
       {
         "description": "version 2 is not understood",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 2,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/descriptorVersion", "code": "unsupported-version" }]
+        "faults": [
+          {
+            "pointer": "/descriptorVersion",
+            "code": "unsupported-version"
+          }
+        ]
       },
       {
         "description": "version 0 is not understood",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 0,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/descriptorVersion", "code": "unsupported-version" }]
+        "faults": [
+          {
+            "pointer": "/descriptorVersion",
+            "code": "unsupported-version"
+          }
+        ]
       },
       {
         "description": "a later version is refused alone: its other members are not judged",
-        "requirement": ["MODULE-034"],
-        "descriptor": { "descriptorVersion": 2, "name": "x", "chunks": [] },
+        "requirement": [
+          "MODULE-034"
+        ],
+        "descriptor": {
+          "descriptorVersion": 2,
+          "name": "x",
+          "chunks": []
+        },
         "valid": false,
-        "faults": [{ "pointer": "/descriptorVersion", "code": "unsupported-version" }]
+        "faults": [
+          {
+            "pointer": "/descriptorVersion",
+            "code": "unsupported-version"
+          }
+        ]
       }
     ]
   },
@@ -508,233 +843,409 @@
     "tests": [
       {
         "description": "module climbs out with ..",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "../x.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module is rooted",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "/x.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module has an empty segment",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist//x.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module has a . segment",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "./x.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module has a .. segment in the middle",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/../x.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module ends .mjs, not .js",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "x.mjs",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module is empty",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module ends with a slash",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module uses a backslash",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist\\x.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module has a space in a segment",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "my widget.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module has a segment that starts with a dot",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": ".hidden/x.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module is a URL",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "https://example.org/x.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "elementManifest ends .js, not .json",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
           "elementManifest": "cem.js"
         },
         "valid": false,
-        "faults": [{ "pointer": "/elementManifest", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/elementManifest",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "formSchema is rooted",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
           "formSchema": "/form-schema.json"
         },
         "valid": false,
-        "faults": [{ "pointer": "/formSchema", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/formSchema",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "migrations ends .json, not .js",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
           "migrations": "migrations.json"
         },
         "valid": false,
-        "faults": [{ "pointer": "/migrations", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/migrations",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "a catalog path climbs out",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "en": "../en.json" }
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "en": "../en.json"
+          }
         },
         "valid": false,
-        "faults": [{ "pointer": "/catalogs/en", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/catalogs/en",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "a catalog path ends .js",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "en": "en.js" }
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "en": "en.js"
+          }
         },
         "valid": false,
-        "faults": [{ "pointer": "/catalogs/en", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/catalogs/en",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "module with a trailing newline",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "widget",
@@ -743,7 +1254,12 @@
           "externals": []
         },
         "valid": false,
-        "faults": [{ "pointer": "/module", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
       }
     ]
   },
@@ -752,90 +1268,160 @@
     "tests": [
       {
         "description": "an upper-case key",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "EN": "en.json" }
-        },
-        "valid": false,
-        "faults": [{ "pointer": "/catalogs/EN", "code": "bad-locale" }]
-      },
-      {
-        "description": "an underscore in place of the hyphen",
-        "requirement": ["MODULE-035"],
-        "descriptor": {
-          "descriptorVersion": 1,
-          "name": "@example/widget-mcq",
-          "title": "Multiple choice question",
-          "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "pt_BR": "pt.json" }
-        },
-        "valid": false,
-        "faults": [{ "pointer": "/catalogs/pt_BR", "code": "bad-locale" }]
-      },
-      {
-        "description": "a one-letter primary subtag",
-        "requirement": ["MODULE-035"],
-        "descriptor": {
-          "descriptorVersion": 1,
-          "name": "@example/widget-mcq",
-          "title": "Multiple choice question",
-          "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "e": "e.json" }
-        },
-        "valid": false,
-        "faults": [{ "pointer": "/catalogs/e", "code": "bad-locale" }]
-      },
-      {
-        "description": "an empty key",
-        "requirement": ["MODULE-035"],
-        "descriptor": {
-          "descriptorVersion": 1,
-          "name": "@example/widget-mcq",
-          "title": "Multiple choice question",
-          "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "": "e.json" }
-        },
-        "valid": false,
-        "faults": [{ "pointer": "/catalogs/", "code": "bad-locale" }]
-      },
-      {
-        "description": "a bad key and a bad path are two faults",
-        "requirement": ["MODULE-035"],
-        "descriptor": {
-          "descriptorVersion": 1,
-          "name": "@example/widget-mcq",
-          "title": "Multiple choice question",
-          "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"],
-          "catalogs": { "EN": "../en.json" }
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "EN": "en.json"
+          }
         },
         "valid": false,
         "faults": [
-          { "pointer": "/catalogs/EN", "code": "bad-locale" },
-          { "pointer": "/catalogs/EN", "code": "bad-path" }
+          {
+            "pointer": "/catalogs/EN",
+            "code": "bad-locale"
+          }
+        ]
+      },
+      {
+        "description": "an underscore in place of the hyphen",
+        "requirement": [
+          "MODULE-035"
+        ],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "pt_BR": "pt.json"
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/catalogs/pt_BR",
+            "code": "bad-locale"
+          }
+        ]
+      },
+      {
+        "description": "a one-letter primary subtag",
+        "requirement": [
+          "MODULE-035"
+        ],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "e": "e.json"
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/catalogs/e",
+            "code": "bad-locale"
+          }
+        ]
+      },
+      {
+        "description": "an empty key",
+        "requirement": [
+          "MODULE-035"
+        ],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "": "e.json"
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/catalogs/",
+            "code": "bad-locale"
+          }
+        ]
+      },
+      {
+        "description": "a bad key and a bad path are two faults",
+        "requirement": [
+          "MODULE-035"
+        ],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ],
+          "catalogs": {
+            "EN": "../en.json"
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/catalogs/EN",
+            "code": "bad-locale"
+          },
+          {
+            "pointer": "/catalogs/EN",
+            "code": "bad-path"
+          }
         ]
       },
       {
         "description": "a key with a trailing newline",
-        "requirement": ["MODULE-035"],
+        "requirement": [
+          "MODULE-035"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "widget",
           "title": "T",
           "module": "x.js",
           "externals": [],
-          "catalogs": { "en\n": "e.json" }
+          "catalogs": {
+            "en\n": "e.json"
+          }
         },
         "valid": false,
-        "faults": [{ "pointer": "/catalogs/en\n", "code": "bad-locale" }]
+        "faults": [
+          {
+            "pointer": "/catalogs/en\n",
+            "code": "bad-locale"
+          }
+        ]
       }
     ]
   },
@@ -844,98 +1430,170 @@
     "tests": [
       {
         "description": "a capital letter",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "Widget",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "bad-name" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          }
+        ]
       },
       {
         "description": "215 characters",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "bad-name" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          }
+        ]
       },
       {
         "description": "empty",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "bad-name" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          }
+        ]
       },
       {
         "description": "a leading dot",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": ".widget",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "bad-name" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          }
+        ]
       },
       {
         "description": "a space",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "my widget",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "bad-name" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          }
+        ]
       },
       {
         "description": "a scope with no package",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "bad-name" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          }
+        ]
       },
       {
         "description": "two slashes",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@a/b/c",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "bad-name" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          }
+        ]
       },
       {
         "description": "a trailing newline",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "widget\n",
@@ -944,7 +1602,12 @@
           "externals": []
         },
         "valid": false,
-        "faults": [{ "pointer": "/name", "code": "bad-name" }]
+        "faults": [
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          }
+        ]
       }
     ]
   },
@@ -953,94 +1616,158 @@
     "tests": [
       {
         "description": "empty",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "bad-title" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "bad-title"
+          }
+        ]
       },
       {
         "description": "a newline inside",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Two\nlines",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "bad-title" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "bad-title"
+          }
+        ]
       },
       {
         "description": "a tab inside",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "a\tb",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "bad-title" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "bad-title"
+          }
+        ]
       },
       {
         "description": "a NUL inside",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "a\u0000b",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "bad-title" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "bad-title"
+          }
+        ]
       },
       {
         "description": "201 characters",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
-          "title": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+          "title": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "bad-title" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "bad-title"
+          }
+        ]
       },
       {
         "description": "a DEL (U+007F) inside",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "widget",
-          "title": "a\u007fb",
+          "title": "ab",
           "module": "x.js",
           "externals": []
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "bad-title" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "bad-title"
+          }
+        ]
       },
       {
         "description": "a C1 control (U+0085) inside",
-        "requirement": ["MODULE-036"],
+        "requirement": [
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "widget",
-          "title": "a\u0085b",
+          "title": "ab",
           "module": "x.js",
           "externals": []
         },
         "valid": false,
-        "faults": [{ "pointer": "/title", "code": "bad-title" }]
+        "faults": [
+          {
+            "pointer": "/title",
+            "code": "bad-title"
+          }
+        ]
       }
     ]
   },
@@ -1049,94 +1776,158 @@
     "tests": [
       {
         "description": "a relative specifier",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["./x.js"]
+          "externals": [
+            "./x.js"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals/0", "code": "bad-specifier" }]
+        "faults": [
+          {
+            "pointer": "/externals/0",
+            "code": "bad-specifier"
+          }
+        ]
       },
       {
         "description": "a parent-relative specifier",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["lit", "../x.js"]
+          "externals": [
+            "lit",
+            "../x.js"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals/1", "code": "bad-specifier" }]
+        "faults": [
+          {
+            "pointer": "/externals/1",
+            "code": "bad-specifier"
+          }
+        ]
       },
       {
         "description": "a rooted specifier",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["/x.js"]
+          "externals": [
+            "/x.js"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals/0", "code": "bad-specifier" }]
+        "faults": [
+          {
+            "pointer": "/externals/0",
+            "code": "bad-specifier"
+          }
+        ]
       },
       {
         "description": "a URL",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": ["https://cdn.example.org/lit.js"]
+          "externals": [
+            "https://cdn.example.org/lit.js"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals/0", "code": "bad-specifier" }]
+        "faults": [
+          {
+            "pointer": "/externals/0",
+            "code": "bad-specifier"
+          }
+        ]
       },
       {
         "description": "an empty string",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "@example/widget-mcq",
           "title": "Multiple choice question",
           "module": "dist/widget-mcq.js",
-          "externals": [""]
+          "externals": [
+            ""
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals/0", "code": "bad-specifier" }]
+        "faults": [
+          {
+            "pointer": "/externals/0",
+            "code": "bad-specifier"
+          }
+        ]
       },
       {
         "description": "a node: specifier",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "widget",
           "title": "T",
           "module": "x.js",
-          "externals": ["node:fs"]
+          "externals": [
+            "node:fs"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals/0", "code": "bad-specifier" }]
+        "faults": [
+          {
+            "pointer": "/externals/0",
+            "code": "bad-specifier"
+          }
+        ]
       },
       {
         "description": "a data: specifier",
-        "requirement": ["MODULE-034"],
+        "requirement": [
+          "MODULE-034"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "widget",
           "title": "T",
           "module": "x.js",
-          "externals": ["data:text/javascript,1"]
+          "externals": [
+            "data:text/javascript,1"
+          ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/externals/0", "code": "bad-specifier" }]
+        "faults": [
+          {
+            "pointer": "/externals/0",
+            "code": "bad-specifier"
+          }
+        ]
       }
     ]
   },
@@ -1145,19 +1936,104 @@
     "tests": [
       {
         "description": "a bad name, a bad title and a bad module are three faults",
-        "requirement": ["MODULE-034", "MODULE-035", "MODULE-036"],
+        "requirement": [
+          "MODULE-034",
+          "MODULE-035",
+          "MODULE-036"
+        ],
         "descriptor": {
           "descriptorVersion": 1,
           "name": "X",
           "title": "",
           "module": "x.mjs",
-          "externals": ["lit", "@example/widget-base"]
+          "externals": [
+            "lit",
+            "@example/widget-base"
+          ]
         },
         "valid": false,
         "faults": [
-          { "pointer": "/name", "code": "bad-name" },
-          { "pointer": "/title", "code": "bad-title" },
-          { "pointer": "/module", "code": "bad-path" }
+          {
+            "pointer": "/name",
+            "code": "bad-name"
+          },
+          {
+            "pointer": "/title",
+            "code": "bad-title"
+          },
+          {
+            "pointer": "/module",
+            "code": "bad-path"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a module that presents its slots on a timeline",
+    "tests": [
+      {
+        "description": "slotTiming is timeline",
+        "requirement": [
+          "MODULE-040"
+        ],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-video",
+          "title": "Video",
+          "module": "dist/widget-video.js",
+          "externals": [
+            "lit"
+          ],
+          "slotTiming": "timeline"
+        },
+        "valid": true
+      },
+      {
+        "description": "slotTiming is a value this section does not define",
+        "requirement": [
+          "MODULE-040"
+        ],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-video",
+          "title": "Video",
+          "module": "dist/widget-video.js",
+          "externals": [
+            "lit"
+          ],
+          "slotTiming": "timed"
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/slotTiming",
+            "code": "bad-slot-timing"
+          }
+        ]
+      },
+      {
+        "description": "slotTiming is a boolean",
+        "requirement": [
+          "MODULE-034",
+          "MODULE-040"
+        ],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-video",
+          "title": "Video",
+          "module": "dist/widget-video.js",
+          "externals": [
+            "lit"
+          ],
+          "slotTiming": true
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/slotTiming",
+            "code": "wrong-type"
+          }
         ]
       }
     ]

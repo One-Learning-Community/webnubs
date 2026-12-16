@@ -1,7 +1,7 @@
 # 03 — Module topology and distribution
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.6.0-draft` — **Draft**
+**Version:** `0.7.0-draft` — **Draft**
 **Requirement ID section prefixes:** `MODULE`, `INTEGRITY`
 
 This document specifies what a widget module is, what it exports, who registers
@@ -1032,7 +1032,8 @@ A distribution carries `grout.json`, its **descriptor**, at its root:
 `descriptorVersion`, `name`, `title`, `module` and `externals` are required. The
 other members name the optional files of a distribution: `elementManifest`,
 `formSchema`, `catalogs` (a map from language tag to catalog file) and
-`migrations`. Each `externals` entry is a bare specifier: not empty, not
+`migrations`. One optional member is not a file: `slotTiming`
+(`MODULE-040`). Each `externals` entry is a bare specifier: not empty, not
 beginning `.` or `/`, and not beginning with a URL scheme (matching
 `^[A-Za-z][A-Za-z0-9+.-]*:`, so `node:fs` and `data:` are not bare).
 
@@ -1135,6 +1136,26 @@ installed against a runtime that lacks something it imports, and a runtime
 swapped for one that drops something an installed module imports. Either way
 the failure is a bare-specifier error in a learner's browser; the host that
 holds the install record can say it once, to an administrator, with the names.
+
+#### MODULE-040
+
+> Where a descriptor carries `slotTiming`, its value **MUST** be the string
+> `"timeline"`, which declares that the module presents its slots on a timeline,
+> at each slot's `at` (`ENVELOPE-044`), and a host **MUST** refuse a descriptor
+> whose `slotTiming` is any other value. A host **MUST** refuse content in which an
+> entry whose module declares `"timeline"` has a slot without `at`, or an entry
+> whose module does not declare it has a slot with `at`, reporting
+> `slot-timing-mismatch` at the entry, and **MUST** do so when the content is
+> authored or published rather than when a learner opens it.
+
+**Target:** host
+
+Rationale (non-normative): without a declaration, a host could only learn that
+a container needs times by rendering it and watching it refuse, which is the
+learner's moment, not the author's. The descriptor is read at install, before
+any content names the module, so the mismatch can be caught while an author can
+still fix it. A string rather than a boolean leaves room for another
+presentation without a second member.
 
 #### INTEGRITY-012
 

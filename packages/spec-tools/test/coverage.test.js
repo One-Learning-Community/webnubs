@@ -381,7 +381,8 @@ describe('the coverage join', () => {
     // install manifest (`MODULE-033`..`-038`, `INTEGRITY-012`..`-014`), all nine normative, from
     // the registry branch. 438 with `MODULE-039` (a runtime supplies each module's externals),
     // from the learner delivery branch. 439 with `FORM-053` (what an asset-ref field accepts).
-    expect(run.stdout).toContain('439 normative');
+    // 443 with a slot's time (`ENVELOPE-044`..`-046`) and `MODULE-040`, from the video branch.
+    expect(run.stdout).toContain('443 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

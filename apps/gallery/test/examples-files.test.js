@@ -34,9 +34,14 @@ const IDS_BEFORE = [
   'rating/rated',
   'container/fresh',
   'container/first-step-answered',
+  'video/fresh',
+  'video/first-check-answered',
 ];
 
-const LEAVES = CATALOG.filter((entry) => entry.module !== 'container');
+// The two containers keep their examples in the gallery: theirs are other widgets' examples,
+// assembled, not files of their own.
+const CONTAINERS = ['container', 'video'];
+const LEAVES = CATALOG.filter((entry) => !CONTAINERS.includes(entry.module));
 
 describe('the gallery reads the widgets’ example files', () => {
   it('shows the same examples, in the same order, under the same ids', () => {
@@ -66,9 +71,9 @@ describe('the gallery reads the widgets’ example files', () => {
     },
   );
 
-  it('keeps no example content of its own except the container’s', () => {
+  it('keeps no example content of its own except the containers’', () => {
     const files = readdirSync(new URL('../src/examples/', import.meta.url));
-    for (const file of files.filter((name) => name !== 'container.js')) {
+    for (const file of files.filter((name) => !CONTAINERS.includes(name.replace(/\.js$/, '')))) {
       const text = readFileSync(new URL(`../src/examples/${file}`, import.meta.url), 'utf8');
       expect(text, file).not.toMatch(/\bconfig\s*[:=]\s*\{/);
     }

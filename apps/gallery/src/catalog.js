@@ -10,6 +10,7 @@ import rating from './examples/rating.js';
 import shortAnswer from './examples/short-answer.js';
 import trueFalse from './examples/true-false.js';
 import trueFalseSolid from './examples/true-false-solid.js';
+import video from './examples/video.js';
 
 /**
  * @typedef {{present?: string[], absent?: string[], text?: Record<string, string>,
@@ -36,6 +37,7 @@ export const CATALOG = Object.freeze([
   flashcard,
   rating,
   container,
+  video,
 ]);
 
 export const FIRST_EXAMPLE_ID = 'mcq/fresh';

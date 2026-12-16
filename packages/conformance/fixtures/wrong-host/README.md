@@ -124,30 +124,33 @@ somebody else wrote is evidence about the corpus in a way a `none` on this file 
 
 Twenty-one defects plus `none`, nineteen identifiers.
 
-| `--defect=`                         | The rule it breaks                | Requirement(s)                                                  | Excludes                                           |
-| ----------------------------------- | --------------------------------- | --------------------------------------------------------------- | -------------------------------------------------- |
-| `none`                              | no mutation                       | _the conformant direction_                                      | every other defect                                 |
-| `rejects-everything`                | invents a fault                   | `ENVELOPE-004`, and PREDICTED `ENVELOPE-023` and `ENVELOPE-031` | **every relaxation in the file**                   |
-| `repairs-missing-widget-id`         | synthesises the missing id        | `ENVELOPE-005`                                                  | `rejects-everything`                               |
-| `accepts-zero-schema-version`       | drops the `schemaVersion` floor   | `ENVELOPE-002`                                                  | `rejects-everything`                               |
-| `accepts-empty-content-instance-id` | drops the non-empty check         | `ENVELOPE-006`                                                  | `rejects-everything`                               |
-| `allows-duplicate-widget-ids`       | drops `widgetId` uniqueness       | `ENVELOPE-007`                                                  | `rejects-everything`                               |
-| `accepts-http-module-url`           | admits a second scheme            | `ENVELOPE-014`                                                  | `rejects-everything`                               |
-| `integrity-optional`                | drops integrity from required     | `ENVELOPE-016`                                                  | `rejects-everything`                               |
-| `accepts-non-string-capability`     | drops the member type check       | `ENVELOPE-020`                                                  | `rejects-everything`                               |
-| `rejects-unknown-capability`        | adds a capability allow-list      | `ENVELOPE-023`                                                  | `rejects-everything`                               |
-| `open-metadata`                     | opens the metadata block          | `ENVELOPE-025`                                                  | `rejects-everything`, `ignores-undefined-property` |
-| `ignores-undefined-property`        | opens the root and widget entries | `ENVELOPE-027`, `ENVELOPE-028`                                  | `rejects-everything`, `open-metadata`              |
-| `accepts-fractional-config-version` | drops the integrality check       | `ENVELOPE-029`                                                  | `rejects-everything`                               |
-| `accepts-http-asset-source`         | admits a second scheme            | `ENVELOPE-030`                                                  | `rejects-everything`                               |
-| `duplicate-slot-ids-ok`             | drops `slotId` uniqueness         | `ENVELOPE-031`                                                  | `rejects-everything`                               |
-| `dangling-child-ok`                 | drops the child resolution        | `ENVELOPE-031`                                                  | `rejects-everything`, `normalises-child-id`        |
-| `normalises-child-id`               | normalises before comparing       | `ENVELOPE-031`                                                  | `rejects-everything`, `dangling-child-ok`          |
-| `empty-slots-rejected`              | refuses an empty `slots` array    | `ENVELOPE-031`                                                  | `rejects-everything`                               |
-| `label-optional`                    | drops `label` from required       | `ENVELOPE-032`                                                  | `rejects-everything`                               |
-| `aggregation-policy-optional`       | drops the conditional required    | `ENVELOPE-033`                                                  | `rejects-everything`                               |
-| `open-unattempted-policy`           | opens the policy enum             | `ENVELOPE-034`                                                  | `rejects-everything`                               |
-| `gate-equals-anything`              | drops the scalar check            | `ENVELOPE-035`                                                  | `rejects-everything`                               |
+| `--defect=`                         | The rule it breaks                    | Requirement(s)                                                  | Excludes                                           |
+| ----------------------------------- | ------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------- |
+| `none`                              | no mutation                           | _the conformant direction_                                      | every other defect                                 |
+| `rejects-everything`                | invents a fault                       | `ENVELOPE-004`, and PREDICTED `ENVELOPE-023` and `ENVELOPE-031` | **every relaxation in the file**                   |
+| `repairs-missing-widget-id`         | synthesises the missing id            | `ENVELOPE-005`                                                  | `rejects-everything`                               |
+| `accepts-zero-schema-version`       | drops the `schemaVersion` floor       | `ENVELOPE-002`                                                  | `rejects-everything`                               |
+| `accepts-empty-content-instance-id` | drops the non-empty check             | `ENVELOPE-006`                                                  | `rejects-everything`                               |
+| `allows-duplicate-widget-ids`       | drops `widgetId` uniqueness           | `ENVELOPE-007`                                                  | `rejects-everything`                               |
+| `accepts-http-module-url`           | admits a second scheme                | `ENVELOPE-014`                                                  | `rejects-everything`                               |
+| `integrity-optional`                | drops integrity from required         | `ENVELOPE-016`                                                  | `rejects-everything`                               |
+| `accepts-non-string-capability`     | drops the member type check           | `ENVELOPE-020`                                                  | `rejects-everything`                               |
+| `rejects-unknown-capability`        | adds a capability allow-list          | `ENVELOPE-023`                                                  | `rejects-everything`                               |
+| `open-metadata`                     | opens the metadata block              | `ENVELOPE-025`                                                  | `rejects-everything`, `ignores-undefined-property` |
+| `ignores-undefined-property`        | opens the root and widget entries     | `ENVELOPE-027`, `ENVELOPE-028`                                  | `rejects-everything`, `open-metadata`              |
+| `accepts-fractional-config-version` | drops the integrality check           | `ENVELOPE-029`                                                  | `rejects-everything`                               |
+| `accepts-http-asset-source`         | admits a second scheme                | `ENVELOPE-030`                                                  | `rejects-everything`                               |
+| `duplicate-slot-ids-ok`             | drops `slotId` uniqueness             | `ENVELOPE-031`                                                  | `rejects-everything`                               |
+| `dangling-child-ok`                 | drops the child resolution            | `ENVELOPE-031`                                                  | `rejects-everything`, `normalises-child-id`        |
+| `normalises-child-id`               | normalises before comparing           | `ENVELOPE-031`                                                  | `rejects-everything`, `dangling-child-ok`          |
+| `empty-slots-rejected`              | refuses an empty `slots` array        | `ENVELOPE-031`                                                  | `rejects-everything`                               |
+| `label-optional`                    | drops `label` from required           | `ENVELOPE-032`                                                  | `rejects-everything`                               |
+| `aggregation-policy-optional`       | drops the conditional required        | `ENVELOPE-033`                                                  | `rejects-everything`                               |
+| `open-unattempted-policy`           | opens the policy enum                 | `ENVELOPE-034`                                                  | `rejects-everything`                               |
+| `gate-equals-anything`              | drops the scalar check                | `ENVELOPE-035`                                                  | `rejects-everything`                               |
+| `accepts-negative-slot-time`        | drops the slot-time range check       | `ENVELOPE-044`                                                  | `rejects-everything`                               |
+| `slot-times-unordered`              | drops the all-or-none and order check | `ENVELOPE-045`                                                  | `rejects-everything`                               |
+| `timed-gate-forward-ok`             | lets a timed gate look forward        | `ENVELOPE-046`                                                  | `rejects-everything`                               |
 
 `rejects-everything` is the one arrangement here that is not narrow, and that is a property of
 the corpus: the three cases that must be ACCEPTED are supersets of one another, so no

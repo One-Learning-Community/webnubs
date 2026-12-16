@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 294,
+  "notYetAssertedCeiling": 291,
   "entries": [
     {
       "id": "A11Y-001",
@@ -525,21 +525,6 @@
       "id": "ENVELOPE-043",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/envelope/gates.json and packages/viewer/src/gating.js — the shared validation cases and this repository's own gate check, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:884."
-    },
-    {
-      "id": "ENVELOPE-044",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/browser/container-mount.test.js — this repository's own viewer test, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:920."
-    },
-    {
-      "id": "ENVELOPE-045",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/envelope/slots.json and packages/content-validate/test/cases/envelope.test.js — the shared validation cases and implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:941."
-    },
-    {
-      "id": "ENVELOPE-046",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/envelope/gates.json and packages/viewer/src/gating.js — the shared validation cases and this repository's own gate check, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:961."
     },
     {
       "id": "FOCUS-003",

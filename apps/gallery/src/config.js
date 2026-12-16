@@ -93,6 +93,8 @@ export function buildExampleConfig({ installRecord, href, example }) {
             slotId: child.widgetId,
             childWidgetId: child.widgetId,
             label: child.label,
+            // A timed container's slot carries its time (ENVELOPE-044).
+            ...(child.at === undefined ? {} : { at: child.at }),
           })),
           aggregationPolicy: 'mean',
           unattemptedChildPolicy: 'exclude-from-denominator',

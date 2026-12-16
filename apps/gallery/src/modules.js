@@ -3,7 +3,7 @@
 // Read by `scripts/prepare-artifacts.mjs` in Node and by the page in the browser, so it holds
 // data only: no Node import, no DOM.
 
-/** The ten widgets, in the order the install record lists them. */
+/** The eleven widgets, in the order the install record lists them. */
 const NAMES = [
   'container',
   'fill-blanks',
@@ -15,6 +15,7 @@ const NAMES = [
   'short-answer',
   'true-false',
   'true-false-solid',
+  'video',
 ];
 
 const TITLES = {
@@ -28,6 +29,7 @@ const TITLES = {
   'short-answer': 'Short answer',
   'true-false': 'True or false',
   'true-false-solid': 'True or false, built with Solid',
+  video: 'Video with intermissions',
 };
 
 /**
@@ -76,6 +78,8 @@ export const GALLERY_POLICY = [
   "style-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
+  // The video widget's player frame (widgets/video/README.md): the one origin it frames.
+  'frame-src https://www.youtube-nocookie.com',
   "font-src 'self'",
   "base-uri 'none'",
   "form-action 'none'",

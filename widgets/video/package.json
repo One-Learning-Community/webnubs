@@ -35,7 +35,8 @@
   },
   "peerDependencies": {
     "lit": "catalog:",
-    "@webnubs/widget-base": "workspace:*"
+    "@webnubs/widget-base": "workspace:*",
+    "@webnubs/markdown": "workspace:*"
   },
   "devDependencies": {
     "@cfworker/json-schema": "4.1.1",

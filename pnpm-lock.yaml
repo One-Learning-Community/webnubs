@@ -131,6 +131,9 @@ importers:
       '@webnubs/widget-true-false-solid':
         specifier: workspace:*
         version: link:../../widgets/true-false-solid
+      '@webnubs/widget-video':
+        specifier: workspace:*
+        version: link:../../widgets/video
       lit:
         specifier: 'catalog:'
         version: 3.3.3
@@ -1128,6 +1131,9 @@ importers:
       '@webnubs/content-validate':
         specifier: workspace:*
         version: link:../../packages/content-validate
+      '@webnubs/markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
       '@webnubs/widget-base':
         specifier: workspace:*
         version: link:../../packages/widget-base

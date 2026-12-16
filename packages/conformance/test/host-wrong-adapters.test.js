@@ -29,7 +29,7 @@
 // the top of this file: an inline mock demonstrates less than a subprocess does.
 //
 // ONE OF THE THREE IS NOW RETIRED. The envelope work moved the envelope assertion's observed failures
-// here, against fixtures/wrong-host/validate-envelope-adapter.js. Every one of its nineteen
+// here, against fixtures/wrong-host/validate-envelope-adapter.js. Every one of its twenty-two
 // identifiers has been seen to fail a real subprocess. What remains inline in
 // host-envelope-assertion.test.js is the assertion's own BRANCHING — identifier order, the
 // null branch, and the per-case fault policy — which is what an inline rig is good for and
@@ -451,6 +451,9 @@ const ENVELOPE_ROSTER = [
   ['aggregation-policy-optional', 'ENVELOPE-033'],
   ['open-unattempted-policy', 'ENVELOPE-034'],
   ['gate-equals-anything', 'ENVELOPE-035'],
+  ['accepts-negative-slot-time', 'ENVELOPE-044'],
+  ['slot-times-unordered', 'ENVELOPE-045'],
+  ['timed-gate-forward-ok', 'ENVELOPE-046'],
 ];
 
 describe('the envelope validator assertion against a host that is wrong on purpose', () => {
@@ -479,7 +482,7 @@ describe('the envelope validator assertion against a host that is wrong on purpo
   });
 
   // -- THE DEFECTS ARE NARROW, WHICH IS WHAT MAKES THE ROSTER MEAN ANYTHING --
-  it('leaves the other eighteen passing under a single narrow defect', async () => {
+  it('leaves the other twenty-one passing under a single narrow defect', async () => {
     const results = await assertEnvelopeValidation(
       adapter(wrongHost('validate-envelope-adapter.js'), '--defect=accepts-http-module-url'),
     );
@@ -502,7 +505,7 @@ describe('the envelope validator assertion against a host that is wrong on purpo
   // -- NO IDENTIFIER MAY FALL OUT OF BOTH THE ROSTER AND THE EXCLUSIONS --
   //
   // As of this plan the softened list is EMPTY for this family too: every one of the
-  // nineteen was observed to fail a real subprocess, so no identifier needed criterion 3's
+  // twenty-two was observed to fail a real subprocess, so no identifier needed criterion 3's
   // softening. ENVELOPE-013 is the tranche's one criterion-3 exception and it is not here,
   // because it is not an identifier this assertion emits — it is argued in
   // src/host-tier/keying.js and kept as a spec/coverage.json register entry.
@@ -530,7 +533,7 @@ describe('the envelope validator assertion against a host that is wrong on purpo
 // control. See the recorded weakness above: this subject is the same fixture with no
 // mutation applied, not an independent validator.
 describe('the same assertion against the fixture with no defect applied', () => {
-  it('passes all nineteen against --defect=none, over a real subprocess', async () => {
+  it('passes all twenty-two against --defect=none, over a real subprocess', async () => {
     const results = await assertEnvelopeValidation(
       adapter(wrongHost('validate-envelope-adapter.js'), '--defect=none'),
     );
@@ -538,7 +541,7 @@ describe('the same assertion against the fixture with no defect applied', () => 
       .filter((r) => r.outcome !== 'pass')
       .map((r) => `${r.requirementId} came back ${r.outcome}: ${r.detail}`);
     expect(wrong).toEqual([]);
-    expect(results).toHaveLength(19);
+    expect(results).toHaveLength(22);
   });
 });
 

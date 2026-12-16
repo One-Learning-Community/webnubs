@@ -687,6 +687,82 @@ export const ENVELOPE_CASES = deepFreeze([
       'expression in content, and every guarantee in §2 rests on the envelope not being a ' +
       'code carrier.',
   }),
+
+  // ── A SLOT'S TIME: ENVELOPE-044 TO ENVELOPE-046 ──
+  //
+  // The accepted case comes first: a host that refused every timed container would pass the
+  // three rejections below by refusing everything with an `at` in it.
+  Object.freeze({
+    name: 'timed-container',
+    mustReject: false,
+    evidenceFor: 'ENVELOPE-044',
+    envelope: withChange((e) => {
+      const container = withSecondChild(e, containerise(e), 'second');
+      container.slots[0].at = 0;
+      container.slots[1].at = 90.5;
+      container.gates = [
+        { slotId: 'second', observedSlotId: 'first', aspect: 'complete', equals: true },
+      ];
+    }),
+    why:
+      'A container whose slots carry times, in order, with a gate that looks back. A host ' +
+      'that refuses it cannot hold a video with intermissions at all.',
+  }),
+  Object.freeze({
+    name: 'slot-time-negative',
+    mustReject: true,
+    evidenceFor: 'ENVELOPE-044',
+    envelope: withChange((e) => {
+      containerise(e).slots[0].at = -1;
+    }),
+    why:
+      'A slot placed one second before its video starts. A host that accepts it has a ' +
+      'moment no learner can reach, and a container that presents it does so at a time ' +
+      'nobody authored.',
+  }),
+  Object.freeze({
+    name: 'slot-time-incomplete',
+    mustReject: true,
+    evidenceFor: 'ENVELOPE-045',
+    envelope: withChange((e) => {
+      withSecondChild(e, containerise(e), 'second').slots[0].at = 30;
+    }),
+    why:
+      'One slot with a time and one without. A timed presentation has no moment at which to ' +
+      'show the second child, so a host that accepts this leaves it to the container to ' +
+      'guess, and two containers guess differently.',
+  }),
+  Object.freeze({
+    name: 'slot-time-out-of-order',
+    mustReject: true,
+    evidenceFor: 'ENVELOPE-045',
+    envelope: withChange((e) => {
+      const container = withSecondChild(e, containerise(e), 'second');
+      container.slots[0].at = 90;
+      container.slots[1].at = 30;
+    }),
+    why:
+      'The second slot placed before the first. Slot order and time order each claim to be ' +
+      'the order a learner meets the children in, and a host that accepts them disagreeing ' +
+      'lets a host and a container each pick one.',
+  }),
+  Object.freeze({
+    name: 'timed-gate-looks-forward',
+    mustReject: true,
+    evidenceFor: 'ENVELOPE-046',
+    envelope: withChange((e) => {
+      const container = withSecondChild(e, containerise(e), 'second');
+      container.slots[0].at = 30;
+      container.slots[1].at = 90;
+      container.gates = [
+        { slotId: 'first', observedSlotId: 'second', aspect: 'complete', equals: true },
+      ];
+    }),
+    why:
+      'On a timed container, the first slot waits on the second. A timed container cannot ' +
+      'let a learner past a locked slot, so this gate never opens and the video stops for ' +
+      'good at its first intermission.',
+  }),
 ]);
 
 // ── THE MIGRATION RECORDS ARE CODE, AND THAT IS NOT A CONTRADICTION ──

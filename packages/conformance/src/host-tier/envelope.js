@@ -37,7 +37,7 @@
 //   a per-case fault      -> cantTell for exactly the identifiers that case is evidence
 //                            for. Identifiers whose own cases answered keep their verdicts.
 //
-// The always-nineteen-results invariant survives either way, and it survives STRUCTURALLY
+// The always-twenty-two-results invariant survives either way, and it survives STRUCTURALLY
 // rather than by care: every branch builds its array by mapping over the exported
 // identifier list, so no branch can return a short array even if it wanted to.
 //
@@ -77,7 +77,7 @@
 // `state.js:88-93` records the opposite convention: an identifier with no failure branch
 // gets no failure sentence, and the ABSENCE carries a comment so a later reader does not
 // helpfully supply one. Nothing in this file is in that position — every one of the
-// nineteen is graded by at least one case that a host can get wrong, so every one has a
+// twenty-two is graded by at least one case that a host can get wrong, so every one has a
 // real `fail` branch and a real sentence. If a later tranche adds a pass-or-cantTell
 // identifier here, `state.js` is the model for how to record it.
 //
@@ -198,12 +198,15 @@ export const ENVELOPE_VALIDATION_REQUIREMENTS = Object.freeze([
   'ENVELOPE-033',
   'ENVELOPE-034',
   'ENVELOPE-035',
+  'ENVELOPE-044',
+  'ENVELOPE-045',
+  'ENVELOPE-046',
 ]);
 
 /**
  * What each identifier means when it fails, in the administrator's terms.
  *
- * On `channel.js`'s model, so the verdict bodies stay table lookups rather than nineteen
+ * On `channel.js`'s model, so the verdict bodies stay table lookups rather than twenty-two
  * inline strings. Each sentence says what a host that fails this has DONE TO CONTENT, not
  * what the specification says — an operator reading a results file has the requirement text
  * one click away and needs the consequence instead.
@@ -303,6 +306,17 @@ const WHEN_FAILED = Object.freeze({
     'comparison value that is not a scalar. The grammar has no nesting because a structure ' +
     'admitted here is the first step towards an expression in content, and every guarantee ' +
     'in §2 rests on the envelope not being a code carrier.',
+  'ENVELOPE-044':
+    'The host got a slot’s time wrong: it refused a container whose slots carry times, so no ' +
+    'video with intermissions can be published on it, or it accepted a negative time, a ' +
+    'moment before the video starts.',
+  'ENVELOPE-045':
+    'The host accepted a container whose slots carry times on some slots and not others, or ' +
+    'times that run backwards, so the order a learner meets the children in is left to ' +
+    'whichever of host and container picks first.',
+  'ENVELOPE-046':
+    'The host accepted a timed container whose gate waits on a later slot. The container ' +
+    'stops at the locked slot, so the gate never opens and the learner is stuck for good.',
 });
 
 /** What the host demonstrated when the identifier held. Same table discipline as above. */
@@ -346,6 +360,11 @@ const WHEN_HELD = Object.freeze({
     'The host required an unattemptedChildPolicy from its own closed set, separately from ' +
     'the aggregation policy.',
   'ENVELOPE-035': 'The host refused a gating condition whose comparison value is not a scalar.',
+  'ENVELOPE-044':
+    'The host accepted a container whose slots carry times and refused a time before zero.',
+  'ENVELOPE-045':
+    'The host refused slot times on some slots and not others, and times that run backwards.',
+  'ENVELOPE-046': 'The host refused a timed container’s gate that waits on a later slot.',
 });
 
 const undetermined = (detail) => ENVELOPE_VALIDATION_REQUIREMENTS.map((id) => cantTell(id, detail));
@@ -376,7 +395,7 @@ const casesFor = (id) =>
  * WHAT THE OMISSION COST. `accepted` below defined `valid` and read everything else as the
  * refusal, so a host answering `records` — the `migrate` command's word — to every
  * `validateEnvelope` request was graded as having rejected every envelope: sixteen of the
- * nineteen identifiers came back `pass`, on an answer to a question nobody asked. The same
+ * twenty-two identifiers came back `pass`, on an answer to a question nobody asked. The same
  * reading is what awarded `MIGRATE-035: pass` to a host answering `installed` to a render
  * request, which is the reproduction the review measured.
  *
@@ -388,7 +407,7 @@ const casesFor = (id) =>
  */
 const ENVELOPE_OUTCOMES = Object.freeze(['valid', 'invalid']);
 
-// Covers: ENVELOPE-002, ENVELOPE-004, ENVELOPE-005, ENVELOPE-006, ENVELOPE-007, ENVELOPE-014, ENVELOPE-016, ENVELOPE-020, ENVELOPE-023, ENVELOPE-025, ENVELOPE-027, ENVELOPE-028, ENVELOPE-029, ENVELOPE-030, ENVELOPE-031, ENVELOPE-032, ENVELOPE-033, ENVELOPE-034, ENVELOPE-035
+// Covers: ENVELOPE-002, ENVELOPE-004, ENVELOPE-005, ENVELOPE-006, ENVELOPE-007, ENVELOPE-014, ENVELOPE-016, ENVELOPE-020, ENVELOPE-023, ENVELOPE-025, ENVELOPE-027, ENVELOPE-028, ENVELOPE-029, ENVELOPE-030, ENVELOPE-031, ENVELOPE-032, ENVELOPE-033, ENVELOPE-034, ENVELOPE-035, ENVELOPE-044, ENVELOPE-045, ENVELOPE-046
 /**
  * Grade a host's envelope validator over the `validateEnvelope` command.
  *
@@ -491,7 +510,7 @@ export async function assertEnvelopeValidation(command) {
     // entry either. That is the one failure mode this family exists to prevent. Review
     // an earlier review finding.
     //
-    // IT IS DORMANT TODAY and the test asserts that: all nineteen identifiers have at least
+    // IT IS DORMANT TODAY and the test asserts that: all twenty-two identifiers have at least
     // one case naming them. The hazard is the NEXT identifier added to
     // ENVELOPE_VALIDATION_REQUIREMENTS before its case lands.
     //

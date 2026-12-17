@@ -29,6 +29,7 @@
     "./drag": "./src/drag.js",
     "./core": "./src/core.js",
     "./solid": "./src/solid.js",
+    "./rozie": "./src/rozie.js",
     "./icons": "./src/icons.js",
     "./ui": "./src/ui.js",
     "./package.json": "./package.json"

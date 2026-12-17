@@ -27,8 +27,15 @@ const EXPORTS = Object.entries(manifest.exports);
 
 /** The subpaths under the Lit-free rule: every export but the Lit entry and the manifest. */
 const LIT_FREE = EXPORTS.filter(
-  ([key]) => key !== './lit' && key !== './solid' && key !== './package.json',
+  ([key]) => key !== './lit' && key !== './solid' && key !== './rozie' && key !== './package.json',
 );
+
+describe('the ./rozie bridge', () => {
+  it('names no bare specifier but solid-js anywhere in its reachable graph', () => {
+    const { bare } = walkGraph(resolve(ROOT, 'src/rozie.js'));
+    expect([...bare.keys()].sort()).toEqual(['solid-js', 'solid-js/web']);
+  });
+});
 
 describe('the ./solid adapter', () => {
   it('names no bare specifier but solid-js and solid-js/web anywhere in its reachable graph', () => {

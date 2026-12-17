@@ -65,6 +65,7 @@ export default defineConfig({
     include: [
       'packages/widget-base/test/default-host-preferences.test.js',
       'packages/widget-base/test/lit-adapter.test.js',
+      'packages/widget-base/test/rozie-adapter.test.js',
       'packages/widget-base/test/solid-adapter.test.js',
       'packages/widget-base/test/ui-dom.test.js',
     ],

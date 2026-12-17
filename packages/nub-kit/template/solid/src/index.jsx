@@ -6,11 +6,9 @@
 // Events are `on:click`: Solid delegates `onClick` to the document, where a click from inside a
 // shadow root arrives retargeted to the host element.
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { validate } from '@webnubs/content-validate';
 import { httpsOnly, inline } from '@webnubs/markdown-dom';
 import { defineSolidWidget } from '@webnubs/widget-base/solid';
 import { readOwn } from '@webnubs/widget-base/state';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import { CHOICES, state } from './state.js';
 import STYLES from './styles.css?inline';
@@ -83,10 +81,13 @@ const __NUB_CLASS__ = defineSolidWidget(
   {
     name: suggestedTagName,
     capabilities,
-    schema: formSchema,
-    validate,
-    // Rules form-schema.json cannot state: [{pointer, key: 'check.…'}], key in src/messages.
-    extraChecks: () => [],
+    // The host checks form-schema.json on accepting content (FORM-055). Rules left are the
+    // widget's own, each [{pointer, key: 'check.…'}] (key in src/messages): here, a statement.
+    extraChecks: (config) => {
+      const statement = readOwn(config, 'statement');
+      if (typeof statement === 'string' && statement.trim() !== '') return [];
+      return [{ pointer: '/statement', key: 'check.statement' }];
+    },
     catalog: en,
     state,
     focusTarget: '.option',

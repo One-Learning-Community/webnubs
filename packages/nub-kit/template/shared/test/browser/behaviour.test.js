@@ -261,13 +261,14 @@ describe('render', () => {
   });
 
   test('other link schemes are refused', async () => {
-    // Two layers: the config validator refuses the scheme first (TEXT-009), and the renderer's
-    // own https-only policy is the second answer should content ever get past it.
+    // Two layers: the host refuses the scheme when it accepts the content (TEXT-009, FORM-055),
+    // and the renderer's own https-only policy answers here, should content ever get past it:
+    // the activity shows, and the link is not one.
     recordingHost();
     const element = await mount({ statement: '[unsafe](javascript:alert(1))' });
-    expect(one(element, '.notice')?.textContent).toContain(text('error.heading'));
     expect(element.shadowRoot.querySelectorAll('a')).toHaveLength(0);
-    expect(options(element)).toHaveLength(0);
+    expect(element.shadowRoot.textContent).toContain('unsafe');
+    expect(options(element)).toHaveLength(OPTION_KEYS.length);
   });
 });
 

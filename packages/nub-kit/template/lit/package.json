@@ -31,7 +31,6 @@
     "@webnubs/markdown": "workspace:*"
   },
   "dependencies": {
-    "@webnubs/content-validate": "workspace:*",
     "@webnubs/markdown-dom": "workspace:*"
   },
   "devDependencies": {

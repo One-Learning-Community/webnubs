@@ -6,9 +6,8 @@
 // `contrast`, and turns the view's events (`record`, `announce`, `finish`, `focus`, `act`) into
 // the protocol: the host connection, notices, saving and restoring, attempts, telemetry, `focus()`.
 // Solid, `@webnubs/widget-base` and `@webnubs/markdown` are host-provided: imported, never bundled.
-import { validate } from '@webnubs/content-validate';
 import { defineRozieWidget } from '@webnubs/widget-base/rozie';
-import formSchema from '../form-schema.json' with { type: 'json' };
+import { readOwn } from '@webnubs/widget-base/state';
 import en from './messages/en.json' with { type: 'json' };
 import { state } from './state.js';
 import STYLES from './styles.css?inline';
@@ -22,10 +21,13 @@ const __NUB_CLASS__ = defineRozieWidget(
   {
     name: suggestedTagName,
     capabilities,
-    schema: formSchema,
-    validate,
-    // Rules form-schema.json cannot state: [{pointer, key: 'check.…'}], key in src/messages.
-    extraChecks: () => [],
+    // The host checks form-schema.json on accepting content (FORM-055). Rules left are the
+    // widget's own, each [{pointer, key: 'check.…'}] (key in src/messages): here, a statement.
+    extraChecks: (config) => {
+      const statement = readOwn(config, 'statement');
+      if (typeof statement === 'string' && statement.trim() !== '') return [];
+      return [{ pointer: '/statement', key: 'check.statement' }];
+    },
     catalog: en,
     state,
     focusTarget: '.option',

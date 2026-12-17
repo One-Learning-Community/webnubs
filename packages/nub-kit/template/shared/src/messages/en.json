@@ -2,6 +2,7 @@
   "__NUB_NAME__.option.agree": "Agree",
   "__NUB_NAME__.option.disagree": "Disagree",
   "__NUB_NAME__.status.chosen": "You chose: {choice}.",
+  "__NUB_NAME__.check.statement": "Write the statement learners respond to.",
   "__NUB_NAME__.empty.heading": "This activity has no content yet",
   "__NUB_NAME__.empty.body": "This activity hasn't been set up yet, so there's nothing to do here.",
   "__NUB_NAME__.error.heading": "This activity could not be loaded",

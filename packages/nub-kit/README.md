@@ -51,10 +51,12 @@ is the same code under both frameworks.
 
 **Lit: declare what it is, write `renderActivity()`.** `src/index.js` is a class that extends
 `WebNubsElement` from `@webnubs/widget-base/lit`. Its static fields are the declaration: the tag
-name, the services it calls, the form schema and validator, the runtime text, the saved-state
-shape, what `focus()` lands on, the styles. Its methods are the widget: `saveState()` and
-`restoreState()` for the learner's work, and `renderActivity()`, which returns a Lit template and
-runs only once the config is present and valid. The `config` property, `this.text(key)`,
+name, the services it calls, any rules of its own that `form-schema.json` cannot state, the
+runtime text, the saved-state shape, what `focus()` lands on, the styles. It carries no validator:
+the host checks the config against `form-schema.json` when it accepts the content (FORM-055).
+Its methods are the widget: `saveState()` and `restoreState()` for the learner's work, and
+`renderActivity()`, which returns a Lit template and runs only once the config is present and
+passes the widget's own rules. The `config` property, `this.text(key)`,
 `this.record(verb, payload)`, `this.announce(text)`, `this.save()` and `this.memo(key, source,
 make)` are the base's. Authored Markdown goes through `@webnubs/markdown-dom`, memoised by its
 source text so an unrelated re-render does not rebuild it.

@@ -3,11 +3,9 @@
 // restoring, telemetry, `focus()`. Lit, `@webnubs/widget-base` and `@webnubs/markdown` are
 // host-provided: imported, never bundled.
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { httpsOnly, inline } from '@webnubs/markdown-dom';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { readOwn } from '@webnubs/widget-base/state';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import { CHOICES, state } from './state.js';
 import STYLES from './styles.css?inline';
@@ -21,10 +19,13 @@ export const capabilities = Object.freeze(['readState', 'writeState', 'recordEve
 class __NUB_CLASS__ extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-  static validate = validate;
-  // Rules form-schema.json cannot state: [{pointer: '/statement', key: 'check.…'}] (key in messages).
-  static extraChecks = () => [];
+  // The host checks form-schema.json on accepting content (FORM-055). Rules left are the
+  // widget's own, each [{pointer, key: 'check.…'}] (key in src/messages): here, a statement.
+  static extraChecks = (config) => {
+    const statement = readOwn(config, 'statement');
+    if (typeof statement === 'string' && statement.trim() !== '') return [];
+    return [{ pointer: '/statement', key: 'check.statement' }];
+  };
   static catalog = en;
   static state = state;
   static focusTarget = '.option';

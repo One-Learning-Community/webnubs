@@ -850,10 +850,11 @@ for (const framework of FRAMEWORKS)
           assert.doesNotMatch(source, pattern, `the probe defines ${name} itself`);
         }
       }
-      // The config gate is the core's: the skeleton hands over a schema and a validator, and
-      // neither asks the validator itself nor keeps a verdict.
-      assert.match(source, /\bvalidate\s*[,;]/);
-      assert.doesNotMatch(source, /\bvalidate\(/, 'the probe calls the validator itself');
+      // The settings were checked by the host when it accepted the content (FORM-055): the
+      // skeleton carries no validator, and the config gate that is left (its own rules) is the
+      // core's, so it neither asks a validator nor keeps a verdict.
+      assert.doesNotMatch(source, /content-validate/, 'the probe carries a validator');
+      assert.doesNotMatch(source, /\bvalidate\s*[,;:(=]/, 'the probe declares or calls a validator');
       assert.doesNotMatch(source, /isValidConfig|validatedConfig/, 'the probe gates config itself');
     });
 

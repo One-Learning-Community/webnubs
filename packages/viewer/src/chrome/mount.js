@@ -255,7 +255,7 @@ export function createMountPoint({
    *
    * @param {{headingKey: string, bodyKey: string, pinnedUrl?: string}} copy
    */
-  function renderNotice({ headingKey, bodyKey, pinnedUrl }) {
+  function renderNotice({ headingKey, bodyKey, pinnedUrl, causeKey }) {
     clear();
     container.removeAttribute('aria-busy');
 
@@ -276,6 +276,13 @@ export function createMountPoint({
       ownerDocument,
     );
     notice.append(body);
+
+    if (causeKey !== undefined) {
+      const cause = ownerDocument.createElement('p');
+      cause.className = 'wn-mount__notice-cause';
+      cause.textContent = strings[causeKey];
+      notice.append(cause);
+    }
 
     container.append(notice);
   }
@@ -337,6 +344,24 @@ export function createMountPoint({
   }
 
   /**
+   * The cause line's key, or none.
+   *
+   * The cause line belongs to the author catalog: a catalog without cause sentences (the
+   * learner default, or a host's own) gets none. Only `error.code` is read, and only to name a
+   * key in this catalog; the sentence is the catalog's, never the error's words. `Object.hasOwn`
+   * for the reason `noticeCopyFor` gives, so a code such as `constructor` names nothing.
+   *
+   * @param {unknown} error
+   * @returns {string | undefined}
+   */
+  function causeKeyFor(error) {
+    const code = /** @type {any} */ (error)?.code;
+    const named = typeof code === 'string' ? `viewer/mount/cause/${code}` : undefined;
+    if (named !== undefined && Object.hasOwn(strings, named)) return named;
+    return Object.hasOwn(strings, 'viewer/mount/cause/other') ? 'viewer/mount/cause/other' : undefined;
+  }
+
+  /**
    * Which two catalog keys a refusal renders.
    *
    * ── WHY A REFUSAL MAY NAME ITS OWN COPY, AND WHY THAT IS NOT A NEW SURFACE ──
@@ -359,12 +384,12 @@ export function createMountPoint({
    * something nobody put there.
    *
    * NOTHING FROM THE ERROR IS RENDERED — not its message, not its `detail`, not its code.
-   * Only the two key names are read, and only to look strings up in this viewer's own
-   * catalog. That is what makes LIFECYCLE-026's guarantee an absence of a path rather than
+   * Only key names are read (the two named copy keys, and the code that `causeKeyFor` turns
+   * into a key), and only to look strings up in this viewer's own catalog. That is what makes LIFECYCLE-026's guarantee an absence of a path rather than
    * a filter somebody has to keep correct.
    *
    * @param {unknown} error
-   * @returns {{headingKey: string, bodyKey: string, pinnedUrl?: string}}
+   * @returns {{headingKey: string, bodyKey: string, pinnedUrl?: string, causeKey?: string}}
    */
   function noticeCopyFor(error) {
     const named = /** @type {any} */ (error)?.noticeCopy;
@@ -387,6 +412,7 @@ export function createMountPoint({
       headingKey: 'viewer/mount/error/heading',
       bodyKey: 'viewer/mount/error/body',
       pinnedUrl: ref?.module?.url ?? '',
+      causeKey: causeKeyFor(error),
     };
   }
 

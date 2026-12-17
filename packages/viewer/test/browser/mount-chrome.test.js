@@ -21,6 +21,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { CHROME_CSS, adoptChromeStyles, chromeStyleSheet } from '../../src/chrome/chrome.css.js';
 import { VIEWER_CHROME_EN, createMountPoint, createWidgetStack } from '../../src/chrome/mount.js';
 import { createLiveRegion } from '../../src/announce.js';
+import { VIEWER_AUTHOR_EN } from '../../src/index.js';
 
 /** Nodes this file put in the document, removed after each case. */
 const mounted = [];
@@ -219,6 +220,7 @@ describe('mount-chrome', () => {
         resolve: async () => {
           throw new Error('refused');
         },
+        strings: VIEWER_AUTHOR_EN,
       });
 
       expect(await point.mount()).toBe('error');
@@ -229,13 +231,86 @@ describe('mount-chrome', () => {
       expect(host.querySelector('.wn-mount').getAttribute('aria-busy')).toBeNull();
 
       // The copy is the Copywriting Contract's, and the URL is in it.
-      expect(notice.textContent).toContain(VIEWER_CHROME_EN['viewer/mount/error/heading']);
+      expect(notice.textContent).toContain(VIEWER_AUTHOR_EN['viewer/mount/error/heading']);
       expect(notice.querySelector('.wn-mount__url').textContent).toBe(url);
       expect(notice.textContent).toContain('packaging or delivery fault');
       expect(notice.textContent).toContain('not a problem with your work');
     });
 
-    it('carries no stack, no internal path, and no digest (LIFECYCLE-026)', async () => {
+    /** A refusal carrying a code, the way the viewer's own errors do. */
+    function refusal(code) {
+      return async () => {
+        throw Object.assign(new Error('the words of the error itself'), code === undefined ? {} : { code });
+      };
+    }
+
+    it('learner default: no URL and no cause', async () => {
+      const host = container();
+      const point = createMountPoint({ container: box(host), ref: widgetRef(), resolve: refusal('import-failed') });
+
+      expect(await point.mount()).toBe('error');
+      const notice = host.querySelector('.wn-mount__notice');
+      expect(notice.querySelector('.wn-mount__notice-heading').textContent).toBe("This activity couldn't be loaded.");
+      expect(notice.textContent).toContain('Let your instructor know.');
+      expect(notice.querySelector('.wn-mount__url')).toBeNull();
+      expect(notice.querySelector('.wn-mount__notice-cause')).toBeNull();
+    });
+
+    it("author catalog: the URL and the code's cause", async () => {
+      const host = container();
+      const url = 'https://cdn.example.test/widgets/thing/1.0.0/index.js';
+      const point = createMountPoint({
+        container: box(host),
+        ref: widgetRef({ module: { url, integrity: `sha256-${'0'.repeat(64)}` } }),
+        resolve: refusal('import-failed'),
+        strings: VIEWER_AUTHOR_EN,
+      });
+
+      await point.mount();
+      const notice = host.querySelector('.wn-mount__notice');
+      expect(notice.querySelector('.wn-mount__url').textContent).toBe(url);
+      expect(notice.querySelector('.wn-mount__notice-cause').textContent).toBe(
+        VIEWER_AUTHOR_EN['viewer/mount/cause/import-failed'],
+      );
+      expect(notice.textContent).not.toContain('the words of the error itself');
+    });
+
+    it.each([[undefined], ['constructor'], ['no-such-code']])(
+      'author catalog: code %s falls back to the general cause',
+      async (code) => {
+        const host = container();
+        const point = createMountPoint({
+          container: box(host),
+          ref: widgetRef(),
+          resolve: refusal(code),
+          strings: VIEWER_AUTHOR_EN,
+        });
+
+        await point.mount();
+        expect(host.querySelector('.wn-mount__notice-cause').textContent).toBe(
+          VIEWER_AUTHOR_EN['viewer/mount/cause/other'],
+        );
+      },
+    );
+
+    it('a host catalog without cause sentences shows no cause line', async () => {
+      const host = container();
+      const point = createMountPoint({
+        container: box(host),
+        ref: widgetRef(),
+        resolve: refusal('hash-mismatch'),
+        strings: { ...VIEWER_CHROME_EN, 'viewer/mount/error/heading': 'Ce contenu est indisponible.' },
+      });
+
+      await point.mount();
+      expect(host.querySelector('.wn-mount__notice-cause')).toBeNull();
+      expect(host.querySelector('.wn-mount__notice').textContent).not.toContain('viewer/mount/cause');
+    });
+
+    it.each([
+      ['learner', VIEWER_CHROME_EN],
+      ['author', VIEWER_AUTHOR_EN],
+    ])('carries no stack, no internal path, and no digest (LIFECYCLE-026), %s catalog', async (_, strings) => {
       const host = container();
       const point = createMountPoint({
         container: box(host),
@@ -243,8 +318,10 @@ describe('mount-chrome', () => {
         resolve: async () => {
           const failure = new Error('internal detail nobody outside should read');
           failure.stack = 'at /srv/app/packages/viewer/src/integrity.js:317';
+          failure.code = 'hash-mismatch';
           throw failure;
         },
+        strings,
       });
 
       await point.mount();
@@ -328,6 +405,7 @@ describe('mount-chrome', () => {
         resolve: async () => {
           throw new Error('refused');
         },
+        strings: VIEWER_AUTHOR_EN,
       });
 
       await point.mount();

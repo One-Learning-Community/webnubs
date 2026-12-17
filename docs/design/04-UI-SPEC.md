@@ -193,7 +193,7 @@ Widget strings resolve from the **widget bundle's own i18n catalog**; viewer chr
 | Primary CTA | **Check answer** |
 | Empty state heading | **This question has no answer options** |
 | Empty state body | The question was published without any options to choose from. It cannot be answered. Ask whoever published this content to correct it. |
-| Error state | **This content could not be loaded.** The file at `{pinnedUrl}` could not be loaded, so it was not run. This is a packaging or delivery fault, not a problem with your work. Ask an administrator to check the widget's installation; the browser console names the cause. |
+| Error state | Learner (the default catalog, `VIEWER_EN`): **This activity couldn't be loaded.** It isn't anything you did. Let your instructor know. Author (`VIEWER_AUTHOR_EN`, which an editor's preview passes as `strings`): **This content could not be loaded.** The file at `{pinnedUrl}` could not be loaded, so it was not run. This is a packaging or delivery fault, not a problem with your work. Ask an administrator to check the widget's installation; the browser console names the cause. Then one sentence for the refusal's code (`viewer/mount/cause/<code>`), or `viewer/mount/cause/other`. |
 | Destructive confirmation | **Try again** — shown **only** when the configured score policy is `latest`: the button becomes `Replace your score of {score}?` with `Try again` (danger fill) and `Keep my score` (neutral). Focus moves to `Try again`; Escape cancels and returns focus to the original button. Under the `highest` default (D-09) retry is **not** destructive and there is no confirmation. |
 
 Additional required copy:

@@ -1,0 +1,20 @@
+{
+  "viewer/mount/error/heading": "This content could not be loaded.",
+  "viewer/mount/error/body": "The file at {pinnedUrl} could not be loaded, so it was not run. This is a packaging or delivery fault, not a problem with your work. Ask an administrator to check the widget's installation; the browser console names the cause.",
+  "viewer/mount/cause/malformed-hash": "The install record has no usable hash for this file, so the file could not be checked. Reinstalling the widget writes a new record.",
+  "viewer/mount/cause/unsupported-algorithm": "The install record pins this file with a kind of hash this viewer cannot compute (it knows sha256, sha384 and sha512), so the file could not be checked.",
+  "viewer/mount/cause/digest-unavailable": "This page is not served over HTTPS, so the browser cannot check the file's hash. Serve the page over HTTPS.",
+  "viewer/mount/cause/hash-mismatch": "The file the server sent is not the file that was installed: its hash does not match the install record. It was changed after install, or the server sends a different file at this address.",
+  "viewer/mount/cause/fetch-failed": "The file could not be downloaded. The server may be unreachable, or it may not allow this site to fetch from it (its CORS settings).",
+  "viewer/mount/cause/response-not-ok": "The server answered with an error instead of the file. Check that the file is still at this address.",
+  "viewer/mount/cause/import-failed": "The file arrived and matched its hash but could not run. Usually a file it imports could not be loaded, for example one served with the wrong content type. The browser console names it.",
+  "viewer/mount/cause/MISSING_WIDGET_CLASS": "The file ran but does not provide a widget. It may not be a widget build.",
+  "viewer/mount/cause/MISSING_SUGGESTED_TAG_NAME": "The widget does not name the element it should be placed as.",
+  "viewer/mount/cause/INVALID_SUGGESTED_TAG_NAME": "The widget names an element the browser does not accept: the name needs a hyphen and must start with a lowercase letter.",
+  "viewer/mount/cause/absolute-path": "The content points at this file with a full address instead of a path under one of the page's configured sources.",
+  "viewer/mount/cause/insecure-scheme": "The page's source for this file is not served over HTTPS, and widget files are only loaded over HTTPS.",
+  "viewer/mount/cause/invalid-origins": "The page did not give the viewer a list of sources to load widget files from.",
+  "viewer/mount/cause/invalid-ref": "The content's reference to this widget's file is incomplete.",
+  "viewer/mount/cause/unknown-origin": "The content names a source for this file that the page does not configure.",
+  "viewer/mount/cause/other": "The browser console names the cause."
+}

@@ -115,8 +115,17 @@ import { createOriginResolver } from './origins.js';
 import { resolveElement } from './register.js';
 import { applyTokens, hostTokens } from './tokens.js';
 import VIEWER_EN from './i18n/en.json' with { type: 'json' };
+import VIEWER_AUTHOR_OVERRIDES from './i18n/en-author.json' with { type: 'json' };
 
 export { VIEWER_EN };
+
+/**
+ * The catalog for a page where an author reads the notices, such as an editor's preview. It is
+ * `VIEWER_EN` with the mount refusal addressed to someone who can act on it: the file's URL, and
+ * one sentence for the refusal's code (`viewer/mount/cause/<code>`). The learner catalog has no
+ * cause sentences, which is what keeps them off a learner's screen. Pass it as `strings`.
+ */
+export const VIEWER_AUTHOR_EN = Object.freeze({ ...VIEWER_EN, ...VIEWER_AUTHOR_OVERRIDES });
 
 export { checkConfigWith, loadWidgetClasses } from './check.js';
 

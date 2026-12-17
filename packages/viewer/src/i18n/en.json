@@ -1,6 +1,6 @@
 {
   "viewer/mount/error/heading": "This content could not be loaded.",
-  "viewer/mount/error/body": "The file at {pinnedUrl} does not match the hash recorded for it, so it was not run. This is a packaging or delivery fault, not a problem with your work. Ask an administrator to reinstall the widget.",
+  "viewer/mount/error/body": "The file at {pinnedUrl} could not be loaded, so it was not run. This is a packaging or delivery fault, not a problem with your work. Ask an administrator to check the widget's installation; the browser console names the cause.",
   "viewer/mount/version/heading": "This content could not be loaded.",
   "viewer/mount/version/body": "This activity was published in a form this page does not know how to read, so it was not run. This is a packaging or delivery fault, not a problem with your work. Ask an administrator to reinstall the widget.",
   "viewer/mount/structure/heading": "Part of this activity could not be shown.",

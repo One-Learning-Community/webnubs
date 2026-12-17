@@ -23,3 +23,6 @@ webnubs-host-conformance-results.json
 /.planning
 /docs/superpowers
 /.claude/
+
+# widgets:pack output: tarballs and their pins for a server install
+/widget-packs/

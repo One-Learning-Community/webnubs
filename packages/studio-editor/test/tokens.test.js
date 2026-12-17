@@ -262,8 +262,8 @@ describe('motion is a token, and reduced motion sets it to zero', () => {
 describe('the icons are vector nodes and not markup', () => {
   const names = Object.keys(ICONS);
 
-  it('is the closed set of seven the UI contract names', () => {
-    expect(names).toEqual(['add', 'remove', 'moveUp', 'moveDown', 'disclosure', 'error', 'info']);
+  it('is the closed set of six the UI contract names', () => {
+    expect(names).toEqual(['add', 'remove', 'grip', 'disclosure', 'error', 'info']);
   });
 
   for (const name of Object.keys(ICONS)) {

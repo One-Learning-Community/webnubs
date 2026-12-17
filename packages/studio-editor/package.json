@@ -39,10 +39,12 @@
   },
   "dependencies": {
     "@formkit/vue": "2.1.2",
+    "@rozie-ui/sortable-list-vue": "0.3.3",
     "@webnubs/content-validate": "workspace:*",
     "@webnubs/form-schema": "workspace:*",
     "@webnubs/markdown": "workspace:*",
-    "@webnubs/widget-base": "workspace:*"
+    "@webnubs/widget-base": "workspace:*",
+    "sortablejs": "^1.15.7"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",

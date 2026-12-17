@@ -14,17 +14,17 @@
 // kind of thing that reads as carelessness in English and as broken grammar in a
 // language with more than two categories.
 //
-// REORDER IS OPERABLE BY CONTROL (A-7). Dragging may be added later as an
-// enhancement and must never be the only path: a drag-only affordance fails 2.1.1
-// Keyboard outright, at Level A, and it fails it for everybody using a keyboard
-// rather than for a minority.
-//
-// DISABLED CONTROLS STAY IN THE DOM AND STAY PERCEIVABLE. With one item both reorder
-// controls are rendered and both are disabled, occupying exactly the space they will
-// occupy with two — so adding a second item does not reflow the control set under
-// somebody's pointer. Rendering them conditionally is the obvious alternative and it
-// moves the Remove control sideways the moment a second item appears, which is how a
-// person ends up deleting the item they were trying to reorder.
+// REORDER IS BY A GRIP, AND THE GRIP WORKS FROM THE KEYBOARD (A-7). Every row has a
+// grip button, through `@rozie-ui/sortable-list-vue` in handle mode: drag it, or focus
+// it and press Space to lift, the arrow keys (and Home, End, Page Up, Page Down) to
+// move, Space to drop and Escape to cancel, with each step spoken from the catalog.
+// Move up and Move down were removed for it (Dan, 2026-12-17). A drag-only affordance
+// would fail 2.1.1 Keyboard outright, at Level A, for everybody using a keyboard, so
+// the keyboard path is what keeps this the accessible design rather than a regression.
+// Only the grip starts a drag or a lift: a row's fields keep their own clicks, text
+// selection and Space key. Each move is applied by `reorderTo` to the MATERIALISED
+// array, never to the copy the sortable list hands back, which is the value as last
+// written and would drop every edit made inside an item since.
 //
 // NO INNER SCROLL CONTAINER, EVER (A-8). Twenty items make the page longer. A nested
 // scroller inside a form is a documented screen-reader and reflow hazard, and there
@@ -40,12 +40,13 @@
 // `needs-attention.js`'s rule and for its reason: a falsy test asks a different
 // question and disagrees exactly on the values authors are least likely to report.
 //
-// NO CONTROL IS ICON-ONLY. Every one renders its 16 pixel glyph beside its visible,
-// localised text, so the accessible name IS the visible name — 2.5.3 Label in Name —
-// and every string still resolves through a catalog. An `aria-label` standing in for
-// absent visible text is not permitted here: it is invisible to sighted users, it
-// drifts from the catalog, and it is the standard way an icon control ships
-// untranslated.
+// TWO CONTROLS ARE ICON-ONLY, AND ONLY TWO: THE GRIP AND A COMPACT ROW'S REMOVE CROSS.
+// They are what lets a simple row sit on one line (Dan, 2026-12-17). Each is named
+// from the catalog after the row it acts on ("Reorder light", "Remove light", or the
+// item's number when it has no title), so a screen reader can tell twenty of them
+// apart, and the cross shows its name as a tooltip. Every other control renders its
+// 16 pixel glyph beside its visible, localised text, so the accessible name IS the
+// visible name (2.5.3 Label in Name), and no `aria-label` stands in for absent text.
 //
 // TWO LAYOUTS, CHOSEN BY THE ADAPTER FROM THE ITEM SCHEMA (`../adapt/layout.js`).
 // A big item — one holding a multi-line field, or more than three fields — gets the
@@ -70,11 +71,12 @@
 // the address it reads them from, and there is no moment where the two disagree.
 
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { SortableList } from '@rozie-ui/sortable-list-vue';
 import { parseInline } from '@webnubs/markdown';
 import { useEditor } from '../editor-context.js';
 import { absolutePointer, itemPointer, provideItemScope, useItemScope } from '../item-scope.js';
 import { fill } from '../i18n/fill.js';
-import { IconAdd, IconMoveDown, IconMoveUp, IconRemove } from '../icons.js';
+import { IconAdd, IconGrip, IconRemove } from '../icons.js';
 import { FIELD_PROPS } from './use-field.js';
 
 /**
@@ -143,7 +145,7 @@ function plainText(source) {
 
 export default defineComponent({
   name: 'WnRepeatGroup',
-  components: { IconAdd, IconMoveDown, IconMoveUp, IconRemove, ItemScope },
+  components: { IconAdd, IconGrip, IconRemove, ItemScope, SortableList },
   props: { ...FIELD_PROPS },
   setup(props) {
     const editor = useEditor();
@@ -199,15 +201,71 @@ export default defineComponent({
     const itemElements = new Map();
     const addControl = ref(null);
 
+    /**
+     * The text of a title field's value, without markup; '' when there is none.
+     *
+     * @param {unknown} value @returns {string}
+     */
+    function titleText(value) {
+      if (typeof value !== 'string') return '';
+      return (props.titleMarkdown ? plainText(value) : value).trim();
+    }
+
+    /**
+     * The value at the title pointer inside one item's value. Read from the item
+     * itself, not from the item's position: the sortable list names the item that moved
+     * before the move has been written, when its new position still holds another one.
+     *
+     * @param {unknown} item @returns {unknown}
+     */
+    function titleValueOf(item) {
+      if (props.titlePointer === '') return undefined;
+      return props.titlePointer
+        .split('/')
+        .slice(1)
+        .map((segment) => segment.replaceAll('~1', '/').replaceAll('~0', '~'))
+        .reduce((at, key) => (at !== null && typeof at === 'object' ? at[key] : undefined), item);
+    }
+
     /** @param {number} index @returns {string} */
     function rowTitle(index) {
-      const fallback = chrome('studio.repeat.untitled');
-      if (props.titlePointer === '') return fallback;
-      const value = editor.read(itemPointer(pointer.value, index) + props.titlePointer);
-      if (typeof value !== 'string') return fallback;
-      const text = (props.titleMarkdown ? plainText(value) : value).trim();
-      return text === '' ? fallback : text;
+      if (props.titlePointer === '') return chrome('studio.repeat.untitled');
+      const text = titleText(editor.read(itemPointer(pointer.value, index) + props.titlePointer));
+      return text === '' ? chrome('studio.repeat.untitled') : text;
     }
+
+    /**
+     * The words a control acting on one item names it by: its title, or its number when
+     * it has none. "Remove Untitled" would not say which one.
+     *
+     * @param {number} index @returns {string}
+     */
+    function itemName(index) {
+      const title = rowTitle(index);
+      return title === chrome('studio.repeat.untitled')
+        ? chrome('studio.repeat.item', index + 1)
+        : title;
+    }
+
+    /**
+     * What a screen reader hears while an item is moved by keyboard, from the catalog.
+     * The component hands over 1-based positions; they are formatted here like every
+     * other number this group shows.
+     */
+    const say = (key) => (context) =>
+      fill(chrome(key), {
+        label: context.label,
+        position: numbers.format(context.position ?? 0),
+        total: numbers.format(context.total ?? 0),
+      });
+    const announcements = {
+      lifted: say('studio.repeat.announce.lifted'),
+      moved: say('studio.repeat.announce.moved'),
+      dropped: say('studio.repeat.announce.dropped'),
+      atStart: say('studio.repeat.announce.atStart'),
+      atEnd: say('studio.repeat.announce.atEnd'),
+      cancelledReturned: say('studio.repeat.announce.cancelled'),
+    };
 
     /** @param {number} index @returns {boolean} */
     function needsAttention(index) {
@@ -264,24 +322,59 @@ export default defineComponent({
       editor.write(pointer.value, next);
     }
 
-    /** @param {number} index @param {number} delta */
-    async function move(index, delta) {
+    /**
+     * Move one item to a new position: a drag, or one keystroke of a keyboard move.
+     *
+     * Applied to the MATERIALISED array, never to the array the sortable list hands
+     * back: that one is `items`, which is the value as last written and would drop
+     * every edit made inside an item since. Errors move with their item, and in the
+     * list layout so does the selection.
+     *
+     * @param {number} from @param {number} to
+     */
+    function reorderTo(from, to) {
       const next = current();
-      const target = index + delta;
-      if (target < 0 || target >= next.length) return;
-      [next[index], next[target]] = [next[target], next[index]];
+      if (from === to || from < 0 || to < 0 || from >= next.length || to >= next.length) return;
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
       commit(next);
-      editor.reindexErrors(pointer.value, (at) => (at === index ? target : at === target ? index : at));
-      if (!listed.value) return;
+      const map = (at) => {
+        if (at === from) return to;
+        if (from < to && at > from && at <= to) return at - 1;
+        if (to < from && at >= to && at < from) return at + 1;
+        return at;
+      };
+      editor.reindexErrors(pointer.value, map);
+      selected.value = map(selected.value);
+    }
 
-      // The item moves and stays selected, so its form is now a different element:
-      // focus follows it to the same move control, or the other one when the item has
-      // reached the end and that control is disabled.
-      selected.value = target;
-      await nextTick();
-      const moves = [...(itemElements.get(target)?.querySelectorAll('.wn-repeat__move') ?? [])];
-      const same = moves[delta < 0 ? 0 : 1];
-      (same && !same.disabled ? same : moves.find((control) => !control.disabled))?.focus();
+    /**
+     * Put a dragged row's element back where it was before the move is written.
+     *
+     * SortableJS moves the row's element itself during a drag. The sortable list is
+     * meant to put it back so the framework can re-render from the data, but in
+     * 0.3.3 an UPWARD drag puts it back in front of the wrong sibling, which leaves
+     * it where it was dropped. With identity keys the framework would move the
+     * elements anyway and hide that; these rows are keyed by index, so the framework
+     * re-renders each element in place and the misplaced one would show the wrong row.
+     * Ordering the rows by their key (their index before the move) is exactly the
+     * order the framework expects to find.
+     *
+     * @param {HTMLElement | undefined} list
+     */
+    function restoreRowOrder(list) {
+      if (!list) return;
+      const rows = [...list.children].filter((row) => row.classList.contains('rozie-sortable-item'));
+      const sorted = [...rows].sort((a, b) => Number(a.dataset.id) - Number(b.dataset.id));
+      if (sorted.every((row, at) => row === rows[at])) return;
+      const after = rows.at(-1)?.nextSibling ?? null;
+      for (const row of sorted) list.insertBefore(row, after);
+    }
+
+    /** @param {{oldIndex: number, newIndex: number, interaction: string, from?: HTMLElement}} event */
+    function onReorder(event) {
+      if (event.interaction === 'pointer') restoreRowOrder(event.from);
+      reorderTo(event.oldIndex, event.newIndex);
     }
 
     /** @param {number} index */
@@ -352,7 +445,29 @@ export default defineComponent({
       baseFor: (index) => itemPointer(pointer.value, index),
       setRemoveControl: bind(removeControls),
       setConfirmControl: bind(confirmControls),
-      move,
+      onReorder,
+      announcements,
+      instructions: computed(() => chrome('studio.repeat.instructions')),
+      /*
+       * Keyed by index, like everything else here (see this file's header). The grip
+       * class carries the depth so a repeat's handle selector never matches the grips
+       * of a repeat nested inside one of its items.
+       */
+      indexKey: (item, index) => index,
+      gripClass: computed(() => `wn-repeat__grip--d${scope.depth}`),
+      gripHandle: computed(() => `.wn-repeat__grip--d${scope.depth}`),
+      labelFor: (item, index) => {
+        const text = titleText(titleValueOf(item));
+        return text === '' ? chrome('studio.repeat.item', index + 1) : text;
+      },
+      /** A catalog template naming one item: `Reorder {title}`, `Remove {title}`. */
+      nameFor: (template, index) => fill(template, { title: itemName(index) }),
+      /*
+       * The sortable list's own write of the reordered array, which is the value as
+       * last written. Ignored: `onReorder` applies the same move to the materialised
+       * array. Bound at all because an unbound list keeps a private copy of its items.
+       */
+      ignoreWrite: () => {},
       askRemove,
       cancelRemove,
       removeAt,
@@ -395,52 +510,55 @@ export default defineComponent({
 
     <p v-if="items.length === 0" class="wn-repeat__empty">{{ emptyLine }}</p>
 
-    <ol v-else-if="!listed" class="wn-repeat__items">
-      <li
-        v-for="(item, index) in items"
-        :key="index"
-        class="wn-repeat__item wn-repeat__item--row"
-        :class="{ 'wn-repeat__item--nested': nested }"
-        :data-wn-item="index"
-      >
-        <span class="wn-repeat__row-pos">{{ rowNumber(index) }}</span>
-
-        <div class="wn-repeat__row-fields">
-          <ItemScope :base="baseFor(index)" :depth="depth + 1">
-            <slot />
-          </ItemScope>
-        </div>
-
-        <div class="wn-repeat__item-controls">
+    <SortableList
+      v-else-if="!listed"
+      class="wn-repeat__sortable"
+      list-class="wn-repeat__items"
+      :items="items"
+      :item-key="indexKey"
+      :handle="gripHandle"
+      keyboard-trigger="handle"
+      :label-for="labelFor"
+      :list-label="label"
+      :keyboard-instructions="instructions"
+      :announcements="announcements"
+      @update:items="ignoreWrite"
+      @reorder="onReorder"
+    >
+      <template #default="{ index, instructionsId }">
+        <div
+          class="wn-repeat__item wn-repeat__item--row"
+          :class="{ 'wn-repeat__item--nested': nested }"
+          :data-wn-item="index"
+        >
           <button
             type="button"
-            class="wn-button wn-repeat__control wn-repeat__move"
-            :disabled="index === 0"
-            @click="move(index, -1)"
+            class="wn-repeat__grip"
+            :class="gripClass"
+            :aria-label="nameFor(chrome('studio.repeat.grip'), index)"
+            :aria-describedby="instructionsId"
           >
-            <IconMoveUp />
-            <span>{{ chrome('studio.repeat.moveUp') }}</span>
+            <IconGrip />
           </button>
 
-          <button
-            type="button"
-            class="wn-button wn-repeat__control wn-repeat__move"
-            :disabled="index === items.length - 1"
-            @click="move(index, 1)"
-          >
-            <IconMoveDown />
-            <span>{{ chrome('studio.repeat.moveDown') }}</span>
-          </button>
+          <span class="wn-repeat__row-pos">{{ rowNumber(index) }}</span>
+
+          <div class="wn-repeat__row-fields">
+            <ItemScope :base="baseFor(index)" :depth="depth + 1">
+              <slot />
+            </ItemScope>
+          </div>
 
           <button
             v-if="confirming !== index"
             :ref="setRemoveControl(index)"
             type="button"
-            class="wn-button wn-repeat__control wn-repeat__remove"
+            class="wn-repeat__remove wn-repeat__cross"
+            :aria-label="nameFor(chrome('studio.repeat.removeItem'), index)"
+            :title="nameFor(chrome('studio.repeat.removeItem'), index)"
             @click="askRemove(index)"
           >
             <IconRemove />
-            <span>{{ chrome('studio.repeat.remove') }}</span>
           </button>
 
           <span v-else class="wn-repeat__confirm" @keydown.esc.stop="cancelRemove(index)">
@@ -461,29 +579,53 @@ export default defineComponent({
             </button>
           </span>
         </div>
-      </li>
-    </ol>
+      </template>
+    </SortableList>
 
     <div v-else class="wn-repeat__body">
       <div class="wn-repeat__split">
-        <ol class="wn-repeat__index">
-          <li v-for="(item, index) in items" :key="index">
-            <button
-              :ref="setPickControl(index)"
-              type="button"
-              class="wn-repeat__pick"
-              :aria-current="index === selected ? 'true' : null"
-              :aria-controls="itemId(index)"
-              @click="select(index)"
-            >
-              <span class="wn-repeat__pick-pos">{{ rowNumber(index) }}</span>
-              <span class="wn-repeat__pick-title">{{ rowTitle(index) }}</span>
-              <span v-if="needsAttention(index)" class="wn-repeat__pick-attention">{{
-                chrome('studio.repeat.attention')
-              }}</span>
-            </button>
-          </li>
-        </ol>
+        <SortableList
+          class="wn-repeat__sortable-index"
+          list-class="wn-repeat__index"
+          :items="items"
+          :item-key="indexKey"
+          :handle="gripHandle"
+          keyboard-trigger="handle"
+          :label-for="labelFor"
+          :list-label="label"
+          :keyboard-instructions="instructions"
+          :announcements="announcements"
+          @update:items="ignoreWrite"
+          @reorder="onReorder"
+        >
+          <template #default="{ index, instructionsId }">
+            <div class="wn-repeat__index-row">
+              <button
+                type="button"
+                class="wn-repeat__grip"
+                :class="gripClass"
+                :aria-label="nameFor(chrome('studio.repeat.grip'), index)"
+                :aria-describedby="instructionsId"
+              >
+                <IconGrip />
+              </button>
+              <button
+                :ref="setPickControl(index)"
+                type="button"
+                class="wn-repeat__pick"
+                :aria-current="index === selected ? 'true' : null"
+                :aria-controls="itemId(index)"
+                @click="select(index)"
+              >
+                <span class="wn-repeat__pick-pos">{{ rowNumber(index) }}</span>
+                <span class="wn-repeat__pick-title">{{ rowTitle(index) }}</span>
+                <span v-if="needsAttention(index)" class="wn-repeat__pick-attention">{{
+                  chrome('studio.repeat.attention')
+                }}</span>
+              </button>
+            </div>
+          </template>
+        </SortableList>
 
         <div class="wn-repeat__items">
           <div
@@ -502,26 +644,6 @@ export default defineComponent({
               <p :id="headingId(index)" class="wn-repeat__item-title">{{ itemHeading(index) }}</p>
 
               <div class="wn-repeat__item-controls">
-                <button
-                  type="button"
-                  class="wn-button wn-repeat__control wn-repeat__move"
-                  :disabled="index === 0"
-                  @click="move(index, -1)"
-                >
-                  <IconMoveUp />
-                  <span>{{ chrome('studio.repeat.moveUp') }}</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="wn-button wn-repeat__control wn-repeat__move"
-                  :disabled="index === items.length - 1"
-                  @click="move(index, 1)"
-                >
-                  <IconMoveDown />
-                  <span>{{ chrome('studio.repeat.moveDown') }}</span>
-                </button>
-
                 <button
                   v-if="confirming !== index"
                   :ref="setRemoveControl(index)"
@@ -651,16 +773,31 @@ export default defineComponent({
 }
 
 /*
- * A COMPACT ROW: the number, the item's fields, its controls, on one line when there is
- * room and wrapping when there is not. Aligned to the end, so the controls sit level with
- * the inputs rather than with the labels above them.
+ * A COMPACT ROW, ON ONE LINE: the grip, the number, the item's fields, and the remove
+ * cross at the far right. The fields take whatever the two small controls leave, however
+ * many there are. Aligned to the end, so the controls sit level with the inputs rather
+ * than with the labels above them. The removal question, when asked, takes a line of
+ * its own under the row.
  */
 .wn-repeat__item--row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--wn-space-sm) var(--wn-space-md);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--wn-space-sm);
   padding-block: var(--wn-space-sm);
+}
+
+/*
+ * Several fields stack into a tall item. Pinned to its foot, the grip and the cross
+ * would sit beside the last field and read as belonging to it; centred, they read as
+ * acting on the whole item, the way the number already does.
+ */
+.wn-repeat__item--row:has(> .wn-repeat__row-fields > :nth-child(2)) > :is(.wn-repeat__grip, .wn-repeat__cross) {
+  align-self: center;
+}
+
+.wn-repeat__item--row > .wn-repeat__confirm {
+  grid-column: 1 / -1;
 }
 
 .wn-repeat__row-pos {
@@ -672,17 +809,67 @@ export default defineComponent({
 }
 
 .wn-repeat__row-fields {
-  flex: 1 1 10rem;
   min-inline-size: 0;
-}
-
-/* More than one field: the fields take the whole line and the controls go under them. */
-.wn-repeat__row-fields:has(> :nth-child(2)) {
-  flex-basis: 100%;
 }
 
 .wn-repeat__row-fields > * > :last-child,
 .wn-repeat__row-fields > :last-child {
+  margin-block-end: 0;
+}
+
+/*
+ * The grip and the cross: icon-only, square, and at least 24 pixels a side (2.5.8's
+ * minimum target). The grip is muted until it is pointed at; the cross is always the
+ * danger colour, because it deletes.
+ */
+.wn-repeat__grip,
+.wn-repeat__cross {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: var(--wn-border-width) solid transparent;
+  border-radius: var(--wn-space-xs);
+  cursor: pointer;
+}
+
+.wn-repeat__grip {
+  color: var(--wn-fg-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.wn-repeat__grip:hover {
+  color: var(--wn-fg);
+}
+
+.wn-repeat__cross {
+  color: var(--wn-danger);
+}
+
+.wn-repeat__cross:hover {
+  border-color: var(--wn-danger);
+}
+
+.wn-repeat__grip:focus-visible,
+.wn-repeat__cross:focus-visible {
+  outline: var(--wn-focus-ring-width) solid var(--wn-accent);
+  outline-offset: 0;
+}
+
+/* The sortable list's own wrapper: the items' list keeps the spacing it had as an `ol`. */
+.wn-repeat__sortable {
+  margin: 0 0 var(--wn-space-md) 0;
+}
+
+.wn-repeat__sortable > .wn-repeat__items > * + * {
+  margin-block-start: var(--wn-space-md);
+}
+
+.wn-repeat__sortable > .wn-repeat__items > * > .wn-repeat__item {
   margin-block-end: 0;
 }
 
@@ -748,17 +935,24 @@ export default defineComponent({
   border-radius: var(--wn-space-xs);
 }
 
-.wn-repeat__index > li + li {
+.wn-repeat__index > * + * {
   border-block-start: var(--wn-border-width) solid var(--wn-border-subtle);
 }
 
+.wn-repeat__index-row {
+  display: flex;
+  align-items: center;
+  padding-inline-start: var(--wn-space-xs);
+}
+
 .wn-repeat__pick {
+  flex: 1 1 auto;
+  min-inline-size: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--wn-space-sm);
-  inline-size: 100%;
-  padding: var(--wn-space-sm) var(--wn-space-md);
+  padding: var(--wn-space-sm) var(--wn-space-md) var(--wn-space-sm) var(--wn-space-xs);
   font: inherit;
   font-size: var(--wn-font-size-label);
   line-height: var(--wn-line-height-label);

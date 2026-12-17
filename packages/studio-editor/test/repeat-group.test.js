@@ -20,7 +20,7 @@
 // strings are equal exactly when no control is icon-only.
 
 import { describe, expect, it, beforeEach } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick } from 'vue';
 import { FormRoot } from '../src/components.js';
@@ -131,6 +131,43 @@ async function click(node) {
   await nextTick();
 }
 
+/** Two turns: a reorder writes, then the component moves focus. */
+async function settle() {
+  await nextTick();
+  await nextTick();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+/**
+ * Move an item by keyboard from its grip: Space lifts, the keys move, Space drops.
+ *
+ * @param {Element} item
+ * @param {string[]} keys
+ */
+async function keyboardMove(item, keys) {
+  item.querySelector('.wn-repeat__grip').focus();
+  await userEvent.keyboard(`{ }${keys.join('')}{ }`);
+  await settle();
+}
+
+/** A card holding a repeat of its own: the nesting a reorder must keep to one level. */
+function nestedDeckSchema() {
+  const schema = deckSchema();
+  schema.$defs.card.properties.hints = {
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: { text: { type: 'string', 'x-grout': { field: 'string', label: 'hint.label' } } },
+    },
+    'x-grout': { field: 'repeat', label: 'hints.label', order: 30 },
+  };
+  return schema;
+}
+
+const nestedDeck = () => ({
+  cards: [{ term: 'outer', hints: [{ text: 'first' }, { text: 'second' }] }, { term: 'other' }],
+});
+
 beforeEach(async () => {
   await page.viewport(WIDE.width, WIDE.height);
 });
@@ -185,58 +222,28 @@ describe('a repeatable group with no items', () => {
 });
 
 describe('zero, one, and many', () => {
-  it('renders both reorder controls disabled with one item', () => {
+  it('gives one item a grip and a remove cross and no move controls', () => {
     mount({ formSchema: deckSchema(), config: deckOf(1), ready: true });
 
-    const reorder = controlsIn(items()[0]).filter((button) =>
-      button.classList.contains('wn-repeat__control'),
-    );
-    // Move up, move down, remove — all three present.
-    expect(reorder).toHaveLength(3);
-    expect(reorder[0].disabled).toBe(true);
-    expect(reorder[1].disabled).toBe(true);
+    const row = items()[0];
+    expect(row.querySelectorAll('.wn-repeat__grip')).toHaveLength(1);
+    expect(row.querySelectorAll('.wn-repeat__remove')).toHaveLength(1);
+    expect(group().querySelectorAll('.wn-repeat__move')).toHaveLength(0);
   });
 
-  it('gives the one-item control set the same measured width as the two-item one', async () => {
-    // The reflow property, measured. A control set that grew when a second item
-    // appeared would move Remove sideways under somebody's pointer — which is how a
-    // person deletes the item they were trying to reorder.
-    mount({ formSchema: deckSchema(), config: deckOf(1), ready: true });
-    const alone = items()[0].querySelector('.wn-repeat__item-controls').getBoundingClientRect();
-
-    document.body.replaceChildren();
-    mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
-    await nextTick();
-    const paired = items()[0].querySelector('.wn-repeat__item-controls').getBoundingClientRect();
-
-    expect(alone.width).toBeGreaterThan(0);
-    expect(paired.width).toBe(alone.width);
-  });
-
-  it('disables move-up on the first item and move-down on the last, and states the count', () => {
+  it('states the count in the header', () => {
     mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
-
-    const reorderOf = (item) =>
-      controlsIn(item).filter((button) => button.classList.contains('wn-repeat__control'));
-
-    const [first, middle, last] = items().map(reorderOf);
-
-    expect([first[0].disabled, first[1].disabled]).toEqual([true, false]);
-    expect([middle[0].disabled, middle[1].disabled]).toEqual([false, false]);
-    expect([last[0].disabled, last[1].disabled]).toEqual([false, true]);
 
     // The count is in the header, so "many" is legible without counting.
     expect(group().querySelector('.wn-repeat__count').textContent).toContain('3');
   });
 });
 
-describe('reordering by control', () => {
+describe('reordering by keyboard from the grip', () => {
   it('swaps the emitted values rather than only the rendered order', async () => {
     const { changes } = mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
 
-    const moveDown = controlsIn(items()[0])[1];
-    expect(moveDown.disabled).toBe(false);
-    await click(moveDown);
+    await keyboardMove(items()[0], ['{ArrowDown}']);
 
     // THE EMITTED VALUE, which is the content. A test that read the DOM alone would
     // pass on an implementation that reordered the cards and published the original
@@ -250,6 +257,15 @@ describe('reordering by control', () => {
     expect(terms).toEqual(['term 1', 'term 0', 'term 2']);
   });
 
+  it('leaves focus on the moved item’s grip', async () => {
+    mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    await keyboardMove(items()[0], ['{ArrowDown}', '{ArrowDown}']);
+
+    expect(document.activeElement).toBe(items()[2].querySelector('.wn-repeat__grip'));
+    expect(items()[2].querySelector('.wn-control').value).toBe('term 0');
+  });
+
   it('carries an unsaved edit through the reorder', async () => {
     // The failure this catches is silent: an implementation that reordered the array
     // as the config supplied it would discard everything typed since the last
@@ -261,9 +277,95 @@ describe('reordering by control', () => {
     typed.dispatchEvent(new Event('input'));
     await nextTick();
 
-    await click(controlsIn(items()[0])[1]);
+    await keyboardMove(items()[0], ['{ArrowDown}']);
 
     expect(changes.at(-1).value.map((card) => card.term)).toEqual(['term 1', 'edited']);
+  });
+
+  it('names the item that moved when it announces the move', async () => {
+    mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    await keyboardMove(items()[2], ['{ArrowUp}', '{ArrowUp}']);
+
+    // The drop is the last thing said; the move before it named the same item.
+    const live = group().querySelector('[aria-live]');
+    expect(live.textContent).toBe('Dropped term 2 at position 1 of 3');
+  });
+
+  it('names the moved item at every step, not the one it displaced', async () => {
+    mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    items()[2].querySelector('.wn-repeat__grip').focus();
+    await userEvent.keyboard('{ }{ArrowUp}');
+    await settle();
+
+    expect(group().querySelector('[aria-live]').textContent).toBe('Moved term 2 to position 2 of 3');
+    await userEvent.keyboard('{Escape}');
+    await settle();
+  });
+
+  it('carries an unsaved edit through an upward drag and shows the new order', async () => {
+    const { changes } = mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    const typed = items()[2].querySelector('.wn-control');
+    typed.value = 'edited';
+    typed.dispatchEvent(new Event('input'));
+    await nextTick();
+
+    await userEvent.dragAndDrop(items()[2].querySelector('.wn-repeat__grip'), items()[0].querySelector('.wn-repeat__grip'));
+    await settle();
+
+    expect(changes.at(-1).value.map((card) => card.term)).toEqual(['edited', 'term 0', 'term 1']);
+    expect(items().map((item) => item.querySelector('.wn-control').value)).toEqual(['edited', 'term 0', 'term 1']);
+  });
+
+  it('shows the new order after a downward drag', async () => {
+    const { changes } = mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    await userEvent.dragAndDrop(items()[0].querySelector('.wn-repeat__grip'), items()[1].querySelector('.wn-repeat__grip'));
+    await settle();
+
+    const order = changes.at(-1).value.map((card) => card.term);
+    expect(order).not.toEqual(['term 0', 'term 1', 'term 2']);
+    expect(items().map((item) => item.querySelector('.wn-control').value)).toEqual(order);
+  });
+
+  it('puts the item back on Escape', async () => {
+    const { changes } = mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
+
+    items()[0].querySelector('.wn-repeat__grip').focus();
+    await userEvent.keyboard('{ }{ArrowDown}{Escape}');
+    await settle();
+
+    // The move is written while the item is lifted, so the content is right at every
+    // moment; Escape writes the original order back.
+    const writes = changes.filter((change) => change.pointer === '/cards');
+    expect(writes.at(-1).value.map((card) => card.term)).toEqual(['term 0', 'term 1']);
+    expect(items()[0].querySelector('.wn-control').value).toBe('term 0');
+  });
+
+  it('types a space into a field rather than picking the row up', async () => {
+    const { changes } = mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
+
+    const input = items()[0].querySelector('.wn-control');
+    input.focus();
+    await userEvent.keyboard('{ }{ArrowDown}{ }');
+    await settle();
+
+    expect(input.value).toBe('term 0  ');
+    expect(changes.filter((change) => change.pointer === '/cards')).toEqual([]);
+  });
+
+  it('reorders a nested repeat’s items and leaves the outer items alone', async () => {
+    const { changes } = mount({ formSchema: nestedDeckSchema(), config: nestedDeck(), ready: true });
+
+    const outer = items().find((item) => item.querySelector('.wn-repeat'));
+    const inner = [...outer.querySelectorAll('.wn-repeat .wn-repeat__item')];
+    await keyboardMove(inner[0], ['{ArrowDown}']);
+
+    const last = changes.at(-1);
+    expect(last.pointer).toBe('/cards/0/hints');
+    expect(last.value.map((hint) => hint.text)).toEqual(['second', 'first']);
   });
 });
 
@@ -363,14 +465,32 @@ describe('removing an item that holds nothing', () => {
 });
 
 describe('every control in the group', () => {
-  it('has an accessible name equal to its visible text', () => {
+  it('has an accessible name equal to its visible text, or a catalog name when icon-only', () => {
     mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
 
     const controls = groupControls();
-    expect(controls.length).toBeGreaterThanOrEqual(7);
+    expect(controls.length).toBeGreaterThanOrEqual(5);
 
-    // Half one: nothing overrides the name, so the computation is the contents.
-    const overridden = controls
+    // The two icon-only controls, the grip and the remove cross, are named from the
+    // catalog after the row they act on. The cross shows the same words as a tooltip.
+    const iconOnly = controls.filter(
+      (button) =>
+        button.classList.contains('wn-repeat__grip') || button.classList.contains('wn-repeat__remove'),
+    );
+    expect(iconOnly.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Reorder term 0',
+      'Remove term 0',
+      'Reorder term 1',
+      'Remove term 1',
+    ]);
+    for (const button of iconOnly) expect(exposedText(button)).toBe('');
+    const crosses = iconOnly.filter((button) => button.classList.contains('wn-repeat__remove'));
+    for (const cross of crosses) expect(cross.title).toBe(cross.getAttribute('aria-label'));
+
+    // Every other control: nothing overrides the name, and the contents the
+    // computation keeps are the contents a reader sees.
+    const labelled = controls.filter((button) => !iconOnly.includes(button));
+    const overridden = labelled
       .filter(
         (button) =>
           button.hasAttribute('aria-label') ||
@@ -379,14 +499,31 @@ describe('every control in the group', () => {
       )
       .map(visibleText);
     expect(overridden).toEqual([]);
-
-    // Half two: the contents the computation keeps are the contents a reader sees,
-    // which is false for an icon-only control and true only when the glyph is
-    // accompanied by visible text.
-    const mismatched = controls
+    const mismatched = labelled
       .filter((button) => exposedText(button) === '' || exposedText(button) !== visibleText(button))
       .map((button) => `${button.className}: "${visibleText(button)}"`);
     expect(mismatched).toEqual([]);
+  });
+
+  it('describes the grip with the keyboard instructions', async () => {
+    mount({ formSchema: deckSchema(), config: deckOf(1), ready: true });
+    // The sortable list mints the instructions' id once it has mounted.
+    await settle();
+
+    const grip = items()[0].querySelector('.wn-repeat__grip');
+    const described = document.getElementById(grip.getAttribute('aria-describedby'));
+    // The catalog's words, not the sortable list's own English default.
+    expect(described.textContent).toBe(
+      'Press Space or Enter to pick up, and again to drop. Use the up and down arrow keys to move, Home and End to jump to the start or end, and Escape to cancel.',
+    );
+  });
+
+  it('names an untitled row’s controls by its number', () => {
+    mount({ formSchema: deckSchema(), config: { cards: [{ term: 'a' }, {}] }, ready: true });
+
+    expect(items()[1].querySelector('.wn-repeat__grip').getAttribute('aria-label')).toBe(
+      'Reorder Item 2',
+    );
   });
 });
 
@@ -488,6 +625,8 @@ const bigDeckOf = (count = 8) => ({
 
 const picks = () => [...document.querySelectorAll('.wn-repeat__pick')];
 const shownItems = () => items().filter((item) => !item.hidden);
+/** The index row holding a pick: its grip and the pick itself. */
+const pickRow = (pick) => pick.closest('.wn-repeat__index-row');
 const currentPick = () => picks().findIndex((pick) => pick.getAttribute('aria-current') === 'true');
 
 describe('the list layout', () => {
@@ -532,28 +671,52 @@ describe('the list layout', () => {
     expect(shownItems()[0].contains(document.activeElement)).toBe(true);
   });
 
-  it('keeps a moved item selected and focus on a move control', async () => {
-    mount(big());
-    await click(picks()[3]);
+  it('gives each row a grip and the card no move controls', () => {
+    mount(big(3));
 
-    await click(shownItems()[0].querySelectorAll('.wn-repeat__control')[0]);
-
-    expect(currentPick()).toBe(2);
-    expect(visibleText(picks()[2])).toContain('front 3');
-    const focused = document.activeElement;
-    expect(focused.classList.contains('wn-repeat__control')).toBe(true);
-    expect(shownItems()[0].contains(focused)).toBe(true);
+    expect(picks().map((pick) => pickRow(pick).querySelectorAll('.wn-repeat__grip').length)).toEqual([1, 1, 1]);
+    expect(group().querySelectorAll('.wn-repeat__move')).toHaveLength(0);
+    expect(shownItems()[0].querySelector('.wn-repeat__item-header .wn-repeat__remove')).not.toBeNull();
   });
 
-  it('keeps focus on a move control when the item reaches the top', async () => {
-    mount(big());
+  it('keeps a moved item selected and focus on its grip', async () => {
+    const { changes } = mount(big());
+    await click(picks()[3]);
+
+    await keyboardMove(pickRow(picks()[3]), ['{ArrowUp}']);
+
+    expect(changes.at(-1).value.map((card) => card.id).slice(0, 4)).toEqual(['c0', 'c1', 'c3', 'c2']);
+    expect(currentPick()).toBe(2);
+    expect(visibleText(picks()[2])).toContain('front 3');
+    expect(shownItems()[0].querySelector('.wn-control').value).toBe('c3');
+    expect(document.activeElement).toBe(pickRow(picks()[2]).querySelector('.wn-repeat__grip'));
+  });
+
+  it('shows the rows in their new order after an upward drag', async () => {
+    const { changes } = mount(big(3));
     await click(picks()[1]);
 
-    await click(shownItems()[0].querySelectorAll('.wn-repeat__control')[0]);
+    await userEvent.dragAndDrop(
+      pickRow(picks()[1]).querySelector('.wn-repeat__grip'),
+      pickRow(picks()[0]).querySelector('.wn-repeat__grip'),
+    );
+    await settle();
 
+    expect(changes.at(-1).value.map((card) => card.id)).toEqual(['c1', 'c0', 'c2']);
+    // The rows on screen, in document order, say the same as the content.
+    expect(picks().map((pick) => visibleText(pick))).toEqual(['1front 1', '2light', '3front 2']);
     expect(currentPick()).toBe(0);
-    expect(document.activeElement.disabled).toBe(false);
-    expect(shownItems()[0].contains(document.activeElement)).toBe(true);
+  });
+
+  it('keeps the same item selected when another item moves past it', async () => {
+    mount(big());
+    await click(picks()[2]);
+
+    await keyboardMove(pickRow(picks()[0]), ['{ArrowDown}', '{ArrowDown}', '{ArrowDown}']);
+
+    expect(currentPick()).toBe(1);
+    expect(visibleText(picks()[1])).toContain('front 2');
+    expect(shownItems()[0].querySelector('.wn-control').value).toBe('c2');
   });
 
   it('selects the neighbour after a remove', async () => {
@@ -610,9 +773,8 @@ describe('the list layout', () => {
     mount({ ...big(), validateField });
     document.querySelector('form').requestSubmit();
     await nextTick();
-    await click(picks()[5]);
 
-    await click(shownItems()[0].querySelectorAll('.wn-repeat__move')[0]);
+    await keyboardMove(pickRow(picks()[5]), ['{ArrowUp}']);
 
     const marked = picks()
       .map((pick, index) => (pick.querySelector('.wn-repeat__pick-attention') ? index : -1))
@@ -681,14 +843,21 @@ describe('the list layout', () => {
     expect(scrolling).toEqual([]);
   });
 
-  it('gives every control an accessible name equal to its visible text', () => {
+  it('gives every control an accessible name equal to its visible text, grips excepted', () => {
     mount(big(3));
 
     const controls = [...group().querySelectorAll('button')].filter(
       (button) => !button.closest('.wn-repeat__item > :not(.wn-repeat__item-header)'),
     );
-    expect(controls.length).toBeGreaterThan(5);
-    for (const control of controls) {
+    const grips = controls.filter((button) => button.classList.contains('wn-repeat__grip'));
+    expect(grips.map((grip) => grip.getAttribute('aria-label'))).toEqual([
+      'Reorder light',
+      'Reorder front 1',
+      'Reorder front 2',
+    ]);
+    const labelled = controls.filter((button) => !grips.includes(button));
+    expect(labelled.length).toBeGreaterThan(5);
+    for (const control of labelled) {
       expect(control.hasAttribute('aria-label')).toBe(false);
       expect(exposedText(control)).toBe(visibleText(control));
       expect(visibleText(control)).not.toBe('');
@@ -712,29 +881,77 @@ describe('compact rows', () => {
     },
   });
 
-  it('puts a one-field item and its controls on one line at a wide viewport', () => {
+  /** @param {Element} a @param {Element} b */
+  const sameLine = (a, b) => {
+    const box = b.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    const line = a.getBoundingClientRect();
+    return middle >= line.top && middle <= line.bottom;
+  };
+
+  it('puts the grip, a one-field item and the remove cross on one line, cross at the far right', () => {
     mount({ formSchema: wordsSchema(), config: { words: [{ word: 'a' }, { word: 'b' }, { word: 'c' }] }, ready: true });
 
     expect(picks()).toHaveLength(0);
     const row = items()[1];
-    const input = row.querySelector('.wn-control').getBoundingClientRect();
-    const remove = row.querySelector('.wn-repeat__remove').getBoundingClientRect();
-    expect(input.height).toBeGreaterThan(0);
-    // The control's middle falls inside the input's vertical extent: same line.
-    const middle = remove.top + remove.height / 2;
-    expect(middle).toBeGreaterThanOrEqual(input.top);
-    expect(middle).toBeLessThanOrEqual(input.bottom);
+    const input = row.querySelector('.wn-control');
+    const grip = row.querySelector('.wn-repeat__grip');
+    const cross = row.querySelector('.wn-repeat__remove');
+    expect(input.getBoundingClientRect().height).toBeGreaterThan(0);
+    expect(sameLine(input, grip)).toBe(true);
+    expect(sameLine(input, cross)).toBe(true);
+    expect(grip.getBoundingClientRect().right).toBeLessThanOrEqual(input.getBoundingClientRect().left);
+    expect(cross.getBoundingClientRect().left).toBeGreaterThanOrEqual(input.getBoundingClientRect().right);
+    // Far right: nothing in the row sits further along than the cross.
+    const rowRight = row.getBoundingClientRect().right;
+    expect(rowRight - cross.getBoundingClientRect().right).toBeLessThan(24);
   });
 
-  it('gives a several-field item the full width and puts its controls under it', () => {
-    // Three short fields beside three labelled buttons squeeze every input to nothing in
-    // a narrow form, so a row only shares its line with the controls when it has one field.
+  it('keeps a several-field item on one line with its grip and cross', () => {
     mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
 
     const row = items()[0];
+    const fields = row.querySelector('.wn-repeat__row-fields');
+    expect(sameLine(fields, row.querySelector('.wn-repeat__grip'))).toBe(true);
+    expect(sameLine(fields, row.querySelector('.wn-repeat__remove'))).toBe(true);
+  });
+
+  it('centres the grip and cross on a several-field item rather than pinning them to its foot', () => {
+    mount({ formSchema: deckSchema(), config: deckOf(1), ready: true });
+
+    const row = items()[0];
     const fields = row.querySelector('.wn-repeat__row-fields').getBoundingClientRect();
-    const controls = row.querySelector('.wn-repeat__item-controls').getBoundingClientRect();
-    expect(controls.top).toBeGreaterThanOrEqual(fields.bottom);
+    const middle = fields.top + fields.height / 2;
+    for (const control of [row.querySelector('.wn-repeat__grip'), row.querySelector('.wn-repeat__remove')]) {
+      const box = control.getBoundingClientRect();
+      expect(Math.abs(box.top + box.height / 2 - middle)).toBeLessThan(4);
+    }
+  });
+
+  it('paints the remove cross in the danger colour', () => {
+    mount({ formSchema: wordsSchema(), config: { words: [{ word: 'a' }] }, ready: true });
+
+    const cross = items()[0].querySelector('.wn-repeat__remove');
+    const danger = getComputedStyle(group()).getPropertyValue('--wn-danger').trim();
+    expect(danger).not.toBe('');
+    const probe = document.createElement('span');
+    probe.style.color = danger;
+    document.body.append(probe);
+    expect(getComputedStyle(cross).color).toBe(getComputedStyle(probe).color);
+    probe.remove();
+  });
+
+  it('asks about a held value on a line of its own under the row', async () => {
+    mount({ formSchema: wordsSchema(), config: { words: [{ word: 'a' }, { word: 'b' }] }, ready: true });
+
+    const row = items()[0];
+    await click(row.querySelector('.wn-repeat__remove'));
+
+    const confirm = row.querySelector('.wn-repeat__confirm');
+    expect(confirm).not.toBeNull();
+    expect(confirm.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      row.querySelector('.wn-control').getBoundingClientRect().bottom,
+    );
   });
 
   it('marks a listed group so a stylesheet can tell the layouts apart', () => {

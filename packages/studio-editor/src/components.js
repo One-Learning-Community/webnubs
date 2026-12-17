@@ -80,9 +80,8 @@ export {
   IconAdd,
   IconDisclosure,
   IconError,
+  IconGrip,
   IconInfo,
-  IconMoveDown,
-  IconMoveUp,
   IconRemove,
   ICONS,
 } from './icons.js';

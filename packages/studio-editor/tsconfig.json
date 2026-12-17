@@ -41,7 +41,14 @@
     // declarations while emitting nothing invites someone to go looking for the
     // `.d.ts` files it promises. The build that produces this package's public
     // artifact is `vite build`, and it is the thing to change if types ever ship.
-    "declaration": false
+    "declaration": false,
+    // `@rozie-ui/sortable-list-vue` 0.3.3's `dist/index.d.ts` re-exports from
+    // `./SortableList.vue`, and the package ships `SortableList.vue.d.ts` beside it but
+    // not the `.vue` file. vue-tsc reads a `.vue` specifier as the component itself, so
+    // the declaration cannot be resolved and the check fails inside `node_modules`.
+    // Skipping library checks is the fix until that package's declarations change; it
+    // costs nothing this package was getting, since `checkJs` is off.
+    "skipLibCheck": true
   },
   "include": ["src"]
 }

@@ -132,8 +132,21 @@ export const CHROME_EN = Object.freeze({
   'studio.repeat.itemHeading': '{itemLabel}: {n} of {total}',
   'studio.repeat.untitled': 'Untitled',
   'studio.repeat.attention': 'Needs attention',
-  'studio.repeat.moveUp': 'Move up',
-  'studio.repeat.moveDown': 'Move down',
+  // Reordering. The grip and the compact row's remove control are the two icon-only
+  // controls, so these are their names. `{title}` is the row's title, or `Item {n}`
+  // when the item has none (`studio.repeat.item.*`).
+  'studio.repeat.grip': 'Reorder {title}',
+  'studio.repeat.removeItem': 'Remove {title}',
+  // What a screen reader hears while an item is moved by keyboard. `{label}` is the row
+  // title; `{position}` and `{total}` arrive formatted.
+  'studio.repeat.instructions':
+    'Press Space or Enter to pick up, and again to drop. Use the up and down arrow keys to move, Home and End to jump to the start or end, and Escape to cancel.',
+  'studio.repeat.announce.lifted': 'Picked up {label}, position {position} of {total}',
+  'studio.repeat.announce.moved': 'Moved {label} to position {position} of {total}',
+  'studio.repeat.announce.dropped': 'Dropped {label} at position {position} of {total}',
+  'studio.repeat.announce.atStart': '{label} is already first',
+  'studio.repeat.announce.atEnd': '{label} is already last',
+  'studio.repeat.announce.cancelled': 'Cancelled. {label} is back at position {position} of {total}',
   'studio.repeat.remove': 'Remove',
   // The two-step confirmation. Shown only when the item holds a value.
   'studio.repeat.confirm.question': 'Remove this item?',

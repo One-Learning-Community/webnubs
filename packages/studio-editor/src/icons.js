@@ -1,4 +1,4 @@
-// The studio's seven icons, built as vector nodes rather than as markup.
+// The studio's six icons, built as vector nodes rather than as markup.
 //
 // WHY THESE ARE HAND-AUTHORED HERE RATHER THAN TAKEN FROM THE RENDER LIBRARY.
 // `@formkit/vue` ships an icon component, and reaching for it would be the
@@ -8,7 +8,7 @@
 // list alongside `plugin` and `defaultConfig`. Importing it would open, inside the
 // studio, the hole this project advertises as shut, and it would do so in the one
 // package whose whole argument is that code and content are separate privileges.
-// So the icons are drawn here, as a fixed, closed, seven-member set.
+// So the icons are drawn here, as a fixed, closed, six-member set.
 //
 // EVERY ICON IS A COMPONENT RENDER FUNCTION AND NOT A STRING. `h('svg', …)` builds
 // a real element through the framework's own node constructor; there is no
@@ -25,16 +25,16 @@
 //     accent fill. Inheriting means the icon is always the contrast the text
 //     beside it already passed.
 //
-//  2. `aria-hidden="true"` and `focusable="false"`, unconditionally. UI-SPEC's
-//     spacing exception makes it normative that NO CONTROL IN THIS STUDIO IS
-//     ICON-ONLY: every control bearing one of these also carries its visible,
-//     localised text, so the accessible name is the visible name — which is what
-//     2.5.3 Label in Name asks for, and what keeps every string resolving through
-//     a catalog per I-3. An icon that were exposed would therefore duplicate the
-//     name beside it. `focusable="false"` is the second half: without it, one
+//  2. `aria-hidden="true"` and `focusable="false"`, unconditionally. The control
+//     carries the name, never the glyph. Almost every control bearing one of these
+//     also carries its visible, localised text, so the accessible name is the
+//     visible name (2.5.3 Label in Name). The two exceptions are a repeat row's grip
+//     and its remove cross (Dan, 2026-12-17: one line per row), and they take their
+//     names from the catalog through `aria-label`, so every string still resolves
+//     through a catalog per I-3. An icon that were exposed would duplicate either. `focusable="false"` is the second half: without it, one
 //     legacy engine puts every inline vector in the tab order.
 //
-// The set is seven and is closed. It covers the four repeatable-group controls, the
+// The set is six and is closed. It covers the three repeatable-group controls, the
 // disclosure toggle, and the two status glyphs that make UI-SPEC's "colour is never
 // the only signal" (1.4.1) true — an error state that were red and nothing else
 // would be invisible to a reader who cannot see red.
@@ -109,11 +109,20 @@ export const IconRemove = icon('WnIconRemove', [
   ['path', { d: 'M11.75 4.25l-7.5 7.5' }],
 ]);
 
-/** Move a repeatable item towards the start. Renders beside `Move up`. */
-export const IconMoveUp = icon('WnIconMoveUp', [['path', { d: 'M3.75 10.25L8 6l4.25 4.25' }]]);
-
-/** Move a repeatable item towards the end. Renders beside `Move down`. */
-export const IconMoveDown = icon('WnIconMoveDown', [['path', { d: 'M3.75 6L8 10.25L12.25 6' }]]);
+/**
+ * The handle a repeatable item is dragged by, and the control its keyboard reordering
+ * starts from. Six dots, the shape every drag handle has, so it reads as "grab here"
+ * without a word beside it. Each dot is a zero-length stroke: the round cap draws it,
+ * at a heavier stroke than the set's 1.5, which draws a dot too faint to find.
+ */
+export const IconGrip = icon('WnIconGrip', [
+  ['path', { d: 'M6 4v0.01', 'stroke-width': '2.5' }],
+  ['path', { d: 'M10 4v0.01', 'stroke-width': '2.5' }],
+  ['path', { d: 'M6 8v0.01', 'stroke-width': '2.5' }],
+  ['path', { d: 'M10 8v0.01', 'stroke-width': '2.5' }],
+  ['path', { d: 'M6 12v0.01', 'stroke-width': '2.5' }],
+  ['path', { d: 'M10 12v0.01', 'stroke-width': '2.5' }],
+]);
 
 /**
  * The migration notice's disclosure toggle. Renders beside `Show what changed`
@@ -157,8 +166,7 @@ export const IconInfo = icon('WnIconInfo', [
 export const ICONS = Object.freeze({
   add: IconAdd,
   remove: IconRemove,
-  moveUp: IconMoveUp,
-  moveDown: IconMoveDown,
+  grip: IconGrip,
   disclosure: IconDisclosure,
   error: IconError,
   info: IconInfo,

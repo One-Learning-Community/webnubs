@@ -21,6 +21,10 @@ describe('the build pins its minifiers and targets', () => {
     expect(config.build.minify).toBe(MINIFIER);
   });
 
+  it('asks the bundler for full minification, which Vite leaves off for library ES output', () => {
+    expect(config.build.rollupOptions.output.minify).toBe(true);
+  });
+
   it('names the CSS minifier and the CSS target', () => {
     expect(CSS_MINIFIER).toBe('lightningcss');
     expect(config.build.cssMinify).toBe(CSS_MINIFIER);

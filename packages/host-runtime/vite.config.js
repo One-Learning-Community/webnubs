@@ -66,7 +66,9 @@ export default defineConfig({
     rollupOptions: {
       // Nothing is external. This IS the layer that supplies the shared runtime.
       external: [],
-      output: { entryFileNames: '[name].js', chunkFileNames: 'shared-[name].js' },
+      // Full minification, asked of the bundler: Vite leaves codegen minification off for library
+      // ES output (see `MINIFIER` in @webnubs/build-config). The source map keeps it debuggable.
+      output: { minify: true, entryFileNames: '[name].js', chunkFileNames: 'shared-[name].js' },
     },
   },
 });

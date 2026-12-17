@@ -385,7 +385,9 @@ describe('the version registry survives the build', () => {
     // while watching the manufactured violation go red.
     const { isArray, value } = registryAfterImport(undefined);
     expect(isArray).toBe(true);
-    expect(source).toContain(JSON.stringify(value[0]));
+    // Quoted however the minifier chose to quote it.
+    const quoted = ['"', "'", '`'].map((mark) => `${mark}${value[0]}${mark}`);
+    expect(quoted.some((literal) => source.includes(literal))).toBe(true);
   });
 });
 

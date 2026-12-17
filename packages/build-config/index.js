@@ -522,6 +522,12 @@ export function createWidgetBuildConfig(options) {
         // never loads both and the one-copy property is not at risk.
         external: selfContained ? [...external] : [...DEFAULT_EXTERNAL, ...external],
         output: {
+          // FULL minification, asked of the bundler directly. `minify: MINIFIER` above is not
+          // enough on its own: for a library ES build Vite 8 hands Rolldown
+          // `{compress: true, mangle: true, codegen: false}`, which shortens names but keeps every
+          // comment and every indent, and gzip only partly absorbs them. `true` turns the codegen
+          // step on too. The source map published beside the module keeps it debuggable.
+          minify: true,
           // Named so two builds cannot disagree about where anything went.
           entryFileNames: `${toFileStem(name)}.js`,
           chunkFileNames: '[name].js',

@@ -12,6 +12,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseAst } from 'vite';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -67,9 +68,23 @@ function firstClassSelector(css) {
   return found[0];
 }
 
-/** Every double-quoted JavaScript string literal in the module that is long enough to be CSS. */
+/**
+ * Every string the module holds: string literals, and each piece of a template literal. Read
+ * from the parsed module rather than by pattern, because a fully minified module picks its own
+ * quotes, and a stylesheet with a newline in it becomes a template literal whose backticks a
+ * pattern cannot pair reliably.
+ */
 function stringLiterals(code) {
-  return code.match(/"(?:[^"\\\n]|\\.)*"/g) ?? [];
+  const found = [];
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (node === null || typeof node !== 'object') return;
+    if (node.type === 'Literal' && typeof node.value === 'string') found.push(node.value);
+    if (node.type === 'TemplateElement') found.push(node.value.cooked ?? node.value.raw);
+    for (const value of Object.values(node)) if (value && typeof value === 'object') walk(value);
+  };
+  walk(parseAst(code));
+  return found;
 }
 
 describe('widget stylesheets are inlined into the built module', () => {

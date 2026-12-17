@@ -3,8 +3,10 @@
 // supplies them, with integrity. grout-embed.js is a SEPARATE self-contained bundle, because a
 // third party loads it with a plain <script type="module"> and no import map.
 //
-// Unminified, with a source map beside every file: this is glue a host operator may need to read
-// in a stack trace, and a few kilobytes does not earn a minifier's nondeterminism surface.
+// Fully minified, with a source map beside every file. This glue was once left unminified so a
+// host operator could read it in a stack trace, but it is mostly comments and minifying it halves
+// what every page downloads; the source map published beside each file gives the stack trace its
+// readable lines back. The minifier is the pinned one (`MINIFIER` in @webnubs/build-config).
 import { fileURLToPath } from 'node:url';
 import { build as viteBuild, defineConfig } from 'vite';
 
@@ -12,7 +14,7 @@ import { writeManifest } from './build/write-manifest.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const dist = fileURLToPath(new URL('./dist', import.meta.url));
-const common = { target: 'es2022', outDir: dist, minify: false, sourcemap: true };
+const common = { target: 'es2022', outDir: dist, minify: 'oxc', sourcemap: true };
 
 export default defineConfig({
   logLevel: 'warn',
@@ -30,7 +32,7 @@ export default defineConfig({
             ...common,
             emptyOutDir: false,
             lib: { entry: { 'grout-embed': fileURLToPath(new URL('./src/embed/grout-embed.js', import.meta.url)) }, formats: ['es'] },
-            rollupOptions: { external: [], output: { entryFileNames: '[name].js', codeSplitting: false } },
+            rollupOptions: { external: [], output: { minify: true, entryFileNames: '[name].js', codeSplitting: false } },
           },
         });
         const { build, files } = writeManifest(dist);
@@ -49,7 +51,7 @@ export default defineConfig({
     },
     rollupOptions: {
       external: [/^@webnubs\/(viewer|widget-base)(\/|$)/, /^@webnubs\/player\//],
-      output: { entryFileNames: '[name].js', chunkFileNames: 'shared-[name].js' },
+      output: { minify: true, entryFileNames: '[name].js', chunkFileNames: 'shared-[name].js' },
     },
   },
 });

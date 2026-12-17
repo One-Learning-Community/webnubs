@@ -553,7 +553,8 @@ describe('reproducibility of the bytes', () => {
     const source = sources.get(MODULE) ?? '';
     // Positive first, so "no CommonJS marker" is not satisfied by a file that exports nothing
     // at all — which is what a broken build emits and what an empty string satisfies.
-    expect(source).toMatch(/^export\s*[{*]/m);
+    // A fully minified module is one line, so the export follows a `;` or `}` rather than a newline.
+    expect(source).toMatch(/(?:^|[;}])\s*export\s*[{*]/m);
     const wrappers = NON_ES_FORMAT_MARKERS.filter(([, pattern]) => pattern.test(source)).map(
       ([label]) => label,
     );

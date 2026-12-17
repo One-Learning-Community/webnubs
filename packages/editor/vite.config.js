@@ -42,6 +42,9 @@ export default defineConfig({
     rollupOptions: {
       external: ['vue'],
       output: {
+        // Full minification, asked of the bundler: Vite leaves codegen minification off for library ES
+        // output (see `MINIFIER` in @webnubs/build-config). The source map keeps it debuggable.
+        minify: true,
         entryFileNames: '[name].js',
         chunkFileNames: 'shared-[name].js',
         assetFileNames: (asset) => (asset.names?.some((name) => name.endsWith('.css')) ? 'editor.css' : '[name][extname]'),

@@ -63,6 +63,9 @@ export default defineConfig({
       // erroring.
       external: ['vue', /^vue\/.+/],
       output: {
+        // Full minification, asked of the bundler: Vite leaves codegen minification off for library ES
+        // output (see `MINIFIER` in @webnubs/build-config). The source map keeps it debuggable.
+        minify: true,
         entryFileNames: 'studio-editor.js',
         chunkFileNames: '[name].js',
         assetFileNames: '[name][extname]',

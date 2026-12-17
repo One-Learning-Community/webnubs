@@ -150,6 +150,9 @@ export default defineConfig({
       // host, so there is nobody above it to supply anything.
       external: [],
       output: {
+        // Full minification, asked of the bundler: Vite leaves codegen minification off for library ES
+        // output (see `MINIFIER` in @webnubs/build-config). The source map keeps it debuggable.
+        minify: true,
         // Deterministic names, no content hashes, on an artefact that is already
         // pinned by content hash. A hash-suffixed name would be a second thing
         // that has to be stable across two builds, for no benefit — and it would

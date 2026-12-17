@@ -21,10 +21,11 @@ const read = (/** @type {string} */ path) => JSON.parse(readFileSync(path, 'utf8
 /** @param {string} text */
 function bareImports(text) {
   const found = new Set();
-  // Static imports and re-exports start a line; a dynamic import names its specifier as a
-  // literal. A bare `from "x"` inside a bundled string does not start a line, so it is not read.
+  // Static imports and re-exports start a statement (a line, or after a `;` or `}` in a fully
+  // minified module); a dynamic import names its specifier as a literal. A bare `from "x"` inside
+  // a bundled string starts no statement, so it is not read.
   const pattern =
-    /^(?:import|export)\b[^;"'\n]*?\bfrom\s*(["'])([^"']+)\1|^import\s*(["'])([^"']+)\3|\bimport\(\s*(["'])([^"']+)\5\s*\)/gm;
+    /(?:^|[;}])\s*(?:import|export)\b[^;"'\n]*?\bfrom\s*(["'])([^"']+)\1|(?:^|[;}])\s*import\s*(["'])([^"']+)\3|\bimport\(\s*(["'])([^"']+)\5\s*\)/gm;
   for (const match of text.matchAll(pattern)) {
     const specifier = match[2] ?? match[4] ?? match[6];
     if (!specifier.startsWith('.') && !specifier.startsWith('/') && !/^[a-z]+:/i.test(specifier)) {

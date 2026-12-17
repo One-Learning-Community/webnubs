@@ -672,7 +672,8 @@ describe('reproducibility of the bytes', () => {
     const source = sources.get(MODULE) ?? '';
     // Positive first, so "no CommonJS marker" is not satisfied by a file that exports nothing at
     // all — which is what a broken build emits and what an empty string satisfies.
-    expect(source).toMatch(/^export\s*[{*]/m);
+    // A fully minified module is one line, so the export follows a `;` or `}` rather than a newline.
+    expect(source).toMatch(/(?:^|[;}])\s*export\s*[{*]/m);
     const wrappers = NON_ES_FORMAT_MARKERS.filter(([, pattern]) => pattern.test(source)).map(
       ([label]) => label,
     );
@@ -733,13 +734,13 @@ describe('the detector fires against a manufactured violation', () => {
     const specifiers = moduleSpecifiers(source);
     for (const real of REAL_SPECIFIERS) expect(specifiers).toContain(real);
 
+    // Fully minified, the module quotes the `from` key with backticks, which the extractor does
+    // not treat as a specifier's quote, so the over-report is gone: counted as zero now, and the
+    // cause pinned so a return of the double-quoted literal is noticed.
     const noise = specifiers.filter((specifier) => !REAL_SPECIFIERS.includes(specifier));
-    expect(noise).toHaveLength(1);
-    expect(noise.filter(isUnresolvableFromBlob)).toEqual([]);
+    expect(noise).toHaveLength(0);
     expect(specifiers.filter(isUnresolvableFromBlob)).toEqual([]);
-
-    // And the CAUSE is pinned, so the count above is explained rather than merely tolerated.
-    expect(source).toContain('"from"');
+    expect(source).not.toContain('"from"');
   });
 
   it('finds every substrate fragment in the substrate’s own source', () => {

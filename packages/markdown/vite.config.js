@@ -195,6 +195,9 @@ export default defineConfig({
       // what the host supplies, so there is nobody above it to supply anything.
       external: [],
       output: {
+        // Full minification, asked of the bundler: Vite leaves codegen minification off for library ES
+        // output (see `MINIFIER` in @webnubs/build-config). The source map keeps it debuggable.
+        minify: true,
         entryFileNames: '[name].js',
         // Deterministic, and named even though the build currently emits no
         // shared chunk — see the paragraph below. A hash-suffixed chunk name

@@ -47,7 +47,10 @@ describe('the host runtime build', () => {
       const source = readFileSync(join(DIST, name), 'utf8');
       const reference = source.match(/\/\/# sourceMappingURL=(\S+)\s*$/);
       if (reference === null) {
-        const code = source.replaceAll(/^(import|export) \{[^}]*\}( from "[^"]+")?;$/gm, '').trim();
+        // Minified, the import and export statements share one line and drop their spaces.
+        const code = source
+          .replaceAll(/(?:import|export)\s*\{[^}]*\}(?:\s*from\s*"[^"]+")?;?/g, '')
+          .trim();
         expect(code, `${name} has code but no source map`).toBe('');
       } else {
         expect(existsSync(join(DIST, reference[1])), name).toBe(true);

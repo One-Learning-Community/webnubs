@@ -119,6 +119,18 @@ The preview renders real widgets, so the page needs what a learner page needs:
   headers from it. The integrity hashes still apply, so the CDN cannot swap a file. Only the
   authoring files in `files` must be on your own origin.
 
+### Width
+
+The editor fills its container, so your layout decides how wide the form is. To cap it, set
+`--wn-form-max-inline-size` on the editor's `.wn-studio` elements; the form centres within the cap:
+
+```css
+.my-editor-panel .wn-studio { --wn-form-max-inline-size: 720px; }
+```
+
+Set it on `.wn-studio` itself: the editor declares the token there, so a value on a parent
+element is overridden. The preview moves beside the form once the editor is 1152px wide.
+
 ## The other entries
 
 - **`@webnubs/editor/open`**, with no Vue: `loadInputs`, `resolveBundle`, `openEntry` and

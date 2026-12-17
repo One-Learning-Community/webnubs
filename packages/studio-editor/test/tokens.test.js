@@ -406,12 +406,19 @@ describe('the second column asks the container rather than the window', () => {
     expect(body).toContain('position: sticky;');
   });
 
+  it("leaves the form uncapped by default, so the host's container owns its width", () => {
+    // The editor sits inside a host's layout (an admin panel that is already sized), the same
+    // way a widget sits inside the viewer: the container owns page width. A host that wants a
+    // measure sets --wn-form-max-inline-size on .wn-studio.
+    expect(ruleBody('.wn-studio')).toContain('--wn-form-max-inline-size: none;');
+  });
+
   it('carries the threshold arithmetic beside the literal', () => {
     // The threshold is a literal because a custom property cannot appear in a
     // container-query condition, so the arithmetic that produced it has to be readable
     // next to it or the number is unexplained the first time somebody wants to move it.
     const preamble = stylesheet.slice(0, stylesheet.indexOf(columnQuery));
-    expect(preamble).toContain('720 (--wn-form-max-inline-size)');
+    expect(preamble).toContain('720 (the narrowest the form gets beside the preview)');
     expect(preamble).toContain('= 1152');
   });
 

@@ -234,7 +234,7 @@ Additional required copy for this phase:
 ### Layout
 
 - **L-0. Focal point.** The harness screen has **one** primary visual anchor: the **Publish button**, and it earns that position by being the only accent-filled element on screen (Color, reserved-for entry 1). Reading order down the single column is: widget title (28px Display) → migration notice when present → the field stack → the Publish bar. Two states temporarily displace the anchor, and only these two: the **migration notice** on open, which takes the accent tint and the eye's first stop because it reports that something changed under the author; and the **publish-refusal summary**, which takes the danger tint at the top of the form and also takes focus (A-6). Nothing else may compete — no second filled button, no coloured section header, no badge that is not `Required`.
-- **L-1.** Single-column stack. Form max inline-size 720px, centred, 16px gutters.
+- **L-1.** Single-column stack, 16px gutters. The form fills its container: `--wn-form-max-inline-size` defaults to `none` (it was 720px until 2026-12-17), and a host that wants a measure sets it on `.wn-studio`, where the form centres within it.
 - **L-2.** Reflows to 320px with no horizontal scrolling (1.4.10 Reflow, AA). The single column gets this nearly free; nothing may reintroduce a fixed-width label column.
 - **L-3.** Labels **wrap, never truncate**. No `text-overflow: ellipsis` on any label, description, or error.
 - **L-4.** **Logical properties only** — `inline-size`, `block-size`, `margin-inline`, `padding-block`, `inset-inline-start`, `border-inline-start`. No `left`, `right`, `margin-left`, `padding-right`. `dir` comes from the host-supplied locale. SCHEMA-04 claims a translator can localize the editor from the schema alone; that claim includes Arabic and Hebrew, and physical properties are cheap to adopt now and brutal to retrofit later.
@@ -265,7 +265,7 @@ E6 error, E7 overflow.
 | loading | ✅ covered | While bundle, schema, and catalogs resolve the form region carries `aria-busy="true"` and renders field-shaped skeletons; nothing is announced through the live region until the form is ready (A-4) |
 | error | ✅ covered | A schema failing the meta-schema renders "This editor could not be built" naming artifact and reason (C-1); a partial form is never rendered |
 | partial | ✅ covered | Content missing optional values renders those fields unset; required defaultless fields left unset by migration still **open** and gate only Publish (A-6, MIG-03) |
-| overflow | ✅ covered | Single-column stack, 720px max inline-size, reflows to 320px with no horizontal scrolling (L-1, L-2); no fixed heights anywhere |
+| overflow | ✅ covered | Single-column stack, no maximum unless a host sets one, reflows to 320px with no horizontal scrolling (L-1, L-2); no fixed heights anywhere |
 | long-text | ✅ covered | Labels, descriptions, and errors wrap and never truncate (L-3); layout survives 1.4.12 text-spacing because no row has a fixed height |
 
 ### E2 — custom-field slot / adapter *(form, static-content, interactive-control)*

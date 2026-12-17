@@ -460,7 +460,7 @@ export default defineComponent({
 <style>
 .wn-editor-refusal,
 .wn-editor-preview {
-  max-inline-size: var(--wn-form-max-inline-size, 40rem);
+  max-inline-size: var(--wn-form-max-inline-size, none);
   margin-inline: auto;
   padding-inline: var(--wn-space-md, 1rem);
 }

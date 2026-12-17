@@ -211,9 +211,12 @@
   /* Layout.                                                                 */
   /* ---------------------------------------------------------------------- */
 
-  /* UI-SPEC L-1: a single column, centred, bounded. A maximum rather than a */
-  /* width, so L-2's reflow to a 320px viewport costs nothing.               */
-  --wn-form-max-inline-size: 720px;
+  /* The form's maximum, uncapped by default. The editor sits inside a host's */
+  /* layout, usually an admin panel that is already sized, so the container  */
+  /* owns the width, as the viewer does for a widget. A host that wants a    */
+  /* measure sets this on .wn-studio (for example 720px, the old cap). A     */
+  /* maximum rather than a width, so L-2's reflow to 320px costs nothing.    */
+  --wn-form-max-inline-size: none;
 
   /* The preview column, and the only token 05.1 adds. A MAXIMUM EXPRESSED   */
   /* AS A FIXED TRACK, in the same spirit as the form's maximum above: this  */
@@ -421,8 +424,10 @@
   column-gap: var(--wn-space-xl);
 }
 
-/* 720 (--wn-form-max-inline-size) + 32 (--wn-space-xl) + 400               */
-/* (--wn-preview-inline-size) = 1152. The threshold is a literal because a  */
+/* 720 (the narrowest the form gets beside the preview) + 32               */
+/* (--wn-space-xl) + 400 (--wn-preview-inline-size) = 1152. The form has    */
+/* no maximum of its own by default, so 720 is a floor chosen here, not a   */
+/* token. The threshold is a literal because a                              */
 /* custom property cannot appear in a container-query condition, so a token */
 /* here would be a token unusable at the one place it exists for; the       */
 /* arithmetic is beside it instead.                                         */

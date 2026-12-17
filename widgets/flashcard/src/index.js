@@ -69,13 +69,11 @@
 // what typing the words does.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { block, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import {
   attachFlipReconcilers,
   cancelPendingSwap,
@@ -203,43 +201,11 @@ function hasNoCards(config) {
 }
 
 /**
- * The one constraint keyword a deck-level verdict does NOT fail on, and why.
- *
- * `FORM-025` requires an asset reference to be named by a `metadata.assets` entry's `source`
- * in the envelope the deck ships in, and it targets THE HOST. The join is decided against the
- * envelope, at load time, by the party that holds the envelope — which this widget is not.
- * **The protocol gives a widget no route to those attribution records at all**: a
- * configuration is the authored value and nothing else, and there is no pushed property, no
- * service call and no event carrying the envelope's metadata to a rendering widget.
- *
- * So a render-time validator with no envelope reports EVERY asset reference as unattributed,
- * because the join has nothing on its right-hand side. Treating that as a deck-level failure
- * would mean a deck with one image renders the error notice on every page that is not the
- * studio — including the standalone deployment the specification guarantees — for a fact the
- * widget was never given the data to decide. **That is a false accusation of the author,
- * produced by the absence of a document rather than by anything wrong with the content.**
- *
- * The half a widget CAN decide is decided, and it is decided at the point of use: `FORM-024`
- * requires an absolute address in a permitted scheme, and the image path refuses one that is
- * not, showing the description in its place. The half a widget cannot decide is left to the
- * party that can.
- *
- * Recorded as a contract gap in the phase's deferred items rather than closed here: whether a
- * widget should receive the attribution records, and through which surface, is a specification
- * question and answering it in passing inside a widget would be the wrong place.
- */
-const HOST_DECIDED_KEYWORD = 'asset-ref';
-// Every other error (a missing card identifier, a front that is not a string, an image with no
-// description) is fatal, and a partial deck is never rendered. The image-description rule stays
-// fully fatal: the schema's presence-conditional requires the description once the asset is
-// set, which is what makes the automated image-description rule unfailable for this widget.
-
-/**
  * The deck's cards, as an array, without trusting the configuration to have one.
  *
- * Called only from paths that have already taken the schema verdict, so the guard is a
- * belt rather than a check — but it is the guard that keeps a render from throwing on a
- * configuration a host reassigned between the verdict and the paint.
+ * The settings were checked by the host when it accepted the content (FORM-055), so this is a
+ * belt rather than the check, and the guard that keeps a render from throwing on a deck that
+ * reached the page some other way.
  *
  * @param {unknown} config
  * @returns {unknown[]}
@@ -272,11 +238,6 @@ function cardsOf(config) {
 export class WidgetClass extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-  static validate = validate;
-  // The deck-level verdict: valid, or invalid only in the one way this widget is not the judge
-  // of (`HOST_DECIDED_KEYWORD`). Neither the render gate nor `checkConfig` counts it.
-  static hostDecidedKeywords = Object.freeze([HOST_DECIDED_KEYWORD]);
   static catalog = en;
   // This widget's catalog keys already carry their own namespace (`flashcard.empty.heading`).
   static catalogPrefix = 'flashcard.';
@@ -285,6 +246,14 @@ export class WidgetClass extends WebNubsElement {
   static unconfigured = 'blank';
   static empty = hasNoCards;
   static emptyPointer = '/cards';
+  /**
+   * The one shape this widget insists on itself: `cards` must be a list, because the deck
+   * is drawn from it. Everything else about the settings was checked by the host when it
+   * accepted the content (FORM-055). A `cards` that is absent is the empty notice, and one that
+   * is not a list is the error notice, here and in `checkConfig`.
+   */
+  static extraChecks = (config) =>
+    Array.isArray(readOwn(config, 'cards')) ? [] : [{ pointer: '/cards', key: 'check.invalid' }];
   // The record is `{v: 1, i: <index>}`, kept as it was saved. A restored index that no longer
   // addresses a card is a discard to a clean start, never a clamp to the last card (E5
   // `partial`); `state.js` carries the argument.

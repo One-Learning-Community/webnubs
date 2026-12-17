@@ -189,30 +189,6 @@ describe('ordering-notices', () => {
     );
   });
 
-  it('renders no list and no partial list when only some items are usable', async () => {
-    // THE CASE THE REQUIREMENT IS ACTUALLY ABOUT, and the one whose failure is invisible. Three good
-    // items and one malformed one is not a sequence with a bad step in it — it is a sequence nobody
-    // wrote, and a learner who arranges the three that happened to parse has answered a different
-    // question from the one that was published, with nothing anywhere saying so.
-    const element = track(
-      await mount(
-        orderingConfig({
-          items: [
-            { id: 'step-boil', label: 'Boil the water' },
-            { id: 'step-pour', label: 'Pour it over the leaves' },
-            { id: 'step-wait', label: 'Wait three minutes' },
-            { id: 'step-strain', label: 42 },
-          ],
-        }),
-      ),
-    );
-
-    expect(one(element, 'ol.items')).toBeNull();
-    expect(all(element, 'li.item')).toHaveLength(0);
-    expect(element.renderRoot.textContent).not.toContain('Boil the water');
-    expect(one(element, '.notice')).not.toBeNull();
-  });
-
   it('refuses a list with two items called the same thing, which the schema cannot', async () => {
     // ── THE CONSTRAINT NO KEYWORD IN THIS DIALECT CAN EXPRESS ──
     //

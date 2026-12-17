@@ -788,6 +788,9 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
   const CONFIG_LINES = [
     'function hasNoOptions(config) {',
     "const options = readOwn(config, 'options');",
+    // The one shape the widget insists on itself, read and never written (FORM-055).
+    'static extraChecks = (config) =>',
+    "Array.isArray(readOwn(config, 'options'))",
     'function optionsOf(config) {',
     "const authored = readOwn(config, 'options');",
     'function policyOf(config) {',
@@ -1022,11 +1025,11 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     expect_('inline tokens', count(code, /\binline\b/g) === 3);
     // `markdown` appears once: in the `@webnubs/markdown-dom` import specifier.
     expect_('markdown tokens', count(code, /markdown/g) === 1);
-    // `import` appears 17 times: the seventeen import lines at the top (lit, content-validate,
-    // markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
-    // widget-base/keys-single, form-schema.json, bands.js, feedback.js, en.json,
-    // keys-multiple.js, score.js, state.js, styles.css?inline). A dynamic `import(` or an eighteenth adds one.
-    expect_('import tokens', count(code, /\bimport\b/g) === 17);
+    // `import` appears 15 times: the fifteen import lines at the top (lit, markdown-dom,
+    // widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
+    // widget-base/keys-single, bands.js, feedback.js, en.json, keys-multiple.js, score.js,
+    // state.js, styles.css?inline). A dynamic `import(` or a sixteenth adds one.
+    expect_('import tokens', count(code, /\bimport\b/g) === 15);
 
     // (e) NO CALLABLE ROUTE: no helper that takes the text as a parameter, and no computed member
     // access at all (`this['render' + 'Question'](...)` is how a method is reached without its

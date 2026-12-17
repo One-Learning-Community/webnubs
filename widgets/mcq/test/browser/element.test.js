@@ -117,25 +117,6 @@ describe('answer-mode', () => {
     expect(all(element, '.option').filter((option) => option.tabIndex === 0)).toHaveLength(1);
   });
 
-  it('renders the error state when the key disagrees with the flag, rather than the wrong pattern', async () => {
-    // Both directions, because the two failures are different mistakes: a multiple-answer
-    // flag over a single key is a single-answer question wearing the wrong interaction
-    // model, and a single-answer flag over two keys is an author who believes they authored
-    // two correct answers and would have had one of them marked wrong.
-    const oneKeyUnderMultiple = multipleAnswerConfig();
-    oneKeyUnderMultiple.options[1] = { id: 'b', label: 'Beta', correct: false };
-
-    const twoKeysUnderSingle = singleAnswerConfig();
-    twoKeysUnderSingle.options[1] = { id: 'b', label: 'Beta', correct: true };
-
-    for (const config of [oneKeyUnderMultiple, twoKeysUnderSingle]) {
-      const element = track(await mount(config));
-      expect(one(element, '.notice')).not.toBeNull();
-      expect(one(element, '.options')).toBeNull();
-      expect(all(element, '.option')).toHaveLength(0);
-    }
-  });
-
   it('renders the stated empty state rather than an empty group', async () => {
     const element = track(await mount(singleAnswerConfig({ options: [] })));
 

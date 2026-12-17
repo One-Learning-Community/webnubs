@@ -464,10 +464,10 @@ describe('fill-blanks-no-markdown-path', () => {
     expect_('block tokens', count(code, /\bblock\b/g) === 0);
     // `markdown` appears once: in the `@webnubs/markdown-dom` import specifier.
     expect_('markdown tokens', count(code, /markdown/g) === 1);
-    // `import` appears 15 times: the fifteen import lines at the top (lit, content-validate,
-    // markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
-    // widget-base/drag, widget-base/slots, form-schema.json, blanks.js, en.json, state.js, styles.css?inline).
-    expect_('import tokens', count(code, /\bimport\b/g) === 15);
+    // `import` appears 13 times: the thirteen import lines at the top (lit, markdown-dom,
+    // widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
+    // widget-base/drag, widget-base/slots, blanks.js, en.json, state.js, styles.css?inline).
+    expect_('import tokens', count(code, /\bimport\b/g) === 13);
 
     // (e) NO CALLABLE ROUTE: no helper that takes the text as a parameter, and no computed member
     // access (`this['render' + 'Blank'](...)` is how a method is reached without its name).

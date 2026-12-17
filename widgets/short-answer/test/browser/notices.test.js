@@ -148,18 +148,6 @@ describe('short-answer-notices', () => {
     expect(one(element, 'form.entry')).toBeNull();
   });
 
-  it('refuses a configuration carrying a property the schema does not declare', async () => {
-    // `additionalProperties: false` in every branch, taken as far as the renderer. A payload
-    // carrying a name-shaped property is what TELEMETRY-022's mechanical half is about, and
-    // the author's document is where this widget can still refuse one.
-    const element = track(
-      await mount(questionConfig({ learnerName: 'Ada Lovelace', answerKey: 'lower pressure' })),
-    );
-
-    expect(one(element, '.notice')).not.toBeNull();
-    expect(all(element, 'input')).toHaveLength(0);
-  });
-
   it('says what is wrong in terms an author can act on and says nothing about the learner', async () => {
     // C-1 and C-2: the fault is named, it is not the learner's, and the consequence is stated
     // before the cause. Asserted against the SHIPPED strings rather than a paraphrase, and as

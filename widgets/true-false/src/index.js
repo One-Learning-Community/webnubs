@@ -16,7 +16,6 @@
 // (A11Y-012), and there is no live region (A11Y-005): announcements go through the host.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { httpsOnly, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import {
@@ -30,7 +29,6 @@ import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { feedbackClass, feedbackIcon, markClass, optionClass } from './look.js';
 import { readOwn } from '@webnubs/widget-base/state';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import { trueFalseState } from './state.js';
 import STYLES from './styles.css?inline';
@@ -66,9 +64,17 @@ const styles = unsafeCSS(STYLES);
 class WebnubsTrueFalse extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-  static validate = validate;
   static catalog = en;
+  // The one thing this widget insists on itself: a statement, because the activity is the
+  // statement. Everything else about the settings (the answer, the feedback, the attempt limit)
+  // was checked by the host when it accepted the content (FORM-055). true-false-solid states the
+  // same rule, and the shared browser tests hold both builds to it.
+  static extraChecks = (config) => {
+    const statement = readOwn(config, 'statement');
+    return typeof statement === 'string' && statement.trim() !== ''
+      ? []
+      : [{ pointer: '/statement', key: 'check.invalid' }];
+  };
   static state = trueFalseState;
   static focusTarget = (root) =>
     root.querySelector('.option[tabindex="0"]') ?? root.querySelector('.action');

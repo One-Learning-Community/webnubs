@@ -21,7 +21,6 @@
 // handler would never see which option was clicked.
 
 import { createMemo, createSignal, onCleanup, onMount, createEffect, Show } from 'solid-js';
-import { validate } from '@webnubs/content-validate';
 import { httpsOnly, inline } from '@webnubs/markdown-dom';
 import {
   attemptLimit,
@@ -43,7 +42,6 @@ import {
 import { iconElement } from '@webnubs/widget-base/icons';
 import { UI_CSS } from '@webnubs/widget-base/ui';
 import STYLES from '@webnubs/widget-true-false/styles?inline';
-import formSchema from '../form-schema.json' with { type: 'json' };
 
 /** The tag name this module suggests to a host (MODULE-011, MODULE-012). */
 export const suggestedTagName = 'webnubs-true-false-solid';
@@ -276,9 +274,17 @@ const WebnubsTrueFalseSolid = defineSolidWidget(
     // The runtime catalog is true-false's, keys and all.
     catalogPrefix: 'webnubs-true-false.',
     capabilities,
-    schema: formSchema,
-    validate,
     catalog: en,
+    // The one thing this widget insists on itself: a statement, because the activity is the
+    // statement. Everything else about the settings (the answer, the feedback, the attempt limit)
+    // was checked by the host when it accepted the content (FORM-055). true-false states the
+    // same rule, and the shared browser tests hold both builds to it.
+    extraChecks: (config) => {
+      const statement = readOwn(config, 'statement');
+      return typeof statement === 'string' && statement.trim() !== ''
+        ? []
+        : [{ pointer: '/statement', key: 'check.invalid' }];
+    },
     state: trueFalseState,
     focusTarget: (root) =>
       root.querySelector('.option[tabindex="0"]') ?? root.querySelector('.action'),

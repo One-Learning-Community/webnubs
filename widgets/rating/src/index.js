@@ -36,13 +36,11 @@
 // catalog. A point's LABEL is not an exception: it is the author's content.
 
 import { html, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { block } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import { decodeState, encodeStateValue } from './state.js';
 import STYLES from './styles.css?inline';
@@ -107,8 +105,6 @@ function hasTooFewPoints(config) {
 export class WidgetClass extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-  static validate = validate;
   static catalog = en;
   // This widget's catalog keys already carry their own namespace (`rating.error.heading`).
   static catalogPrefix = 'rating.';
@@ -116,6 +112,14 @@ export class WidgetClass extends WebNubsElement {
   static unconfigured = 'blank';
   static empty = hasTooFewPoints;
   static emptyPointer = '/points';
+  /**
+   * The one shape this widget insists on itself: `points` must be a list, because the scale
+   * is drawn from it. Everything else about the settings was checked by the host when it
+   * accepted the content (FORM-055). A `points` that is absent is the empty notice, and one that
+   * is not a list is the error notice, here and in `checkConfig`.
+   */
+  static extraChecks = (config) =>
+    Array.isArray(readOwn(config, 'points')) ? [] : [{ pointer: '/points', key: 'check.invalid' }];
   // The record is `{v: 1, p: <pointId>}`, kept as it was saved. A point the scale no longer has
   // is a discard, never a snap to a neighbour (STATE-005); `state.js` carries the argument.
   static state = {

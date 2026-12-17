@@ -50,10 +50,12 @@ describe('before and without a usable config', () => {
     expect(host.events).toEqual([]);
   });
 
+  // The pairs list is the one thing the widget insists on itself. The rest of the settings (a
+  // single pair, an undeclared member, an empty answer) are the host's to refuse when it accepts
+  // the content (FORM-055), so they are not cases here.
   for (const [name, config] of [
-    ['a single pair', { pairs: [{ prompt: 'France', answer: 'Paris' }] }],
-    ['an extra member', { ...TWO, colour: 'red' }],
-    ['an empty answer', { pairs: [{ prompt: 'France', answer: '' }, TWO.pairs[1]] }],
+    ['pairs that are not a list', { pairs: 'France: Paris' }],
+    ['no pairs at all', { instructions: 'Match them.' }],
   ]) {
     test(`a config with ${name} shows the notice and no activity`, async () => {
       recordingHost();
@@ -86,7 +88,7 @@ describe('the notices the base draws', () => {
 
   test("an unusable config: the error notice, in the widget's own words", async () => {
     recordingHost();
-    const element = await mount({ pairs: [{ prompt: 'France', answer: 'Paris' }] });
+    const element = await mount({ pairs: 'France: Paris' });
     expect(noticeText(element).heading).toBe(text('error.heading'));
     expect(noticeText(element).body).toBe(text('error.body'));
   });
@@ -505,7 +507,7 @@ describe('where focus goes', () => {
   test('focus() says false without a config, for an unusable one, and true for a usable one', async () => {
     recordingHost();
     expect((await mount(null)).focus()).toBe(false);
-    expect((await mount({ pairs: [{ prompt: 'France', answer: 'Paris' }] })).focus()).toBe(false);
+    expect((await mount({ pairs: 'France: Paris' })).focus()).toBe(false);
     const element = await mount(TWO);
     expect(element.focus()).toBe(true);
   });

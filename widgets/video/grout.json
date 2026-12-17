@@ -9,7 +9,6 @@
     "en": "authoring/en.json"
   },
   "externals": [
-    "@webnubs/markdown",
     "@webnubs/widget-base",
     "@webnubs/widget-base/lit",
     "@webnubs/widget-base/ui",

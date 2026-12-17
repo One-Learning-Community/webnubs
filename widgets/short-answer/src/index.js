@@ -150,13 +150,11 @@
 // real deployment.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { block } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import { decodeState, encodeStateValue } from './state.js';
 import STYLES from './styles.css?inline';
@@ -274,14 +272,22 @@ function isAnswer(value) {
 export class WidgetClass extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-  static validate = validate;
   static catalog = en;
   // This widget's catalog keys already carry their own namespace (`shortAnswer.error.heading`).
   static catalogPrefix = 'shortAnswer.';
   // No config: a blank root, so a host that sets the property on the next line is not accused.
   // There is no empty rule: a prompt is the only content, and the schema requires it.
   static unconfigured = 'blank';
+  // The one thing this widget insists on itself: a prompt, because without one the field is a
+  // box with nothing above it, and whatever a learner typed would be recorded against a question
+  // nobody published. Everything else about the settings was checked by the host when it
+  // accepted the content (FORM-055).
+  static extraChecks = (config) => {
+    const authored = readOwn(config, 'prompt');
+    return typeof authored === 'string' && authored.trim() !== ''
+      ? []
+      : [{ pointer: '/prompt', key: 'check.invalid' }];
+  };
   // The record is `{v: 1, a: <draft>}`, kept as it was saved. Its decoder needs no configuration.
   static state = {
     write: (draft) => encodeStateValue(draft),

@@ -8,9 +8,11 @@ describe('checkConfig', () => {
     expect(WidgetClass.checkConfig(questionConfig())).toEqual([]);
   });
 
-  test('a schema error is reported with a pointer', () => {
+  test('answers settings its schema would refuse without throwing, in the LIFECYCLE-028 shape', () => {
+    // The schema is the host's to apply when it accepts content (FORM-055); checkConfig reports
+    // the widget's own rules. Whatever arrives, it answers with an array, never an exception.
     const problems = WidgetClass.checkConfig({ nope: 1 });
-    expect(problems.length).toBeGreaterThan(0);
+    expect(Array.isArray(problems)).toBe(true);
     for (const problem of problems) {
       expect(problem.pointer).toMatch(/^(|\/.*)$/);
       expect(problem.message).toMatch(/\S/);

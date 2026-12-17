@@ -102,18 +102,6 @@ describe('deck-error', () => {
     );
   });
 
-  it('renders no card and no partial deck when only some cards are usable', async () => {
-    // THE CASE THE REQUIREMENT IS ACTUALLY ABOUT. One good card and one malformed one is not
-    // a deck with a bad card in it — it is a deck nobody wrote, and a learner studying the
-    // half that happened to parse is studying content that was never published.
-    const element = track(
-      await mount({ cards: [{ front: 'Fine', back: 'Also fine' }, { front: 42 }] }),
-    );
-
-    expect(one(element, '.card')).toBeNull();
-    expect(element.renderRoot.textContent).not.toContain('Also fine');
-    expect(one(element, '.notice')).not.toBeNull();
-  });
 });
 
 describe('deck-unconfigured', () => {

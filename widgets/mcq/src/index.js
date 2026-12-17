@@ -63,7 +63,6 @@
 // it has no loading state and no spinner.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { block, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
@@ -71,7 +70,6 @@ import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import { attemptLimit } from '@webnubs/widget-base/attempts';
 import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import { BandOverlapError, deriveBands, selectBand } from './bands.js';
 import {
   MARKER_KEYS,
@@ -190,7 +188,7 @@ const LINKS = Object.freeze({ urlPolicy: isPermittedUrl });
 /**
  * Whether a configuration has an options list with nothing in it.
  *
- * The widget's `empty` rule, so the base checks it BEFORE the schema verdict: zero options is
+ * The widget's `empty` rule, so the base checks it BEFORE its other rules: zero options is
  * a schema violation that has its own stated message. Falling through to the generic error
  * state would replace a sentence naming the exact problem — "this question has no answer
  * options" — with one that names nothing, and whoever has to act on it would lose the only
@@ -262,8 +260,6 @@ function policyOf(config) {
 export class WidgetClass extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-  static validate = validate;
   static catalog = en;
   static catalogPrefix = 'mcq.';
 
@@ -271,9 +267,20 @@ export class WidgetClass extends WebNubsElement {
   // to show and no blank state in this widget's contract.
   static unconfigured = 'invalid';
 
-  // Zero options has its own stated message and is checked before the schema verdict.
+  // Zero options has its own stated message and is checked before its other rules.
   static empty = hasNoOptions;
   static emptyPointer = '/options';
+
+  /**
+   * The one shape this widget insists on itself: `options` must be a list, because the question
+   * is drawn from it. Everything else about the settings was checked by the host when it
+   * accepted the content (FORM-055). One that is not a list is the error notice, here and in
+   * `checkConfig`.
+   */
+  static extraChecks = (config) =>
+    Array.isArray(readOwn(config, 'options'))
+      ? []
+      : [{ pointer: '/options', key: 'check.invalid' }];
 
   /**
    * The widget keeps its own inline record, `{v, s?, a, d?, h?}`, around `./state.js`. Both
@@ -693,7 +700,7 @@ export class WidgetClass extends WebNubsElement {
   /**
    * The question itself. The base draws the root wrapper and the two notices, and decides
    * which to show: no configuration and an unreadable one are the error notice, and the empty
-   * rule (zero options) is checked before the schema verdict.
+   * rule (zero options) is checked before its other rules.
    *
    * A PARTIAL QUESTION IS NEVER RENDERED. A learner answering the three options that happened
    * to parse would be scored against a question nobody wrote, and the score would be recorded

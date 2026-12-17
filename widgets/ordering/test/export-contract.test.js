@@ -893,11 +893,10 @@ describe('no label reaches a markup sink — the structural half', () => {
     expect(CODE.match(/\bblock\b/g)).toHaveLength(2);
     // `markdown` appears exactly once: in the `@webnubs/markdown-dom` import specifier.
     expect(CODE.match(/markdown/g)).toHaveLength(1);
-    // `import` appears exactly 13 times: the thirteen import lines at the top (lit,
-    // content-validate, markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state,
-    // form-schema.json, en.json, keys-reorder.js, score.js, state.js, styles.css?inline). A dynamic
-    // `import(` or a fourteenth import adds one.
-    expect(CODE.match(/\bimport\b/g)).toHaveLength(13);
+    // `import` appears exactly 11 times: the eleven import lines at the top (lit, markdown-dom,
+    // widget-base, widget-base/lit, widget-base/ui, widget-base/state, en.json, keys-reorder.js,
+    // score.js, state.js, styles.css?inline). A dynamic `import(` or a twelfth import adds one.
+    expect(CODE.match(/\bimport\b/g)).toHaveLength(11);
     // The JavaScript files this module imports carry no route to the renderer: none names
     // Markdown. (The stylesheet is a plain CSS file, which cannot carry one.)
     for (const [name, code] of [
@@ -1522,7 +1521,7 @@ describe('the runtime catalog and the resolver in front of it', () => {
     expect(controls).toHaveLength(4);
     // The config check's own problem keys (`extraChecks`), resolved as written.
     const checks = [...CODE.matchAll(/key: '(check\.[A-Za-z.]+)'/g)].map((match) => match[1]);
-    expect(checks).toEqual(['check.items.duplicateId']);
+    expect(checks).toEqual(['check.invalid', 'check.items.duplicateId']);
     const asked = new Set(
       [...direct, ...announced, ...controls, ...checks, ...BASE_KEYS].map(
         (key) => `${PREFIX}${key}`,
@@ -1545,6 +1544,7 @@ describe('the runtime catalog and the resolver in front of it', () => {
         'ordering.announce.refused.one',
         'ordering.announce.refused.other',
         'ordering.check.empty',
+        'ordering.check.invalid',
         'ordering.check.items.duplicateId',
         'ordering.diagnostic.discarded',
         'ordering.diagnostic.notSaved',

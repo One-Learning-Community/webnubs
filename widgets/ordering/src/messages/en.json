@@ -17,5 +17,6 @@
   "ordering.diagnostic.discarded": "Stored learner state was discarded ({reason}). The list is showing its starting order.",
   "ordering.diagnostic.notSaved": "Learner state was not saved ({code}). The arrangement on screen is unaffected; only the saving of it failed.",
   "ordering.check.empty": "Add at least two things for learners to arrange.",
+  "ordering.check.invalid": "The things to arrange aren't a list, so this activity can't be built from them.",
   "ordering.check.items.duplicateId": "Two items have the same ID. Give each item its own."
 }

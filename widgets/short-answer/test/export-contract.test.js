@@ -646,10 +646,12 @@ describe('no learner value reaches a markup sink — the structural half', () =>
     // `source` appears exactly 3 times: its declaration, the `this.memo` argument, and the
     // `block` argument.
     expect(CODE.match(/\bsource\b/g)).toHaveLength(3);
-    // `prompt` appears exactly 7 times: `const prompt`, the `'prompt'` key read from the
+    // `prompt` appears exactly 9 times: `const prompt`, the `'prompt'` key read from the
     // configuration, the two uses in the `source` line (`typeof prompt`, `? prompt`), the
-    // template's `class="prompt"` and `part="prompt"`, and the `this.memo('prompt', ...)` key.
-    expect(CODE.match(/\bprompt\b/g)).toHaveLength(7);
+    // template's `class="prompt"` and `part="prompt"`, the `this.memo('prompt', ...)` key, and
+    // the two in the widget's own rule that a prompt is present (`'prompt'`, `'/prompt'`), which
+    // reads the configuration and feeds no sink.
+    expect(CODE.match(/\bprompt\b/g)).toHaveLength(9);
     // The sink cannot be aliased: it is imported by this exact line and never renamed.
     expect(CODE.match(/^import .*@webnubs\/markdown-dom.*$/gm)).toEqual([
       "import { block } from '@webnubs/markdown-dom';",
@@ -662,10 +664,10 @@ describe('no learner value reaches a markup sink — the structural half', () =>
     expect(CODE.match(/\bblock\b/g)).toHaveLength(2);
     // `markdown` appears exactly once: in the `@webnubs/markdown-dom` import specifier.
     expect(CODE.match(/markdown/g)).toHaveLength(1);
-    // `import` appears exactly 11 times: the eleven import lines at the top (lit, content-validate,
-    // markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state, form-schema.json, en.json,
-    // state.js, styles.css?inline). A dynamic `import(` or a twelfth import adds one.
-    expect(CODE.match(/\bimport\b/g)).toHaveLength(11);
+    // `import` appears exactly 9 times: the nine import lines at the top (lit, markdown-dom,
+    // widget-base, widget-base/lit, widget-base/ui, widget-base/state, en.json, state.js,
+    // styles.css?inline). A dynamic `import(` or a tenth import adds one.
+    expect(CODE.match(/\bimport\b/g)).toHaveLength(9);
     // The one JavaScript file this module imports carries no route to the renderer: it does not
     // name Markdown. (The stylesheet is a plain CSS file, which cannot carry one.)
     expect(STATE_CODE).not.toContain('markdown');

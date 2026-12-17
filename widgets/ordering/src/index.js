@@ -135,13 +135,11 @@
 // and this file is where the debt is recorded because this is the file that incurred it.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { block } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import { attachReorderKeys, performMove } from './keys-reorder.js';
 import { scoreArrangement } from './score.js';
@@ -267,9 +265,9 @@ function isPermittedUrl(url) {
 /**
  * The configuration's items, as an array, without trusting the configuration to have one.
  *
- * Called from paths that have mostly already taken the schema verdict, so the guard is a belt
- * rather than a check — but it is the guard that keeps a render from throwing on a configuration
- * a host reassigned between the verdict and the paint.
+ * The host checked the settings when it accepted the content (FORM-055), so the guard is a belt
+ * rather than the check — but it is the guard that keeps a render from throwing on a
+ * configuration that reached the page some other way.
  *
  * @param {unknown} config
  * @returns {unknown[]}
@@ -312,7 +310,7 @@ function targetOrder(config) {
 /**
  * Whether the configuration offers too few items to be an ordering.
  *
- * CHECKED BEFORE THE SCHEMA VERDICT, on the Rating's precedence reasoning: too few items is a
+ * CHECKED BEFORE ITS OTHER RULES, on the Rating's precedence reasoning: too few items is a
  * schema violation with a SPECIFIC message, and letting the generic error notice claim it would
  * throw that specificity away. An author who published a one-item list and an author who
  * published a malformed document have made different mistakes and need different sentences.
@@ -423,15 +421,15 @@ function duplicateItemId(config) {
 export class WidgetClass extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-
-  static validate = validate;
 
   /**
-   * The one rule a schema cannot state: two items sharing an identifier (`duplicateItemId`
-   * argues it). Part of validity, as it was before the core, and reported at the repeat.
+   * The widget's own rules. `items` must be a list, because the activity is drawn from it;
+   * everything else about the settings was checked by the host when it accepted the content
+   * (FORM-055). And the one rule a schema cannot state: two items sharing an identifier
+   * (`duplicateItemId` argues it), reported at the repeat.
    */
   static extraChecks = (config) => {
+    if (!Array.isArray(readOwn(config, 'items'))) return [{ pointer: '/items', key: 'check.invalid' }];
     const repeat = duplicateItemId(config);
     return repeat === -1
       ? []
@@ -443,7 +441,7 @@ export class WidgetClass extends WebNubsElement {
   /** No config yet: the bare root, no notice (a host sets the config after upgrade). */
   static unconfigured = 'blank';
 
-  /** Too few items shows the empty notice, checked before the schema verdict. */
+  /** Too few items shows the empty notice, checked before its other rules. */
   static empty = hasTooFewItems;
   static emptyPointer = '/items';
 

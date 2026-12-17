@@ -704,9 +704,6 @@ importers:
       '@rozie/runtime-solid':
         specifier: 0.11.3
         version: 0.11.3(solid-js@1.9.20)
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -787,9 +784,6 @@ importers:
 
   widgets/fill-blanks:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -806,6 +800,9 @@ importers:
       '@webnubs/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/nub-kit':
         specifier: workspace:*
         version: link:../../packages/nub-kit
@@ -827,9 +824,6 @@ importers:
 
   widgets/flashcard:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -849,6 +843,9 @@ importers:
       '@webnubs/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
@@ -876,9 +873,6 @@ importers:
 
   widgets/matching:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -895,6 +889,9 @@ importers:
       '@webnubs/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/nub-kit':
         specifier: workspace:*
         version: link:../../packages/nub-kit
@@ -916,9 +913,6 @@ importers:
 
   widgets/mcq:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -938,6 +932,9 @@ importers:
       '@webnubs/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
@@ -965,9 +962,6 @@ importers:
 
   widgets/ordering:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -987,6 +981,9 @@ importers:
       '@webnubs/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
@@ -1014,9 +1011,6 @@ importers:
 
   widgets/rating:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -1036,6 +1030,9 @@ importers:
       '@webnubs/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
@@ -1063,9 +1060,6 @@ importers:
 
   widgets/short-answer:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -1085,6 +1079,9 @@ importers:
       '@webnubs/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema
@@ -1112,9 +1109,6 @@ importers:
 
   widgets/true-false:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -1152,9 +1146,6 @@ importers:
 
   widgets/true-false-solid:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
       '@webnubs/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -1201,12 +1192,6 @@ importers:
 
   widgets/video:
     dependencies:
-      '@webnubs/content-validate':
-        specifier: workspace:*
-        version: link:../../packages/content-validate
-      '@webnubs/markdown':
-        specifier: workspace:*
-        version: link:../../packages/markdown
       '@webnubs/widget-base':
         specifier: workspace:*
         version: link:../../packages/widget-base

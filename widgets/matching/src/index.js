@@ -30,7 +30,6 @@
 //   authored config. What a learner chooses never reaches either.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
@@ -44,7 +43,6 @@ import {
 } from '@webnubs/widget-base/attempts';
 import { attachSlotDrag } from '@webnubs/widget-base/drag';
 import { placeEntry, syncSlotSelects } from '@webnubs/widget-base/slots';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import { buildAnswerBank, isMatch, readDistractors, readPairs, stateKeyFor } from './pairs.js';
 import { decodeState, encodeState } from './state.js';
@@ -130,9 +128,16 @@ function stateContextOf(config) {
 class WebnubsMatching extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-  static validate = validate;
   static catalog = en;
+
+  /**
+   * The one shape this widget insists on itself: `pairs` must be a list, because the activity is
+   * drawn from it. Everything else about the settings was checked by the host when it accepted
+   * the content (FORM-055). One that is not a list is the error notice, here and in
+   * `checkConfig`.
+   */
+  static extraChecks = (config) =>
+    Array.isArray(readOwn(config, 'pairs')) ? [] : [{ pointer: '/pairs', key: 'check.invalid' }];
 
   /**
    * The record is the envelope `{stateVersion, payload}`, byte for byte as before the core. The

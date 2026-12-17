@@ -48,11 +48,12 @@ describe('before and without a usable config (LIFECYCLE-010)', () => {
     expect(host.announcements).toEqual([]);
   });
 
+  // The statement is the one thing the widget insists on itself. The rest of the settings (a
+  // missing answer, an undeclared key, a zero attempt limit) are the host's to refuse when it
+  // accepts the content (FORM-055), so they are not cases here.
   const invalid = [
     ['an empty statement', { statement: '', answer: true }],
-    ['a missing answer', { statement: 'The sky is green.' }],
-    ['an unknown key', { ...VALID, hint: 'no' }],
-    ['a zero maxAttempts', { ...VALID, maxAttempts: 0 }],
+    ['a missing statement', { answer: true }],
   ];
 
   for (const [label, config] of invalid) {

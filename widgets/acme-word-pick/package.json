@@ -36,7 +36,6 @@
     "@webnubs/markdown": "workspace:*"
   },
   "dependencies": {
-    "@webnubs/content-validate": "workspace:*",
     "@webnubs/markdown-dom": "workspace:*",
     "@rozie/runtime-solid": "0.11.3"
   },

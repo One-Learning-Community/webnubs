@@ -161,31 +161,6 @@ describe('rating-notices', () => {
     );
   });
 
-  it('renders no scale and no partial scale when only some points are usable', async () => {
-    // THE CASE THE REQUIREMENT IS ACTUALLY ABOUT, and the one whose failure is invisible. Four
-    // good points and one malformed one is not a scale with a bad point in it — it is a scale
-    // nobody wrote, and a learner answering the four that happened to parse has answered a
-    // different question from the one that was published, with nothing anywhere saying so.
-    const element = track(
-      await mount(
-        scaleConfig({
-          points: [
-            { id: 'disagree-strong', label: 'Strongly disagree' },
-            { id: 'disagree', label: 'Disagree' },
-            { id: 'neutral-point', label: 'Neither agree nor disagree' },
-            { id: 'agree', label: 'Agree' },
-            { id: 'agree-strong', label: 42 },
-          ],
-        }),
-      ),
-    );
-
-    expect(one(element, '.scale')).toBeNull();
-    expect(all(element, 'input')).toHaveLength(0);
-    expect(element.renderRoot.textContent).not.toContain('Strongly disagree');
-    expect(one(element, '.notice')).not.toBeNull();
-  });
-
   it('routes a malformed points field to the error notice and not to the specific one', async () => {
     // THE PRECEDENCE ARGUMENT RUN THE RIGHT WAY ROUND, and the regression this case exists
     // for. `points: 'not an array'` has zero points by any measurement, so a length check

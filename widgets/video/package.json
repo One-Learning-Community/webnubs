@@ -30,13 +30,10 @@
     "build": "vite build",
     "size": "size-limit"
   },
-  "dependencies": {
-    "@webnubs/content-validate": "workspace:*"
-  },
+  "dependencies": {},
   "peerDependencies": {
     "lit": "catalog:",
-    "@webnubs/widget-base": "workspace:*",
-    "@webnubs/markdown": "workspace:*"
+    "@webnubs/widget-base": "workspace:*"
   },
   "devDependencies": {
     "@cfworker/json-schema": "4.1.1",

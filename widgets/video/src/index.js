@@ -25,12 +25,10 @@
 //   - It loads no provider script. See ./providers/youtube.js.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 
-import formSchema from '../form-schema.json' with { type: 'json' };
 import en from './messages/en.json' with { type: 'json' };
 import { createYouTubePlayer, embedSrc, isVideoId } from './providers/youtube.js';
 import { clampSeek, crossed, fenceAt, formatTime, isLocked, readTimedSlots } from './timeline.js';
@@ -90,9 +88,6 @@ export class WidgetClass extends WebNubsElement {
 
   static capabilities = capabilities;
 
-  static schema = formSchema;
-
-  static validate = validate;
 
   static extraChecks = videoIdChecks;
 

@@ -32,7 +32,6 @@
 //   into nodes, at exactly two places in `renderActivity`, each fed from the authored config.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { validate } from '@webnubs/content-validate';
 import { inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
@@ -46,7 +45,6 @@ import {
 } from '@webnubs/widget-base/attempts';
 import { attachSlotDrag } from '@webnubs/widget-base/drag';
 import { placeEntry, syncSlotSelects } from '@webnubs/widget-base/slots';
-import formSchema from '../form-schema.json' with { type: 'json' };
 import { buildBank, matches, parsePassage } from './blanks.js';
 import en from './messages/en.json' with { type: 'json' };
 import { decodeState, encodeState } from './state.js';
@@ -161,9 +159,6 @@ function stateContextOf(config) {
 class WebnubsFillBlanks extends WebNubsElement {
   static widgetName = suggestedTagName;
   static capabilities = capabilities;
-  static schema = formSchema;
-
-  static validate = validate;
 
   /**
    * The one rule a schema without `pattern` cannot state: the passage's markers. No blank, an

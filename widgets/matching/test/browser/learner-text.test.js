@@ -312,6 +312,8 @@ describe('matching-no-markdown-path', () => {
   ];
   const CHAIN_LINES = [
     "import { buildAnswerBank, isMatch, readDistractors, readPairs, stateKeyFor } from './pairs.js';",
+    // The one shape the widget insists on itself, which names the list (FORM-055).
+    "Array.isArray(readOwn(config, 'pairs')) ? [] : [{ pointer: '/pairs', key: 'check.invalid' }];",
     'function activityOf(config) {',
     'const pairs = readPairs(config);',
     'const answers = pairs.map((pair) => pair.answer);',
@@ -345,6 +347,9 @@ describe('matching-no-markdown-path', () => {
     'const correct = this.pairs.filter((_, index) => this.isCorrect(index)).length;',
   ];
   const CONFIG_LINES = [
+    // The one shape the widget insists on itself, read and never written (FORM-055).
+    'static extraChecks = (config) =>',
+    "Array.isArray(readOwn(config, 'pairs')) ? [] : [{ pointer: '/pairs', key: 'check.invalid' }];",
     'function activityOf(config) {',
     'const pairs = readPairs(config);',
     'const bank = buildAnswerBank(answers, readDistractors(config));',
@@ -499,10 +504,10 @@ describe('matching-no-markdown-path', () => {
     expect_('block tokens', count(code, /\bblock\b/g) === 0);
     // `markdown` appears once: in the `@webnubs/markdown-dom` import specifier.
     expect_('markdown tokens', count(code, /markdown/g) === 1);
-    // `import` appears 15 times: the fifteen import lines at the top (lit, content-validate,
-    // markdown-dom, widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
-    // widget-base/drag, widget-base/slots, form-schema.json, en.json, pairs.js, state.js, styles.css?inline).
-    expect_('import tokens', count(code, /\bimport\b/g) === 15);
+    // `import` appears 13 times: the thirteen import lines at the top (lit, markdown-dom,
+    // widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
+    // widget-base/drag, widget-base/slots, en.json, pairs.js, state.js, styles.css?inline).
+    expect_('import tokens', count(code, /\bimport\b/g) === 13);
 
     // (e) NO CALLABLE ROUTE: no helper that takes the text as a parameter, and no computed member
     // access (`this['render' + 'Pair'](...)` is how a method is reached without its name).

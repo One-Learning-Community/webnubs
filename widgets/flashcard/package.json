@@ -37,13 +37,13 @@
     "@webnubs/markdown": "workspace:*"
   },
   "dependencies": {
-    "@webnubs/content-validate": "workspace:*",
     "@webnubs/markdown-dom": "workspace:*"
   },
   "devDependencies": {
     "@size-limit/file": "13.0.3",
     "@vitest/browser-playwright": "4.1.10",
     "@webnubs/build-config": "workspace:*",
+    "@webnubs/content-validate": "workspace:*",
     "@webnubs/form-schema": "workspace:*",
     "@webnubs/nub-kit": "workspace:*",
     "@webnubs/workbench": "workspace:*",

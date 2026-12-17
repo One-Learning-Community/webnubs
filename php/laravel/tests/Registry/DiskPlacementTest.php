@@ -191,4 +191,41 @@ final class DiskPlacementTest extends PackageTestCase
 
         $this->assertSame(['grout/widgets/def/y.js'], $disk->allFiles());
     }
+
+    #[Test]
+    public function every_file_is_written_with_the_type_its_extension_names(): void
+    {
+        // A disk left to guess sniffs the bytes, and libmagic reads `import{...}` as Java: S3
+        // then served Lit as text/x-java and the browser refused to run it as a module.
+        $adapter = new class extends InMemoryFilesystemAdapter
+        {
+            /** @var array<string, mixed> */
+            public array $types = [];
+
+            public function write(string $path, string $contents, \League\Flysystem\Config $config): void
+            {
+                $this->types[$path] = $config->get('mimetype');
+                parent::write($path, $contents, $config);
+            }
+        };
+        $disk = new FilesystemAdapter(new Filesystem($adapter), $adapter);
+        $placement = new DiskPlacement($disk, 'p');
+        $created = [];
+
+        $javaLooking = "import{html as e}from\"lit\";class A extends e{}";
+        foreach (['a.js', 'b.mjs', 'c.json', 'd.css', 'e.js.map', 'f.md', 'g.svg', 'h.unknown'] as $name) {
+            $this->place($placement, $name, $javaLooking, $created);
+        }
+
+        $this->assertSame([
+            'p/a.js' => 'text/javascript',
+            'p/b.mjs' => 'text/javascript',
+            'p/c.json' => 'application/json',
+            'p/d.css' => 'text/css',
+            'p/e.js.map' => 'application/json',
+            'p/f.md' => 'text/markdown',
+            'p/g.svg' => 'image/svg+xml',
+            'p/h.unknown' => null,
+        ], $adapter->types);
+    }
 }

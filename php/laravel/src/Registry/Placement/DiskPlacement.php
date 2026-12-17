@@ -16,6 +16,23 @@ final class DiskPlacement implements Placement
 {
     private const NEVER_OVERWRITTEN = 'an immutable URL is never overwritten (ENVELOPE-015)';
 
+    /**
+     * The type each placed file is served with, by extension. A disk told nothing guesses from
+     * the bytes: Flysystem sniffs with libmagic and trusts any answer more specific than
+     * text/plain, and libmagic reads minified `import{...}from"lit";class ...` as Java. S3 then
+     * served Lit as text/x-java and every module importing it failed the browser's strict
+     * module type check. Naming the type keeps the bytes' looks out of it.
+     */
+    private const TYPES = [
+        'js' => 'text/javascript',
+        'mjs' => 'text/javascript',
+        'json' => 'application/json',
+        'map' => 'application/json',
+        'css' => 'text/css',
+        'md' => 'text/markdown',
+        'svg' => 'image/svg+xml',
+    ];
+
     private readonly string $prefix;
 
     public function __construct(private readonly Filesystem $disk, string $prefix)
@@ -45,7 +62,8 @@ final class DiskPlacement implements Placement
                 throw new InstallRefused("The bytes copied for \"{$path}\" are not the bytes verified; nothing was placed.");
             }
 
-            if ($this->disk->put($full, $bytes) !== true) {
+            $type = self::TYPES[strtolower(pathinfo($full, PATHINFO_EXTENSION))] ?? null;
+            if ($this->disk->put($full, $bytes, $type === null ? [] : ['mimetype' => $type]) !== true) {
                 throw new InstallRefused("Could not place \"{$path}\": the disk refused the write.");
             }
             $created['objects'][] = $full;

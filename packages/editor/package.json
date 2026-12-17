@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/editor",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "The WebNubs editor, prebuilt: a Vue component that configures one widget instance (its settings form, upgrades on open, the live preview and the publish checks) for a host that owns saving. Also the Vue-free opening path and validation seam, for hosts and tools that need them alone.",
   "license": "Apache-2.0",

@@ -211,22 +211,6 @@ export default defineComponent({
       return (props.titleMarkdown ? plainText(value) : value).trim();
     }
 
-    /**
-     * The value at the title pointer inside one item's value. Read from the item
-     * itself, not from the item's position: the sortable list names the item that moved
-     * before the move has been written, when its new position still holds another one.
-     *
-     * @param {unknown} item @returns {unknown}
-     */
-    function titleValueOf(item) {
-      if (props.titlePointer === '') return undefined;
-      return props.titlePointer
-        .split('/')
-        .slice(1)
-        .map((segment) => segment.replaceAll('~1', '/').replaceAll('~0', '~'))
-        .reduce((at, key) => (at !== null && typeof at === 'object' ? at[key] : undefined), item);
-    }
-
     /** @param {number} index @returns {string} */
     function rowTitle(index) {
       if (props.titlePointer === '') return chrome('studio.repeat.untitled');
@@ -371,6 +355,46 @@ export default defineComponent({
       for (const row of sorted) list.insertBefore(row, after);
     }
 
+    /**
+     * End a keyboard lift where the item is when focus leaves this list's grips.
+     *
+     * The sortable list keeps a lift until Space, Enter or Escape, wherever focus has
+     * gone; an author who lifted an item, clicked into a field and later pressed an
+     * arrow key on another grip would move the first item. Moving between this list's
+     * own grips is the list refocusing the moved item's grip, and keeps the lift.
+     * Enter is what drops: sent to the lifted item's grip, it ends the lift through the
+     * list's own path, which says "Dropped" and leaves focus where the author put it.
+     *
+     * @param {FocusEvent} event
+     */
+    function onGripFocusOut(event) {
+      const root = /** @type {HTMLElement} */ (event.currentTarget);
+      const next = /** @type {Element | null} */ (event.relatedTarget);
+      const handle = `.wn-repeat__grip--d${scope.depth}`;
+      if (next && root.contains(next) && next.matches(handle)) return;
+      const lifted = root.querySelector(`.rozie-sortable-item-lifted ${handle}`);
+      if (!lifted) return;
+      lifted.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    }
+
+    /**
+     * A click on a grip that no pointer made lifts the item, as Space would.
+     *
+     * The sortable list reads keys only. A screen reader in browse mode turns Space or
+     * Enter on a button into a click and keeps the arrow keys for itself, so without
+     * this the grip did nothing at all there (Dan, 2026-12-17). A real Space or Enter
+     * never reaches here: the list cancels the key, so the button's click does not
+     * fire. A mouse click has a `detail` of 1 or more and is the start of a drag.
+     *
+     * @param {MouseEvent} event
+     */
+    function onGripClick(event) {
+      if (event.detail !== 0) return;
+      event.currentTarget.dispatchEvent(
+        new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+      );
+    }
+
     /** @param {{oldIndex: number, newIndex: number, interaction: string, from?: HTMLElement}} event */
     function onReorder(event) {
       if (event.interaction === 'pointer') restoreRowOrder(event.from);
@@ -446,6 +470,8 @@ export default defineComponent({
       setRemoveControl: bind(removeControls),
       setConfirmControl: bind(confirmControls),
       onReorder,
+      onGripFocusOut,
+      onGripClick,
       announcements,
       instructions: computed(() => chrome('studio.repeat.instructions')),
       /*
@@ -456,9 +482,17 @@ export default defineComponent({
       indexKey: (item, index) => index,
       gripClass: computed(() => `wn-repeat__grip--d${scope.depth}`),
       gripHandle: computed(() => `.wn-repeat__grip--d${scope.depth}`),
+      /*
+       * The name a keyboard move speaks. The sortable list names the item that moved
+       * before the move is written, when `index` is where it is GOING and still holds
+       * another item; so the item is found by identity among the items as they stand
+       * and its title read at that position, which includes a title typed since the
+       * last write. The number, when it has no title, is the one it is going to.
+       */
       labelFor: (item, index) => {
-        const text = titleText(titleValueOf(item));
-        return text === '' ? chrome('studio.repeat.item', index + 1) : text;
+        const at = items.value.indexOf(item);
+        const title = at >= 0 ? rowTitle(at) : chrome('studio.repeat.untitled');
+        return title === chrome('studio.repeat.untitled') ? chrome('studio.repeat.item', index + 1) : title;
       },
       /** A catalog template naming one item: `Reorder {title}`, `Remove {title}`. */
       nameFor: (template, index) => fill(template, { title: itemName(index) }),
@@ -524,6 +558,7 @@ export default defineComponent({
       :announcements="announcements"
       @update:items="ignoreWrite"
       @reorder="onReorder"
+      @focusout="onGripFocusOut"
     >
       <template #default="{ index, instructionsId }">
         <div
@@ -537,6 +572,7 @@ export default defineComponent({
             :class="gripClass"
             :aria-label="nameFor(chrome('studio.repeat.grip'), index)"
             :aria-describedby="instructionsId"
+            @click="onGripClick"
           >
             <IconGrip />
           </button>
@@ -597,6 +633,7 @@ export default defineComponent({
           :announcements="announcements"
           @update:items="ignoreWrite"
           @reorder="onReorder"
+          @focusout="onGripFocusOut"
         >
           <template #default="{ index, instructionsId }">
             <div class="wn-repeat__index-row">
@@ -606,6 +643,7 @@ export default defineComponent({
                 :class="gripClass"
                 :aria-label="nameFor(chrome('studio.repeat.grip'), index)"
                 :aria-describedby="instructionsId"
+                @click="onGripClick"
               >
                 <IconGrip />
               </button>
@@ -858,6 +896,31 @@ export default defineComponent({
 .wn-repeat__cross:focus-visible {
   outline: var(--wn-focus-ring-width) solid var(--wn-accent);
   outline-offset: 0;
+}
+
+/*
+ * WHAT THE SORTABLE LIST'S OWN STYLESHEET DID, RESTATED HERE. The library injects its
+ * stylesheet as an inline style element when it loads, and a content security policy
+ * without `unsafe-inline` refuses it: grout-host's and the gallery's both do. Without
+ * these two rules the spoken move messages print under the list and a lifted item looks
+ * like any other. Clipped rather than `overflow: hidden`, which this file never uses.
+ */
+.wn-repeat .rozie-sortable-aria-live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* A lifted item: the accent ring, on the item itself, which covers the library's own
+ * tint and ring on the wrapper behind it. */
+.wn-repeat .rozie-sortable-item-lifted > :is(.wn-repeat__item, .wn-repeat__index-row) {
+  outline: var(--wn-focus-ring-width) solid var(--wn-accent);
+  outline-offset: calc(-1 * var(--wn-focus-ring-width));
 }
 
 /* The sortable list's own wrapper: the items' list keeps the spacing it had as an `ol`. */

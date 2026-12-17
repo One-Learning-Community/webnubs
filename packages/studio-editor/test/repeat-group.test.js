@@ -330,6 +330,117 @@ describe('reordering by keyboard from the grip', () => {
     expect(items().map((item) => item.querySelector('.wn-control').value)).toEqual(order);
   });
 
+  it('names a moved item by the title just typed into it', async () => {
+    mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    const typed = items()[2].querySelector('.wn-control');
+    typed.value = 'Paris';
+    typed.dispatchEvent(new Event('input'));
+    await nextTick();
+
+    items()[2].querySelector('.wn-repeat__grip').focus();
+    await userEvent.keyboard('{ }');
+    await settle();
+    expect(group().querySelector('[aria-live]').textContent).toBe('Picked up Paris, position 3 of 3');
+
+    await userEvent.keyboard('{ArrowUp}');
+    await settle();
+    expect(group().querySelector('[aria-live]').textContent).toBe('Moved Paris to position 2 of 3');
+    await userEvent.keyboard('{Escape}');
+    await settle();
+  });
+
+  it('keeps the spoken text off the screen without the sortable list’s own stylesheet', async () => {
+    // A strict content security policy refuses the stylesheet the sortable list injects
+    // as an inline element, so the studio's own stylesheet has to hide the live region.
+    // The library's own sheet is the one carrying its default ring colour; the
+    // studio's sheet names the library's classes too, and must stay.
+    const injected = [...document.querySelectorAll('style')].filter((style) =>
+      style.textContent.includes('#1a73e8'),
+    );
+    expect(injected.length).toBeGreaterThan(0);
+    for (const style of injected) style.remove();
+    try {
+      mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
+      await keyboardMove(items()[0], ['{ArrowDown}']);
+
+      const live = group().querySelector('[aria-live]');
+      expect(live.textContent).not.toBe('');
+      const box = live.getBoundingClientRect();
+      expect(box.width * box.height).toBeLessThanOrEqual(1);
+    } finally {
+      document.head.append(...injected);
+    }
+  });
+
+  it('shows that an item is lifted, in the accent colour', async () => {
+    mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
+
+    items()[0].querySelector('.wn-repeat__grip').focus();
+    await userEvent.keyboard('{ }');
+    await settle();
+
+    const row = items()[0];
+    const accent = getComputedStyle(group()).getPropertyValue('--wn-accent').trim();
+    const probe = document.createElement('span');
+    probe.style.color = accent;
+    document.body.append(probe);
+    expect(getComputedStyle(row).outlineStyle).not.toBe('none');
+    expect(getComputedStyle(row).outlineColor).toBe(getComputedStyle(probe).color);
+    probe.remove();
+
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(getComputedStyle(items()[0]).outlineStyle).toBe('none');
+  });
+
+  it('drops a lifted item where it is when focus leaves the grips', async () => {
+    const { changes } = mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    items()[0].querySelector('.wn-repeat__grip').focus();
+    await userEvent.keyboard('{ }{ArrowDown}');
+    await settle();
+    // Away to a field, then to another row's grip, whose arrow key must not move the
+    // item lifted earlier.
+    await userEvent.click(items()[2].querySelector('.wn-control'));
+    await settle();
+    expect(group().querySelector('[aria-live]').textContent).toBe('Dropped term 0 at position 2 of 3');
+    expect(group().querySelector('.rozie-sortable-item-lifted')).toBeNull();
+
+    items()[2].querySelector('.wn-repeat__grip').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await settle();
+
+    const writes = changes.filter((change) => change.pointer === '/cards');
+    expect(writes.at(-1).value.map((card) => card.term)).toEqual(['term 1', 'term 0', 'term 2']);
+    expect(document.activeElement).toBe(items()[2].querySelector('.wn-repeat__grip'));
+  });
+
+  it('lifts an item on a click that did not come from a mouse, as a screen reader sends', async () => {
+    const { changes } = mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    const grip = items()[0].querySelector('.wn-repeat__grip');
+    grip.focus();
+    // A screen reader in browse mode turns Space or Enter on a button into a click
+    // with no pointer behind it: `detail` is 0.
+    grip.click();
+    await settle();
+    expect(group().querySelector('.rozie-sortable-item-lifted')).not.toBeNull();
+
+    await userEvent.keyboard('{ArrowDown}{ }');
+    await settle();
+    expect(changes.at(-1).value.map((card) => card.term)).toEqual(['term 1', 'term 0', 'term 2']);
+  });
+
+  it('does not lift on a mouse click, which is the start of a drag', async () => {
+    mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
+
+    await userEvent.click(items()[0].querySelector('.wn-repeat__grip'));
+    await settle();
+
+    expect(group().querySelector('.rozie-sortable-item-lifted')).toBeNull();
+  });
+
   it('puts the item back on Escape', async () => {
     const { changes } = mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
 
@@ -971,5 +1082,39 @@ describe('compact rows', () => {
     mount({ formSchema: wordsSchema(), config: { words: [{ word: 'a' }, { word: 'b' }] }, ready: true });
 
     expect(visibleText(items()[1].querySelector('.wn-repeat__row-pos'))).toBe('2');
+  });
+});
+
+describe('a boolean field', () => {
+  /** One boolean with a description. @returns {object} */
+  const flagSchema = () => ({
+    type: 'object',
+    properties: {
+      correct: {
+        type: 'boolean',
+        'x-grout': { field: 'boolean', label: 'flag.label', description: 'flag.description' },
+      },
+    },
+  });
+
+  it('draws the box at its own size, beside its label on one line', () => {
+    mount({ formSchema: flagSchema(), config: { correct: true }, ready: true });
+
+    const box = document.querySelector('.wn-control--checkbox').getBoundingClientRect();
+    const label = document.querySelector('.wn-field__label').getBoundingClientRect();
+    expect(box.width).toBeLessThan(32);
+    expect(box.right).toBeLessThanOrEqual(label.left);
+    const middle = box.top + box.height / 2;
+    expect(middle).toBeGreaterThanOrEqual(label.top);
+    expect(middle).toBeLessThanOrEqual(label.bottom);
+  });
+
+  it('keeps its description under the label, not under the box', () => {
+    mount({ formSchema: flagSchema(), config: { correct: true }, ready: true });
+
+    const label = document.querySelector('.wn-field__label').getBoundingClientRect();
+    const description = document.querySelector('.wn-field__description').getBoundingClientRect();
+    expect(description.top).toBeGreaterThanOrEqual(label.bottom);
+    expect(Math.abs(description.left - label.left)).toBeLessThan(2);
   });
 });

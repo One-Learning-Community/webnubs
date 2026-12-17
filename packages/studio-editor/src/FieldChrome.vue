@@ -317,9 +317,33 @@ export default defineComponent({
   color: var(--wn-fg-muted);
 }
 
+/*
+ * A checkbox sits BESIDE its label, the way every checkbox an author has met does,
+ * rather than under it like a text box. The field is a flex column whose items
+ * stretch, which drew the box as a centred mark in a full-width strip; as a two-column
+ * grid the box takes its own size, and the description and any error line up under
+ * the label text.
+ */
+.wn-field:has(> .wn-control--checkbox) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--wn-space-sm);
+  align-items: center;
+}
+
+.wn-field:has(> .wn-control--checkbox) > .wn-control--checkbox {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.wn-field:has(> .wn-control--checkbox) > :not(.wn-control--checkbox) {
+  grid-column: 2;
+}
+
 /* The accent's third reserved use: the checked or selected mark. */
 .wn-control--checkbox {
   inline-size: auto;
+  margin: 0;
   min-inline-size: var(--wn-space-md);
   min-block-size: var(--wn-space-md);
   accent-color: var(--wn-accent);

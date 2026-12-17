@@ -80,7 +80,11 @@ before anything runs. Authored Markdown goes through the shared `Markdown.rozie`
 `@webnubs/markdown-dom`, reached through an `@/markdown-dom` alias in `vite.config.js`, because
 Rozie reads a package path in `<components>` as a separately published compiled package. Don't
 bind `@keynav-commit` beside `@click` in an `r-keynav` group: Rozie commits on a pointer press,
-so a mouse click would act twice.
+so a mouse click would act twice. A loop keyed by its own value (`:key="name"`) compiles to an import
+of `@solid-primitives/keyed`, so the template depends on it, pinned to its Solid 1 line (1.5.3);
+Rozie still warns (ROZ301) for a value or index key, and a list that reorders wants a stable id.
+The view sets `inherit-attrs="false" inherit-listeners="false"`: the bridge is its only caller,
+and a handler for an event the view doesn't declare must not land on its root.
 
 The three skeletons are each under 100 lines, and they do the same thing, so the behaviour tests
 are one file that does not know which of them it is testing.

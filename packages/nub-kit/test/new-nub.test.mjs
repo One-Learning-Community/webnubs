@@ -302,9 +302,17 @@ describe('the three skeletons', () => {
     assert.doesNotMatch(source, /from 'lit/);
     const view = readFileSync(join(generated.rozie, 'src/Activity.rozie'), 'utf8');
     assert.match(view, /<emits>/);
+    // Nothing falls through to the root: the bridge is the view's only caller, and a handler it
+    // passes for an event the view doesn't declare would otherwise land on the root element as a
+    // native listener (`focus` would fire whenever the root is focused).
+    assert.match(view, /<rozie name="Activity" inherit-attrs="false" inherit-listeners="false">/);
     assert.doesNotMatch(view, /@keynav-commit=/);
+    // Keyed by value, as Rozie's ROZ301 warning asks, which needs @solid-primitives/keyed: the
+    // Solid 1 line, since hosts supply Solid 1.
+    assert.match(view, /:key="name"/);
     const manifest = JSON.parse(readFileSync(join(generated.rozie, 'package.json'), 'utf8'));
     assert.equal(manifest.dependencies['@rozie/runtime-solid'], '0.11.3');
+    assert.equal(manifest.dependencies['@solid-primitives/keyed'], '1.5.3');
     assert.equal(manifest.devDependencies['@rozie/unplugin'], '0.14.0');
     const vite = readFileSync(join(generated.rozie, 'vite.config.js'), 'utf8');
     assert.match(vite, /sidecar: false/);

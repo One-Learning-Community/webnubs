@@ -363,6 +363,28 @@ describe('keyboard', () => {
 });
 
 describe('state', () => {
+  const SHORT = Object.freeze({ ...SAMPLE_CONFIG, passage: 'The fox [jumps].' });
+
+  test('a saved pick past the end of an edited passage is discarded, not shown as a result', async () => {
+    recordingHost({ stored: record([5, 7], true) });
+    const element = await mount(SHORT);
+    expect(pressed(element)).toEqual([false, false, false]);
+    expect(one(element, '.status')).toBeNull();
+    expect(one(element, '.action')).not.toBeNull();
+  });
+
+  test('a config edit that removes a picked word drops the pick, so it never comes back', async () => {
+    recordingHost();
+    const element = await mount(SAMPLE_CONFIG);
+    await pick(element, 7);
+    element.config = SHORT;
+    await settle();
+    expect(pressed(element)).toEqual([false, false, false]);
+    element.config = SAMPLE_CONFIG;
+    await settle();
+    expect(pressed(element)).toEqual(pressedAt());
+  });
+
   test('restores the stored picks without telemetry', async () => {
     const host = recordingHost({ stored: record([2, 3]) });
     const element = await mount(SAMPLE_CONFIG);

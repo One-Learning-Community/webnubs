@@ -31,9 +31,10 @@
     "@webnubs/markdown": "workspace:*"
   },
   "dependencies": {
+    "@rozie/runtime-solid": "0.11.3",
+    "@solid-primitives/keyed": "1.5.3",
     "@webnubs/content-validate": "workspace:*",
-    "@webnubs/markdown-dom": "workspace:*",
-    "@rozie/runtime-solid": "0.11.3"
+    "@webnubs/markdown-dom": "workspace:*"
   },
   "devDependencies": {
     "@rozie/unplugin": "0.14.0",

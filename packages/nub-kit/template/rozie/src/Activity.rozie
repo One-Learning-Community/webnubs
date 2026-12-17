@@ -1,4 +1,4 @@
-<rozie name="Activity">
+<rozie name="Activity" inherit-attrs="false" inherit-listeners="false">
 <!--
   __NUB_NAME__: a statement and two options. This file is the whole activity: what the learner
   sees, what happens when they pick, and what gets saved and reported. src/index.js hands it the
@@ -11,6 +11,9 @@
   - Report with $emit('record', { verb, payload }) and $emit('announce', message). Also
     available: $emit('finish') when the attempt is over, $emit('focus', { selector }) to focus
     an element after the next render, and $emit('act') for an action that isn't saved state.
+    Declare each one you use in <emits>; Rozie refuses an undeclared $emit (ROZ151).
+  - inherit-attrs and inherit-listeners are off because the bridge is this view's only caller:
+    a handler it passes for an event you don't declare must not land on the root element.
 
   If you add keyboard movement with r-keynav, don't bind @keynav-commit next to @click. Rozie
   commits on a pointer press as well, so a mouse click would act twice. Leave Enter and Space
@@ -67,7 +70,7 @@ const pick = (next) => {
 <div class="activity">
   <p class="statement" part="statement"><Markdown :source="statement" /></p>
   <div class="options" part="options">
-    <button r-for="(name, i) in CHOICES" :key="i" type="button" class="option" part="option"
+    <button r-for="name in CHOICES" :key="name" type="button" class="option" part="option"
       :aria-pressed="$props.state.choice === name ? 'true' : 'false'"
       @click="pick(name)">{{ label(name) }}</button>
   </div>

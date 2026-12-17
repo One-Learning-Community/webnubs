@@ -71,7 +71,11 @@
 // the address it reads them from, and there is no moment where the two disagree.
 
 import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { SortableList } from '@rozie-ui/sortable-list-vue';
+// The package's source component, not its built entry. The built entry injects the list's CSS
+// as a style element from JavaScript, which a content security policy without
+// `unsafe-inline` refuses; compiled from source, the CSS goes into the studio's stylesheet
+// with everything else (`@webnubs/editor`'s editor.css).
+import SortableList from '@rozie-ui/sortable-list-vue/source';
 import { parseInline } from '@webnubs/markdown';
 import { useEditor } from '../editor-context.js';
 import { absolutePointer, itemPointer, provideItemScope, useItemScope } from '../item-scope.js';

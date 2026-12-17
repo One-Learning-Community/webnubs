@@ -48,7 +48,14 @@
     // the declaration cannot be resolved and the check fails inside `node_modules`.
     // Skipping library checks is the fix until that package's declarations change; it
     // costs nothing this package was getting, since `checkJs` is off.
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // RepeatField imports the sortable list's SOURCE component (see the import there:
+    // the built entry injects its CSS from script). The type check reads the package's
+    // declarations for it instead, because its TypeScript source imports without file
+    // extensions and does not type-check under this repository's `nodenext` resolution.
+    "paths": {
+      "@rozie-ui/sortable-list-vue/source": ["./node_modules/@rozie-ui/sortable-list-vue/dist/index.d.ts"]
+    }
   },
   "include": ["src"]
 }

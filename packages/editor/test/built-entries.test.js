@@ -35,6 +35,19 @@ describe('the built entries', () => {
     expect(out.trim()).toBe('function,function,function,function');
   });
 
+  it('no entry writes a style element, and the stylesheet carries every rule', () => {
+    // A host whose content security policy has no `unsafe-inline` refuses a style element
+    // a script creates (README: "No `unsafe-eval` and no `unsafe-inline` are needed"). A
+    // dependency that injects its CSS from JavaScript would break that promise, so every
+    // rule has to arrive in editor.css instead. The sortable list is the case that did.
+    for (const name of readdirSync(DIST).filter((f) => f.endsWith('.js'))) {
+      const js = read(name);
+      expect(js, name).not.toContain('css-injected-by-js');
+      expect(js, name).not.toMatch(/createElement\(\s*["']style["']\s*\)/);
+    }
+    expect(read('editor.css')).toContain('rozie-sortable-aria-live');
+  });
+
   it('editor.js keeps vue external and bundles no viewer', () => {
     const js = read('editor.js');
     expect(js).toMatch(/\bfrom\s*["']vue["']/);

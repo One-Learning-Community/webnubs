@@ -68,7 +68,7 @@ export default defineConfig({
       external: [],
       // Full minification, asked of the bundler: Vite leaves codegen minification off for library
       // ES output (see `MINIFIER` in @webnubs/build-config). The source map keeps it debuggable.
-      output: { minify: true, entryFileNames: '[name].js', chunkFileNames: 'shared-[name].js' },
+      output: { minify: true, comments: { legal: true, annotation: false, jsdoc: false }, entryFileNames: '[name].js', chunkFileNames: 'shared-[name].js' },
     },
   },
 });

@@ -1,4 +1,6 @@
-// Every module this repository ships is fully minified: no comments, no region markers.
+// Every module this repository ships is fully minified: no comments, no region markers, except
+// the licence comments of the libraries it bundles (`@license`, `@preserve`, `/*!`), which their
+// licences require to travel with the code (Dan, 2026-12-17).
 //
 // The factory asks for `oxc`, but Vite 8 turns whitespace removal off for library ES builds
 // (Rolldown's `output.minify` becomes `{codegen: false}`), so a module kept its comments and its
@@ -40,11 +42,14 @@ function distDirectories() {
  * marker. Indentation is not on the list, because a Lit `html` template keeps its markup's
  * whitespace: it is string content, and the minifier must not touch it.
  */
+/** A licence comment, which full minification keeps on purpose. */
+const LEGAL = /@license|@preserve|^\/\*\*?!|^\/\/!/;
+
 function unminified(text) {
   const lines = text.split('\n');
   return {
-    comments: lines.filter((line) => /^\s*\/\/(?!# sourceMappingURL=)/.test(line)).length,
-    docs: (text.match(/\/\*\*[\s\S]*?\*\//g) ?? []).length,
+    comments: lines.filter((line) => /^\s*\/\/(?!# sourceMappingURL=)(?!!)/.test(line)).length,
+    docs: (text.match(/\/\*\*[\s\S]*?\*\//g) ?? []).filter((comment) => !LEGAL.test(comment)).length,
     regions: lines.filter((line) => line.startsWith('//#region')).length,
   };
 }
@@ -74,5 +79,17 @@ describe('every shipped module is fully minified', () => {
       }
     }
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps the licence comments of the libraries it bundles', () => {
+    // SortableJS (MIT) is bundled into the editor; Lit (BSD-3-Clause) into the host runtime.
+    const editor = readFileSync(join(ROOT, 'packages/editor/dist/editor.js'), 'utf8')
+      + readdirSync(join(ROOT, 'packages/editor/dist'))
+        .filter((name) => /^shared-.*\.js$/.test(name))
+        .map((name) => readFileSync(join(ROOT, 'packages/editor/dist', name), 'utf8'))
+        .join('');
+    expect(editor).toMatch(/Sortable 1\.15\.7[\s\S]*?@license MIT/);
+    const lit = readFileSync(join(ROOT, 'packages/host-runtime/dist/lit-html.js'), 'utf8');
+    expect(lit).toContain('SPDX-License-Identifier: BSD-3-Clause');
   });
 });

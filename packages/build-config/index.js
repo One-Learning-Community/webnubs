@@ -528,6 +528,8 @@ export function createWidgetBuildConfig(options) {
           // comment and every indent, and gzip only partly absorbs them. `true` turns the codegen
           // step on too. The source map published beside the module keeps it debuggable.
           minify: true,
+          // Licence comments of bundled libraries (`@license`, `/*!`) travel with the code.
+          comments: { legal: true, annotation: false, jsdoc: false },
           // Named so two builds cannot disagree about where anything went.
           entryFileNames: `${toFileStem(name)}.js`,
           chunkFileNames: '[name].js',

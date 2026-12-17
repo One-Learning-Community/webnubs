@@ -19,4 +19,5 @@ longer validate settings (below).
   whose gate waits on a later slot (ENVELOPE-046).
 - Every page is given `@webnubs/widget-base/rozie` (with `defineRozieWidget`), as it is given
   `./solid`, so a widget written as a Rozie view runs with nothing more to install.
-- Plainer wording in the viewer's messages, and fully minified files (source maps unchanged).
+- Plainer wording in the viewer's messages, and fully minified files (source maps unchanged)
+  that keep the licence comments of the libraries they carry, such as Lit's.

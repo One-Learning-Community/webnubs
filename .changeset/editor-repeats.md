@@ -16,6 +16,7 @@ Repeated fields are shorter and easier to keep track of.
   item up. Unsaved edits and any error messages move with the item.
 - A checkbox sits beside its label at its own size.
 - Wording throughout the form is plainer, and the built files are fully minified (source maps
-  unchanged).
+  unchanged). The licence comments of the libraries bundled into the editor (SortableJS's MIT
+  notice among them) are kept in the files.
 
 The editor still needs no `unsafe-inline` or `unsafe-eval`: every rule is in `editor.css`.

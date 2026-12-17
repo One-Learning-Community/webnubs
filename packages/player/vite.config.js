@@ -32,7 +32,7 @@ export default defineConfig({
             ...common,
             emptyOutDir: false,
             lib: { entry: { 'grout-embed': fileURLToPath(new URL('./src/embed/grout-embed.js', import.meta.url)) }, formats: ['es'] },
-            rollupOptions: { external: [], output: { minify: true, entryFileNames: '[name].js', codeSplitting: false } },
+            rollupOptions: { external: [], output: { minify: true, comments: { legal: true, annotation: false, jsdoc: false }, entryFileNames: '[name].js', codeSplitting: false } },
           },
         });
         const { build, files } = writeManifest(dist);
@@ -51,7 +51,7 @@ export default defineConfig({
     },
     rollupOptions: {
       external: [/^@webnubs\/(viewer|widget-base)(\/|$)/, /^@webnubs\/player\//],
-      output: { minify: true, entryFileNames: '[name].js', chunkFileNames: 'shared-[name].js' },
+      output: { minify: true, comments: { legal: true, annotation: false, jsdoc: false }, entryFileNames: '[name].js', chunkFileNames: 'shared-[name].js' },
     },
   },
 });

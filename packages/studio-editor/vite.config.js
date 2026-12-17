@@ -66,6 +66,8 @@ export default defineConfig({
         // Full minification, asked of the bundler: Vite leaves codegen minification off for library ES
         // output (see `MINIFIER` in @webnubs/build-config). The source map keeps it debuggable.
         minify: true,
+        // Licence comments of bundled libraries (`@license`, `/*!`) travel with the code.
+        comments: { legal: true, annotation: false, jsdoc: false },
         entryFileNames: 'studio-editor.js',
         chunkFileNames: '[name].js',
         assetFileNames: '[name][extname]',

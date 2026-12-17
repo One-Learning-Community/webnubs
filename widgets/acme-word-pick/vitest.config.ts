@@ -4,7 +4,7 @@ import { playwright } from '@vitest/browser-playwright';
 import Rozie from '@rozie/unplugin/vite';
 import solid from 'vite-plugin-solid';
 import { defineConfig } from 'vitest/config';
-import { ROZIE } from './vite.config.js';
+import { ROZIE, rozieAliases } from './vite.config.js';
 
 // acme-word-pick's browser-mode project.
 //
@@ -27,8 +27,8 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   root: ROOT,
-  plugins: [Rozie(ROZIE), solid()],
-  resolve: { alias: { 'widget-under-test': resolve(ROOT, 'src/index.jsx') } },
+  plugins: [rozieAliases, Rozie(ROZIE), solid()],
+  resolve: { alias: { 'widget-under-test': resolve(ROOT, 'src/index.js') } },
   test: {
     name: 'acme-word-pick',
     dir: ROOT,

@@ -7,7 +7,7 @@
   "license": "Apache-2.0",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.jsx",
+    ".": "./src/index.js",
     "./passage": "./src/passage.js",
     "./state": "./src/state.js",
     "./catalog": "./src/messages/en.json",

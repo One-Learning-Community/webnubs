@@ -3,7 +3,7 @@
   "modules": [
     {
       "kind": "javascript-module",
-      "path": "src/index.jsx",
+      "path": "src/index.js",
       "declarations": [
         {
           "kind": "class",
@@ -97,7 +97,7 @@
           "name": "WidgetClass",
           "declaration": {
             "name": "AcmeWordPick",
-            "module": "src/index.jsx"
+            "module": "src/index.js"
           }
         },
         {
@@ -105,7 +105,7 @@
           "name": "suggestedTagName",
           "declaration": {
             "name": "suggestedTagName",
-            "module": "src/index.jsx"
+            "module": "src/index.js"
           }
         },
         {
@@ -113,7 +113,7 @@
           "name": "capabilities",
           "declaration": {
             "name": "capabilities",
-            "module": "src/index.jsx"
+            "module": "src/index.js"
           }
         }
       ]

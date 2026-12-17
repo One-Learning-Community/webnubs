@@ -265,6 +265,14 @@ describe('pick', () => {
 });
 
 describe('check', () => {
+  test('after a check, focus moves to the result line', async () => {
+    recordingHost();
+    const element = await mount(SAMPLE_CONFIG);
+    await pick(element, 2);
+    await check(element);
+    expect(activeIn(element)?.classList.contains('status')).toBe(true);
+  });
+
   test('a perfect answer scores 1 and reports each word', async () => {
     const host = recordingHost();
     const element = await mount(SAMPLE_CONFIG);

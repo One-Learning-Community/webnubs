@@ -1,5 +1,7 @@
-// Build configuration for acme-word-pick. SPIKE: Rozie compiles `WordPick.rozie` to Solid TSX
-// first, then Solid's JSX compiler takes it like any other component.
+// Build configuration for acme-word-pick. Rozie compiles `WordPick.rozie` to Solid TSX first,
+// then Solid's JSX compiler takes it like any other component.
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { createWidgetBuildConfig } from '@webnubs/build-config';
 import Rozie from '@rozie/unplugin/vite';
 import solid from 'vite-plugin-solid';
@@ -13,9 +15,23 @@ import solid from 'vite-plugin-solid';
  */
 export const ROZIE = { target: 'solid', sidecar: false, solid: { styleTarget: 'root' } };
 
+/**
+ * Where a view's `<components>` find shared `.rozie` components. Rozie reads a package path there
+ * (`@webnubs/markdown-dom/Markdown.rozie`) as a separately published compiled package, so shared
+ * components are named through an `@/` alias, which Rozie leaves to the bundler, and the alias
+ * points at the installed package's source.
+ */
+const require = createRequire(import.meta.url);
+const sourceOf = (name) => join(dirname(require.resolve(`${name}/package.json`)), 'src');
+export const ROZIE_ALIASES = { '@/markdown-dom': sourceOf('@webnubs/markdown-dom') };
+export const rozieAliases = {
+  name: 'rozie-aliases',
+  config: () => ({ resolve: { alias: ROZIE_ALIASES } }),
+};
+
 export default createWidgetBuildConfig({
-  entry: 'src/index.jsx',
+  entry: 'src/index.js',
   name: 'acme-word-pick',
   root: import.meta.dirname,
-  plugins: [Rozie(ROZIE), solid()],
+  plugins: [rozieAliases, Rozie(ROZIE), solid()],
 });

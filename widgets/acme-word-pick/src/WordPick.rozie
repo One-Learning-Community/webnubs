@@ -1,32 +1,50 @@
 <rozie name="WordPick">
 <!--
-  The whole of acme-word-pick's view, compiled by Rozie's Solid target. It knows
-  nothing of Grout: it takes words and text and emits `toggle` and `check`. The wrapper
-  (src/index.jsx) owns state, saving and telemetry.
+  The whole of acme-word-pick: the passage, picking, checking, scoring and telemetry. It runs on
+  `defineRozieWidget` (src/index.js), which hands it the protocol as props and turns its events
+  into protocol calls. It writes no Solid.
 
-  Keyboard: one tab stop for the passage; arrows move between words (roving tabindex,
-  compiled from r-keynav), Space or Enter toggles. No @keynav-commit on purpose: with one
-  bound, r-keynav also commits on a real pointer click, so @click and the commit both fire
-  and every mouse click toggles twice. Without it (Rozie 0.14+), Enter is left to the
-  button, so its native click is the one path for mouse, Enter, Space and assistive tech.
+  State is a model prop: `$model.state = next` is the only way it changes, and the bridge saves
+  every write and begins the attempt on the first one. Events, each with one argument so they
+  can be declared below: `record` {verb, payload}, `announce` (a string), `finish`, and
+  `focus` {selector}.
 
-  The <style> block below is compiled with Rozie's `styleTarget: 'root'`, so it lands in the
-  widget's shadow root as an adopted sheet, never in the page's head. A mark is shown by its
-  border and decoration as well as its hidden label, never by colour alone.
+  Keyboard: one tab stop for the passage; arrows move between words (roving tabindex, compiled
+  from r-keynav), Space or Enter toggles. No @keynav-commit on purpose: with one bound, r-keynav
+  also commits on a real pointer press, so @click and the commit both fire and every mouse click
+  toggles twice. Without it (Rozie 0.14+), Enter is left to the button, so its native click is
+  the one path for mouse, Enter, Space and assistive tech.
+
+  The <style> block is compiled with Rozie's `styleTarget: 'root'`, so it lands in the widget's
+  shadow root as an adopted sheet, never in the page's head. A mark is shown by its border and
+  decoration as well as its hidden label, never by colour alone.
 -->
 <props>
 {
-  lead: { type: String, default: '' },
-  words: { type: Array, default: () => [] },
-  picked: { type: Array, default: () => [] },
-  marks: { type: Array, default: () => [] },
-  locked: { type: Boolean, default: false },
-  groupLabel: { type: String, default: '' },
-  markLabels: { type: Object, default: () => ({}) },
-  checkLabel: { type: String, default: '' },
-  status: { type: String, default: '' },
+  config: { type: Object, required: true },
+  text: { type: Function, required: true },
+  state: { type: Object, model: true, default: () => ({ picked: [], checked: false }) },
+  reducedMotion: { type: Boolean, default: false },
+  contrast: { type: String, default: 'normal' },
 }
 </props>
+
+<emits>
+{
+  record: { payload: '{ verb: string, payload: object }' },
+  announce: { payload: 'string' },
+  finish: {},
+  focus: { payload: '{ selector: string }' },
+}
+</emits>
+
+<components>
+{
+  // `@/markdown-dom` is an alias (vite.config.js): Rozie reads a package path here as a
+  // separately published compiled package, and leaves an `@/` path to the bundler.
+  Markdown: '@/markdown-dom/Markdown.rozie',
+}
+</components>
 
 <data>
 {
@@ -35,26 +53,76 @@
 </data>
 
 <script>
+import { readOwn } from '@webnubs/widget-base/state'
+import { markWords, parsePassage } from './passage.js'
+
+const prompt = $computed(() => readOwn($props.config, 'prompt') ?? '')
+const passage = $computed(() => parsePassage(readOwn($props.config, 'passage') ?? ''))
+const flags = $computed(() => passage.words.map((_, i) => $props.state.picked.includes(i)))
+const marks = $computed(() => ($props.state.checked ? markWords(passage.words, flags) : []))
+const markClass = (i) => (marks[i] ? 'mark-' + marks[i] : '')
+
+/** Hits, the number of targets, and wrong picks, for a set of marks. */
+const scoreOf = (m) => ({
+  hits: m.filter((x) => x === 'hit').length,
+  total: passage.words.filter((x) => x.target).length,
+  wrong: m.filter((x) => x === 'wrong').length,
+})
+const status = $computed(() =>
+  $props.state.checked ? $props.text('status.result', scoreOf(marks)) : '',
+)
+
 const toggle = (i) => {
-  if ($props.locked) return
+  if ($props.state.checked) return
   $data.active = i
-  $emit('toggle', i)
+  const now = $props.state.picked
+  const picked = now.includes(i) ? now.filter((x) => x !== i) : [...now, i].sort((a, b) => a - b)
+  $model.state = { ...$props.state, picked }
 }
-const markClass = (i) => $props.marks[i] ? 'mark-' + $props.marks[i] : ''
+
+const check = () => {
+  const words = passage.words
+  const chosen = flags
+  const result = scoreOf(markWords(words, chosen))
+  $model.state = { ...$props.state, checked: true }
+  // As mcq does: one judgement per word, since leaving a non-target alone is a right call.
+  words.forEach((word, i) => {
+    $emit('record', {
+      verb: 'item.responded',
+      payload: {
+        itemId: `word-${i}`,
+        itemKind: 'choice',
+        response: chosen[i],
+        judgement: chosen[i] === word.target ? 'correct' : 'incorrect',
+      },
+    })
+  })
+  $emit('record', {
+    verb: 'result.scored',
+    payload: {
+      score: result.total === 0 ? 0 : Math.max(0, result.hits - result.wrong) / result.total,
+      complete: true,
+    },
+  })
+  $emit('finish')
+  $emit('announce', $props.text('status.result', result))
+  $emit('focus', { selector: '.status' })
+}
 </script>
 
 <template>
 <div class="word-pick">
-<p class="passage" part="passage" role="group" :aria-label="$props.groupLabel"
-   r-keynav:tabindex.both="$data.active" :source="$props.words">{{ $props.lead }}<span r-for="(w, i) in $props.words" :key="i" class="token"><button type="button"
+<p class="prompt" part="prompt"><Markdown :source="prompt" /></p>
+<p class="passage" part="passage" role="group" :aria-label="$props.text('passage.label')"
+   r-keynav:tabindex.both="$data.active" :source="passage.words">{{ passage.before }}<span r-for="(w, i) in passage.words" :key="i" class="token"><button type="button"
         :class="'word ' + markClass(i)" part="word"
-        :aria-pressed="$props.picked[i] ? 'true' : 'false'"
-        :aria-disabled="$props.locked ? 'true' : null"
+        :aria-pressed="flags[i] ? 'true' : 'false'"
+        :aria-disabled="$props.state.checked ? 'true' : null"
         r-keynav-item="{ label: w.text }"
-        @click="toggle(i)">{{ w.text }}<span r-if="$props.marks[i]" class="visually-hidden"> ({{ $props.markLabels[$props.marks[i]] }})</span></button>{{ w.after }}</span></p>
+        @click="toggle(i)">{{ w.text }}<span r-if="marks[i]" class="visually-hidden"> ({{ $props.text('mark.' + marks[i]) }})</span></button>{{ w.after }}</span></p>
 <div class="actions">
-  <button r-if="!$props.locked" type="button" class="action" part="check" @click="$emit('check')">{{ $props.checkLabel }}</button>
-  <p r-if="$props.status" class="status" part="status">{{ $props.status }}</p>
+  <button r-if="!$props.state.checked" type="button" class="action" part="check" @click="check()">{{ $props.text('action.check') }}</button>
+  <p r-if="status" class="status" part="status" tabindex="-1">{{ status }}</p>
 </div>
 </div>
 </template>

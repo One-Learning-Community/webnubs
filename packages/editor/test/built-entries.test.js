@@ -45,7 +45,11 @@ describe('the built entries', () => {
       expect(js, name).not.toContain('css-injected-by-js');
       expect(js, name).not.toMatch(/createElement\(\s*["']style["']\s*\)/);
     }
-    expect(read('editor.css')).toContain('rozie-sortable-aria-live');
+    // Compiled from the list's source, its rules are scoped: the scope in the stylesheet
+    // must be the one the script stamps on the list's elements, or no rule matches.
+    const scope = read('editor.css').match(/\.rozie-sortable-aria-live\[(data-v-[0-9a-f]+)\]/)?.[1];
+    expect(scope).toBeDefined();
+    expect(read('editor.js')).toContain(scope);
   });
 
   it('editor.js keeps vue external and bundles no viewer', () => {

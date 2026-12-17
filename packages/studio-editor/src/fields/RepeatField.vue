@@ -965,12 +965,18 @@ export default defineComponent({
 }
 
 /*
- * WHAT THE SORTABLE LIST'S OWN STYLESHEET DID, RESTATED HERE. The library injects its
- * stylesheet as an inline style element when it loads, and a content security policy
- * without `unsafe-inline` refuses it: grout-host's and the gallery's both do. Without
- * these two rules the spoken move messages print under the list and a lifted item looks
- * like any other. Clipped rather than `overflow: hidden`, which this file never uses.
+ * THE SORTABLE LIST'S TWO ESSENTIAL RULES, RESTATED HERE. The list's CSS is compiled into this
+ * package's stylesheet (RepeatField imports its source component, see the import), so these
+ * normally duplicate it. They stay for a consumer that loads the list's built entry instead,
+ * whose CSS arrives as a script-written style element that a content security policy without
+ * `unsafe-inline` refuses: without them the spoken move messages print under the list and a
+ * lifted item looks like any other. Clipped rather than `overflow: hidden`, which this file
+ * never uses. The list's own focus and lift ring takes the accent, not its default blue.
  */
+.wn-repeat {
+  --rozie-sortable-list-ring: var(--wn-accent);
+}
+
 .wn-repeat .rozie-sortable-aria-live {
   position: absolute;
   inline-size: 1px;

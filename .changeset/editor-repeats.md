@@ -7,8 +7,8 @@ Repeated fields are shorter and easier to keep track of.
 - A repeat whose items are big (a Markdown field, an asset, a nested repeat, or more than three
   fields) shows a numbered list of its items, titled from one of their fields, and one item's
   form at a time, headed "Cards: 4 of 8". A row whose item has a problem says "Needs attention",
-  and the editor's problem list, a publish refusal, or the host's `focusProblem(pointer)`
-  opens the item it names.
+  and choosing a problem in the "Not saved" list (the editor's own, or one from the host's
+  `problems` prop) or in a publish refusal opens the item it names.
 - Every other repeat shows one line per item: a grip, the item's number, its fields, and a red
   remove cross at the far right.
 - Move up and Move down are replaced by the grip: drag it, or focus it and press Space, the arrow

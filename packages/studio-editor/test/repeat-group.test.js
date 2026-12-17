@@ -374,6 +374,15 @@ describe('reordering by keyboard from the grip', () => {
     }
   });
 
+  it('gives the sortable list’s own ring the accent colour', () => {
+    mount({ formSchema: deckSchema(), config: deckOf(1), ready: true });
+
+    const style = getComputedStyle(group());
+    expect(style.getPropertyValue('--rozie-sortable-list-ring').trim()).toBe(
+      style.getPropertyValue('--wn-accent').trim(),
+    );
+  });
+
   it('shows that an item is lifted, in the accent colour', async () => {
     mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
 

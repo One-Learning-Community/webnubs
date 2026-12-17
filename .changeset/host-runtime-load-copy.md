@@ -1,5 +1,5 @@
 ---
-'@webnubs/host-runtime': patch
+'@webnubs/host-runtime': minor
 ---
 
 The viewer's notice for a widget that fails to mount now has two versions.

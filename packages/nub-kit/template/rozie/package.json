@@ -1,0 +1,50 @@
+{
+  "name": "__NUB_NAME__",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "__NUB_TITLE__: a Grout widget, generated from @webnubs/nub-kit.",
+  "license": "Apache-2.0",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "authoring",
+    "form-schema.json",
+    "custom-elements.json",
+    "grout.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "test": "vite build && vitest run --config vitest.config.ts && node --test test/distribution.test.mjs",
+    "webnubs:install": "install-nub .",
+    "workbench": "webnubs-workbench ."
+  },
+  "peerDependencies": {
+    "solid-js": "catalog:",
+    "@webnubs/widget-base": "workspace:*",
+    "@webnubs/markdown": "workspace:*"
+  },
+  "dependencies": {
+    "@webnubs/content-validate": "workspace:*",
+    "@webnubs/markdown-dom": "workspace:*",
+    "@rozie/runtime-solid": "0.11.3"
+  },
+  "devDependencies": {
+    "@rozie/unplugin": "0.14.0",
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/build-config": "workspace:*",
+    "@webnubs/nub-kit": "workspace:*",
+    "@webnubs/workbench": "workspace:*",
+    "playwright": "1.62.1",
+    "solid-js": "catalog:",
+    "vite": "8.2.1",
+    "vite-plugin-solid": "2.11.17",
+    "vitest": "4.1.10"
+  }
+}

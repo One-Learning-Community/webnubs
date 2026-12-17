@@ -15,6 +15,7 @@
 // widget-owned deadline is proven rather than asserted.
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { PROTOCOL_REVISION } from '@webnubs/widget-base';
 import { WidgetClass, suggestedTagName } from 'widget-under-test';
 import en from '../../src/messages/en.json' with { type: 'json' };
@@ -333,6 +334,31 @@ describe('pick', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining(`[${suggestedTagName}]`));
     expect(host.writes).toHaveLength(1);
     expect(one(element, '.status')).not.toBeNull();
+  });
+});
+
+describe('real mouse clicks', () => {
+  // A script's .click() fires no pointer events; a real click does. Rozie's r-keynav commits on a
+  // pointer press, so a skeleton that also listened for clicks would act twice on every real
+  // click. These run on every framework's skeleton, so none of them can.
+  test('a real click picks an option once, saved once', async () => {
+    const host = recordingHost();
+    const element = await mount(SAMPLE_CONFIG);
+    await userEvent.click(options(element)[0]);
+    await settle();
+    expect(pressed(element)).toEqual(pressedAt(0));
+    expect(host.writes).toEqual([pickRecord(OPTION_KEYS[0])]);
+  });
+
+  test('a second real click on the same option changes nothing', async () => {
+    const host = recordingHost();
+    const element = await mount(SAMPLE_CONFIG);
+    await userEvent.click(options(element)[0]);
+    await settle();
+    await userEvent.click(options(element)[0]);
+    await settle();
+    expect(pressed(element)).toEqual(pressedAt(0));
+    expect(host.writes).toEqual([pickRecord(OPTION_KEYS[0])]);
   });
 });
 

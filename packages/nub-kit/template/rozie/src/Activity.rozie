@@ -1,0 +1,77 @@
+<rozie name="Activity">
+<!--
+  __NUB_NAME__: a statement and two options. This file is the whole activity: what the learner
+  sees, what happens when they pick, and what gets saved and reported. src/index.js hands it the
+  protocol as props and turns its events into protocol calls, so nothing here talks to the host.
+
+  - Read the config and the catalog through $props.config and $props.text(key, values).
+  - Change state only by writing $model.state = { …new object… }. Every write is saved, and the
+    first one starts the attempt. Replace the object; don't mutate it. Saved state is the
+    learner's work, never UI-only state.
+  - Report with $emit('record', { verb, payload }) and $emit('announce', message). Also
+    available: $emit('finish') when the attempt is over, $emit('focus', { selector }) to focus
+    an element after the next render, and $emit('act') for an action that isn't saved state.
+
+  If you add keyboard movement with r-keynav, don't bind @keynav-commit next to @click. Rozie
+  commits on a pointer press as well, so a mouse click would act twice. Leave Enter and Space
+  to the buttons' own click.
+-->
+<props>
+{
+  config: { type: Object, required: true },
+  text: { type: Function, required: true },
+  state: { type: Object, model: true, default: () => ({ choice: null }) },
+  reducedMotion: { type: Boolean, default: false },
+  contrast: { type: String, default: 'normal' },
+}
+</props>
+
+<emits>
+{
+  record: { payload: '{ verb: string, payload: object }' },
+  announce: { payload: 'string' },
+}
+</emits>
+
+<components>
+{
+  // `@/markdown-dom` is an alias (vite.config.js): Rozie reads a package path here as a
+  // separately published compiled package, and leaves an `@/` path to the bundler.
+  Markdown: '@/markdown-dom/Markdown.rozie',
+}
+</components>
+
+<script>
+import { readOwn } from '@webnubs/widget-base/state'
+import { CHOICES } from './state.js'
+
+const statement = $computed(() => readOwn($props.config, 'statement') ?? '')
+const label = (name) => $props.text(`option.${name}`)
+const chosen = $computed(() =>
+  $props.state.choice === null ? '' : $props.text('status.chosen', { choice: label($props.state.choice) }),
+)
+
+/** The learner picked an option: the first pick starts the attempt. */
+const pick = (next) => {
+  if (next === $props.state.choice) return
+  $model.state = { choice: next }
+  $emit('record', {
+    verb: 'item.responded',
+    payload: { itemId: 'statement', itemKind: 'choice', response: next, judgement: 'unjudged' },
+  })
+  $emit('announce', $props.text('status.chosen', { choice: label(next) }))
+}
+</script>
+
+<template>
+<div class="activity">
+  <p class="statement" part="statement"><Markdown :source="statement" /></p>
+  <div class="options" part="options">
+    <button r-for="(name, i) in CHOICES" :key="i" type="button" class="option" part="option"
+      :aria-pressed="$props.state.choice === name ? 'true' : 'false'"
+      @click="pick(name)">{{ label(name) }}</button>
+  </div>
+  <p r-if="$props.state.choice !== null" class="status" part="status">{{ chosen }}</p>
+</div>
+</template>
+</rozie>

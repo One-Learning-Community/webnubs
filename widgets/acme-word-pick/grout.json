@@ -10,7 +10,7 @@
   },
   "externals": [
     "@webnubs/markdown",
-    "@webnubs/widget-base/solid",
+    "@webnubs/widget-base/rozie",
     "@webnubs/widget-base/state",
     "solid-js",
     "solid-js/web"

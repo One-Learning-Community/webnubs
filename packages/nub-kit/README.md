@@ -1,9 +1,9 @@
 # @webnubs/nub-kit
 
 The nub kit makes a new Grout widget that builds and passes its own tests, conformance
-included, before anyone writes its behaviour. It is a pair of starter templates (one in Lit, one
-in Solid), a generator that copies one of them, and the distribution checks every generated widget
-runs. Both templates are the same small widget: a statement and two options, Agree and Disagree.
+included, before anyone writes its behaviour. It is three starter templates (Lit, Solid, and
+Rozie compiled to Solid), a generator that copies one of them, and the distribution checks every generated widget
+runs. All three templates are the same small widget: a statement and two options, Agree and Disagree.
 Three of this repository's widgets began as kit widgets: `widgets/fill-blanks`,
 `widgets/matching` and `widgets/true-false`.
 
@@ -15,11 +15,12 @@ schema, and is not a workspace member.
 ```sh
 node packages/nub-kit/bin/new-nub.mjs acme-<name> --title "<Title>"                      # Lit
 node packages/nub-kit/bin/new-nub.mjs acme-<name> --title "<Title>" --framework solid    # Solid
+node packages/nub-kit/bin/new-nub.mjs acme-<name> --title "<Title>" --framework rozie    # Rozie
 pnpm install
 pnpm --filter acme-<name> test
 ```
 
-`--framework` is `lit` (the default) or `solid`; anything else is refused, naming both.
+`--framework` is `lit` (the default), `solid` or `rozie`; anything else is refused, naming all three.
 
 A widget's name is its vendor's prefix and at least one more word (MODULE-012): `acme-` is the
 vendor, `<name>` the widget. Use your own prefix; the generator refuses a name with no prefix.
@@ -67,14 +68,28 @@ document, and a click from inside a shadow root arrives there retargeted to the 
 Authored Markdown goes through `@webnubs/markdown-dom` in a `createMemo`, which keeps the same
 nodes until the source text changes.
 
-The two skeletons are each under 100 lines, and they do the same thing, so the behaviour tests
+**Rozie: write one `.rozie` file, never Solid.** `src/Activity.rozie` is the whole activity, in
+Rozie's Vue-like single-file format, compiled to Solid. `src/index.js` is about 15 lines of glue
+nobody needs to edit: the declaration, passed to `defineRozieWidget` from
+`@webnubs/widget-base/rozie`. The bridge hands the view `config`, `text`, a two-way `state`,
+`reducedMotion` and `contrast`, and turns the view's events into the protocol. Writing
+`$model.state = next` saves and begins the attempt; `$emit('record', { verb, payload })` and
+`$emit('announce', message)` report, and `finish`, `focus` and `act` cover the rest. Rozie checks
+the view as it compiles: writing to a prop, a misspelt event or a missing loop key is caught
+before anything runs. Authored Markdown goes through the shared `Markdown.rozie` from
+`@webnubs/markdown-dom`, reached through an `@/markdown-dom` alias in `vite.config.js`, because
+Rozie reads a package path in `<components>` as a separately published compiled package. Don't
+bind `@keynav-commit` beside `@click` in an `r-keynav` group: Rozie commits on a pointer press,
+so a mouse click would act twice.
+
+The three skeletons are each under 100 lines, and they do the same thing, so the behaviour tests
 are one file that does not know which of them it is testing.
 
 ## Layout
 
 ```
 template/
-  shared/                 copied for both frameworks
+  shared/                 copied for every framework
     form-schema.json      the authoring contract: 2020-12, configVersion, x-grout annotations
     authoring/en.json     the field catalog: what an author sees in the form (FORM-028)
     src/messages/en.json  the runtime catalog: what a learner sees
@@ -91,6 +106,10 @@ template/
   solid/                  copied over shared/ for --framework solid
     src/index.jsx, package.json, vite.config.js.tmpl (adds vite-plugin-solid),
     vitest.config.ts (Solid pre-bundled, `environment: 'node'`), custom-elements.json
+  rozie/                  copied over shared/ for --framework rozie
+    src/Activity.rozie (the activity), src/index.js (glue), package.json (adds Rozie),
+    vite.config.js.tmpl (Rozie's options and the `@/markdown-dom` alias), vitest.config.ts
+    (Solid and Rozie's runtime pre-bundled), custom-elements.json
 ```
 
 A generated widget is the two merged:

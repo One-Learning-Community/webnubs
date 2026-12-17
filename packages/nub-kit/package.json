@@ -26,6 +26,8 @@
     "playwright": "1.62.1"
   },
   "devDependencies": {
+    "@rozie/runtime-solid": "0.11.3",
+    "@rozie/unplugin": "0.14.0",
     "@vitest/browser-playwright": "4.1.10",
     "@webnubs/markdown": "workspace:*",
     "@webnubs/markdown-dom": "workspace:*",

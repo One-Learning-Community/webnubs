@@ -2,7 +2,7 @@
 // Generate a new nub (a widget package) from the kit's template.
 //
 //   node packages/nub-kit/bin/new-nub.mjs <name> [--title <text>] [--into <dir>]
-//                                         [--framework lit|solid]
+//                                         [--framework lit|solid|rozie]
 //
 // Copies `packages/nub-kit/template/shared/` and then `template/<framework>/` (Lit by default)
 // into `<into>/<name>/`, substituting three tokens in every
@@ -40,7 +40,7 @@ import { registerWidget } from '../src/vitest-entries.mjs';
 
 const KIT = resolve(import.meta.dirname, '..');
 const TEMPLATE = join(KIT, 'template');
-const FRAMEWORKS = Object.freeze(['lit', 'solid']);
+const FRAMEWORKS = Object.freeze(['lit', 'solid', 'rozie']);
 const REPO = resolve(KIT, '..', '..');
 
 const NAME_PATTERN = /^[a-z][a-z0-9]*-[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -86,7 +86,9 @@ function parseArgs(argv) {
   }
   if (name === undefined) refuse('a nub name is required.');
   if (!FRAMEWORKS.includes(framework)) {
-    refuse(`"${framework}" is not a framework. Choose ${FRAMEWORKS.join(' or ')}.`);
+    refuse(
+      `"${framework}" is not a framework. Choose ${FRAMEWORKS.slice(0, -1).join(', ')} or ${FRAMEWORKS.at(-1)}.`,
+    );
   }
   return { name, title, into, framework };
 }

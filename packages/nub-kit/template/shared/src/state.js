@@ -9,6 +9,8 @@ export const CHOICES = Object.freeze(['agree', 'disagree']);
 
 export const state = Object.freeze({
   version: 1,
+  /** Before anything is saved: no choice. The Rozie bridge starts from this; Lit and Solid don't read it. */
+  initial: { choice: null },
   encode: (model) => ({ choice: model.choice }),
   decode(payload) {
     if (!hasExactKeys(payload, ['choice'])) return undefined;

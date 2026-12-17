@@ -55,9 +55,9 @@ import {
 const KIT = resolve(import.meta.dirname, '..');
 const GENERATOR = join(KIT, 'bin', 'new-nub.mjs');
 const TEMPLATE = join(KIT, 'template');
-const FRAMEWORKS = ['lit', 'solid'];
+const FRAMEWORKS = ['lit', 'solid', 'rozie'];
 /** The skeleton's entry file, by framework. */
-const ENTRY = { lit: 'src/index.js', solid: 'src/index.jsx' };
+const ENTRY = { lit: 'src/index.js', solid: 'src/index.jsx', rozie: 'src/index.js' };
 const KIT_BIN = join(KIT, 'node_modules', '.bin');
 const RESULTS = join(KIT, 'test-results');
 
@@ -191,13 +191,14 @@ describe('refusals: exit 2 and nothing written', () => {
     });
   }
 
-  test('an unknown framework is refused, naming the two that exist', () => {
+  test('an unknown framework is refused, naming the three that exist', () => {
     const into = scratchDir('refusal');
     const result = generate(['acme-thing', '--framework', 'vue', '--into', into]);
     assert.equal(result.status, 2, result.stderr);
     assert.match(result.stderr, /"vue" is not a framework/);
     assert.match(result.stderr, /\blit\b/);
     assert.match(result.stderr, /\bsolid\b/);
+    assert.match(result.stderr, /\brozie\b/);
   });
 
   test('an existing target is refused and left untouched', () => {
@@ -266,11 +267,12 @@ describe('names: any vendor prefix', () => {
   });
 });
 
-describe('the two skeletons', () => {
+describe('the three skeletons', () => {
   const generated = {};
   for (const [framework, args] of [
     ['lit', []],
     ['solid', ['--framework', 'solid']],
+    ['rozie', ['--framework', 'rozie']],
   ]) {
     const into = scratchDir(`skeleton-${framework}`);
     const result = generate(['acme-skel', ...args, '--into', into]);
@@ -285,6 +287,32 @@ describe('the two skeletons', () => {
     assert.ok(!files.includes('src/index.jsx'));
     assert.match(entry('lit'), /from '@webnubs\/widget-base\/lit';/);
     assert.doesNotMatch(entry('lit'), /solid/);
+  });
+
+  test('--framework rozie writes src/index.js on the Rozie bridge, with no JSX, and the view in src/Activity.rozie', () => {
+    const files = walk(generated.rozie);
+    assert.ok(files.includes('src/index.js'));
+    assert.ok(files.includes('src/Activity.rozie'));
+    assert.ok(!files.includes('src/index.jsx'));
+    const source = entry('rozie');
+    assert.match(source, /from '@webnubs\/widget-base\/rozie';/);
+    assert.match(source, /from '\.\/Activity\.rozie';/);
+    assert.doesNotMatch(source, /<\w/, 'index.js holds JSX');
+    assert.doesNotMatch(source, /from 'solid-js/);
+    assert.doesNotMatch(source, /from 'lit/);
+    const view = readFileSync(join(generated.rozie, 'src/Activity.rozie'), 'utf8');
+    assert.match(view, /<emits>/);
+    assert.doesNotMatch(view, /@keynav-commit=/);
+    const manifest = JSON.parse(readFileSync(join(generated.rozie, 'package.json'), 'utf8'));
+    assert.equal(manifest.dependencies['@rozie/runtime-solid'], '0.11.3');
+    assert.equal(manifest.devDependencies['@rozie/unplugin'], '0.14.0');
+    const vite = readFileSync(join(generated.rozie, 'vite.config.js'), 'utf8');
+    assert.match(vite, /sidecar: false/);
+    assert.match(vite, /styleTarget: 'root'/);
+    assert.match(
+      readFileSync(join(generated.rozie, 'vitest.config.ts'), 'utf8'),
+      /'@rozie\/runtime-solid'/,
+    );
   });
 
   test('--framework solid writes src/index.jsx on the Solid adapter, importing no lit', () => {
@@ -769,9 +797,11 @@ for (const framework of FRAMEWORKS)
       assert.match(source, /export const suggestedTagName = 'acme-kit-probe';/);
       assert.match(
         source,
-        framework === 'lit'
-          ? /class AcmeKitProbe extends WebNubsElement/
-          : /const AcmeKitProbe = defineSolidWidget\(/,
+        {
+          lit: /class AcmeKitProbe extends WebNubsElement/,
+          solid: /const AcmeKitProbe = defineSolidWidget\(/,
+          rozie: /const AcmeKitProbe = defineRozieWidget\(/,
+        }[framework],
       );
       assert.match(source, /export \{ AcmeKitProbe as WidgetClass \}/);
 
@@ -792,7 +822,7 @@ for (const framework of FRAMEWORKS)
       // is a name the probe must not define for itself, so a function added to the runtime is
       // covered here without this test changing.
       const source = readFileSync(join(nub, entry), 'utf8');
-      const base = framework === 'lit' ? '@webnubs/widget-base/lit' : '@webnubs/widget-base/solid';
+      const base = `@webnubs/widget-base/${framework}`;
       assert.match(source, new RegExp(`from '${base.replaceAll('/', '\\/')}';`));
       const names = [];
       for (const specifier of ['@webnubs/widget-base/state', '@webnubs/widget-base/text']) {

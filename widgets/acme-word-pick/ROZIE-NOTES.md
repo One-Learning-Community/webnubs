@@ -43,6 +43,32 @@ in Chromium, Firefox and WebKit, plain and isolated, and so do the packaging and
 checks. Two builds are byte-for-byte identical. The bundle is 70.2 kB, or 19.5 kB gzipped. That
 is about 1 kB gzipped more than before, mostly the new styles.
 
+## Update, later on 16 December: the whole nub in Rozie
+
+In the spike only the view was in Rozie. The state, scoring and telemetry were hand-written Solid
+in `index.jsx`, which is the part Rozie should make safe. So widget-base gained a shared bridge,
+`defineRozieWidget()` in `@webnubs/widget-base/rozie`, and acme-word-pick moved onto it.
+
+- `WordPick.rozie` is now the whole nub. It gets `config`, `text`, a two-way `state`,
+  `reducedMotion` and `contrast` as props.
+- It reports through events: `record`, `announce`, `finish` and `focus`.
+- Writing `$model.state` saves, and the first write begins the attempt.
+- `src/index.js` is 37 lines of declaration. There's no `createSignal` anywhere.
+- `new-nub --framework rozie` now generates a nub built the same way.
+
+Three things about Rozie came out of this, for its own list:
+
+1. **`<components>` can't name a `.rozie` file in another workspace package.** Rozie reads a
+   package path there as a separately published compiled package (`@webnubs/markdown-dom-solid`),
+   and a component imported in `<script>` can't be used as a template tag (ROZ920). We work around
+   it with an `@/markdown-dom` alias, which Rozie leaves to the bundler. A Rozie option, or
+   resolving package paths through the bundler as script imports now do, would remove the alias.
+2. **A loop keyed by its own value imports `@solid-primitives/keyed`** on the Solid target. A
+   consumer without that package fails to build. Keying by index avoids it, with a ROZ301
+   warning.
+3. **`@keynav-commit` fires on `pointerdown`**, not on `click`, as described above. The
+   template's comment tells authors not to bind it next to `@click`.
+
 Everything below is the original write-up, against Rozie 0.13.1.
 
 ## What we're trying to do

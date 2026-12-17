@@ -68,8 +68,8 @@ function firstClassSelector(css) {
 }
 
 /** Every double-quoted JavaScript string literal in the module that is long enough to be CSS. */
-function longStringLiterals(code) {
-  return code.match(/"(?:[^"\\\n]|\\.)*"/g)?.filter((s) => s.length > 200) ?? [];
+function stringLiterals(code) {
+  return code.match(/"(?:[^"\\\n]|\\.)*"/g) ?? [];
 }
 
 describe('widget stylesheets are inlined into the built module', () => {
@@ -111,7 +111,10 @@ describe('widget stylesheets are inlined into the built module', () => {
     it('carries the stylesheet, without any CSS comment inside it', () => {
       const built = builtModule();
       const selector = firstClassSelector(css);
-      const holding = longStringLiterals(built).filter((s) => s.includes(selector));
+      // A literal holding the selector followed by its rule. Not a length floor alone: a widget
+      // whose view styles live in a `.rozie` <style> block (acme-word-pick) ships a short shell
+      // stylesheet of its own.
+      const holding = stringLiterals(built).filter((s) => s.includes(`${selector}{`));
       expect(holding.length, `no string literal in the module holds ${selector}`).toBeGreaterThan(
         0,
       );

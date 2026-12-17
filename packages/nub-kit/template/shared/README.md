@@ -51,7 +51,8 @@ widget-owned deadline of `stateDeadlineMs` (5 000 ms by default, CHANNEL-014), a
 on a write.
 
 The envelope, the bounded calls and the discard report belong to the widget base; the nub keeps
-only its payload, in `src/state.js` (`encode` and `decode`). A nub imports its framework,
+only its payload, in `src/state.js` (`encode` and `decode`, and `initial`, the state a Rozie
+nub starts from). A nub imports its framework,
 `@webnubs/markdown` and the `@webnubs/widget-base` exports, and nothing else host-provided (see
 the kit's README).
 

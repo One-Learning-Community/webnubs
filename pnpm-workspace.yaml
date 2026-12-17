@@ -40,3 +40,9 @@ catalog:
   # host TypeScript, and typescript-eslint@8.67.0's `<6.1.0` peer ceiling is what
   # keeps the type-aware lint rules — and therefore the `unsafeHTML` ban — switched on.
   vue-tsc: 3.3.10
+
+minimumReleaseAgeExclude:
+  - '@rozie/core@0.14.0'
+  - '@rozie/runtime-keynav-core@0.11.3'
+  - '@rozie/runtime-solid@0.11.3'
+  - '@rozie/unplugin@0.14.0'

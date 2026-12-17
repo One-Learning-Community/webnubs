@@ -181,3 +181,27 @@ test('a widget that does not import the shared UI sheet is not charged for its t
     ['src/styles.css'],
   );
 });
+
+test("a Rozie view's <style> blocks are checked as one of the widget's stylesheets", () => {
+  const root = mkdtempSync(join(tmpdir(), 'nub-'));
+  mkdirSync(join(root, 'src'));
+  writeFileSync(join(root, 'src', 'styles.css'), '.a{color:var(--wn-fg, inherit)}');
+  writeFileSync(
+    join(root, 'src', 'View.rozie'),
+    '<rozie name="View">\n<template><p class="b"></p></template>\n' +
+      '<style>\n.b { border-radius: var(--wn-radius, 4px); }\n</style>\n</rozie>\n',
+  );
+  const sheets = stylesheetsOf(root);
+  assert.deepEqual(
+    sheets.map(({ label }) => label),
+    ['src/View.rozie', 'src/styles.css'],
+  );
+  assert.equal(sheets[0].text.trim(), '.b { border-radius: var(--wn-radius, 4px); }');
+  assert.deepEqual(
+    checkTokenUse(sheets, {
+      '--wn-fg': { type: 'color', description: 'Text.', default: 'inherit' },
+      '--wn-radius': { type: 'length', description: 'Corners.', default: '4px' },
+    }),
+    [],
+  );
+});

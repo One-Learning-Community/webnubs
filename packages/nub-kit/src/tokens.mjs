@@ -161,7 +161,8 @@ export function checkTokenUse(css, tokens, label = 'the CSS') {
 }
 
 /**
- * Every stylesheet a widget ships: each `.css` file under `src/`, and any stylesheet its source
+ * Every stylesheet a widget ships: each `.css` file under `src/`, the `<style>` blocks of each
+ * `.rozie` view under `src/` (Rozie compiles them into the widget's shadow root), and any stylesheet its source
  * imports with `?inline` from outside `src/` (true-false-solid takes true-false's), and widget-base's
  * shared UI sheet when the source imports `uiStyleSheet` or `UI_CSS` from `@webnubs/widget-base/ui`
  * (labelled `widget-base: UI_CSS`), because every token that sheet reads resolves in this
@@ -174,12 +175,19 @@ export function stylesheetsOf(root) {
   const src = join(root, 'src');
   if (!existsSync(src)) return [];
   const files = new Set();
+  const views = [];
   let adoptsUiSheet = false;
   const require = createRequire(join(root, 'package.json'));
   for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
     const file = join(entry.parentPath, entry.name);
     if (entry.name.endsWith('.css')) files.add(file);
+    if (entry.name.endsWith('.rozie')) {
+      const text = [...readFileSync(file, 'utf8').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
+        .map(([, css]) => css)
+        .join('\n');
+      if (text) views.push({ label: relative(root, file), text });
+    }
     if (!/\.(?:m?js|jsx|ts|tsx)$/.test(entry.name)) continue;
     const source = readFileSync(file, 'utf8');
     if (UI_IMPORT.test(source)) adoptsUiSheet = true;
@@ -198,6 +206,7 @@ export function stylesheetsOf(root) {
   const sheets = [...files]
     .filter((file) => existsSync(file))
     .map((file) => ({ label: relative(root, file), text: readFileSync(file, 'utf8') }))
+    .concat(views)
     .sort((a, b) => (a.label < b.label ? -1 : 1));
   if (adoptsUiSheet) sheets.push({ label: 'widget-base: UI_CSS', text: UI_CSS });
   return sheets;

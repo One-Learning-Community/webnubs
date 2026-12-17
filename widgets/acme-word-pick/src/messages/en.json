@@ -1,0 +1,13 @@
+{
+  "acme-word-pick.passage.label": "Words in the passage. Use the arrow keys to move between words and Space to pick one.",
+  "acme-word-pick.action.check": "Check",
+  "acme-word-pick.mark.hit": "correct",
+  "acme-word-pick.mark.missed": "missed",
+  "acme-word-pick.mark.wrong": "not one of them",
+  "acme-word-pick.status.result": "You found {hits} of {total}, with {wrong} wrong.",
+  "acme-word-pick.check.noTargets": "Mark at least one word in the passage with [square brackets].",
+  "acme-word-pick.empty.heading": "This activity has no content yet",
+  "acme-word-pick.empty.body": "Nothing has been configured for this activity, so there is nothing to do here yet.",
+  "acme-word-pick.error.heading": "This activity could not be loaded",
+  "acme-word-pick.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know."
+}

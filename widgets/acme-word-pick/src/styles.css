@@ -1,0 +1,14 @@
+/* acme-word-pick's shell: the host box and the prompt. The passage, words and buttons are styled
+   by the `<style>` block in WordPick.rozie, which Rozie adopts into this same shadow root. No
+   media query: reduced motion and contrast arrive as pushed properties (A11Y-011, A11Y-012),
+   applied as classes on `.root`. */
+:host {
+  display: block;
+}
+.root {
+  color: var(--wn-fg, inherit);
+  background: var(--wn-surface, transparent);
+}
+.prompt {
+  margin: 0 0 0.75em;
+}

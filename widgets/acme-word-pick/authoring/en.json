@@ -1,0 +1,7 @@
+{
+  "acme-word-pick.name": "Pick the words",
+  "acme-word-pick.prompt.label": "Prompt",
+  "acme-word-pick.prompt.description": "What the learner looks for, such as \"Pick every verb.\" Inline Markdown: emphasis, code and https links.",
+  "acme-word-pick.passage.label": "Passage",
+  "acme-word-pick.passage.description": "The text the learner picks from. Put each right answer in square brackets: The fox [jumps] over the dog."
+}

@@ -1,0 +1,7 @@
+{
+  "label": "Default",
+  "config": {
+    "prompt": "Pick every **verb**.",
+    "passage": "The quick fox [jumps] over the lazy dog, then [runs] into the woods and [hides]."
+  }
+}

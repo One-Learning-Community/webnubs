@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nub:acme-word-pick",
+  "title": "Pick the words",
+  "x-grout": { "name": "acme-word-pick.name" },
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["prompt", "passage"],
+  "properties": {
+    "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "acme-word-pick.prompt.label",
+        "description": "acme-word-pick.prompt.description",
+        "field": "markdown-inline",
+        "order": 10
+      }
+    },
+    "passage": {
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "acme-word-pick.passage.label",
+        "description": "acme-word-pick.passage.description",
+        "field": "string",
+        "order": 20
+      }
+    }
+  }
+}

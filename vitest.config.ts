@@ -177,6 +177,7 @@ const BROWSER_INCLUDE = [
   'widgets/true-false/test/browser/**/*.test.js',
   // The Solid build of true-false, which also runs the Lit build tests against itself.
   'widgets/true-false-solid/test/browser/**/*.test.js',
+  'widgets/acme-word-pick/test/browser/**/*.test.js',
   'packages/markdown/test/math.test.js',
   'packages/markdown/test/no-html.test.js',
   'packages/markdown/test/src-dist-stability.test.js',
@@ -239,6 +240,7 @@ export default defineConfig({
       './widgets/matching/vitest.config.ts',
       './widgets/true-false/vitest.config.ts',
       './widgets/true-false-solid/vitest.config.ts',
+      './widgets/acme-word-pick/vitest.config.ts',
     ],
   },
 });

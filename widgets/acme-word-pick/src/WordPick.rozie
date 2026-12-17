@@ -1,0 +1,134 @@
+<rozie name="WordPick">
+<!--
+  The whole of acme-word-pick's view, compiled by Rozie's Solid target. It knows
+  nothing of Grout: it takes words and text and emits `toggle` and `check`. The wrapper
+  (src/index.jsx) owns state, saving and telemetry.
+
+  Keyboard: one tab stop for the passage; arrows move between words (roving tabindex,
+  compiled from r-keynav), Space or Enter toggles. No @keynav-commit on purpose: with one
+  bound, r-keynav also commits on a real pointer click, so @click and the commit both fire
+  and every mouse click toggles twice. Without it (Rozie 0.14+), Enter is left to the
+  button, so its native click is the one path for mouse, Enter, Space and assistive tech.
+
+  The <style> block below is compiled with Rozie's `styleTarget: 'root'`, so it lands in the
+  widget's shadow root as an adopted sheet, never in the page's head. A mark is shown by its
+  border and decoration as well as its hidden label, never by colour alone.
+-->
+<props>
+{
+  lead: { type: String, default: '' },
+  words: { type: Array, default: () => [] },
+  picked: { type: Array, default: () => [] },
+  marks: { type: Array, default: () => [] },
+  locked: { type: Boolean, default: false },
+  groupLabel: { type: String, default: '' },
+  markLabels: { type: Object, default: () => ({}) },
+  checkLabel: { type: String, default: '' },
+  status: { type: String, default: '' },
+}
+</props>
+
+<data>
+{
+  active: 0,
+}
+</data>
+
+<script>
+const toggle = (i) => {
+  if ($props.locked) return
+  $data.active = i
+  $emit('toggle', i)
+}
+const markClass = (i) => $props.marks[i] ? 'mark-' + $props.marks[i] : ''
+</script>
+
+<template>
+<div class="word-pick">
+<p class="passage" part="passage" role="group" :aria-label="$props.groupLabel"
+   r-keynav:tabindex.both="$data.active" :source="$props.words">{{ $props.lead }}<span r-for="(w, i) in $props.words" :key="i" class="token"><button type="button"
+        :class="'word ' + markClass(i)" part="word"
+        :aria-pressed="$props.picked[i] ? 'true' : 'false'"
+        :aria-disabled="$props.locked ? 'true' : null"
+        r-keynav-item="{ label: w.text }"
+        @click="toggle(i)">{{ w.text }}<span r-if="$props.marks[i]" class="visually-hidden"> ({{ $props.markLabels[$props.marks[i]] }})</span></button>{{ w.after }}</span></p>
+<div class="actions">
+  <button r-if="!$props.locked" type="button" class="action" part="check" @click="$emit('check')">{{ $props.checkLabel }}</button>
+  <p r-if="$props.status" class="status" part="status">{{ $props.status }}</p>
+</div>
+</div>
+</template>
+
+<style>
+.passage {
+  margin: 0 0 0.75em;
+  line-height: 2.4;
+}
+.word {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0.25em 0.4em;
+  font: inherit;
+  color: inherit;
+  background: var(--wn-surface, transparent);
+  border: var(--wn-border-width, 1px) dashed transparent;
+  border-radius: var(--wn-radius, 4px);
+  cursor: pointer;
+  transition: border-color var(--wn-motion-duration, 150ms);
+}
+.word:hover {
+  border-color: currentColor;
+}
+.word[aria-pressed='true'] {
+  font-weight: bold;
+  border: calc(var(--wn-border-width, 1px) + 1px) solid currentColor;
+}
+.word[aria-disabled='true'] {
+  cursor: default;
+}
+.word:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+.mark-hit {
+  text-decoration: underline;
+}
+.mark-wrong {
+  text-decoration: line-through;
+}
+.mark-missed {
+  border: calc(var(--wn-border-width, 1px) + 1px) dashed currentColor;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75em;
+}
+.action {
+  min-block-size: 44px;
+  padding: 0.5em 1em;
+  font: inherit;
+  color: inherit;
+  background: var(--wn-surface, transparent);
+  border: var(--wn-border-width, 1px) solid currentColor;
+  border-radius: var(--wn-radius, 4px);
+  cursor: pointer;
+}
+.action:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+.status {
+  margin: 0;
+}
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+</style>
+</rozie>

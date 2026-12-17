@@ -1,0 +1,40 @@
+<rozie name="Markdown" inherit-attrs="false" inherit-listeners="false">
+<!--
+  Authored Markdown in a Rozie view: `inline()` for a line of text (a span), `block()` when
+  `block` is set (a div). The nodes come from this package's own closed renderers and go into a
+  ref with `replaceChildren`, so no markup string is ever formed from authored content, and a
+  link the https-only policy refuses is dropped. It renders again whenever `source` changes.
+
+  Imported by a Rozie nub as `@webnubs/markdown-dom/Markdown.rozie` and compiled with the nub, so
+  this package itself stays framework-free for everyone who doesn't use it.
+-->
+<props>
+{
+  source: { type: String, default: '' },
+  block: { type: Boolean, default: false },
+}
+</props>
+
+<script>
+import { block as renderBlock, httpsOnly, inline } from './render.js'
+
+const draw = () => {
+  if (!$refs.out) return
+  const render = $props.block ? renderBlock : inline
+  $refs.out.replaceChildren(render($props.source, { urlPolicy: httpsOnly }))
+}
+
+$onMount(() => {
+  draw()
+})
+
+$watch(() => $props.source, () => {
+  draw()
+})
+</script>
+
+<template>
+<div r-if="$props.block" class="md" ref="out"></div>
+<span r-else class="md" ref="out"></span>
+</template>
+</rozie>

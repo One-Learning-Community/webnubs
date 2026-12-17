@@ -19,13 +19,28 @@
   ],
   "exports": {
     ".": "./src/render.js",
+    "./Markdown.rozie": "./src/Markdown.rozie",
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "@webnubs/markdown": "workspace:*"
+    "@webnubs/markdown": "workspace:*",
+    "@rozie/runtime-solid": "0.11.3",
+    "solid-js": "catalog:"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "4.1.10",
-    "@webnubs/markdown": "workspace:*"
+    "@webnubs/markdown": "workspace:*",
+    "@rozie/runtime-solid": "0.11.3",
+    "@rozie/unplugin": "0.14.0",
+    "solid-js": "catalog:",
+    "vite-plugin-solid": "2.11.17"
+  },
+  "peerDependenciesMeta": {
+    "@rozie/runtime-solid": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
   }
 }

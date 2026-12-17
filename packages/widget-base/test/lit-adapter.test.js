@@ -9,8 +9,10 @@ import { HOST_ABSENT_PART } from '../src/host-absent-notice.js';
 import { WebNubsElement } from '../src/lit.js';
 import { preferenceStyleSheet } from '../src/preferences.js';
 
-const schema = { required: ['prompt'] };
-const validate = (config) => ({ valid: typeof config?.prompt === 'string' });
+// The widget's own rule. Settings validity against a form schema is the host's (FORM-055), so
+// a rule a widget enforces itself is an extra check.
+const needsPrompt = (config) =>
+  typeof config?.prompt === 'string' ? [] : [{ pointer: '', key: 'check.invalid' }];
 
 const catalog = {
   'acme-tally.action': 'Add one',
@@ -24,8 +26,7 @@ const catalog = {
 class Tally extends WebNubsElement {
   static widgetName = 'acme-tally';
   static capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
-  static schema = schema;
-  static validate = validate;
+  static extraChecks = needsPrompt;
   static catalog = catalog;
   static state = {
     version: 1,
@@ -141,8 +142,7 @@ describe('a widget on the new contract', () => {
     // No widgetName and no catalogPrefix: render names the widget by its tag, so the check must
     // too, or the author reads the base's fallback where the learner reads the widget's words.
     class Unnamed extends WebNubsElement {
-      static schema = schema;
-      static validate = validate;
+      static extraChecks = needsPrompt;
       static empty = (config) => config.prompt === '';
       static catalog = { 'lit-adapter-unnamed.check.empty': 'Write a prompt first.' };
     }
@@ -188,6 +188,25 @@ describe('a widget on the new contract', () => {
     recordingHost();
     const element = await mount(Tally, { config: { other: 1 } });
     expect(one(element, '.notice')?.textContent).toContain('Cannot load');
+  });
+
+  it('shows the error notice, logging once, when renderActivity throws on settings it trusted', async () => {
+    // Content that skipped the host's settings check (FORM-055): the widget reads a shape its
+    // schema promised and gets something else. The learner sees the notice, not a blank.
+    class Brittle extends Tally {
+      renderActivity() {
+        return html`<p class="cards">${this.config.cards.length}</p>`;
+      }
+    }
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    recordingHost();
+    const element = await mount(Brittle, { config: { prompt: 'p', cards: null } });
+    expect(one(element, '.notice')?.textContent).toContain('Cannot load');
+    expect(one(element, '.cards')).toBeNull();
+    element.contrast = 'more';
+    await settle(element);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(String(errors.mock.calls[0][0])).toContain('[acme-tally]');
   });
 
   it('shows the activity inside a root carrying lang and dir', async () => {

@@ -21,8 +21,8 @@ let cleanups = 0;
 const definition = {
   name: 'acme-tally',
   capabilities: Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']),
-  schema: { required: ['prompt'] },
-  validate: (config) => ({ valid: typeof config?.prompt === 'string' }),
+  extraChecks: (config) =>
+    typeof config?.prompt === 'string' ? [] : [{ pointer: '', key: 'check.invalid' }],
   catalog,
   state: {
     version: 1,
@@ -153,6 +153,30 @@ describe('defineSolidWidget', () => {
     const element = await mount();
     expect(one(element, '.notice')?.textContent).toContain('Nothing yet');
     expect(one(element, '.action')).toBeNull();
+  });
+
+  it('shows the error notice, logging once, when the component throws on settings it trusted', async () => {
+    // Content that skipped the host's settings check (FORM-055).
+    function Brittle(w) {
+      const cards = document.createElement('p');
+      cards.className = 'cards';
+      cards.textContent = String(w.config().cards.length);
+      return cards;
+    }
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    recordingHost();
+    const tag = nextTag();
+    customElements.define(tag, class extends defineSolidWidget(definition, Brittle) {});
+    const element = document.createElement(tag);
+    Object.assign(element, { contentInstanceId: 'i-1', widgetId: 'w-1' });
+    element.config = { prompt: 'p', cards: null };
+    document.body.append(element);
+    mounted.push(element);
+    await settle();
+    expect(one(element, '.notice')?.textContent).toContain('Cannot load');
+    expect(one(element, '.cards')).toBeNull();
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(String(errors.mock.calls[0][0])).toContain('[acme-tally]');
   });
 
   it('shows the error notice for an invalid config', async () => {

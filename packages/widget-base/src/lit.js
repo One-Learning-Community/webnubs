@@ -6,7 +6,6 @@
 //     class Tally extends WebNubsElement {
 //       static widgetName = 'acme-tally';          // its suggested tag name
 //       static capabilities = capabilities;          // the services it calls (CHANNEL-007)
-//       static schema = formSchema;                  // and `static validate`, the checker
 //       static catalog = en;                         // its runtime text
 //       static state = { version: 1, encode, decode }; // or { read, write }: see ./core.js
 //       static unconfigured = 'blank';               // optional: what shows before config
@@ -56,8 +55,6 @@ function definitionOf(widget, fallbackName) {
     name: widget.widgetName ?? fallbackName,
     capabilities: widget.capabilities,
     revision: widget.protocolRevision,
-    schema: widget.schema,
-    validate: widget.validate,
     catalog: widget.catalog,
     catalogPrefix: widget.catalogPrefix,
     state: widget.state,
@@ -65,7 +62,6 @@ function definitionOf(widget, fallbackName) {
     empty: widget.empty,
     emptyPointer: widget.emptyPointer,
     extraChecks: widget.extraChecks,
-    hostDecidedKeywords: widget.hostDecidedKeywords,
     focusTarget: widget.focusTarget,
   };
 }
@@ -323,13 +319,27 @@ export class WebNubsElement extends LitElement {
     const view = core.view();
     const content =
       view === 'ready'
-        ? this.renderActivity()
+        ? this.#renderActivityOrNotice()
         : view === 'blank'
           ? nothing
           : this.#renderNotice(view === 'empty' ? 'empty' : 'error');
     return html`<div class=${core.rootClass} lang=${core.language} dir=${core.dir}>
       ${content}
     </div>`;
+  }
+
+  /**
+   * The activity, or the error notice when drawing it throws. The settings were trusted (the
+   * host checked them, FORM-055), so a throw means content reached this page that skipped that
+   * check; the learner gets the notice, never an exception or a blank widget.
+   */
+  #renderActivityOrNotice() {
+    try {
+      return this.renderActivity();
+    } catch (error) {
+      this.#core.renderFailed(error);
+      return this.#renderNotice('error');
+    }
   }
 
   /**

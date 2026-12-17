@@ -57,9 +57,10 @@ In Lit, extend `WebNubsElement` from `./lit` and write `renderActivity()`. In So
 
 What a widget declares:
 
-- `widgetName` (`name` in Solid), `capabilities` (the host services it calls), `schema` with
-  `validate` (the checker for its content), `catalog` (its runtime text, with an optional
-  `catalogPrefix`), and `focusTarget` (a selector the protocol `focus()` lands on).
+- `widgetName` (`name` in Solid), `capabilities` (the host services it calls), `catalog` (its
+  runtime text, with an optional `catalogPrefix`), and `focusTarget` (a selector the protocol
+  `focus()` lands on). No form schema and no validator: the host checks the settings against the
+  widget's form schema when it accepts the content (FORM-055), so they arrive already checked.
 - `state`, in one of two shapes. `{ version, encode, decode }` keeps the record in the
   standard envelope (`{ stateVersion, payload }`) for you. `{ read, write }` lets the widget
   keep its own record: `write(model, config)` returns the stored value, and
@@ -71,17 +72,19 @@ What a widget declares:
   learner nothing to do (too few items, say). The empty notice shows instead of the activity.
   `emptyPointer` names the field that is short (`/options`) for the check below, and the
   catalog's `check.empty` says what to add.
-- `extraChecks(config)`, the rules a schema cannot state, asked once the schema passes. It
-  returns `[{ pointer, key, values }]`; each `key` is resolved as `check.<…>` through the
-  catalog. A problem here shows the error notice, exactly like a schema error.
-- `hostDecidedKeywords`, schema error keywords the widget leaves to its host (flashcard's
-  `asset-ref`), counted by neither the render gate nor the check.
+- `extraChecks(config)`, the rules a form schema cannot state (a passage whose blank markers do
+  not parse, say). It returns `[{ pointer, key, values }]`; each `key` is resolved as
+  `check.<…>` through the catalog. A problem here shows the error notice. Nothing checks the
+  config's shape before these run, so a rule that throws counts as a refusal (`check.failed`).
+
+If drawing the activity throws (content that skipped the host's check reached the page), the
+widget shows its error notice in its place and logs one `console.error` per config.
 
 What the class answers a host with: `WidgetClass.checkConfig(config, { locale })` returns `[]`
 or one `{ pointer, message }` per problem (LIFECYCLE-027..030 in the element contract). It is
 built from the declarations above, the same function the render gate uses, so a config it
 accepts is a config the widget shows. It needs no element and no document. That holds only if
-every refusal on config grounds goes through `empty`, the schema or `extraChecks`: a notice drawn
+every refusal on config grounds goes through `empty` or `extraChecks`: a notice drawn
 from `renderActivity` on a config condition is one the check never hears about.
 
 What a widget writes (Lit names; Solid passes the same two through `w.state({ save, restore })`):
@@ -113,23 +116,25 @@ import { HOST_INPUTS, createWidgetCore } from '@webnubs/widget-base/core';
 const core = createWidgetCore(element, definition, adapter);
 ```
 
-- `definition`: `name` (the suggested tag name), `capabilities`, and optionally `schema` with
-  `validate`, `catalog`, `catalogPrefix`, `state` (`{ version, encode, decode }`) and
+- `definition`: `name` (the suggested tag name), `capabilities`, and optionally `catalog`,
+  `catalogPrefix`, `state` (`{ version, encode, decode }`), `empty`, `extraChecks` and
   `focusTarget`.
 - `adapter`: `requestRender()`, `root()`, `save()` (the current model) and `restore(model)`.
 - The adapter calls `connected()`, `disconnected()` and `rendered()` at those moments, and asks
   `view()` what to draw: `'refused'`, `'blank'`, `'empty'`, `'invalid'` or `'ready'`.
+- The adapter calls `renderFailed(error)` when drawing the activity throws: the view becomes
+  `'invalid'` for that config, with one console line.
 - The widget calls `save()`, `record(verb, payload)`, `announce(text)`, `beginAttempt()`,
   `endAttempt()`, `noteAction()`, `focusAfterRender(selector)` and `text(key, values)`, and reads
   `language`, `dir`, `rootClass` and `services`.
 
-What it does without being asked: connects to the host and refuses an incompatible one; checks
-config against the schema once per config object; reads the saved record when the host and a
+What it does without being asked: connects to the host and refuses an incompatible one; asks the
+widget's own rules about each config object once; reads the saved record when the host and a
 valid config exist, ignores it if the learner has already acted, reports a discarded record
 (`webnubs-state-discarded` and a console line); bounds every read and write by the class's
 `stateDeadlineMs`; renews the call lifetime on reconnect and aborts it on disconnect; applies a
 pending focus after render; draws the host-absent notice. A definition with no `state` reads and
-writes nothing, and one with no `schema` accepts any config.
+writes nothing, and one with no `empty` or `extraChecks` accepts any config.
 
 The core defines no property on the element, so an adapter keeps it in a private field.
 
@@ -200,10 +205,6 @@ once. It needs no Lit and no DOM beyond an `EventTarget` for the discard report.
   `{reason}`, and the nub's own console line. The event name is this reference
   implementation's convention, not the protocol's (F-10); it lives here so
   resolving F-10 is one edit.
-- `createConfigGate(validate)` returns `isValidConfig(config, schema)`, false
-  before any config and otherwise the validator's verdict, memoised on the config's
-  identity (LIFECYCLE-010, FORM-026). It imports no validator: each nub passes its
-  own widget-bundled `validate` from `@webnubs/content-validate`.
 - `beginAttempt(target, services, logPrefix?)` records `attempt.started` with an
   empty payload once per attempt, guarded by `target.attemptUnderway`
   (TELEMETRY-006, TELEMETRY-007). The nub resets the flag on retry and derives it
@@ -239,11 +240,8 @@ carry its own race, as webnubs-estimate does.
 A plain `HTMLElement` nub:
 
 ```js
-import { validate } from '@webnubs/content-validate'; // widget-bundled
-import formSchema from '../form-schema.json' with { type: 'json' };
 import {
   STATE_DEADLINE_MS,
-  createConfigGate,
   decodeStateRecord,
   encodeStateRecord,
   readOwn,
@@ -257,15 +255,14 @@ const decodePayload = (payload) => (readOwn(payload, 'done') === true ? { done: 
 
 class MyNub extends HTMLElement {
   #lifetime = new AbortController();
-  #isValidConfig = createConfigGate(validate);
 
   disconnectedCallback() {
     this.#lifetime.abort();
   }
 
-  /** Nothing interactive before a config, and never from an invalid one. */
+  /** Nothing interactive before a config. The host checked it against the form schema. */
   get ready() {
-    return this.#isValidConfig(this.config, formSchema);
+    return this.config !== null && this.config !== undefined;
   }
 
   async restore(services, scope) {

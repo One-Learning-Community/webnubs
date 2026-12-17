@@ -66,8 +66,6 @@ const FALLBACK = Object.freeze({
  * @property {readonly string[]} capabilities The services it calls (CHANNEL-007).
  * @property {string} [revision] The protocol revision it was written against; defaults to this
  *   package's.
- * @property {object} [schema] Its form schema; with none, any non-null config is valid.
- * @property {(config: unknown, schema: object) => {valid: boolean}} [validate] Required with a schema.
  * @property {Record<string, string>} [catalog] Its runtime catalog, in English.
  * @property {string} [catalogPrefix] Defaults to `${name}.`.
  * @property {EnvelopeState | OwnedState} [state] Its saved state; with none, nothing is read or
@@ -77,16 +75,16 @@ const FALLBACK = Object.freeze({
  *   notice, or its activity.
  * @property {(config: unknown) => boolean} [empty] True when a config, present, gives a learner
  *   nothing to do (too few points, no cards). Shown as the empty notice, and checked before the
- *   schema, so the sharper sentence wins over the generic error. Never called without a config.
+ *   extra checks, so the sharper sentence wins over the generic error. Never called without a
+ *   config. A throw is the error notice (and `check.failed` from `checkConfig`).
  * @property {string} [emptyPointer] Where `checkConfig` puts the `empty` problem: a JSON Pointer to
  *   the field that is short (`/options`), `""` by default. Its message is the catalog's
  *   `check.empty`.
  * @property {(config: unknown) => ReadonlyArray<{pointer: string, key: string, values?: object}>} [extraChecks]
- *   The rules a schema cannot state, asked only once the schema passes. Each problem's `key`
- *   is resolved as `check.<…>` through the catalog with `values`. Part of validity: a problem
+ *   The widget's own rules, the ones a form schema cannot state. Settings validity against the
+ *   schema is the host's (FORM-055), so these meet a config of any shape; a throw is the error
+ *   notice and `check.failed`. Each problem's `key` is resolved as `check.<…>` through the catalog with `values`. Part of validity: a problem
  *   here shows the error notice and is reported by `checkConfig` (LIFECYCLE-030).
- * @property {readonly string[]} [hostDecidedKeywords] Schema error keywords the widget leaves to
- *   its host (flashcard: `asset-ref`). Neither the render gate nor `checkConfig` counts them.
  * @property {string | ((root: ShadowRoot) => Element | null)} [focusTarget] What `focus()` focuses.
  */
 
@@ -175,8 +173,6 @@ export function createWidgetCore(element, definition, adapter) {
   const {
     name,
     capabilities = [],
-    schema,
-    validate,
     catalog,
     state,
     focusTarget,
@@ -185,12 +181,6 @@ export function createWidgetCore(element, definition, adapter) {
   } = definition;
   if (typeof name !== 'string' || name === '') {
     throw new TypeError('createWidgetCore needs the widget name (its suggested tag name).');
-  }
-  if (schema !== undefined && typeof validate !== 'function') {
-    throw new TypeError(
-      `${name} declares a form schema but no validator. Pass the content validator (the ` +
-        '`validate` export of the content-validate package) beside the schema.',
-    );
   }
   if (!UNCONFIGURED_VIEWS.includes(unconfigured)) {
     throw new TypeError(
@@ -236,15 +226,43 @@ export function createWidgetCore(element, definition, adapter) {
 
   /**
    * What the config calls for, in the order the widgets have always checked it: no config,
-   * nothing to do, a config the schema refuses, the activity.
+   * nothing to do, a config the widget's own rules refuse, the activity.
    *
    * @returns {'empty' | 'blank' | 'invalid' | 'ready'}
    */
   const configView = () => {
     if (!hasConfig()) return unconfigured;
-    if (typeof empty === 'function' && empty(element.config)) return 'empty';
+    // A throw here is the widget's rule meeting a shape it did not expect, which `checkConfig`
+    // reports as `check.failed`; the render gate refuses it the same way (LIFECYCLE-030).
+    try {
+      if (typeof empty === 'function' && empty(element.config)) return 'empty';
+    } catch {
+      return 'invalid';
+    }
     if (!isValidConfig()) return 'invalid';
+    if (failedFor === element.config) return 'invalid';
     return 'ready';
+  };
+
+  /** The config the activity last failed to draw from; it stays refused until a new one comes. */
+  let failedFor;
+
+  /**
+   * The adapter's report that drawing the activity threw (FORM-055: the settings were trusted,
+   * and these were not what the widget's schema promised). The widget shows its error notice
+   * for this config, and the reason goes to the console once, not on every redraw.
+   *
+   * @param {unknown} error
+   */
+  const renderFailed = (error) => {
+    if (failedFor === element.config) return;
+    failedFor = element.config;
+    console.error(
+      `${logPrefix} could not draw its activity from these settings, so it shows its error ` +
+        'notice. Settings are checked by the host when it accepts content (FORM-055).',
+      error,
+    );
+    adapter.requestRender();
   };
 
   /** Catalog text, or the fixed English fallback when the catalog lacks the key. */
@@ -386,6 +404,7 @@ export function createWidgetCore(element, definition, adapter) {
 
     hasConfig,
     isValidConfig,
+    renderFailed,
 
     text(key, values, count) {
       const options = {};

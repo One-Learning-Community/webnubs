@@ -3,11 +3,16 @@
 //
 // ONE FUNCTION FOR TWO ASKERS. The core's render gate and a host's `checkConfig` call both read
 // this, so the activity a learner sees and the verdict an author is shown cannot disagree
-// (LIFECYCLE-030). The order is the one the widgets have always checked in: no config, nothing
-// to do (`empty`), the schema, then the rules a schema cannot state (`extraChecks`).
+// (LIFECYCLE-030). The order: no config, nothing to do (`empty`), then the rules a schema cannot
+// state (`extraChecks`).
 //
-// NO DOM, NO ELEMENT, NO VALIDATOR IMPORTED. A host asks before the element is defined
-// (LIFECYCLE-029), and the validator is the widget's to pass, as it is for the render gate.
+// NO SCHEMA STEP. Whether the settings satisfy the widget's form schema is the host's to decide,
+// when it accepts the content (FORM-055), so a widget does not carry a validator to a learner's
+// page to ask again. What is left here is what only the widget knows. Because nothing checks
+// shape first any more, the widget's own rules can meet a config of any shape, and a rule that
+// throws is a refusal (`check.failed`), never an exception.
+//
+// NO DOM, NO ELEMENT. A host asks before the element is defined (LIFECYCLE-029).
 //
 // This module imports `./text.js` and `./own.js`, nothing else.
 
@@ -32,12 +37,9 @@ const FALLBACK = Object.freeze({
  *
  * @param {{
  *   name: string,
- *   schema?: object,
- *   validate?: (config: unknown, schema: object) => {valid?: unknown, errors?: unknown} | null | undefined,
  *   empty?: (config: unknown) => boolean,
  *   emptyPointer?: string,
  *   extraChecks?: (config: unknown) => ReadonlyArray<ExtraProblem>,
- *   hostDecidedKeywords?: ReadonlyArray<string>,
  *   catalog?: Record<string, string>,
  *   catalogPrefix?: string,
  *   unconfigured?: 'empty' | 'blank' | 'invalid' | 'ready',
@@ -45,20 +47,9 @@ const FALLBACK = Object.freeze({
  * @returns {(config: unknown, options?: {locale?: string}) => ConfigProblem[]}
  */
 export function createConfigCheck(definition) {
-  const {
-    name,
-    schema,
-    validate,
-    empty,
-    emptyPointer = '',
-    extraChecks,
-    hostDecidedKeywords = [],
-    catalog,
-    unconfigured,
-  } = definition;
+  const { name, empty, emptyPointer = '', extraChecks, catalog, unconfigured } = definition;
   const prefix = definition.catalogPrefix ?? `${name}.`;
   const resolve = createTextResolver({ catalogs: { en: catalog ?? {} }, prefix });
-  const ignored = new Set(hostDecidedKeywords);
 
   /** Catalog text for a key, else the base's English fallback, else the key. */
   function text(locale, key, values) {
@@ -76,13 +67,9 @@ export function createConfigCheck(definition) {
     if (config === null || config === undefined) {
       return unconfigured === 'ready' ? [] : [problem('', 'check.missing')];
     }
-    if (typeof empty === 'function' && empty(config)) return [problem(emptyPointer, 'check.empty')];
-
-    const problems = schema === undefined ? [] : schemaProblems(config);
-    if (problems === null) return [problem('', 'check.invalid')];
-    if (problems.length > 0 || typeof extraChecks !== 'function') return problems;
-
     try {
+      if (typeof empty === 'function' && empty(config)) return [problem(emptyPointer, 'check.empty')];
+      if (typeof extraChecks !== 'function') return [];
       const extra = extraChecks(config);
       return (Array.isArray(extra) ? extra : []).map((entry) =>
         problem(String(entry?.pointer ?? ''), String(entry?.key ?? 'check.invalid'), entry?.values),
@@ -91,28 +78,4 @@ export function createConfigCheck(definition) {
       return [problem('', 'check.failed')];
     }
   };
-
-  /**
-   * The schema's errors as problems, less the keywords the widget leaves to its host; `null`
-   * for a verdict that refuses without saying why (a validator on the older `{valid}` contract).
-   *
-   * @param {unknown} config
-   * @returns {ConfigProblem[] | null}
-   */
-  function schemaProblems(config) {
-    const verdict = validate?.(config, schema);
-    const errors = Array.isArray(verdict?.errors) ? verdict.errors : [];
-    const kept = errors.filter((error) => !ignored.has(error?.keyword));
-    if (kept.length === 0) {
-      const refusedSilently = verdict?.valid !== true && errors.length === 0;
-      return refusedSilently ? null : [];
-    }
-    return kept.map((error) => ({
-      pointer: typeof error?.instancePath === 'string' ? error.instancePath : '',
-      message:
-        typeof error?.message === 'string' && error.message !== ''
-          ? error.message
-          : (FALLBACK['check.invalid'] ?? ''),
-    }));
-  }
 }

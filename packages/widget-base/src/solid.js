@@ -2,7 +2,7 @@
 // a Grout widget element.
 //
 //     export const WidgetClass = defineSolidWidget(
-//       { name: 'acme-tally', capabilities, schema, validate, catalog, state, focusTarget },
+//       { name: 'acme-tally', capabilities, catalog, state, focusTarget },
 //       (w) => {
 //         const [count, setCount] = createSignal(0);
 //         w.state({ save: () => ({ count: count() }), restore: (m) => setCount(m.count) });
@@ -32,7 +32,14 @@
 // This module imports `solid-js`, `solid-js/web` and its own package's modules, nothing else.
 // It ships unbuilt, so it uses no JSX.
 
-import { createEffect, createMemo, createRenderEffect, createSignal, untrack } from 'solid-js';
+import {
+  catchError,
+  createEffect,
+  createMemo,
+  createRenderEffect,
+  createSignal,
+  untrack,
+} from 'solid-js';
 import { insert, render } from 'solid-js/web';
 
 import { createConfigCheck } from './check.js';
@@ -253,7 +260,10 @@ export function defineSolidWidget(definition, Component, options = {}) {
           // Lit base keeps its fields across the same swap).
           if (componentMounted) untrack(() => core.reset());
           componentMounted = true;
-          return untrack(() => Component(api));
+          // The settings were trusted (the host checked them, FORM-055). A component that throws
+          // on them, now or in one of its own effects later, gets the error notice drawn in its
+          // place: the core marks this config refused and asks for a redraw.
+          return untrack(() => catchError(() => Component(api), (error) => core.renderFailed(error)));
         });
         const wrapper = document.createElement('div');
         createRenderEffect(() => {

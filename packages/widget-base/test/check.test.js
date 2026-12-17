@@ -46,12 +46,28 @@ describe('createConfigCheck', () => {
     expect(createConfigCheck(base)({ prompt: 'Count' })).toEqual([]);
   });
 
-  it('reports a schema error at its pointer', () => {
-    const problems = createConfigCheck(base)({ prompt: '' });
-    expect(problems).toHaveLength(1);
-    expect(problems[0].pointer).toBe('/prompt');
-    expect(problems[0].message).toEqual(expect.any(String));
-    expect(problems[0].message).not.toBe('');
+  it('checks a definition on its own rules only, never against its schema (FORM-055)', () => {
+    // Settings validity is the host's, decided when it accepts content. A definition that
+    // still carries a schema and a validator gets neither consulted.
+    let asked = 0;
+    const spy = (config) => {
+      asked += 1;
+      return validate(config);
+    };
+    const check = createConfigCheck({ ...base, validate: spy });
+    expect(check({ prompt: '' })).toEqual([]);
+    expect(check({})).toEqual([]);
+    expect(asked).toBe(0);
+  });
+
+  it('reports an empty() that throws as one problem, never an exception', () => {
+    const check = createConfigCheck({
+      ...base,
+      empty: (config) => config.items.length < 2,
+    });
+    expect(check({ prompt: 'Count' })).toEqual([
+      { pointer: '', message: expect.stringMatching(/\S/) },
+    ]);
   });
 
   it('reports a missing config at the root', () => {
@@ -66,23 +82,6 @@ describe('createConfigCheck', () => {
     const check = createConfigCheck({ ...base, unconfigured: 'ready' });
     expect(check(null)).toEqual([]);
     expect(check(undefined)).toEqual([]);
-  });
-
-  it('drops schema errors the widget leaves to the host', () => {
-    const judged = (config) => ({
-      valid: false,
-      errors: [
-        { instancePath: '/image', keyword: 'asset-ref', value: 'x', message: 'unresolved' },
-        ...(validate(config, schema).errors ?? []),
-      ],
-    });
-    const check = createConfigCheck({
-      ...base,
-      validate: judged,
-      hostDecidedKeywords: ['asset-ref'],
-    });
-    expect(check({ prompt: 'Count' })).toEqual([]);
-    expect(check({ prompt: '' }).map((p) => p.pointer)).toEqual(['/prompt']);
   });
 
   it('reports empty content once, at the widget pointer, before the schema', () => {
@@ -106,7 +105,7 @@ describe('createConfigCheck', () => {
     ]);
   });
 
-  it('runs extra checks only once the schema passes', () => {
+  it('runs extra checks on whatever arrives, since no schema step guards them now', () => {
     let called = 0;
     const check = createConfigCheck({
       ...base,
@@ -116,7 +115,7 @@ describe('createConfigCheck', () => {
       },
     });
     check({ prompt: 3 });
-    expect(called).toBe(0);
+    expect(called).toBe(1);
   });
 
   it('reports an extra check that throws as one problem', () => {
@@ -131,14 +130,7 @@ describe('createConfigCheck', () => {
     ]);
   });
 
-  it('reports an old-style verdict with no errors as one problem at the root', () => {
-    const check = createConfigCheck({ ...base, validate: () => ({ valid: false }) });
-    expect(check({ prompt: 'Count' })).toEqual([
-      { pointer: '', message: expect.stringMatching(/\S/) },
-    ]);
-  });
-
-  it('accepts any config when there is no schema', () => {
+  it('accepts any config when there are no rules of its own', () => {
     expect(createConfigCheck({ name: 'acme-tally' })({})).toEqual([]);
   });
 });

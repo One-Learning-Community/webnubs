@@ -19,7 +19,6 @@ import {
   STATE_DEADLINE_MS,
   STATE_DISCARDED_EVENT,
   beginAttempt,
-  createConfigGate,
   decodeStateRecord,
   encodeStateRecord,
   hasExactKeys,
@@ -437,57 +436,13 @@ describe('the own-property readers', () => {
   });
 });
 
-describe('createConfigGate (LIFECYCLE-010, FORM-026)', () => {
-  const SCHEMA = Object.freeze({ type: 'object' });
-
-  it('validates once per config identity', () => {
-    const validate = vi.fn(() => ({ valid: true }));
-    const isValidConfig = createConfigGate(validate);
-    const config = { a: 1 };
-
-    expect(isValidConfig(config, SCHEMA)).toBe(true);
-    expect(isValidConfig(config, SCHEMA)).toBe(true);
-    expect(isValidConfig(config, SCHEMA)).toBe(true);
-    expect(validate).toHaveBeenCalledTimes(1);
-    expect(validate).toHaveBeenCalledWith(config, SCHEMA);
+describe('settings validity (FORM-055)', () => {
+  it('offers no config gate: the host checked the settings before the widget got them', async () => {
+    const state = await import('../src/state.js');
+    expect('createConfigGate' in state).toBe(false);
   });
 
-  it('re-validates a new identity, even one with equal contents', () => {
-    const validate = vi.fn((config) => ({ valid: config.ok === true }));
-    const isValidConfig = createConfigGate(validate);
-
-    expect(isValidConfig({ ok: true }, SCHEMA)).toBe(true);
-    expect(isValidConfig({ ok: false }, SCHEMA)).toBe(false);
-    expect(isValidConfig({ ok: true }, SCHEMA)).toBe(true);
-    expect(validate).toHaveBeenCalledTimes(3);
-  });
-
-  it('is false for an invalid config, and for anything but a strict valid: true verdict', () => {
-    for (const verdict of [{ valid: false }, { valid: 'true' }, {}, null, undefined]) {
-      const isValidConfig = createConfigGate(() => verdict);
-      expect(isValidConfig({}, SCHEMA)).toBe(false);
-    }
-  });
-
-  it('is false before any config, without calling the validator', () => {
-    const validate = vi.fn(() => ({ valid: true }));
-    const isValidConfig = createConfigGate(validate);
-    expect(isValidConfig(null, SCHEMA)).toBe(false);
-    expect(isValidConfig(undefined, SCHEMA)).toBe(false);
-    expect(validate).not.toHaveBeenCalled();
-  });
-
-  it('keeps one memo per gate, so two elements never share a verdict', () => {
-    const validate = vi.fn(() => ({ valid: true }));
-    const first = createConfigGate(validate);
-    const second = createConfigGate(validate);
-    const config = {};
-    first(config, SCHEMA);
-    second(config, SCHEMA);
-    expect(validate).toHaveBeenCalledTimes(2);
-  });
-
-  it('imports no validator: each adopter passes its own widget-bundled one', () => {
+  it('imports no validator', () => {
     const source = readFileSync(new URL('../src/state.js', import.meta.url), 'utf8');
     const specifiers = [
       ...source.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g),

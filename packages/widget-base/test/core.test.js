@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HOST_EVENT_TYPE, PROTOCOL_REVISION } from '../src/codes.js';
 import { HOST_INPUTS, createWidgetCore } from '../src/core.js';
+import { createConfigCheck } from '../src/check.js';
 
 const STORED = { stateVersion: 1, payload: { count: 3 } };
 
@@ -149,9 +150,28 @@ describe('what to show', () => {
     expect(core.view()).toBe('empty');
   });
 
-  it('shows the error notice for a config the schema refuses', async () => {
+  it('shows the activity for a config only its schema would refuse (FORM-055)', async () => {
+    // Validity against the form schema is the host's, decided when it accepted the content.
     const { core } = await started({ config: { nope: 1 } });
+    expect(core.view()).toBe('ready');
+  });
+
+  it('accepts a definition that declares a schema and no validator', () => {
+    const element = new FakeElement({ config: { prompt: 'p' } });
+    expect(() =>
+      createWidgetCore(element, definition({ validate: undefined }), recorder()),
+    ).not.toThrow();
+  });
+
+  it('agrees with checkConfig when an extra check throws: both refuse', async () => {
+    const throwing = () => {
+      throw new Error('cards is not an array');
+    };
+    const { core } = await started({ config: { prompt: 'p' } }, definition({ extraChecks: throwing }));
     expect(core.view()).toBe('invalid');
+    const problems = createConfigCheck(definition({ extraChecks: throwing }))({ prompt: 'p' });
+    expect(problems).toHaveLength(1);
+    expect(problems[0].pointer).toBe('');
   });
 
   it('shows the activity for a valid config', async () => {
@@ -176,24 +196,14 @@ describe('what to show', () => {
     expect(core.isValidConfig()).toBe(false);
   });
 
-  it('shows the activity when the only schema error is one the host decides', async () => {
-    const { core } = await started(
-      { config: { prompt: 'Count' } },
+  it('follows a config the host replaces at runtime', async () => {
+    const { element, core } = await started(
+      {},
       definition({
-        validate: () => ({
-          valid: false,
-          errors: [
-            { instancePath: '/image', keyword: 'asset-ref', value: 'x', message: 'unresolved' },
-          ],
-        }),
-        hostDecidedKeywords: ['asset-ref'],
+        extraChecks: (config) =>
+          typeof config.prompt === 'string' ? [] : [{ pointer: '/prompt', key: 'check.prompt' }],
       }),
     );
-    expect(core.view()).toBe('ready');
-  });
-
-  it('follows a config the host replaces at runtime', async () => {
-    const { element, core } = await started();
     element.config = { nope: 1 };
     expect(core.view()).toBe('invalid');
     element.config = { prompt: 'again' };
@@ -643,13 +653,15 @@ describe('what to show with no config, and with nothing to do', () => {
     ).toThrow(TypeError);
   });
 
-  it('shows the empty notice for a config with nothing to do, checked before the schema', async () => {
+  it('shows the empty notice for a config with nothing to do, checked before its other rules', async () => {
     const empty = vi.fn((config) => pointsOf(config).length < 2);
-    const { element, core } = await started({ config: scale }, definition({ empty }));
+    const extraChecks = (config) =>
+      typeof config.prompt === 'string' ? [] : [{ pointer: '/prompt', key: 'check.prompt' }];
+    const { element, core } = await started({ config: scale }, definition({ empty, extraChecks }));
     expect(core.view()).toBe('ready');
     element.config = { prompt: 'p', points: ['only'] };
     expect(core.view()).toBe('empty');
-    // The schema refuses this one too (no prompt); having nothing to do is the sharper sentence.
+    // Its other rule refuses this one too (no prompt); having nothing to do is the sharper sentence.
     element.config = { points: [] };
     expect(core.view()).toBe('empty');
     element.config = { points: ['a', 'b'] };

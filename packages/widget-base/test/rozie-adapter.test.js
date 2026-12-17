@@ -28,8 +28,8 @@ const versioned = {
 const base = {
   name: 'acme-tally',
   capabilities: Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']),
-  schema: { required: ['prompt'] },
-  validate: (config) => ({ valid: typeof config?.prompt === 'string' }),
+  extraChecks: (config) =>
+    typeof config?.prompt === 'string' ? [] : [{ pointer: '', key: 'check.invalid' }],
   catalog,
   state: versioned,
 };
@@ -112,6 +112,25 @@ afterEach(() => {
   for (const detach of detachers.splice(0)) detach();
   seen = null;
   vi.restoreAllMocks();
+});
+
+describe('defineRozieWidget: settings it trusted', () => {
+  it('shows the error notice, logging once, when the view throws on settings it trusted', async () => {
+    // Content that skipped the host's settings check (FORM-055).
+    function Brittle(props) {
+      const cards = document.createElement('p');
+      cards.className = 'cards';
+      cards.textContent = String(props.config.cards.length);
+      return cards;
+    }
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    recordingHost();
+    const element = await mount(base, { config: { prompt: 'p', cards: null } }, Brittle);
+    expect(text(element, '.notice')).toContain('Cannot load');
+    expect(element.shadowRoot.querySelector('.cards')).toBeNull();
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(String(errors.mock.calls[0][0])).toContain('[acme-tally]');
+  });
 });
 
 describe('defineRozieWidget: props and state', () => {

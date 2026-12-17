@@ -32,9 +32,9 @@
 // STATE-006 obliges a widget to report a discarded record; it does not name an event (F-10).
 // The name lives here once, so resolving F-10 is one edit rather than one per nub.
 //
-// THE CONFIG GATE IMPORTS NO VALIDATOR. The validator is `@webnubs/content-validate`, which
-// stays widget-bundled and hash-covered; `createConfigGate` takes it as an argument, so this
-// host-provided module never decides what "valid" means for a widget.
+// THERE IS NO CONFIG GATE HERE. Settings validity is the host's, decided when it accepts the
+// content (FORM-055), so a nub needs no validator on the learner's page and this module offers
+// none to plug one into.
 
 import { DEFAULT_TIMEOUT_MS } from './codes.js';
 import { announceOrWarn, recordEventOrWarn } from './guard.js';
@@ -233,37 +233,6 @@ export function reportStateDiscard(target, reason, diagnostic) {
     new CustomEvent(STATE_DISCARDED_EVENT, { detail: { reason }, bubbles: true, composed: true }),
   );
   if (typeof diagnostic === 'string' && diagnostic !== '') console.warn(diagnostic);
-}
-
-/**
- * The config gate (LIFECYCLE-010, FORM-026): nothing interactive before a config, and never a
- * partial activity from an invalid one.
- *
- * Returns `isValidConfig(config, schema)`, which is `false` for a null or undefined config
- * without calling the validator, and otherwise the validator's verdict, memoised on the
- * config's identity so validation runs once per config object rather than once per render.
- * Only a strict `valid: true` passes. Each element creates its own gate, so two elements never
- * share a memo.
- *
- * The validator is an argument, and this module imports none: each nub passes the
- * widget-bundled `validate` from `@webnubs/content-validate`, the one the studio uses, because
- * content reaches a renderer by routes that never passed an install gate. Which notice a nub
- * shows, and in what order it checks its own conditions, stays the nub's.
- *
- * @param {(config: unknown, schema: unknown) => {valid?: unknown} | null | undefined} validate
- * @returns {(config: unknown, schema: unknown) => boolean}
- */
-export function createConfigGate(validate) {
-  let validated;
-  let verdict = false;
-  return function isValidConfig(config, schema) {
-    if (config === null || config === undefined) return false;
-    if (validated !== config) {
-      verdict = validate(config, schema)?.valid === true;
-      validated = config;
-    }
-    return verdict;
-  };
 }
 
 /**

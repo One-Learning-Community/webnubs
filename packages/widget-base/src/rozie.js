@@ -4,13 +4,14 @@
 //
 //     // View is the default export of a compiled `.rozie` file, e.g. WordPick.rozie
 //     export const WidgetClass = defineRozieWidget(
-//       { name, capabilities, schema, validate, catalog, state, focusTarget, finished },
+//       { name, capabilities, catalog, state, focusTarget, finished },
 //       View,
 //       { styles: [SHELL] },
 //     );
 //
-// WHAT THE VIEW GETS, AS PROPS. `config` (already validated: the view only renders once the
-// core accepts it), `text(key, values?, count?)` (catalog text, reactive to the language),
+// WHAT THE VIEW GETS, AS PROPS. `config` (checked by the host when it accepted the content,
+// FORM-055, and by the widget's own rules; a view that throws on it is replaced by the error
+// notice), `text(key, values?, count?)` (catalog text, reactive to the language),
 // `reducedMotion`, `contrast`, and `state`, a `model: true` prop holding the decoded saved model.
 //
 // WHAT THE VIEW SENDS, AS EVENTS. `record` `{verb, payload}` (telemetry), `announce` (a string,

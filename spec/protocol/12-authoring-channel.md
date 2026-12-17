@@ -382,11 +382,11 @@ specification is willing to make for a boundary that is not a trust boundary.
 
 Rationale (non-normative): one source of validation truth. FORM-026 requires a
 host to produce the same verdict for a given value, subschema, and content
-envelope at author time and at render time, and a custom field that decided its
-own validity would be a second engine with a second opinion, running on exactly
-one of those two sides. Whatever it decided at author time, the renderer would
-never reproduce — because the renderer has the subschema and does not have the
-field.
+envelope at author time and when it accepts the content, and a custom field that
+decided its own validity would be a second engine with a second opinion, running
+on exactly one of those two sides. Whatever it decided at author time, the
+acceptance check would never reproduce — because it has the subschema and does
+not have the field.
 
 The failure this prevents is specific and it is the friendly-looking one. A field
 author who knows their domain writes a check the schema does not express, the

@@ -204,9 +204,10 @@ that, and only part: a widget may refuse a configuration for a reason no schema
 keyword expresses, such as a passage whose blank markers do not parse. Without a
 place to ask, that verdict is private, and the first person to learn of a slip
 is a learner looking at a refusal notice. This method gives the widget's own
-verdict an address. It does not oblige a widget to validate against its form
-schema, which remains the open question `03-module-topology.md` §3.4 records; it
-asks the widget what it already decides. A host calls it as a method of the
+verdict an address. It reports the widget's own rules, not validity against its
+form schema: that check is the host's, made when it accepts content
+([`11-form-schema.md`](./11-form-schema.md) FORM-055), so the method asks the
+widget only what it alone decides. A host calls it as a method of the
 class, `WidgetClass.checkConfig(config, options)`, as any static method is
 called; a widget whose implementation reads `this` may rely on that.
 

@@ -1,6 +1,6 @@
 // The host's authoring path: what it RESOLVED, and what it then DID.
 //
-// Twelve identifiers over one command with three asks (D-03), on `envelope.js`'s four-part
+// Thirteen identifiers over one command with three asks (D-03), on `envelope.js`'s four-part
 // template and `keying.js`'s discriminated-request shape — `callAdapter(command, request)`
 // with an `ask` member deciding which question is being answered, the same arrangement
 // `assertOperatorRecord` makes with `{ want: [...] }` at `keying.js:148`.
@@ -13,6 +13,12 @@
 // is an arithmetic slip and the enumeration is right — every one of the twelve below has a
 // requirement identifier, a case, and a verdict, and there is no thirteenth identifier for a
 // thirteenth to be. The ceiling moved by twelve for the same reason.
+//
+// A thirteenth did arrive later, and it is not the one research miscounted. FORM-055 makes
+// accepting content the point where settings validity is decided, and the `publish` ask is
+// where this tier watches a host accept content, so it is graded here: a second publish
+// case with every field present and one value the schema refuses, sharing
+// `publishes-when-clean` with MIGRATE-044 as its positive control.
 //
 // ── SEVEN OF THESE ARE CLAIMS NO AMOUNT OF RUNNER TESTING REACHES ──
 //
@@ -138,6 +144,7 @@ import { sameValue as same } from './compare.js';
  * the head. See this file's header for why it is not the thirteen RESEARCH's label says.
  */
 export const AUTHORING_REQUIREMENTS = Object.freeze([
+  'FORM-055',
   'MIGRATE-013',
   'MIGRATE-014',
   'MIGRATE-033',
@@ -203,6 +210,11 @@ const AUTHORING_OUTCOMES = Object.freeze(['opened', 'needsAttention', 'published
  * click away and needs the consequence instead.
  */
 const WHEN_FAILED = Object.freeze({
+  'FORM-055':
+    'The host published settings its own form schema refuses, or refused content that was ' +
+    'valid, or wrote content while refusing it. Accepting content is the one point where ' +
+    'settings validity is decided: widgets do not check it again, so a value the schema ' +
+    'refuses reaches a learner as whatever the widget makes of it.',
   'MIGRATE-013':
     'The host resolved a declared revision that is not the one the widget entry states. ' +
     'Every migration decision downstream is now taken from the wrong end of the chain: ' +
@@ -273,6 +285,9 @@ const WHEN_FAILED = Object.freeze({
 
 /** What the host demonstrated when the identifier held. Same table discipline as above. */
 const WHEN_HELD = Object.freeze({
+  'FORM-055':
+    'The host refused, writing nothing, a publish whose settings break the form schema ' +
+    'with every field present, and published the same document once the value was valid.',
   'MIGRATE-013':
     'The declared revision the host resolved is the one the widget entry states, and the ' +
     'tier never told it what that was.',
@@ -336,12 +351,12 @@ const holding = (id, observed) => pass(id, `${WHEN_HELD[id]}\n\nObserved: ${obse
 
 const caseNamed = (name) => AUTHORING_CASES.find((entry) => entry.name === name);
 
-// Covers: MIGRATE-013, MIGRATE-014, MIGRATE-033, MIGRATE-038, MIGRATE-039, MIGRATE-040, MIGRATE-041, MIGRATE-042, MIGRATE-043, MIGRATE-044, MIGRATE-045, MIGRATE-046
+// Covers: FORM-055, MIGRATE-013, MIGRATE-014, MIGRATE-033, MIGRATE-038, MIGRATE-039, MIGRATE-040, MIGRATE-041, MIGRATE-042, MIGRATE-043, MIGRATE-044, MIGRATE-045, MIGRATE-046
 /**
  * Grade a host's authoring path over the `authoring` command.
  *
  * @param {{command: string[], cwd: string|null, timeoutMs: number}|null} command
- * @returns {Promise<object[]>} Twelve results, in AUTHORING_REQUIREMENTS order.
+ * @returns {Promise<object[]>} Thirteen results, in AUTHORING_REQUIREMENTS order.
  */
 export async function assertAuthoringPath(command) {
   if (command === null) {
@@ -351,8 +366,9 @@ export async function assertAuthoringPath(command) {
         'PATH — that the declared revision be read from the widget entry and the target ' +
         'from the form schema — and a host that exposes no authoring path is not graded ' +
         'against them here. Nor are the publish gate, the needs-attention derivation, or ' +
-        'the chain report. THIS IS NOT A PASS. It is twelve requirements about what a host ' +
-        'does when somebody opens content to edit it, left unevaluated.',
+        'the chain report, or the settings check made when content is accepted. THIS IS NOT ' +
+        'A PASS. It is thirteen requirements about what a host does when somebody opens ' +
+        'content to edit it and publishes it, left unevaluated.',
     );
   }
 
@@ -424,6 +440,40 @@ export async function assertAuthoringPath(command) {
 
   /** One grader per identifier. Keyed rather than sequenced, so order lives in one place. */
   const GRADE = {
+    'FORM-055': () => {
+      // THE REFUSAL AND ITS POSITIVE CONTROL, ONE VERDICT, for MIGRATE-044's reason: a host
+      // that refuses every publish satisfies the planted case and checks nothing.
+      const wrong = [];
+      if (outcomeOf('refuses-invalid-settings') !== 'refused') {
+        wrong.push(
+          `every field was present and one value was outside the form schema's enum, and ` +
+            `the host answered "${outcomeOf('refuses-invalid-settings')}" rather than ` +
+            `"refused": ${quote(responseOf('refuses-invalid-settings'))}`,
+        );
+      } else {
+        const envelope = responseOf('refuses-invalid-settings').envelope;
+        if (envelope !== null && envelope !== undefined) {
+          wrong.push(
+            `the host refused and STILL RETURNED AN ENVELOPE (${quote(envelope)}), so the ` +
+              `settings it refused were written anyway`,
+          );
+        }
+      }
+      if (outcomeOf('publishes-when-clean') !== 'published') {
+        wrong.push(
+          `valid settings were refused: "${outcomeOf('publishes-when-clean')}" rather than ` +
+            `"published". A host that refuses everything is not checking, it is broken, and ` +
+            `the refusal above is worth nothing without this`,
+        );
+      }
+      if (wrong.length > 0) return failing('FORM-055', wrong.join('; and '));
+      return holding(
+        'FORM-055',
+        `a publish with "audience" outside its enum was refused with nothing written, and ` +
+          `the same document published once the value was in it.`,
+      );
+    },
+
     'MIGRATE-013': () => {
       const testCase = caseNamed('two-revisions');
       const blocked = notOpened('two-revisions');

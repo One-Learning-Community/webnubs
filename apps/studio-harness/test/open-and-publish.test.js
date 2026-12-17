@@ -138,6 +138,24 @@ describe('publishing is one transaction, and a refusal is not half of it', () =>
     expect(entryOf(envelope).config).toBe(CONTENT_V1);
   });
 
+  it('refuses settings its form schema refuses, with every field present, and writes nothing', () => {
+    // FORM-055: accepting content is where settings validity is decided, because no widget
+    // checks it again. Nothing here is MISSING, so the needs-attention gate alone would
+    // publish it.
+    const envelope = envelopeWith(CONTENT_V1, 1);
+    const wrong = { ...ATTENDED_V4, audience: 'everyone', hints: [{ text: 'x', weight: 'heavy' }] };
+
+    const outcome = publishContent(envelope, WIDGET_ID, wrong, FORM_SCHEMA);
+
+    expect(outcome.published).toBe(false);
+    expect(outcome.envelope).toBeNull();
+    expect(outcome.needsAttention.map((entry) => entry.pointer).sort()).toStrictEqual([
+      '/audience',
+      '/hints/0/weight',
+    ]);
+    expect(entryOf(envelope).config).toBe(CONTENT_V1);
+  });
+
   it('writes the config and the config revision on one object when it is clean', () => {
     const envelope = envelopeWith(CONTENT_V1, 1);
     const outcome = publishContent(envelope, WIDGET_ID, ATTENDED_V4, FORM_SCHEMA);

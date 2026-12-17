@@ -161,7 +161,7 @@ a future editor will otherwise propose them again.
 **A field-list DSL** — a list of field descriptors, in the manner of H5P's
 `semantics.json` — was rejected because it would force a bespoke validator. Every
 constraint a widget could express would then be a constraint this project had to
-implement, at both author time and render time, in a validator nobody outside
+implement, at both author time and acceptance, in a validator nobody outside
 this project has reviewed. This specification refuses hand-rolled validation
 everywhere else it appears; there is no reason the editor schema should be the
 exception.
@@ -183,8 +183,8 @@ directly contradicts the property this specification exists to provide.
 **Target:** host
 
 Rationale (non-normative): FORM-005's argument that unknown keywords are ignored
-is about checking a value, and it still holds there: at render time an unknown
-keyword is skipped, which is what keeps `x-grout` inert to validation. At install
+is about checking a value, and it still holds there: when a value is checked an
+unknown keyword is skipped, which is what keeps `x-grout` inert to validation. At install
 the same property is a hazard. `mininum` for `minimum` is an unknown keyword, so
 a conformant validator skips it and the constraint the author meant is enforced
 nowhere. The schema installs and reads as though it were enforced. The install
@@ -821,7 +821,8 @@ render time, and costs only that the same URL appears twice in one envelope.
 #### FORM-026
 
 > A host **MUST** produce the same validity verdict for a given value,
-> subschema, and content envelope at author time and at render time.
+> subschema, and content envelope at author time and when it accepts the
+> content (FORM-055).
 
 **Target:** host
 
@@ -831,19 +832,49 @@ prohibitions cannot be exhaustive. A mechanism nobody has thought of yet will be
 proposed, and the question to ask of it is whether it can make these two verdicts
 differ.
 
-TEXT-012 already requires a URL to be checked at both times and explains why
-neither check replaces the other: content reaches a renderer without passing
-through the authoring tool that produced it — imported, migrated, or written by
-hand. This requirement generalises that to every constraint a form schema can
-express.
+The two moments are different checks with different jobs. The author-time check
+gives an author a legible error while they can still fix it. The acceptance check
+is the one that decides whether content may be served, and it is the one that
+sees content that never passed through an authoring tool. If the two could
+disagree, an author would be told their content is fine and then find it refused,
+or the reverse.
 
-The reference implementation satisfies it with one shared validation module
-imported by both the authoring tool and the renderer, so "the same verdict" is
-produced by the same bytes rather than by two configurations that happen to agree
-today. That is an implementation choice and is not required here. What is
-required is the property: a conformant host may reach it however it likes, and a
-host that reaches it with two independent validators has taken on the obligation
-of keeping them identical forever.
+The reference implementation reaches the property with one validation module in
+its authoring tool and an independent validator on its server, held together by a
+shared set of validation cases that both must pass. That is an implementation
+choice and is not required here. What is required is the property: a conformant
+host may reach it however it likes, and a host that reaches it with two
+independent validators has taken on the obligation of keeping them identical
+forever.
+
+#### FORM-055
+
+> A host **MUST** check each widget entry's settings against that widget's
+> installed form schema whenever it accepts content, by whatever route the
+> content arrives — saved from an authoring tool, imported, migrated, or written
+> by any other means — and **MUST NOT** serve content whose settings fail that
+> check.
+
+**Target:** host
+
+Rationale (non-normative): this is where settings validity is decided, once,
+before any learner can be shown the content. Because it is decided here, a
+renderer and a widget may treat the settings they are given as already checked,
+and neither has to carry a schema validator to a learner's browser to check them
+again. That is a cost a page would otherwise pay once for every widget on it.
+
+The routes are listed because they are the ones by which content can bypass an
+authoring tool. TEXT-012 names the same routes as the reason a URL is checked at
+render time; this requirement covers them at the point the content enters
+instead. Migration is one of those routes and is covered without a special case:
+MIGRATE-034 keeps the migration chain off the render path, so migrated content
+reaches a learner only after it has been accepted again.
+
+A widget is still free to refuse a configuration on its own rules. A rule a form
+schema cannot state, such as a passage whose blank markers do not parse, is the
+widget's to report through `checkConfig` (LIFECYCLE-027), and LIFECYCLE-030
+keeps that report and the widget's rendering in agreement. What a widget no
+longer has to do is repeat the host's schema check.
 
 ## 12. Catalogs
 

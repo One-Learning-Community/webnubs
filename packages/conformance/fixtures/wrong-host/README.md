@@ -181,6 +181,7 @@ subject, `apps/studio-harness/bin/cli.js`; `--defect=none` is kept as the narrow
 | `publishes-anyway`         | drops the publish gate                                       | `MIGRATE-044`                             | `refuses-clean-publish`, `partial-write-on-refusal` |
 | `refuses-clean-publish`    | refuses a publish with no holes                              | `MIGRATE-044`                             | `publishes-anyway`, `partial-write-on-refusal`      |
 | `partial-write-on-refusal` | refuses AND returns an envelope                              | `MIGRATE-044`                             | `publishes-anyway`, `refuses-clean-publish`         |
+| `publishes-invalid-settings` | gates on holes only, never on schema validity              | `FORM-055`                                | —                                                   |
 | `gates-opening`            | refuses to open while a field needs attention                | `MIGRATE-045`                             | `opens-reporting-no-holes`                          |
 | `opens-reporting-no-holes` | opens, reports an empty set                                  | `MIGRATE-045`                             | `gates-opening`                                     |
 | `silent-chain`             | migrates and reports no steps                                | `MIGRATE-046`                             | `drops-lossy`                                       |

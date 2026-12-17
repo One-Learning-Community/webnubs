@@ -300,7 +300,7 @@ class CompositionTest extends TestCase
 
         $answer = self::answer($this->op("/author/content/{$publicId}/publish")->assertOk());
 
-        $this->assertSame('FORM-026', $answer->rule);
+        $this->assertSame('FORM-055', $answer->rule);
         $this->assertContains('/options/0/id', array_column($answer->problems, 'pointer'));
         $this->assertSame($before, self::columns($publicId));
     }

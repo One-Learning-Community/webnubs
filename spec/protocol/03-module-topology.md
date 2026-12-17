@@ -361,17 +361,16 @@ admission is a deliberate act with four bars rather than a convenience: every
 member widens the surface on which a host can be quietly wrong, and the only
 control over that surface is how few members there are.
 
-**The named deferred candidate.** The runtime JSON-Schema validator — the
-component a widget would use to check its own configuration against its own form
-schema — is the obvious next candidate, and is deliberately not admitted in this
-revision. It is not excluded on size. It is excluded because no requirement in
-this specification obliges a widget to validate its configuration against its
-own form schema, so whether that component should be present at all is an
-unsettled question about this protocol rather than a question about bundling.
-Admitting it now would settle that question sideways, by making the unspecified
-behaviour cheaper at the moment it was found to be unspecified. It is named by
-role rather than by package, because membership is defined over roles: a host
-satisfies a membership requirement with any implementation that conforms.
+**The candidate that was settled another way.** The runtime JSON-Schema
+validator — the component a widget would use to check its own configuration
+against its own form schema — was once the obvious next candidate for this set,
+and was held back because nothing in this specification said whether a widget
+should run that check at all. FORM-055 now answers that question: the host
+checks every widget's settings against its form schema when it accepts content,
+and does not serve content that fails. A widget therefore has no schema check to
+run, so it needs no validator in the learner's browser, and the validator is not
+a candidate for this set. Keeping it out of the learner's browser entirely does
+more for page cost than sharing it ever could.
 
 ### 3.5 Version agreement
 

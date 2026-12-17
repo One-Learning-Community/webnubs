@@ -900,9 +900,9 @@ class ContentComposer
             }
 
             foreach ($verdict['errors'] as $error) {
-                $problems[] = self::problem('FORM-026', $error['pointer'],
+                $problems[] = self::problem('FORM-055', $error['pointer'],
                     "\"{$widgetId}\" is invalid at ".($error['pointer'] === '' ? 'its root' : $error['pointer'])
-                    .": {$error['message']} (FORM-026). Nothing was published.", $widgetId, $editUrl);
+                    .": {$error['message']} (FORM-055). Nothing was published.", $widgetId, $editUrl);
             }
         }
 

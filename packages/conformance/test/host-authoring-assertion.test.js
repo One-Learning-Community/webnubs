@@ -1,4 +1,4 @@
-// Twelve identifiers over one command with three asks, and the branches a fixture cannot
+// Thirteen identifiers over one command with three asks, and the branches a fixture cannot
 // reach on demand. See the header of src/host-tier/authoring.js.
 //
 // THE INLINE ADAPTERS HERE ARE THE RIGHT TOOL FOR EXACTLY ONE JOB, and the rule they are an
@@ -112,20 +112,20 @@ const idsFor = (caseName) =>
   [].concat(AUTHORING_CASES.find((c) => c.name === caseName).evidenceFor);
 
 describe('assertAuthoringPath', () => {
-  it('returns exactly the twelve identifiers in order', async () => {
+  it('returns exactly the thirteen identifiers in order', async () => {
     const results = await assertAuthoringPath(null);
     expect(results.map((r) => r.requirementId)).toEqual([...AUTHORING_REQUIREMENTS]);
-    expect(results).toHaveLength(12);
+    expect(results).toHaveLength(13);
   });
 
   it('lists its identifiers in ascending order, so a gap is visible rather than hidden', () => {
     expect([...AUTHORING_REQUIREMENTS]).toEqual([...AUTHORING_REQUIREMENTS].sort());
   });
 
-  it('reports cantTell for ALL twelve when the host declares no authoring command', async () => {
+  it('reports cantTell for ALL thirteen when the host declares no authoring command', async () => {
     const results = await assertAuthoringPath(null);
     for (const result of results) expect(result.outcome).toBe('cantTell');
-    expect(results).toHaveLength(12);
+    expect(results).toHaveLength(13);
   });
 
   it('says in the null branch that MIGRATE-013 and -014 are authoring-path obligations', async () => {
@@ -137,7 +137,7 @@ describe('assertAuthoringPath', () => {
     expect(results['MIGRATE-013'].detail).toContain('NOT A PASS');
   });
 
-  it('passes all twelve against a host that answers the corpus correctly', async () => {
+  it('passes all thirteen against a host that answers the corpus correctly', async () => {
     const results = byId(await assertAuthoringPath(conformant));
     for (const id of AUTHORING_REQUIREMENTS) {
       expect(results[id].outcome, `${id}: ${results[id].detail}`).toBe('pass');
@@ -284,18 +284,65 @@ describe('assertAuthoringPath', () => {
     }
   });
 
-  it('blanks MIGRATE-044 when either of its two cases faults, and only it', async () => {
+  it('blanks MIGRATE-044 when either of its two cases faults, and FORM-055 when the shared control does', async () => {
     // The gate and its positive control are one verdict, so a fault in either has to blank
     // it — a run that lost the control and kept the refusal would report a pass that means
-    // "this host refuses things".
-    for (const name of ['refuses-with-a-hole', 'publishes-when-clean']) {
+    // "this host refuses things". `publishes-when-clean` is the positive control for FORM-055
+    // as well, for the same reason, so losing it blanks both and nothing else.
+    const blankedBy = {
+      'refuses-with-a-hole': ['MIGRATE-044'],
+      'publishes-when-clean': ['FORM-055', 'MIGRATE-044'],
+      'refuses-invalid-settings': ['FORM-055'],
+    };
+    for (const [name, blanked] of Object.entries(blankedBy)) {
       const results = byId(await assertAuthoringPath(faultingOn(name)));
-      expect(results['MIGRATE-044'].outcome, name).toBe('cantTell');
-      expect(results['MIGRATE-044'].detail).toContain(name);
-      for (const id of AUTHORING_REQUIREMENTS.filter((entry) => entry !== 'MIGRATE-044')) {
+      for (const id of blanked) {
+        expect(results[id].outcome, `${name} / ${id}`).toBe('cantTell');
+        expect(results[id].detail).toContain(name);
+      }
+      for (const id of AUTHORING_REQUIREMENTS.filter((entry) => !blanked.includes(entry))) {
         expect(results[id].outcome, `${name} / ${id}: ${results[id].detail}`).toBe('pass');
       }
     }
+  });
+
+  it('fails FORM-055 against a host that publishes settings its form schema refuses', async () => {
+    // The host that gates only on holes: every field is present, one breaks the schema, and
+    // it publishes. MIGRATE-044 stays green, because there is no hole to gate on.
+    const results = byId(
+      await assertAuthoringPath(
+        driver(
+          'if(found.name==="refuses-invalid-settings"){' +
+            'const env=JSON.parse(JSON.stringify(found.request.envelope));' +
+            'env.widgets=env.widgets.map(w=>({...w,config:found.request.config,configVersion:2}));' +
+            'process.stdout.write(JSON.stringify({outcome:"published",envelope:env}));return}',
+        ),
+      ),
+    );
+    expect(results['FORM-055'].outcome).toBe('fail');
+    expect(results['FORM-055'].detail).toContain('rather than "refused"');
+    expect(results['MIGRATE-044'].outcome).toBe('pass');
+  });
+
+  it('fails FORM-055 against a host that refuses EVERYTHING, including a clean publish', async () => {
+    const results = byId(
+      await assertAuthoringPath(always({ outcome: 'refused', envelope: null, needsAttention: [] })),
+    );
+    expect(results['FORM-055'].outcome).toBe('fail');
+    expect(results['FORM-055'].detail).toContain('not checking, it is broken');
+  });
+
+  it('fails FORM-055 against a host that refuses invalid settings but still writes them', async () => {
+    const results = byId(
+      await assertAuthoringPath(
+        driver(
+          'if(found.name==="refuses-invalid-settings"){' +
+            'process.stdout.write(JSON.stringify({outcome:"refused",envelope:found.request.envelope,needsAttention:[]}));return}',
+        ),
+      ),
+    );
+    expect(results['FORM-055'].outcome).toBe('fail');
+    expect(results['FORM-055'].detail).toContain('STILL RETURNED AN ENVELOPE');
   });
 
   // ── THE SORTED-KEY SUBJECT, WHICH IS GO'S BEHAVIOUR AND USED TO BE FAILED FOR IT ──
@@ -320,7 +367,7 @@ describe('assertAuthoringPath', () => {
         'process.stdout.write(JSON.stringify(R(answerFor(found))))})',
     );
 
-  it('passes all twelve for a subject that answers correctly with sorted key order', async () => {
+  it('passes all thirteen for a subject that answers correctly with sorted key order', async () => {
     const results = await assertAuthoringPath(reordering('sort'));
     const failed = results
       .filter((r) => r.outcome === 'fail')
@@ -359,7 +406,7 @@ describe('assertAuthoringPath', () => {
   // dispatch is wired to the wrong handler was graded as an authoring path anyway.
   // `install.js`, `envelope.js` and `render.js` each closed this earlier; this file
   // and `migrate.js` were left out, and they hold twenty-seven identifiers between them.
-  it('reports cantTell for all twelve when the host answers outside the authoring vocabulary', async () => {
+  it('reports cantTell for all thirteen when the host answers outside the authoring vocabulary', async () => {
     const results = await assertAuthoringPath(always({ outcome: 'installed' }));
     const tally = results.reduce(
       (acc, r) => ({ ...acc, [r.outcome]: (acc[r.outcome] ?? 0) + 1 }),
@@ -371,7 +418,7 @@ describe('assertAuthoringPath', () => {
         '{"outcome":"installed"}, the `install` command\'s word, to every authoring ' +
         'request — at { fail: 12 }. Twelve requirement defects charged to an authoring ' +
         'path the tier never observed, for one dispatch bug',
-    ).toEqual({ cantTell: 12 });
+    ).toEqual({ cantTell: 13 });
 
     // The detail has to send the implementer to their dispatch, which means naming the word
     // they sent and the case that produced it.
@@ -416,7 +463,7 @@ describe('the authoring corpus', () => {
     }
   });
 
-  it('gives every one of the twelve identifiers a case that is evidence for it', () => {
+  it('gives every one of the thirteen identifiers a case that is evidence for it', () => {
     const named = new Set(AUTHORING_CASES.flatMap((entry) => [].concat(entry.evidenceFor)));
     expect(AUTHORING_REQUIREMENTS.filter((id) => !named.has(id))).toEqual([]);
   });

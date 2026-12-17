@@ -29,8 +29,16 @@
 // (`./open-content.js`) and running it again on the way out would apply a chain to a
 // config that has already been through it.
 //
-// This module imports `@webnubs/studio-editor` and nothing else.
+// AND THE SETTINGS MUST BE VALID, NOT ONLY PRESENT. FORM-055 makes accepting content the
+// point where settings validity is decided, because no widget checks it again on the
+// learner's page. A field that is filled in with a value its schema refuses is not a hole,
+// so the needs-attention gate alone would publish it. Absence stays the derivation's to
+// judge: a `required` error from the validator is dropped, because MIGRATE-040 decides when
+// a missing field blocks publishing (a default answers it) and the validator cannot know that.
+//
+// This module imports `@webnubs/studio-editor` and `@webnubs/content-validate`, nothing else.
 
+import { validate } from '@webnubs/content-validate';
 import { deriveNeedsAttention } from '@webnubs/studio-editor';
 
 /**
@@ -55,7 +63,8 @@ import { deriveNeedsAttention } from '@webnubs/studio-editor';
  * @returns {PublishResult} Frozen.
  */
 export function publishContent(envelope, widgetId, config, formSchema) {
-  const needsAttention = deriveNeedsAttention(config, formSchema);
+  const holes = deriveNeedsAttention(config, formSchema);
+  const needsAttention = Object.freeze([...holes, ...invalidSettings(config, formSchema, holes)]);
   if (needsAttention.length > 0) {
     return Object.freeze({ published: false, envelope: null, needsAttention });
   }
@@ -79,4 +88,35 @@ export function publishContent(envelope, widgetId, config, formSchema) {
     },
     needsAttention: Object.freeze([]),
   });
+}
+
+/** Keywords that only summarise a failure found deeper down, at the container's pointer. */
+const SUMMARY_KEYWORDS = new Set(['properties', 'items', 'prefixItems', 'additionalProperties']);
+
+/**
+ * The settings the form schema refuses, one entry per deepest failing pointer (FORM-055).
+ *
+ * The validator reports a failure at every level it passed through on the way down, so the
+ * summary keywords are dropped, and a pointer is dropped when a deeper one under it remains,
+ * counting the needs-attention derivation's own:
+ * the author is sent to the field that is wrong, not to the group that contains it. Absence
+ * (`required`) and pointers the needs-attention derivation already named are left to it.
+ *
+ * @param {unknown} config
+ * @param {object} formSchema
+ * @param {ReadonlyArray<{pointer: string}>} holes
+ * @returns {Array<Readonly<{pointer: string, message: string}>>}
+ */
+function invalidSettings(config, formSchema, holes) {
+  const named = new Set(holes.map((entry) => entry.pointer));
+  const first = new Map();
+  for (const error of validate(config, formSchema).errors ?? []) {
+    if (error.keyword === 'required' || SUMMARY_KEYWORDS.has(error.keyword)) continue;
+    if (!first.has(error.instancePath)) first.set(error.instancePath, error.message);
+  }
+  const pointers = [...first.keys()].filter((pointer) => !named.has(pointer));
+  const everyPointer = [...named, ...pointers];
+  return pointers
+    .filter((pointer) => !everyPointer.some((other) => other.startsWith(`${pointer}/`)))
+    .map((pointer) => Object.freeze({ pointer, message: first.get(pointer) }));
 }

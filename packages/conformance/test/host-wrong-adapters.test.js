@@ -595,6 +595,9 @@ const AUTHORING_ROSTER = [
   ['publishes-anyway', 'MIGRATE-044'],
   ['refuses-clean-publish', 'MIGRATE-044'],
   ['partial-write-on-refusal', 'MIGRATE-044'],
+  // Settings validity (FORM-055): the gate that only looks for holes publishes a value its
+  // own form schema refuses.
+  ['publishes-invalid-settings', 'FORM-055'],
   // Opening is not gated — and opening without saying what is wrong is only half of it.
   ['gates-opening', 'MIGRATE-045'],
   ['opens-reporting-no-holes', 'MIGRATE-045'],
@@ -712,18 +715,18 @@ describe('the authoring assertion against a host that is wrong on purpose', () =
 // Agreement between the corpus and it is therefore evidence about the corpus, which is what
 // was recorded as missing for `assertEnvelopeValidation` and could not supply.
 describe('the same assertion against the reference authoring path', () => {
-  it('passes all twelve against apps/studio-harness’s own bin, over a real subprocess', async () => {
+  it('passes all thirteen against apps/studio-harness’s own bin, over a real subprocess', async () => {
     const results = await assertAuthoringPath(adapter(referenceAuthoring));
     const wrong = results
       .filter((r) => r.outcome !== 'pass')
       .map((r) => `${r.requirementId} came back ${r.outcome}: ${r.detail}`);
     expect(wrong).toEqual([]);
-    expect(results).toHaveLength(12);
+    expect(results).toHaveLength(13);
   });
 });
 
 describe('the same assertion against the fixture with no defect applied', () => {
-  it('passes all twelve against --defect=none, so a defect’s effect is attributable', async () => {
+  it('passes all thirteen against --defect=none, so a defect’s effect is attributable', async () => {
     // The narrowness control, not the conformant direction — that is the describe above.
     // This is what makes "--defect=top-level-only changed exactly one verdict" a comparison
     // rather than an assumption.

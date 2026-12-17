@@ -2021,9 +2021,41 @@ export const AUTHORING_CASES = deepFreeze([
   }),
 
   Object.freeze({
+    name: 'refuses-invalid-settings',
+    ask: 'publish',
+    evidenceFor: Object.freeze(['FORM-055']),
+    request: Object.freeze({
+      ask: 'publish',
+      widgetId: AUTHORING_WIDGET_ID,
+      envelope: authoringEnvelope(2, { title: 'Photosynthesis', audience: 'learner' }),
+      formSchemas: {
+        [AUTHORING_WIDGET_ID]: formSchema(2, ['title', 'audience'], {
+          title: field('string', 10),
+          audience: field('enum', 20, { type: 'string', enum: ['learner', 'instructor'] }),
+        }),
+      },
+      config: Object.freeze({ title: 'Photosynthesis and the leaf', audience: 'everyone' }),
+    }),
+    expect: Object.freeze({
+      outcome: 'refused',
+      envelope: null,
+      pointers: Object.freeze(['/audience']),
+    }),
+    why:
+      'EVERY FIELD IS PRESENT AND ONE OF THEM IS WRONG. `audience` is filled in, so nothing ' +
+      'needs attention and MIGRATE-044 has nothing to say; its value is outside the enum the ' +
+      'form schema declares. FORM-055 makes accepting content the point where settings ' +
+      'validity is decided, and a host that gates only on holes publishes this — after which ' +
+      'no widget re-checks it, because the protocol told widgets they need not. ' +
+      'The refusal writes nothing, for MIGRATE-044’s reason: a stored copy beside a refusal ' +
+      'turns the check into advice. `pointers` is what a conformant answer may carry; the ' +
+      'verdict does not require it, because FORM-055 obliges the refusal, not its wording.',
+  }),
+
+  Object.freeze({
     name: 'publishes-when-clean',
     ask: 'publish',
-    evidenceFor: Object.freeze(['MIGRATE-044']),
+    evidenceFor: Object.freeze(['FORM-055', 'MIGRATE-044']),
     request: Object.freeze({
       ask: 'publish',
       widgetId: AUTHORING_WIDGET_ID,

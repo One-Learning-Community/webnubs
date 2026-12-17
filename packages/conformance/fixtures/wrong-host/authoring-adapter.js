@@ -76,6 +76,9 @@
 //   top-level-only            does not descend into groups or       MIGRATE-043
 //                             into repeatable-group items
 //   publishes-anyway          drops the publish gate                MIGRATE-044
+//                                                                     + FORM-055
+//   publishes-invalid-settings gates only on holes, not on whether   FORM-055
+//                             the settings satisfy the schema
 //   refuses-clean-publish     refuses a publish with no holes       MIGRATE-044
 //   partial-write-on-refusal  refuses AND returns an envelope       MIGRATE-044
 //   gates-opening             refuses to open while a field         MIGRATE-045
@@ -206,6 +209,7 @@ const DEFECTS = [
   'publishes-anyway',
   'refuses-clean-publish',
   'partial-write-on-refusal',
+  'publishes-invalid-settings',
   'gates-opening',
   'opens-reporting-no-holes',
   'silent-chain',
@@ -410,6 +414,30 @@ const recordsFor = async (recordsModules, widgetId) => {
   return records;
 };
 
+/**
+ * The top-level values that break their field's `type: 'string'` or `enum` (FORM-055).
+ *
+ * DELIBERATELY NOT A SCHEMA VALIDATOR. It reads the two keywords the corpus's publish cases
+ * use, at the top level, which is enough to make the conformant direction conformant on this
+ * corpus and nothing more. A real host runs a full 2020-12 validator here; this file carries
+ * no import, for the tarball reason above, and cannot.
+ */
+const invalidFor = (config, formSchema) => {
+  const properties = readOwn(formSchema, 'properties');
+  if (properties === undefined || properties === null || typeof properties !== 'object') return [];
+  const found = [];
+  for (const name of Object.keys(properties)) {
+    if (!hasOwnData(config, name)) continue;
+    const value = readOwn(config, name);
+    const field = readOwn(properties, name);
+    const allowed = readOwn(field, 'enum');
+    const wrongType = readOwn(field, 'type') === 'string' && typeof value !== 'string';
+    const outsideEnum = Array.isArray(allowed) && !allowed.includes(value);
+    if (wrongType || outsideEnum) found.push({ pointer: `/${name}` });
+  }
+  return found;
+};
+
 const answer = async (request) => {
   const ask = readOwn(request, 'ask');
   const widgetId = readOwn(request, 'widgetId');
@@ -469,8 +497,11 @@ const answer = async (request) => {
   if (ask === 'publish') {
     const subject = supplied;
     const holes = needsAttentionFor(subject, formSchema, entry);
+    // FORM-055: the settings must satisfy the schema, not only be present.
+    const invalid = defect === 'publishes-invalid-settings' ? [] : invalidFor(subject, formSchema);
     const refusing =
-      defect === 'refuses-clean-publish' || (defect !== 'publishes-anyway' && holes.length > 0);
+      defect === 'refuses-clean-publish' ||
+      (defect !== 'publishes-anyway' && (holes.length > 0 || invalid.length > 0));
 
     if (refusing) {
       return {
@@ -479,7 +510,7 @@ const answer = async (request) => {
         // that turns a gate into advice — something is stored, the author sees it stored,
         // and the refusal reads as a warning.
         envelope: defect === 'partial-write-on-refusal' ? envelope : null,
-        needsAttention: holes,
+        needsAttention: [...holes, ...invalid],
       };
     }
 

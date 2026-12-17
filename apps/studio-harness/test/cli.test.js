@@ -274,10 +274,10 @@ describe('grout-authoring — publish', () => {
   it.each([1000, 60_000, 200_000, 2_000_000])(
     'delivers a published envelope carrying %i bytes whole rather than losing it to the discarded write queue',
     async (size) => {
-      // An extra property on an attended config: `deriveNeedsAttention` reports holes and
-      // has no opinion about a key the schema does not mention, so this publishes exactly
-      // as the case above does and comes back echoed at the size asked for.
-      const config = { ...ATTENDED_V4, filler: 'x'.repeat(size) };
+      // A long title on an attended config. The bytes ride in a field the schema allows
+      // (FORM-055 refuses a key the schema forbids, which this once used), so this publishes
+      // exactly as the case above does and comes back echoed at the size asked for.
+      const config = { ...ATTENDED_V4, title: 'x'.repeat(size) };
       const { code, stdout, stderr } = await callRaw({
         ask: 'publish',
         envelope: envelopeAt(CONTENT_V1, 1),
@@ -291,7 +291,7 @@ describe('grout-authoring — publish', () => {
       expect(response.outcome).toBe('published');
       // The payload survived whole, which a truncation cannot fake.
       const entry = response.envelope.widgets.find((one) => one.widgetId === WIDGET_ID);
-      expect(entry.config.filler).toHaveLength(size);
+      expect(entry.config.title).toHaveLength(size);
       // AND THE DELIVERED LENGTH EQUALS THE INTENDED LENGTH, as two numbers rather than as
       // an impression. `stdout` is what arrived; re-serialising what arrived reconstructs
       // the bytes the bin set out to print, so a short delivery names both figures here.

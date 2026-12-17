@@ -162,6 +162,9 @@ importers:
 
   apps/studio-harness:
     dependencies:
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/editor':
         specifier: workspace:*
         version: link:../../packages/editor

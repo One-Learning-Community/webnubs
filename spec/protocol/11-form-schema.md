@@ -100,7 +100,9 @@ way to obtain it.
 > property whose value is an integer greater than zero and no greater than
 > 9007199254740991 (2^53 − 1, the largest integer every JSON reader holds
 > exactly), identifying the revision of the widget's config schema that this
-> document describes.
+> document describes, and that value **MUST** be greater than the previous
+> release's whenever this document refuses a configuration the previous
+> release's document accepted.
 
 **Target:** widget
 
@@ -119,6 +121,17 @@ version drifting apart. A version recorded in a second place is a version that
 can be bumped without the schema changing, or a schema that can change without
 the version moving, and neither failure is visible until content is already
 being migrated against the wrong target.
+
+The second clause is what keeps FORM-055 true across a widget upgrade. Settings
+are checked once, when the host accepts the content, against the schema installed
+then. A release that refuses something its predecessor accepted, under the same
+number, would leave content the host already accepted being served against a
+schema it now fails, and nothing would look at it again: no widget re-checks
+settings in a learner's browser. Raising the number makes the change visible.
+MIGRATE-035 then refuses, on the render path, every entry still declaring the old
+revision, and the content reaches a learner again only after it has been migrated
+and accepted anew. A release that only loosens (a new optional field, a wider
+range) accepts everything its predecessor did and need not raise the number.
 
 `schemaVersion` on the content envelope is a different fact and must not be
 conflated with either of them. ENVELOPE-002 and ENVELOPE-003 make it the revision

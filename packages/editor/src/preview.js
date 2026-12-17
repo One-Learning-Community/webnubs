@@ -56,6 +56,9 @@ export function createPreview({ viewer: viewerModule, root, preview, widgetId, f
       tokens: preview.tokens,
       root,
       content: withEntryConfig(preview.content, widgetId, config, configVersion, tokens),
+      // An author reads this preview, so a mount failure names the file and its cause. A
+      // runtime too old to export the catalog leaves this undefined: the viewer's default.
+      strings: viewerModule.VIEWER_AUTHOR_EN,
     });
     viewer = current;
 

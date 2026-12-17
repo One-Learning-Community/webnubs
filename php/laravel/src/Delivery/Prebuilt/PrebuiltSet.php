@@ -30,7 +30,8 @@ use WebNubs\Laravel\Registry\Placement\PlacementFactory;
  *  4. The set becomes the only active row of its kind, in one transaction.
  *
  * Nothing before step 4 touches the active set, so a refusal leaves it as it was. A build that
- * is already active is verified and left alone: no file is rewritten.
+ * is already active is verified and left alone: no file is rewritten, though a file whose
+ * stored type is not the one its extension names gets the same bytes back with that type.
  */
 final class PrebuiltSet
 {
@@ -130,8 +131,18 @@ final class PrebuiltSet
             throw new PrebuiltSetRefused("The {$kind->value}'s build is {$manifest->build}, not the {$tree} you pinned. Nothing was installed.");
         }
 
+        $disk = (string) $this->config['module_disk'];
+        $prefix = trim((string) $this->config['module_prefix'], '/');
+        $relative = "{$kind->dir()}/{$manifest->build}";
+
         $existing = PrebuiltSetRecord::where('kind', $kind->value)->where('build', $manifest->build)->first();
         if ($existing?->active) {
+            // Nothing is rewritten, but a set placed before types were named keeps the type the
+            // store guessed (S3 served minified Lit as text/x-java), so each file's type is checked.
+            $placement = $this->placements->for($disk, $prefix, (string) $this->config['staging']);
+            foreach (array_keys($files) as $path) {
+                $placement->correctType("{$relative}/{$path}");
+            }
             $existing->outcome = 'unchanged';
 
             return $existing;
@@ -142,9 +153,6 @@ final class PrebuiltSet
             SetKind::Player => $this->externals->assertPlayer($manifest),
         };
 
-        $disk = (string) $this->config['module_disk'];
-        $prefix = trim((string) $this->config['module_prefix'], '/');
-        $relative = "{$kind->dir()}/{$manifest->build}";
         $created = [];
         $placement = null;
 

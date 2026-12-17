@@ -55,6 +55,8 @@ final class DiskPlacement implements Placement
                     throw new InstallRefused("\"{$path}\" already holds different bytes; ".self::NEVER_OVERWRITTEN.'.');
                 }
 
+                $this->correctType($path);
+
                 return;
             }
 
@@ -62,7 +64,7 @@ final class DiskPlacement implements Placement
                 throw new InstallRefused("The bytes copied for \"{$path}\" are not the bytes verified; nothing was placed.");
             }
 
-            $type = self::TYPES[strtolower(pathinfo($full, PATHINFO_EXTENSION))] ?? null;
+            $type = self::typeOf($full);
             if ($this->disk->put($full, $bytes, $type === null ? [] : ['mimetype' => $type]) !== true) {
                 throw new InstallRefused("Could not place \"{$path}\": the disk refused the write.");
             }
@@ -81,6 +83,11 @@ final class DiskPlacement implements Placement
         }
     }
 
+    private static function typeOf(string $path): ?string
+    {
+        return self::TYPES[strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? null;
+    }
+
     /** @param array{objects?: list<string>} $created */
     public function remove(array $created): void
     {
@@ -90,6 +97,32 @@ final class DiskPlacement implements Placement
             } catch (Throwable) {
                 // best effort: the rest are still removed
             }
+        }
+    }
+
+    /**
+     * Files placed before the type was named (0.2.0 and earlier) kept whatever the store guessed,
+     * and an existing name with the same bytes is never written again by put(), so this is what
+     * corrects them: the same bytes, put back with the type.
+     */
+    public function correctType(string $path): void
+    {
+        $full = $this->prefix === '' ? $path : "{$this->prefix}/{$path}";
+        $type = self::typeOf($full);
+        if ($type === null) {
+            return;
+        }
+
+        try {
+            if (! $this->disk->exists($full) || $this->disk->mimeType($full) === $type) {
+                return;
+            }
+            $bytes = $this->disk->get($full);
+            if (is_string($bytes)) {
+                $this->disk->put($full, $bytes, ['mimetype' => $type]);
+            }
+        } catch (Throwable) {
+            // best effort: the bytes are untouched, and the next install asks again
         }
     }
 

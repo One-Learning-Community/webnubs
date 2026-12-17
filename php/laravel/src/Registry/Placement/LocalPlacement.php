@@ -150,4 +150,7 @@ final class LocalPlacement implements Placement
             throw new InstallRefused("\"{$path}\" already holds different bytes; ".self::NEVER_OVERWRITTEN.$why.'.');
         }
     }
+
+    /** A local folder is served by the web server, which names the type from the extension. */
+    public function correctType(string $path): void {}
 }

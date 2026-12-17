@@ -33,4 +33,12 @@ interface Placement
      * uses the bytes: names are content-addressed, so another install may share one.
      */
     public function forget(string $path): void;
+
+    /**
+     * Make a placed name carry the type its extension names, writing the same bytes back when the
+     * stored type differs (only the type changes, so the name still serves the bytes it always
+     * did). A name that is not there, or a placement that serves by extension anyway, is left
+     * alone. Best effort: a store that cannot be asked or written is skipped.
+     */
+    public function correctType(string $path): void;
 }

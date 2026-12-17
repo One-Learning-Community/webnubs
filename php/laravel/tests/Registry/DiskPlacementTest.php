@@ -228,4 +228,80 @@ final class DiskPlacementTest extends PackageTestCase
             'p/h.unknown' => null,
         ], $adapter->types);
     }
+
+    /**
+     * A store that keeps the type it was given, and a guessed one when given none, the way S3
+     * keeps a ContentType: what 0.2.0 left behind was `text/x-java` for minified Lit.
+     */
+    private function typedStore(): object
+    {
+        return new class extends InMemoryFilesystemAdapter
+        {
+            /** @var array<string, string> */
+            public array $stored = [];
+
+            public int $writes = 0;
+
+            public function write(string $path, string $contents, \League\Flysystem\Config $config): void
+            {
+                $this->writes++;
+                $this->stored[$path] = $config->get('mimetype') ?? 'text/x-java';
+                parent::write($path, $contents, $config);
+            }
+
+            public function mimeType(string $path): \League\Flysystem\FileAttributes
+            {
+                return new \League\Flysystem\FileAttributes($path, null, null, null, $this->stored[$path]);
+            }
+        };
+    }
+
+    #[Test]
+    public function the_same_bytes_already_there_with_a_guessed_type_get_the_named_type(): void
+    {
+        $store = $this->typedStore();
+        $disk = new FilesystemAdapter(new Filesystem($store), $store);
+        $disk->put('p/lit.js', 'import{html}from"lit";');
+        $this->assertSame('text/x-java', $store->stored['p/lit.js']);
+
+        $created = [];
+        $this->place(new DiskPlacement($disk, 'p'), 'lit.js', 'import{html}from"lit";', $created);
+
+        $this->assertSame('text/javascript', $store->stored['p/lit.js']);
+        $this->assertSame('import{html}from"lit";', $disk->get('p/lit.js'), 'only the type changed');
+        $this->assertSame([], $created['objects'] ?? [], 'a corrected name was not created by this install');
+    }
+
+    #[Test]
+    public function a_name_that_already_has_its_type_is_not_written_again(): void
+    {
+        $store = $this->typedStore();
+        $disk = new FilesystemAdapter(new Filesystem($store), $store);
+        $placement = new DiskPlacement($disk, 'p');
+        $created = [];
+        $this->place($placement, 'a.js', 'one', $created);
+        $writes = $store->writes;
+
+        $placement->correctType('a.js');
+        $again = [];
+        $this->place($placement, 'a.js', 'one', $again);
+
+        $this->assertSame($writes, $store->writes);
+    }
+
+    #[Test]
+    public function correcting_a_missing_name_or_an_unnamed_extension_writes_nothing(): void
+    {
+        $store = $this->typedStore();
+        $disk = new FilesystemAdapter(new Filesystem($store), $store);
+        $disk->put('p/notes.unknown', 'x');
+        $writes = $store->writes;
+
+        $placement = new DiskPlacement($disk, 'p');
+        $placement->correctType('missing.js');
+        $placement->correctType('notes.unknown');
+
+        $this->assertSame($writes, $store->writes);
+        $this->assertFalse($disk->exists('p/missing.js'));
+    }
 }

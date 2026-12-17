@@ -10,6 +10,8 @@ use WebNubs\Laravel\Delivery\Prebuilt\PrebuiltSet;
 use WebNubs\Laravel\Delivery\Prebuilt\PrebuiltSetRefused;
 use WebNubs\Laravel\Delivery\Prebuilt\SetKind;
 use WebNubs\Laravel\Registry\IntegrityMismatch;
+use WebNubs\Laravel\Registry\Placement\Placement;
+use WebNubs\Laravel\Registry\Placement\PlacementFactory;
 
 final class PrebuiltSetTest extends PackageTestCase
 {
@@ -182,6 +184,50 @@ final class PrebuiltSetTest extends PackageTestCase
         $this->assertSame(1, PrebuiltSetRecord::count());
         clearstatcache();
         $this->assertSame(1_000_000_000, filemtime($placed));
+    }
+
+    #[Test]
+    public function an_identical_reinstall_corrects_each_files_type_and_rewrites_nothing(): void
+    {
+        $dir = $this->runtimeSet();
+        $first = $this->sets()->installFolder(SetKind::Runtime, $dir);
+
+        $corrected = new \ArrayObject;
+        $this->app->bind(PlacementFactory::class, fn () => new class($corrected) extends PlacementFactory
+        {
+            public function __construct(private readonly \ArrayObject $corrected) {}
+
+            public function for(string $disk, string $prefix, string $staging): Placement
+            {
+                $real = parent::for($disk, $prefix, $staging);
+
+                return new class($real, $this->corrected) implements Placement
+                {
+                    public function __construct(private readonly Placement $real, private readonly \ArrayObject $corrected) {}
+
+                    public function put(string $path, string $bytes, string $sha256, array &$created): void
+                    {
+                        throw new \LogicException("an unchanged set must not place {$path}");
+                    }
+
+                    public function remove(array $created): void {}
+
+                    public function forget(string $path): void {}
+
+                    public function correctType(string $path): void
+                    {
+                        $this->corrected[] = $path;
+                        $this->real->correctType($path);
+                    }
+                };
+            }
+        });
+
+        $second = $this->sets()->installFolder(SetKind::Runtime, $dir);
+
+        $this->assertSame('unchanged', $second->outcome);
+        $this->assertContains("runtime/{$first->build}/viewer.js", $corrected->getArrayCopy());
+        $this->assertContains("runtime/{$first->build}/runtime.json", $corrected->getArrayCopy());
     }
 
     #[Test]

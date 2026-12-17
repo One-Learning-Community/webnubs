@@ -28,6 +28,8 @@ catalogs:
       specifier: 3.3.10
       version: 3.3.10
 
+pnpmfileChecksum: sha256-XGLNAl/KFjKYupnVNySDsxjHpiDUkv4dtF3Ps2XU70U=
+
 importers:
 
   .:

@@ -123,7 +123,8 @@ export const CHROME_CSS = `
   color: var(--wn-fg, #16191d);
 }
 
-.wn-mount__notice-body {
+.wn-mount__notice-body,
+.wn-mount__notice-cause {
   margin: 0;
   font-size: var(--wn-font-size-body, 16px);
   font-weight: var(--wn-font-weight-body, 400);

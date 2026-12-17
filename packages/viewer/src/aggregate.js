@@ -61,6 +61,8 @@
 //   gating (`CONTAINER-018`–`CONTAINER-022`)  a later change. The observable-aspect set is
 //       closed at `attempted`, `responded` and `complete` (D-09) and nothing here reads it.
 
+import { CONTAINER_STRUCTURE_NOTICE } from './container-plan.js';
+
 /**
  * The absent arm of the aggregate, frozen once at module scope.
  *
@@ -146,6 +148,9 @@ export class AggregationError extends Error {
     super(message);
     this.name = 'AggregationError';
     this.code = code;
+    // A content fault in the container's own entry, so the structure notice, which sends the
+    // reader to whoever published the content, not the delivery notice (UI-SPEC CW-8).
+    this.noticeCopy = CONTAINER_STRUCTURE_NOTICE;
     this.containerWidgetId = detail.containerWidgetId;
     this.childWidgetId = detail.childWidgetId;
   }

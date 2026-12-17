@@ -67,6 +67,8 @@
 // All three are recorded against WIDG-07 in the project's requirements, so the absence is
 // carried in the project's own accounting rather than only in this comment.
 
+import { CONTAINER_STRUCTURE_NOTICE } from './container-plan.js';
+
 /**
  * CONTAINER-028's closed set, in the order §5.1's table declares it.
  *
@@ -153,6 +155,9 @@ export class GatingError extends Error {
     super(message);
     this.name = 'GatingError';
     this.code = code;
+    // A content fault in the container's own entry, so the structure notice, which sends the
+    // reader to whoever published the content, not the delivery notice (UI-SPEC CW-8).
+    this.noticeCopy = CONTAINER_STRUCTURE_NOTICE;
     this.containerWidgetId = detail.containerWidgetId;
     this.slotId = detail.slotId;
     this.aspect = detail.aspect;

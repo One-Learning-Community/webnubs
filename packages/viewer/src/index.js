@@ -1232,11 +1232,14 @@ export function createViewer({
     // property of the manifest an administrator approved, not of anybody's container.
     if (installed !== undefined && !installed.has(digest)) {
       return Promise.reject(
-        new Error(
-          `The module pinned for "${String(/** @type {any} */ (ref).widgetId)}" is not in this ` +
-            'deployment’s install record. Installing a widget is a deliberate ' +
-            'administrative act against a pinned, hashed source, and content cannot ' +
-            'perform it by naming a digest.',
+        Object.assign(
+          new Error(
+            `The module pinned for "${String(/** @type {any} */ (ref).widgetId)}" is not in this ` +
+              'deployment’s install record. Installing a widget is a deliberate ' +
+              'administrative act against a pinned, hashed source, and content cannot ' +
+              'perform it by naming a digest.',
+          ),
+          { code: 'not-installed' },
         ),
       );
     }

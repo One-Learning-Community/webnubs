@@ -55,11 +55,14 @@ export function resolveModuleReference(entry, resolver) {
     .some((name) => safeOrigin(resolver.resolve({ origin: name, path: './' })) === declaredOrigin);
 
   if (!configured) {
-    throw new Error(
-      `The pinned module URL for "${String(entry.widgetId)}" resolves to an origin ` +
-        'this deployment did not configure. Content chooses which configured origin ' +
-        'its bytes come from and never what origin (INTEGRITY-010), so a reference ' +
-        'naming an unconfigured one is refused rather than fetched.',
+    throw Object.assign(
+      new Error(
+        `The pinned module URL for "${String(entry.widgetId)}" resolves to an origin ` +
+          'this deployment did not configure. Content chooses which configured origin ' +
+          'its bytes come from and never what origin (INTEGRITY-010), so a reference ' +
+          'naming an unconfigured one is refused rather than fetched.',
+      ),
+      { code: 'unconfigured-origin' },
     );
   }
 

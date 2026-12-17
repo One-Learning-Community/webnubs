@@ -22,6 +22,8 @@ import { CHROME_CSS, adoptChromeStyles, chromeStyleSheet } from '../../src/chrom
 import { VIEWER_CHROME_EN, createMountPoint, createWidgetStack } from '../../src/chrome/mount.js';
 import { createLiveRegion } from '../../src/announce.js';
 import { VIEWER_AUTHOR_EN } from '../../src/index.js';
+import { GatingError } from '../../src/gating.js';
+import { AggregationError } from '../../src/aggregate.js';
 
 /** Nodes this file put in the document, removed after each case. */
 const mounted = [];
@@ -292,6 +294,50 @@ describe('mount-chrome', () => {
         );
       },
     );
+
+    it('author catalog: the console is named once, not twice', async () => {
+      const host = container();
+      const point = createMountPoint({ container: box(host), ref: widgetRef(), resolve: refusal(undefined), strings: VIEWER_AUTHOR_EN });
+
+      await point.mount();
+      const text = host.querySelector('.wn-mount__notice').textContent;
+      expect(text.match(/browser console/gi)).toHaveLength(1);
+    });
+
+    it('the cause line is set like the body line', async () => {
+      const host = container();
+      const point = createMountPoint({ container: box(host), ref: widgetRef(), resolve: refusal('import-failed'), strings: VIEWER_AUTHOR_EN });
+
+      await point.mount();
+      const body = getComputedStyle(host.querySelector('.wn-mount__notice-body'));
+      const cause = getComputedStyle(host.querySelector('.wn-mount__notice-cause'));
+      for (const property of ['marginTop', 'marginBottom', 'fontSize', 'fontWeight', 'lineHeight', 'color']) {
+        expect(cause[property], property).toBe(body[property]);
+      }
+    });
+
+    it.each([
+      ['gate', () => new GatingError('gate-slot-not-declared', 'words')],
+      ['aggregation', () => new AggregationError('aggregation-policy-unknown', 'words')],
+    ])('a %s refusal is a content fault: the structure notice, not the delivery one', async (_, make) => {
+      for (const strings of [VIEWER_CHROME_EN, VIEWER_AUTHOR_EN]) {
+        const host = container();
+        const point = createMountPoint({
+          container: box(host),
+          ref: widgetRef(),
+          resolve: async () => {
+            throw make();
+          },
+          strings,
+        });
+
+        await point.mount();
+        const notice = host.querySelector('.wn-mount__notice');
+        expect(notice.querySelector('.wn-mount__notice-heading').textContent).toBe(strings['viewer/mount/structure/heading']);
+        expect(notice.querySelector('.wn-mount__url')).toBeNull();
+        expect(notice.querySelector('.wn-mount__notice-cause')).toBeNull();
+      }
+    });
 
     it('a host catalog without cause sentences shows no cause line', async () => {
       const host = container();

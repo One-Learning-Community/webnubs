@@ -1,6 +1,6 @@
 {
   "viewer/mount/error/heading": "This content could not be loaded.",
-  "viewer/mount/error/body": "The file at {pinnedUrl} could not be loaded, so it was not run. This is a packaging or delivery fault, not a problem with your work. Ask an administrator to check the widget's installation; the browser console names the cause.",
+  "viewer/mount/error/body": "The file at {pinnedUrl} could not be loaded, so it was not run. This is a packaging or delivery fault, not a problem with your work. Ask an administrator to check the widget's installation.",
   "viewer/mount/cause/malformed-hash": "The install record has no usable hash for this file, so the file could not be checked. Reinstalling the widget writes a new record.",
   "viewer/mount/cause/unsupported-algorithm": "The install record pins this file with a kind of hash this viewer cannot compute (it knows sha256, sha384 and sha512), so the file could not be checked.",
   "viewer/mount/cause/digest-unavailable": "This page is not served over HTTPS, so the browser cannot check the file's hash. Serve the page over HTTPS.",
@@ -16,5 +16,7 @@
   "viewer/mount/cause/invalid-origins": "The page did not give the viewer a list of sources to load widget files from.",
   "viewer/mount/cause/invalid-ref": "The content's reference to this widget's file is incomplete.",
   "viewer/mount/cause/unknown-origin": "The content names a source for this file that the page does not configure.",
+  "viewer/mount/cause/not-installed": "This widget file is not in the platform's list of installed widgets, so it was not loaded. The content may name a version that was removed or never installed.",
+  "viewer/mount/cause/unconfigured-origin": "The file's address is on a server this page is not set up to load widgets from. The widget files may have moved to a new server or address.",
   "viewer/mount/cause/other": "The browser console names the cause."
 }

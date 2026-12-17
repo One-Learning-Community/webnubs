@@ -22,9 +22,12 @@ function sources(dir) {
 function raisedCodes() {
   const codes = new Set();
   const call = new RegExp(`new (?:${CLASSES.join('|')})\\(\\s*'([^']+)'`, 'g');
+  // A refusal that is a plain Error carries its code as `Object.assign(new Error(...), { code: '...' })`.
+  const assigned = /\{ code: '([^']+)' \}/g;
   for (const file of sources(SRC)) {
     const text = readFileSync(file, 'utf8');
     for (const match of text.matchAll(call)) codes.add(match[1]);
+    for (const match of text.matchAll(assigned)) codes.add(match[1]);
   }
   return [...codes].sort();
 }
@@ -39,6 +42,8 @@ describe('notice causes', () => {
     expect(codes.length).toBeGreaterThanOrEqual(15);
     expect(codes).toContain('import-failed');
     expect(codes).toContain('hash-mismatch');
+    expect(codes).toContain('not-installed');
+    expect(codes).toContain('unconfigured-origin');
   });
 
   it('gives every raised code a cause sentence in the author catalog', () => {

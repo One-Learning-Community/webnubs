@@ -211,6 +211,20 @@ export default defineComponent({
       return (props.titleMarkdown ? plainText(value) : value).trim();
     }
 
+    /**
+     * The value at the title pointer inside one item's own value.
+     *
+     * @param {unknown} item @returns {unknown}
+     */
+    function titleValueOf(item) {
+      if (props.titlePointer === '') return undefined;
+      return props.titlePointer
+        .split('/')
+        .slice(1)
+        .map((segment) => segment.replaceAll('~1', '/').replaceAll('~0', '~'))
+        .reduce((at, key) => (at !== null && typeof at === 'object' ? at[key] : undefined), item);
+    }
+
     /** @param {number} index @returns {string} */
     function rowTitle(index) {
       if (props.titlePointer === '') return chrome('studio.repeat.untitled');
@@ -277,17 +291,33 @@ export default defineComponent({
      * A refusal entry naming a field inside one of this group's items selects that item.
      * The pointer is absolute; the segment after this group's own is the index.
      */
+    /**
+     * Select the item a pointer falls in, if it is one of this group's own items. The
+     * item's element is shown at once rather than at the next render, because
+     * `focusField` moves focus in the same task and a hidden control cannot take it;
+     * the render that follows agrees with what is set here.
+     *
+     * @param {string} target An absolute pointer.
+     */
+    function revealPointer(target) {
+      if (!listed.value) return;
+      const prefix = `${pointer.value}/`;
+      if (!target.startsWith(prefix)) return;
+      const index = Number(target.slice(prefix.length).split('/')[0]);
+      if (!Number.isInteger(index) || index < 0 || index >= items.value.length) return;
+      selected.value = index;
+      const element = itemElements.get(index);
+      if (element) element.hidden = false;
+    }
+
+    /** @param {CustomEvent<{pointer: string}>} event */
+    function onRevealEvent(event) {
+      revealPointer(event.detail.pointer);
+    }
+
     let stopRevealing = () => {};
     onMounted(() => {
-      stopRevealing = editor.onReveal((target) => {
-        if (!listed.value) return;
-        const prefix = `${pointer.value}/`;
-        if (!target.startsWith(prefix)) return;
-        const index = Number(target.slice(prefix.length).split('/')[0]);
-        if (Number.isInteger(index) && index >= 0 && index < items.value.length) {
-          selected.value = index;
-        }
-      });
+      stopRevealing = editor.onReveal(revealPointer);
     });
     onBeforeUnmount(() => stopRevealing());
     /** @type {Map<number, HTMLElement>} */
@@ -377,6 +407,23 @@ export default defineComponent({
       lifted.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     }
 
+    /** The grip a Space or Enter was last pressed on, until that key's click has passed. */
+    let keyedGrip = null;
+
+    /** @param {KeyboardEvent} event */
+    function onGripKey(event) {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      if (event.type === 'keydown') {
+        keyedGrip = event.currentTarget;
+        return;
+      }
+      // keyup: any click that key makes is dispatched in this same task.
+      const grip = event.currentTarget;
+      setTimeout(() => {
+        if (keyedGrip === grip) keyedGrip = null;
+      });
+    }
+
     /**
      * A click on a grip that no pointer made lifts the item, as Space would.
      *
@@ -390,6 +437,12 @@ export default defineComponent({
      */
     function onGripClick(event) {
       if (event.detail !== 0) return;
+      // The click a browser makes from the Space or Enter the list has already acted
+      // on (Firefox fires it from Space's keyup even when the keydown was cancelled).
+      if (keyedGrip === event.currentTarget) {
+        keyedGrip = null;
+        return;
+      }
       event.currentTarget.dispatchEvent(
         new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
       );
@@ -472,6 +525,8 @@ export default defineComponent({
       onReorder,
       onGripFocusOut,
       onGripClick,
+      onGripKey,
+      onRevealEvent,
       announcements,
       instructions: computed(() => chrome('studio.repeat.instructions')),
       /*
@@ -490,8 +545,10 @@ export default defineComponent({
        * last write. The number, when it has no title, is the one it is going to.
        */
       labelFor: (item, index) => {
+        // Escape's message comes after the original order has been written back, when
+        // the item handed over is no longer among the items: its own value then.
         const at = items.value.indexOf(item);
-        const title = at >= 0 ? rowTitle(at) : chrome('studio.repeat.untitled');
+        const title = at >= 0 ? rowTitle(at) : titleText(titleValueOf(item)) || chrome('studio.repeat.untitled');
         return title === chrome('studio.repeat.untitled') ? chrome('studio.repeat.item', index + 1) : title;
       },
       /** A catalog template naming one item: `Reorder {title}`, `Remove {title}`. */
@@ -534,6 +591,7 @@ export default defineComponent({
     :class="{ 'wn-repeat--nested': nested, 'wn-repeat--list': listed }"
     :data-wn-field="field"
     :data-wn-pointer="pointer"
+    @wn-reveal="onRevealEvent"
   >
     <legend class="wn-repeat__legend">
       <span class="wn-repeat__legend-label">{{ label }}</span>
@@ -573,6 +631,8 @@ export default defineComponent({
             :aria-label="nameFor(chrome('studio.repeat.grip'), index)"
             :aria-describedby="instructionsId"
             @click="onGripClick"
+            @keydown="onGripKey"
+            @keyup="onGripKey"
           >
             <IconGrip />
           </button>
@@ -644,6 +704,8 @@ export default defineComponent({
                 :aria-label="nameFor(chrome('studio.repeat.grip'), index)"
                 :aria-describedby="instructionsId"
                 @click="onGripClick"
+                @keydown="onGripKey"
+                @keyup="onGripKey"
               >
                 <IconGrip />
               </button>
@@ -1071,7 +1133,7 @@ export default defineComponent({
 /*
  * Controls wrap rather than truncate, which is UI-SPEC L-3 applied to a control's
  * own text. `white-space: nowrap` here would look tidier at every viewport except
- * the one a translated `Move down` overflows.
+ * the one a translated `Remove` overflows.
  */
 .wn-repeat__control span,
 .wn-repeat__add span {

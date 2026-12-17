@@ -54,6 +54,14 @@ export const FIELD_POINTER_ATTRIBUTE = 'data-wn-pointer';
 /** The custom-element host `CustomFieldSlot.vue` mounts a third-party field on. */
 export const CUSTOM_FIELD_HOST_SELECTOR = '.wn-custom-field__host';
 
+/**
+ * The event a field's wrapper is sent just before it is focused, so a container that
+ * hides it can show it first: a list-layout repeat keeps its unselected items
+ * `hidden`, and a hidden control cannot take focus. Bubbling and synchronous, so
+ * every enclosing repeat answers before focus moves, whoever called `focusField`.
+ */
+export const REVEAL_EVENT = 'wn-reveal';
+
 /** The controls a built-in field renders. One class, applied by `FieldChrome.vue`. */
 export const CONTROL_SELECTOR = '.wn-control';
 
@@ -104,6 +112,8 @@ export function focusField(pointer, options = {}) {
 
   const wrapper = wrapperFor(root, pointer);
   if (wrapper === null) return result(FOCUS_OUTCOME.absent, null);
+
+  wrapper.dispatchEvent(new CustomEvent(REVEAL_EVENT, { bubbles: true, detail: { pointer } }));
 
   const host = ownDescendant(wrapper, CUSTOM_FIELD_HOST_SELECTOR);
   if (host !== null) {

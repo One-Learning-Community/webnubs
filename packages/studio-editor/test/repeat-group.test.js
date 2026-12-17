@@ -24,6 +24,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick } from 'vue';
 import { FormRoot } from '../src/components.js';
+import { focusField } from '../src/focus-field.js';
 
 const WIDE = Object.freeze({ width: 1024, height: 800 });
 
@@ -441,6 +442,35 @@ describe('reordering by keyboard from the grip', () => {
     expect(group().querySelector('.rozie-sortable-item-lifted')).toBeNull();
   });
 
+  it('names the item by its title when Escape puts it back', async () => {
+    mount({ formSchema: deckSchema(), config: deckOf(3), ready: true });
+
+    items()[0].querySelector('.wn-repeat__grip').focus();
+    await userEvent.keyboard('{ }{ArrowDown}{Escape}');
+    await settle();
+
+    expect(group().querySelector('[aria-live]').textContent).toBe(
+      'Cancelled. term 0 is back at position 1 of 3',
+    );
+  });
+
+  it('ignores the click a browser makes from a Space press it has already lifted on', async () => {
+    // Firefox can fire a button's click from Space's keyup even when the list cancelled
+    // the keydown; that click has no pointer behind it, like a screen reader's.
+    mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
+
+    const grip = items()[0].querySelector('.wn-repeat__grip');
+    grip.focus();
+    grip.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    grip.click();
+    grip.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true }));
+    await settle();
+
+    expect(group().querySelector('.rozie-sortable-item-lifted')).not.toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await settle();
+  });
+
   it('puts the item back on Escape', async () => {
     const { changes } = mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
 
@@ -817,6 +847,19 @@ describe('the list layout', () => {
     // The rows on screen, in document order, say the same as the content.
     expect(picks().map((pick) => visibleText(pick))).toEqual(['1front 1', '2light', '3front 2']);
     expect(currentPick()).toBe(0);
+  });
+
+  it('opens a hidden item when a field in it is focused from outside the editor', async () => {
+    // The gallery's Missing links and the editor's problem list call `focusField` with
+    // no reveal of their own.
+    mount(big());
+
+    const outcome = focusField('/cards/4/front');
+    expect(outcome.outcome).toBe('control');
+    expect(items()[4].contains(document.activeElement)).toBe(true);
+    await settle();
+    expect(currentPick()).toBe(4);
+    expect(shownItems()).toEqual([items()[4]]);
   });
 
   it('keeps the same item selected when another item moves past it', async () => {

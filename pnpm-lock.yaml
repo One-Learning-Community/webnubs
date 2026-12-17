@@ -636,7 +636,7 @@ importers:
         specifier: workspace:*
         version: link:../widget-base
       sortablejs:
-        specifier: ^1.15.7
+        specifier: 1.15.7
         version: 1.15.7
     devDependencies:
       '@vitejs/plugin-vue':

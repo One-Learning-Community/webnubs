@@ -8,13 +8,12 @@ describe('checkConfig', () => {
     expect(WidgetClass.checkConfig(deckConfig())).toEqual([]);
   });
 
-  test('a schema error is reported with a pointer', () => {
-    const problems = WidgetClass.checkConfig({ nope: 1 });
-    expect(problems.length).toBeGreaterThan(0);
-    for (const problem of problems) {
-      expect(problem.pointer).toMatch(/^(|\/.*)$/);
-      expect(problem.message).toMatch(/\S/);
-    }
+  test('reports settings without its cards at /cards, its own rule (FORM-055 leaves the rest to the host)', () => {
+    // Whatever else is wrong with these settings is the host's to refuse. What the widget
+    // reports itself is the one thing it is drawn from, at that pointer, and nothing else.
+    expect(WidgetClass.checkConfig({ nope: 1 })).toEqual([
+      { pointer: '/cards', message: expect.stringMatching(/\S/) },
+    ]);
   });
 
   test('no cards is reported at cards', () => {

@@ -156,6 +156,22 @@ describe('publishing is one transaction, and a refusal is not half of it', () =>
     expect(entryOf(envelope).config).toBe(CONTENT_V1);
   });
 
+  it('refuses a required field left out even when it has a default (FORM-055, FORM-026)', () => {
+    // MIGRATE-040 keeps a defaulted field off the needs-attention list, but a JSON Schema
+    // `default` does not satisfy `required`: the server's check refuses this document, so the
+    // harness must too, or the two reference hosts disagree on what they accept.
+    const schema = {
+      type: 'object',
+      required: ['title', 'provider'],
+      properties: { title: { type: 'string' }, provider: { type: 'string', default: 'youtube' } },
+    };
+    const envelope = envelopeWith(CONTENT_V1, 1);
+    const outcome = publishContent(envelope, WIDGET_ID, { title: 'Clip' }, schema);
+    expect(outcome.published).toBe(false);
+    expect(outcome.envelope).toBeNull();
+    expect(outcome.needsAttention.map((entry) => entry.pointer)).toStrictEqual(['/provider']);
+  });
+
   it('writes the config and the config revision on one object when it is clean', () => {
     const envelope = envelopeWith(CONTENT_V1, 1);
     const outcome = publishContent(envelope, WIDGET_ID, ATTENDED_V4, FORM_SCHEMA);

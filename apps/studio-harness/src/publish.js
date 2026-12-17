@@ -32,9 +32,9 @@
 // AND THE SETTINGS MUST BE VALID, NOT ONLY PRESENT. FORM-055 makes accepting content the
 // point where settings validity is decided, because no widget checks it again on the
 // learner's page. A field that is filled in with a value its schema refuses is not a hole,
-// so the needs-attention gate alone would publish it. Absence stays the derivation's to
-// judge: a `required` error from the validator is dropped, because MIGRATE-040 decides when
-// a missing field blocks publishing (a default answers it) and the validator cannot know that.
+// so the needs-attention gate alone would publish it. A missing required field is refused even
+// when it has a default: MIGRATE-040 keeps it off the needs-attention list, but a JSON Schema
+// `default` does not satisfy `required`, and the server's check refuses it (FORM-026).
 //
 // This module imports `@webnubs/studio-editor` and `@webnubs/content-validate`, nothing else.
 
@@ -99,8 +99,9 @@ const SUMMARY_KEYWORDS = new Set(['properties', 'items', 'prefixItems', 'additio
  * The validator reports a failure at every level it passed through on the way down, so the
  * summary keywords are dropped, and a pointer is dropped when a deeper one under it remains,
  * counting the needs-attention derivation's own:
- * the author is sent to the field that is wrong, not to the group that contains it. Absence
- * (`required`) and pointers the needs-attention derivation already named are left to it.
+ * the author is sent to the field that is wrong, not to the group that contains it. A
+ * `required` error is placed at the missing property, and a pointer the needs-attention
+ * derivation already named is left to it.
  *
  * @param {unknown} config
  * @param {object} formSchema
@@ -111,12 +112,27 @@ function invalidSettings(config, formSchema, holes) {
   const named = new Set(holes.map((entry) => entry.pointer));
   const first = new Map();
   for (const error of validate(config, formSchema).errors ?? []) {
-    if (error.keyword === 'required' || SUMMARY_KEYWORDS.has(error.keyword)) continue;
-    if (!first.has(error.instancePath)) first.set(error.instancePath, error.message);
+    if (SUMMARY_KEYWORDS.has(error.keyword)) continue;
+    const pointer = error.keyword === 'required' ? missingPointer(error) : error.instancePath;
+    if (!first.has(pointer)) first.set(pointer, error.message);
   }
   const pointers = [...first.keys()].filter((pointer) => !named.has(pointer));
   const everyPointer = [...named, ...pointers];
   return pointers
     .filter((pointer) => !everyPointer.some((other) => other.startsWith(`${pointer}/`)))
     .map((pointer) => Object.freeze({ pointer, message: first.get(pointer) }));
+}
+
+/**
+ * Where a `required` error's missing property would be. The validator reports it at the object
+ * that lacks it and names the property in its message (`@cfworker/json-schema`, pinned); when
+ * no name can be read, the object's own pointer is used.
+ *
+ * @param {{instancePath: string, message: string}} error
+ * @returns {string}
+ */
+function missingPointer(error) {
+  const name = /required property "([^"]*)"/.exec(error.message)?.[1];
+  if (name === undefined) return error.instancePath;
+  return `${error.instancePath}/${name.replaceAll('~', '~0').replaceAll('/', '~1')}`;
 }

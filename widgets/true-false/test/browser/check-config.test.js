@@ -8,14 +8,11 @@ describe('checkConfig', () => {
     expect(WidgetClass.checkConfig(VALID)).toEqual([]);
   });
 
-  test('answers settings its schema would refuse without throwing, in the LIFECYCLE-028 shape', () => {
-    // The schema is the host's to apply when it accepts content (FORM-055); checkConfig reports
-    // the widget's own rules. Whatever arrives, it answers with an array, never an exception.
-    const problems = WidgetClass.checkConfig({ nope: 1 });
-    expect(Array.isArray(problems)).toBe(true);
-    for (const problem of problems) {
-      expect(problem.pointer).toMatch(/^(|\/.*)$/);
-      expect(problem.message).toMatch(/\S/);
-    }
+  test('reports settings without its statement at /statement, its own rule (FORM-055 leaves the rest to the host)', () => {
+    // Whatever else is wrong with these settings is the host's to refuse. What the widget
+    // reports itself is the one thing it is drawn from, at that pointer, and nothing else.
+    expect(WidgetClass.checkConfig({ nope: 1 })).toEqual([
+      { pointer: '/statement', message: expect.stringMatching(/\S/) },
+    ]);
   });
 });

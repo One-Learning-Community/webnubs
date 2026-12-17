@@ -108,6 +108,12 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
     file: 'widget-base-solid.js',
     resolvedFrom: 'self',
   }),
+  // The bridge a Rozie nub runs on, built on `./solid`: a nub's compiled `.rozie` view imports it.
+  Object.freeze({
+    specifier: '@webnubs/widget-base/rozie',
+    file: 'widget-base-rozie.js',
+    resolvedFrom: 'self',
+  }),
   // The second substrate. `browser` resolves through the package's browser export conditions:
   // Node's own resolution picks solid-js's server renderer, which no page loads.
   Object.freeze({

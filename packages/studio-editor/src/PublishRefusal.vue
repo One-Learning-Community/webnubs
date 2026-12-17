@@ -53,7 +53,7 @@
 // is a documented screen-reader and reflow hazard, and it would hide the very list the
 // author has been sent here to read.
 
-import { computed, defineComponent, ref, watch } from 'vue';
+import { computed, defineComponent, nextTick, ref, watch } from 'vue';
 import { useEditor } from './editor-context.js';
 import { focusField } from './focus-field.js';
 import { fill } from './i18n/fill.js';
@@ -169,7 +169,11 @@ export default defineComponent({
        * @param {string} pointer
        * @returns {void}
        */
-      reveal: (pointer) => {
+      reveal: async (pointer) => {
+        // A field inside a listed repeat's hidden item is shown first; see
+        // `editor-context.js` `reveal`. Focus waits for the DOM to show it.
+        editor.reveal(pointer);
+        await nextTick();
         focusField(pointer);
       },
     };

@@ -45,6 +45,10 @@ export const FIELD_PROPS = Object.freeze({
   descriptionKey: { type: String, default: null },
   description: { type: String, default: '' },
   accept: { type: Array, default: () => [] },
+  // A repeat's, chosen by the adapter from its item schema: see `adapt/layout.js`.
+  itemLayout: { type: String, default: 'compact' },
+  titlePointer: { type: String, default: '' },
+  titleMarkdown: { type: Boolean, default: false },
 });
 
 /**

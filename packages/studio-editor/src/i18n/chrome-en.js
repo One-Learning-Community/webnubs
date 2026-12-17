@@ -127,6 +127,11 @@ export const CHROME_EN = Object.freeze({
   // A translator whose language inflects the ordinal writes both entries.
   'studio.repeat.item.one': 'Item {n}',
   'studio.repeat.item.other': 'Item {n}',
+  // The list layout: the selected item's heading, a row with an empty title, and the
+  // marker on a row whose item holds an error. `{n}` and `{total}` arrive formatted.
+  'studio.repeat.itemHeading': '{itemLabel}: {n} of {total}',
+  'studio.repeat.untitled': 'Untitled',
+  'studio.repeat.attention': 'Needs attention',
   'studio.repeat.moveUp': 'Move up',
   'studio.repeat.moveDown': 'Move down',
   'studio.repeat.remove': 'Remove',

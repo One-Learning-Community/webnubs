@@ -303,6 +303,12 @@ function fieldNode(subschema, root, pointer, propertyKey, required, state) {
           ? fieldNodes(items.schema, root, '', state)
           : [diagnostic(pointer, reasonFor(items.kind), items.ref)];
     state.onPath.delete(schema);
+    if (items !== undefined && items.kind === 'schema') {
+      const shape = itemShape(items.schema, root);
+      props[`${RAW}itemLayout`] = shape.itemLayout;
+      props[`${RAW}titlePointer`] = shape.titlePointer;
+      props[`${RAW}titleMarkdown`] = shape.titleMarkdown;
+    }
     return { $cmp: component, props, children };
   }
 
@@ -394,6 +400,70 @@ function fieldProps(schema, annotation, field, pointer, propertyKey, required, s
   }
 
   return props;
+}
+
+/** Field types whose presence alone makes an item too big to edit inline. */
+const BIG_FIELDS = new Set(['markdown', 'asset-ref', 'repeat']);
+
+/** More fields than this and an item gets the list layout. */
+const COMPACT_LIMIT = 3;
+
+/**
+ * How a repeat's items are laid out, and which field titles an item's row.
+ *
+ * `list` shows a numbered list of items and one item's form; `compact` puts each item
+ * on one row. An item is big, and listed, when it holds a multi-line field (`markdown`,
+ * `asset-ref`, a nested `repeat`) or more than three fields. A group is looked inside
+ * and counts its children rather than itself, because a group of three strings is
+ * three things an author fills in, not one.
+ *
+ * The title is the first top-level `markdown-inline` field, else the first `string`.
+ * Markdown-inline wins because widgets commonly put a string `id` ahead of the text
+ * an author would recognise an item by, and guessing from a property name would be
+ * a rule no widget author could find written down.
+ *
+ * @param {object} itemSchema The resolved item object schema.
+ * @param {unknown} root The form schema, for `$ref` resolution.
+ * @returns {{itemLayout: 'list' | 'compact', titlePointer: string, titleMarkdown: boolean}}
+ */
+function itemShape(itemSchema, root) {
+  let count = 0;
+  let big = false;
+  const seen = new Set();
+
+  /** @param {object} objectSchema */
+  const visit = (objectSchema) => {
+    if (seen.has(objectSchema)) return;
+    seen.add(objectSchema);
+    for (const { subschema } of orderedFields(objectSchema)) {
+      const verdict = resolveRef(subschema, root);
+      if (verdict === undefined || verdict.kind !== 'schema') continue;
+      const field = readOwn(readOwn(verdict.schema, 'x-grout'), 'field');
+      if (field === 'group') {
+        visit(verdict.schema);
+        continue;
+      }
+      count += 1;
+      if (BIG_FIELDS.has(field)) big = true;
+    }
+  };
+  visit(itemSchema);
+
+  let markdownTitle = '';
+  let stringTitle = '';
+  for (const { key, subschema } of orderedFields(itemSchema)) {
+    const verdict = resolveRef(subschema, root);
+    if (verdict === undefined || verdict.kind !== 'schema') continue;
+    const field = readOwn(readOwn(verdict.schema, 'x-grout'), 'field');
+    if (field === 'markdown-inline' && markdownTitle === '') markdownTitle = joinPointer('', key);
+    if (field === 'string' && stringTitle === '') stringTitle = joinPointer('', key);
+  }
+
+  return {
+    itemLayout: big || count > COMPACT_LIMIT ? 'list' : 'compact',
+    titlePointer: markdownTitle !== '' ? markdownTitle : stringTitle,
+    titleMarkdown: markdownTitle !== '',
+  };
 }
 
 /**

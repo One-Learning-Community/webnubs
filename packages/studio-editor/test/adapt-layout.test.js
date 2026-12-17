@@ -414,3 +414,97 @@ describe('x-grout.accept', () => {
     expect(accepted(schemaWith('asset-ref', [5]))).toEqual([undefined]);
   });
 });
+
+describe('a repeat decides its item layout', () => {
+  /** A field subschema of one type. */
+  const f = (field, extra = {}) => ({
+    type: field === 'number' ? 'number' : field === 'group' ? 'object' : 'string',
+    ...extra,
+    'x-grout': { field, label: `l.${field}` },
+  });
+
+  /** The props of the one repeat in a form whose items have these properties. */
+  function repeatOf(itemProperties) {
+    const schema = {
+      type: 'object',
+      properties: {
+        list: {
+          type: 'array',
+          items: { type: 'object', properties: itemProperties },
+          'x-grout': { field: 'repeat', label: 'l.list' },
+        },
+      },
+    };
+    const node = fieldsOf(adapt(schema)).find((n) => n.$cmp === BUILTIN_COMPONENTS.repeat);
+    return {
+      itemLayout: node.props[`${RAW}itemLayout`],
+      titlePointer: node.props[`${RAW}titlePointer`],
+      titleMarkdown: node.props[`${RAW}titleMarkdown`],
+    };
+  }
+
+  it('lists items that hold a markdown field', () => {
+    expect(repeatOf({ front: f('markdown-inline'), back: f('markdown') }).itemLayout).toBe('list');
+  });
+
+  it('lists items that hold an asset field', () => {
+    expect(repeatOf({ word: f('string'), image: f('asset-ref') }).itemLayout).toBe('list');
+  });
+
+  it('lists items with more than three fields', () => {
+    expect(repeatOf({ a: f('string'), b: f('string'), c: f('string'), d: f('string') }).itemLayout).toBe('list');
+    expect(repeatOf({ a: f('string'), b: f('string'), c: f('string') }).itemLayout).toBe('compact');
+  });
+
+  it('counts the fields inside a group, not the group', () => {
+    const g = f('group', { properties: { b: f('string'), c: f('string'), d: f('string') } });
+    expect(repeatOf({ a: f('string'), g }).itemLayout).toBe('list');
+  });
+
+  it('keeps a one-field item compact', () => {
+    expect(repeatOf({ word: f('string') }).itemLayout).toBe('compact');
+  });
+
+  it('titles rows from the first markdown-inline field before any string', () => {
+    const shape = repeatOf({ id: f('string'), front: f('markdown-inline') });
+    expect(shape.titlePointer).toBe('/front');
+    expect(shape.titleMarkdown).toBe(true);
+  });
+
+  it('falls back to the first string field', () => {
+    const shape = repeatOf({ id: f('string'), label: f('string') });
+    expect(shape.titlePointer).toBe('/id');
+    expect(shape.titleMarkdown).toBe(false);
+  });
+
+  it('has no title when no field is text', () => {
+    expect(repeatOf({ n: f('number') }).titlePointer).toBe('');
+  });
+});
+
+describe('a repeat inside a repeat’s item', () => {
+  it('makes the outer repeat a list', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        cards: {
+          type: 'array',
+          'x-grout': { field: 'repeat', label: 'l.cards' },
+          items: {
+            type: 'object',
+            properties: {
+              word: { type: 'string', 'x-grout': { field: 'string', label: 'l.word' } },
+              sub: {
+                type: 'array',
+                'x-grout': { field: 'repeat', label: 'l.sub' },
+                items: { type: 'object', properties: { x: { type: 'string', 'x-grout': { field: 'string', label: 'l.x' } } } },
+              },
+            },
+          },
+        },
+      },
+    };
+    const repeats = fieldsOf(adapt(schema)).filter((n) => n.$cmp === BUILTIN_COMPONENTS.repeat);
+    expect(repeats.map((n) => n.props[`${RAW}itemLayout`])).toEqual(['list', 'compact']);
+  });
+});

@@ -47,6 +47,21 @@
 // drifts from the catalog, and it is the standard way an icon control ships
 // untranslated.
 //
+// TWO LAYOUTS, CHOSEN BY THE ADAPTER FROM THE ITEM SCHEMA (`../adapt/layout.js`).
+// A big item — one holding a multi-line field, or more than three fields — gets the
+// LIST layout: a numbered list of the items, titled from one of their fields, and the
+// selected item's form. Every other repeat is COMPACT: one row per item. Eight
+// flashcards stacked as eight open forms is a long page in which an author loses count
+// of which card they are on, and the list is what fixes that.
+//
+// IN THE LIST LAYOUT EVERY ITEM STAYS MOUNTED AND THE UNSELECTED ONES ARE `hidden`.
+// Unmounting them looks tidier and is wrong: `editor.submit()` validates the fields that
+// are MOUNTED, and the publish gate refuses on the errors that produces, so an unmounted
+// card's invalid value would publish. Hidden-but-mounted keeps that gate exactly as it
+// was, and the errors it records are what marks a row "Needs attention". A refusal entry
+// naming a field in a hidden item reaches it through `editor.reveal`, which selects the
+// item before focus moves.
+//
 // THE ITEMS ARE KEYED BY INDEX, DELIBERATELY, AND THAT IS WHAT MAKES THE POINTERS
 // STABLE. A field inside item 2 addresses `/cards/2/term`; keying by a value identity
 // would move a component instance to a new index while the pointer it captured at
@@ -54,7 +69,8 @@
 // always the field at position 2, a reorder changes the VALUES it reads rather than
 // the address it reads them from, and there is no moment where the two disagree.
 
-import { computed, defineComponent, nextTick, ref } from 'vue';
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { parseInline } from '@webnubs/markdown';
 import { useEditor } from '../editor-context.js';
 import { absolutePointer, itemPointer, provideItemScope, useItemScope } from '../item-scope.js';
 import { fill } from '../i18n/fill.js';
@@ -107,6 +123,24 @@ function holdsValue(value) {
 /** The sentinel for "no item is awaiting confirmation". */
 const NONE = -1;
 
+/**
+ * The text of a markdown-inline source, without its markup: `**light**` titles a row as
+ * "light". Parsed rather than stripped with a pattern, so the row says what the learner
+ * will read.
+ *
+ * @param {string} source
+ * @returns {string}
+ */
+function plainText(source) {
+  const parts = [];
+  const walk = (node) => {
+    if (typeof node.value === 'string') parts.push(node.value);
+    if (Array.isArray(node.children)) node.children.forEach(walk);
+  };
+  walk(parseInline(source));
+  return parts.join('');
+}
+
 export default defineComponent({
   name: 'WnRepeatGroup',
   components: { IconAdd, IconMoveDown, IconMoveUp, IconRemove, ItemScope },
@@ -145,6 +179,75 @@ export default defineComponent({
     }
 
     const confirming = ref(NONE);
+
+    const listed = computed(() => props.itemLayout === 'list');
+    /** The item the list layout shows. UI state, never content. */
+    const selected = ref(0);
+    watch(
+      () => items.value.length,
+      (length) => {
+        if (selected.value > length - 1) selected.value = Math.max(0, length - 1);
+      },
+    );
+
+    const idBase = editor.nextId(props.pointer);
+    const numbers = new Intl.NumberFormat(editor.locale);
+
+    /** @type {Map<number, HTMLElement>} */
+    const pickControls = new Map();
+    /** @type {Map<number, HTMLElement>} */
+    const itemElements = new Map();
+    const addControl = ref(null);
+
+    /** @param {number} index @returns {string} */
+    function rowTitle(index) {
+      const fallback = chrome('studio.repeat.untitled');
+      if (props.titlePointer === '') return fallback;
+      const value = editor.read(itemPointer(pointer.value, index) + props.titlePointer);
+      if (typeof value !== 'string') return fallback;
+      const text = (props.titleMarkdown ? plainText(value) : value).trim();
+      return text === '' ? fallback : text;
+    }
+
+    /** @param {number} index @returns {boolean} */
+    function needsAttention(index) {
+      const base = itemPointer(pointer.value, index);
+      return Object.keys(editor.state.errors).some(
+        (key) => key === base || key.startsWith(`${base}/`),
+      );
+    }
+
+    /*
+     * A half-asked removal belongs to the item it was asked about. Leaving it open while
+     * another item is shown would bring the author back to a "Remove this item?" they no
+     * longer remember asking.
+     */
+    watch(selected, () => {
+      confirming.value = NONE;
+    });
+
+    /** @param {number} index */
+    function select(index) {
+      selected.value = index;
+    }
+
+    /*
+     * A refusal entry naming a field inside one of this group's items selects that item.
+     * The pointer is absolute; the segment after this group's own is the index.
+     */
+    let stopRevealing = () => {};
+    onMounted(() => {
+      stopRevealing = editor.onReveal((target) => {
+        if (!listed.value) return;
+        const prefix = `${pointer.value}/`;
+        if (!target.startsWith(prefix)) return;
+        const index = Number(target.slice(prefix.length).split('/')[0]);
+        if (Number.isInteger(index) && index >= 0 && index < items.value.length) {
+          selected.value = index;
+        }
+      });
+    });
+    onBeforeUnmount(() => stopRevealing());
     /** @type {Map<number, HTMLElement>} */
     const removeControls = new Map();
     /** @type {Map<number, HTMLElement>} */
@@ -162,19 +265,45 @@ export default defineComponent({
     }
 
     /** @param {number} index @param {number} delta */
-    function move(index, delta) {
+    async function move(index, delta) {
       const next = current();
       const target = index + delta;
       if (target < 0 || target >= next.length) return;
       [next[index], next[target]] = [next[target], next[index]];
       commit(next);
+      editor.reindexErrors(pointer.value, (at) => (at === index ? target : at === target ? index : at));
+      if (!listed.value) return;
+
+      // The item moves and stays selected, so its form is now a different element:
+      // focus follows it to the same move control, or the other one when the item has
+      // reached the end and that control is disabled.
+      selected.value = target;
+      await nextTick();
+      const moves = [...(itemElements.get(target)?.querySelectorAll('.wn-repeat__move') ?? [])];
+      const same = moves[delta < 0 ? 0 : 1];
+      (same && !same.disabled ? same : moves.find((control) => !control.disabled))?.focus();
     }
 
     /** @param {number} index */
-    function removeAt(index) {
+    async function removeAt(index) {
       const next = current();
       next.splice(index, 1);
       commit(next);
+      editor.reindexErrors(pointer.value, (at) => (at === index ? null : at > index ? at - 1 : at));
+      if (!listed.value) return;
+
+      // The neighbour that took its place, or the new last one; Add when none remain.
+      selected.value = Math.max(0, Math.min(index, next.length - 1));
+      await nextTick();
+      (next.length === 0 ? addControl.value : pickControls.get(selected.value))?.focus();
+    }
+
+    async function add() {
+      commit([...current(), {}]);
+      if (!listed.value) return;
+      selected.value = items.value.length - 1;
+      await nextTick();
+      itemElements.get(selected.value)?.querySelector('.wn-control')?.focus();
     }
 
     /**
@@ -220,7 +349,6 @@ export default defineComponent({
       countLine: computed(() => chrome('studio.repeat.count', items.value.length)),
       emptyLine: computed(() => fill(chrome('studio.repeat.empty'), { itemLabel: props.label })),
       addLabel: computed(() => fill(chrome('studio.repeat.add'), { itemLabel: props.label })),
-      itemTitle: (index) => chrome('studio.repeat.item', index + 1),
       baseFor: (index) => itemPointer(pointer.value, index),
       setRemoveControl: bind(removeControls),
       setConfirmControl: bind(confirmControls),
@@ -228,7 +356,24 @@ export default defineComponent({
       askRemove,
       cancelRemove,
       removeAt,
-      add: () => commit([...current(), {}]),
+      add,
+      listed,
+      selected,
+      select,
+      rowTitle,
+      needsAttention,
+      addControl,
+      setPickControl: bind(pickControls),
+      setItemElement: bind(itemElements),
+      itemId: (index) => `${idBase}-item-${index}`,
+      headingId: (index) => `${idBase}-heading-${index}`,
+      rowNumber: (index) => numbers.format(index + 1),
+      itemHeading: (index) =>
+        fill(chrome('studio.repeat.itemHeading'), {
+          itemLabel: props.label,
+          n: numbers.format(index + 1),
+          total: numbers.format(items.value.length),
+        }),
     };
   },
 });
@@ -237,7 +382,7 @@ export default defineComponent({
 <template>
   <fieldset
     class="wn-repeat"
-    :class="{ 'wn-repeat--nested': nested }"
+    :class="{ 'wn-repeat--nested': nested, 'wn-repeat--list': listed }"
     :data-wn-field="field"
     :data-wn-pointer="pointer"
   >
@@ -250,76 +395,173 @@ export default defineComponent({
 
     <p v-if="items.length === 0" class="wn-repeat__empty">{{ emptyLine }}</p>
 
-    <ol v-else class="wn-repeat__items">
+    <ol v-else-if="!listed" class="wn-repeat__items">
       <li
         v-for="(item, index) in items"
         :key="index"
-        class="wn-repeat__item"
+        class="wn-repeat__item wn-repeat__item--row"
         :class="{ 'wn-repeat__item--nested': nested }"
         :data-wn-item="index"
       >
-        <div class="wn-repeat__item-header">
-          <p class="wn-repeat__item-title">{{ itemTitle(index) }}</p>
+        <span class="wn-repeat__row-pos">{{ rowNumber(index) }}</span>
 
-          <div class="wn-repeat__item-controls">
-            <button
-              type="button"
-              class="wn-button wn-repeat__control"
-              :disabled="index === 0"
-              @click="move(index, -1)"
-            >
-              <IconMoveUp />
-              <span>{{ chrome('studio.repeat.moveUp') }}</span>
-            </button>
-
-            <button
-              type="button"
-              class="wn-button wn-repeat__control"
-              :disabled="index === items.length - 1"
-              @click="move(index, 1)"
-            >
-              <IconMoveDown />
-              <span>{{ chrome('studio.repeat.moveDown') }}</span>
-            </button>
-
-            <button
-              v-if="confirming !== index"
-              :ref="setRemoveControl(index)"
-              type="button"
-              class="wn-button wn-repeat__control wn-repeat__remove"
-              @click="askRemove(index)"
-            >
-              <IconRemove />
-              <span>{{ chrome('studio.repeat.remove') }}</span>
-            </button>
-
-            <span v-else class="wn-repeat__confirm" @keydown.esc.stop="cancelRemove(index)">
-              <span class="wn-repeat__confirm-question">{{
-                chrome('studio.repeat.confirm.question')
-              }}</span>
-              <button
-                :ref="setConfirmControl(index)"
-                type="button"
-                class="wn-button wn-button--danger"
-                @click="removeAt(index)"
-              >
-                <IconRemove />
-                <span>{{ chrome('studio.repeat.confirm.confirm') }}</span>
-              </button>
-              <button type="button" class="wn-button" @click="cancelRemove(index)">
-                <span>{{ chrome('studio.repeat.confirm.cancel') }}</span>
-              </button>
-            </span>
-          </div>
+        <div class="wn-repeat__row-fields">
+          <ItemScope :base="baseFor(index)" :depth="depth + 1">
+            <slot />
+          </ItemScope>
         </div>
 
-        <ItemScope :base="baseFor(index)" :depth="depth + 1">
-          <slot />
-        </ItemScope>
+        <div class="wn-repeat__item-controls">
+          <button
+            type="button"
+            class="wn-button wn-repeat__control wn-repeat__move"
+            :disabled="index === 0"
+            @click="move(index, -1)"
+          >
+            <IconMoveUp />
+            <span>{{ chrome('studio.repeat.moveUp') }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="wn-button wn-repeat__control wn-repeat__move"
+            :disabled="index === items.length - 1"
+            @click="move(index, 1)"
+          >
+            <IconMoveDown />
+            <span>{{ chrome('studio.repeat.moveDown') }}</span>
+          </button>
+
+          <button
+            v-if="confirming !== index"
+            :ref="setRemoveControl(index)"
+            type="button"
+            class="wn-button wn-repeat__control wn-repeat__remove"
+            @click="askRemove(index)"
+          >
+            <IconRemove />
+            <span>{{ chrome('studio.repeat.remove') }}</span>
+          </button>
+
+          <span v-else class="wn-repeat__confirm" @keydown.esc.stop="cancelRemove(index)">
+            <span class="wn-repeat__confirm-question">{{
+              chrome('studio.repeat.confirm.question')
+            }}</span>
+            <button
+              :ref="setConfirmControl(index)"
+              type="button"
+              class="wn-button wn-button--danger"
+              @click="removeAt(index)"
+            >
+              <IconRemove />
+              <span>{{ chrome('studio.repeat.confirm.confirm') }}</span>
+            </button>
+            <button type="button" class="wn-button" @click="cancelRemove(index)">
+              <span>{{ chrome('studio.repeat.confirm.cancel') }}</span>
+            </button>
+          </span>
+        </div>
       </li>
     </ol>
 
-    <button type="button" class="wn-button wn-repeat__add" @click="add()">
+    <div v-else class="wn-repeat__body">
+      <div class="wn-repeat__split">
+        <ol class="wn-repeat__index">
+          <li v-for="(item, index) in items" :key="index">
+            <button
+              :ref="setPickControl(index)"
+              type="button"
+              class="wn-repeat__pick"
+              :aria-current="index === selected ? 'true' : null"
+              :aria-controls="itemId(index)"
+              @click="select(index)"
+            >
+              <span class="wn-repeat__pick-pos">{{ rowNumber(index) }}</span>
+              <span class="wn-repeat__pick-title">{{ rowTitle(index) }}</span>
+              <span v-if="needsAttention(index)" class="wn-repeat__pick-attention">{{
+                chrome('studio.repeat.attention')
+              }}</span>
+            </button>
+          </li>
+        </ol>
+
+        <div class="wn-repeat__items">
+          <div
+            v-for="(item, index) in items"
+            :id="itemId(index)"
+            :key="index"
+            :ref="setItemElement(index)"
+            class="wn-repeat__item"
+            :class="{ 'wn-repeat__item--nested': nested }"
+            role="group"
+            :aria-labelledby="headingId(index)"
+            :hidden="index !== selected"
+            :data-wn-item="index"
+          >
+            <div class="wn-repeat__item-header">
+              <p :id="headingId(index)" class="wn-repeat__item-title">{{ itemHeading(index) }}</p>
+
+              <div class="wn-repeat__item-controls">
+                <button
+                  type="button"
+                  class="wn-button wn-repeat__control wn-repeat__move"
+                  :disabled="index === 0"
+                  @click="move(index, -1)"
+                >
+                  <IconMoveUp />
+                  <span>{{ chrome('studio.repeat.moveUp') }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="wn-button wn-repeat__control wn-repeat__move"
+                  :disabled="index === items.length - 1"
+                  @click="move(index, 1)"
+                >
+                  <IconMoveDown />
+                  <span>{{ chrome('studio.repeat.moveDown') }}</span>
+                </button>
+
+                <button
+                  v-if="confirming !== index"
+                  :ref="setRemoveControl(index)"
+                  type="button"
+                  class="wn-button wn-repeat__control wn-repeat__remove"
+                  @click="askRemove(index)"
+                >
+                  <IconRemove />
+                  <span>{{ chrome('studio.repeat.remove') }}</span>
+                </button>
+
+                <span v-else class="wn-repeat__confirm" @keydown.esc.stop="cancelRemove(index)">
+                  <span class="wn-repeat__confirm-question">{{
+                    chrome('studio.repeat.confirm.question')
+                  }}</span>
+                  <button
+                    :ref="setConfirmControl(index)"
+                    type="button"
+                    class="wn-button wn-button--danger"
+                    @click="removeAt(index)"
+                  >
+                    <IconRemove />
+                    <span>{{ chrome('studio.repeat.confirm.confirm') }}</span>
+                  </button>
+                  <button type="button" class="wn-button" @click="cancelRemove(index)">
+                    <span>{{ chrome('studio.repeat.confirm.cancel') }}</span>
+                  </button>
+                </span>
+              </div>
+            </div>
+
+            <ItemScope :base="baseFor(index)" :depth="depth + 1">
+              <slot />
+            </ItemScope>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button ref="addControl" type="button" class="wn-button wn-repeat__add" @click="add()">
       <IconAdd />
       <span>{{ addLabel }}</span>
     </button>
@@ -400,8 +642,48 @@ export default defineComponent({
   border-radius: var(--wn-space-xs);
 }
 
+.wn-repeat__item[hidden] {
+  display: none;
+}
+
 .wn-repeat__item--nested {
   background-color: var(--wn-surface-sunken);
+}
+
+/*
+ * A COMPACT ROW: the number, the item's fields, its controls, on one line when there is
+ * room and wrapping when there is not. Aligned to the end, so the controls sit level with
+ * the inputs rather than with the labels above them.
+ */
+.wn-repeat__item--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--wn-space-sm) var(--wn-space-md);
+  padding-block: var(--wn-space-sm);
+}
+
+.wn-repeat__row-pos {
+  align-self: center;
+  min-inline-size: 1.5em;
+  font-size: var(--wn-font-size-label);
+  color: var(--wn-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wn-repeat__row-fields {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+}
+
+/* More than one field: the fields take the whole line and the controls go under them. */
+.wn-repeat__row-fields:has(> :nth-child(2)) {
+  flex-basis: 100%;
+}
+
+.wn-repeat__row-fields > * > :last-child,
+.wn-repeat__row-fields > :last-child {
+  margin-block-end: 0;
 }
 
 .wn-repeat__item-header {
@@ -433,6 +715,89 @@ export default defineComponent({
   font-size: var(--wn-font-size-label);
   line-height: var(--wn-line-height-label);
   overflow-wrap: anywhere;
+}
+
+/*
+ * THE LIST LAYOUT. The list and the form stack in a narrow column and sit side by side
+ * when the GROUP is wide enough — a container query rather than a viewport one, because
+ * the studio is embedded and its width is the embedder's, not the window's.
+ */
+.wn-repeat__body {
+  container-type: inline-size;
+  margin-block-end: var(--wn-space-md);
+}
+
+.wn-repeat__split {
+  display: grid;
+  gap: var(--wn-space-md);
+  align-items: start;
+}
+
+@container (min-width: 40rem) {
+  .wn-repeat__split {
+    grid-template-columns: minmax(12rem, 1fr) 2fr;
+  }
+}
+
+.wn-repeat__index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background-color: var(--wn-surface);
+  border: var(--wn-border-width) solid var(--wn-border-subtle);
+  border-radius: var(--wn-space-xs);
+}
+
+.wn-repeat__index > li + li {
+  border-block-start: var(--wn-border-width) solid var(--wn-border-subtle);
+}
+
+.wn-repeat__pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--wn-space-sm);
+  inline-size: 100%;
+  padding: var(--wn-space-sm) var(--wn-space-md);
+  font: inherit;
+  font-size: var(--wn-font-size-label);
+  line-height: var(--wn-line-height-label);
+  color: var(--wn-fg);
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.wn-repeat__pick:focus-visible {
+  outline: var(--wn-focus-ring-width) solid var(--wn-accent);
+  outline-offset: calc(-1 * var(--wn-focus-ring-width));
+}
+
+.wn-repeat__pick[aria-current='true'] {
+  font-weight: var(--wn-font-weight-label);
+  background-color: var(--wn-surface-panel);
+  box-shadow: inset var(--wn-space-xs) 0 0 var(--wn-accent);
+}
+
+.wn-repeat__pick-pos {
+  color: var(--wn-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.wn-repeat__pick-title {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.wn-repeat__pick-attention {
+  color: var(--wn-danger);
+  font-weight: var(--wn-font-weight-label);
+}
+
+.wn-repeat__split > .wn-repeat__items > .wn-repeat__item {
+  margin-block-end: 0;
 }
 
 /*

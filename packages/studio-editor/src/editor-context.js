@@ -569,6 +569,64 @@ export function createEditorContext(options = {}) {
     for (const pointer of mounted) validate(pointer);
   }
 
+  /*
+   * ERRORS ARE KEYED BY POINTER, AND A POINTER INSIDE A REPEAT NAMES A POSITION. When a
+   * group reorders or removes items, the verdicts recorded against `/cards/5/front` belong
+   * to whatever card now sits there unless they are moved with the card they were about.
+   * `map` takes an old index and returns its new one, or `null` for an item that is gone,
+   * whose errors are dropped.
+   *
+   * @param {string} groupPointer The repeat's absolute pointer.
+   * @param {(index: number) => number | null} map
+   */
+  function reindexErrors(groupPointer, map) {
+    const prefix = `${groupPointer}/`;
+    const moved = [];
+    for (const key of Object.keys(state.errors)) {
+      if (!key.startsWith(prefix)) continue;
+      const rest = key.slice(prefix.length);
+      const slash = rest.indexOf('/');
+      const segment = slash === -1 ? rest : rest.slice(0, slash);
+      if (!/^(0|[1-9]\d*)$/.test(segment)) continue;
+      const target = map(Number(segment));
+      if (target === Number(segment)) continue;
+      moved.push([key, target === null ? null : `${prefix}${target}${slash === -1 ? '' : rest.slice(slash)}`]);
+    }
+    const values = moved.map(([key]) => state.errors[key]);
+    for (const [key] of moved) delete state.errors[key];
+    moved.forEach(([, next], index) => {
+      if (next !== null) state.errors[next] = values[index];
+    });
+  }
+
+  /*
+   * WHO WANTS TO KNOW WHICH FIELD IS ABOUT TO BE FOCUSED. A repeat in the list layout
+   * keeps every item mounted but shows one, so a refusal entry naming a field inside a
+   * hidden item has to have that item selected before focus can land on it. The
+   * refusal calls `reveal(pointer)`, waits a tick, and focuses; each listed group
+   * registers here and selects the item the pointer runs through. Each call is guarded:
+   * one group that throws must not leave the others unrevealed.
+   */
+  /** @type {Set<(pointer: string) => void>} */
+  const revealHandlers = new Set();
+
+  /** @param {(pointer: string) => void} handler @returns {() => void} */
+  function onReveal(handler) {
+    revealHandlers.add(handler);
+    return () => revealHandlers.delete(handler);
+  }
+
+  /** @param {string} pointer */
+  function reveal(pointer) {
+    for (const handler of revealHandlers) {
+      try {
+        handler(pointer);
+      } catch {
+        // A broken group stays unrevealed; the focus fallback still lands somewhere.
+      }
+    }
+  }
+
   return Object.freeze({
     state,
     /** The one announcement channel. The live region renders `announcer.message`. */
@@ -594,6 +652,9 @@ export function createEditorContext(options = {}) {
     errorFor,
     validate,
     submit,
+    onReveal,
+    reveal,
+    reindexErrors,
     register: (pointer) => mounted.add(pointer),
     unregister: (pointer) => mounted.delete(pointer),
     /** The embedder's asset picker, or `null`. Read live, so a later prop is seen. */

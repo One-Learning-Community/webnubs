@@ -257,3 +257,61 @@ describe('an ordinary config is unaffected by the descriptor discipline', () => 
     expect(published.hints).toStrictEqual([{ text: 'A quick check.' }]);
   });
 });
+
+describe('reveal handlers', () => {
+  it('calls every reveal handler with the pointer', () => {
+    const editor = createEditorContext();
+    const seen = [];
+    editor.onReveal((pointer) => seen.push(['a', pointer]));
+    editor.onReveal((pointer) => seen.push(['b', pointer]));
+    editor.reveal('/cards/3/front');
+    expect(seen).toEqual([
+      ['a', '/cards/3/front'],
+      ['b', '/cards/3/front'],
+    ]);
+  });
+
+  it('stops calling a handler once it unregisters', () => {
+    const editor = createEditorContext();
+    const seen = [];
+    const off = editor.onReveal((pointer) => seen.push(pointer));
+    off();
+    editor.reveal('/cards/0/front');
+    expect(seen).toEqual([]);
+  });
+
+  it('keeps calling the rest when one handler throws', () => {
+    const editor = createEditorContext();
+    const seen = [];
+    editor.onReveal(() => {
+      throw new Error('a broken group');
+    });
+    editor.onReveal((pointer) => seen.push(pointer));
+    editor.reveal('/cards/1/front');
+    expect(seen).toEqual(['/cards/1/front']);
+  });
+});
+
+describe('reindexing a group’s errors', () => {
+  it('moves each error to its item’s new index and drops a removed item’s', () => {
+    const editor = createEditorContext();
+    editor.state.errors['/cards/0/front'] = 'zero';
+    editor.state.errors['/cards/2/front'] = 'two';
+    editor.state.errors['/cards/10/back'] = 'ten';
+    editor.state.errors['/cardsX/0/front'] = 'other group';
+    editor.reindexErrors('/cards', (at) => (at === 0 ? null : at - 1));
+    expect({ ...editor.state.errors }).toEqual({
+      '/cards/1/front': 'two',
+      '/cards/9/back': 'ten',
+      '/cardsX/0/front': 'other group',
+    });
+  });
+
+  it('swaps two items’ errors without losing either', () => {
+    const editor = createEditorContext();
+    editor.state.errors['/cards/1/front'] = 'one';
+    editor.state.errors['/cards/2/front'] = 'two';
+    editor.reindexErrors('/cards', (at) => (at === 1 ? 2 : at === 2 ? 1 : at));
+    expect({ ...editor.state.errors }).toEqual({ '/cards/2/front': 'one', '/cards/1/front': 'two' });
+  });
+});

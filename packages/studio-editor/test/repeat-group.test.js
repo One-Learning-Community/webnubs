@@ -445,3 +445,314 @@ describe('an asset field inside a repeatable group', () => {
     expect(calls).toEqual([{ accept: ['image/*'], kind: 'image', pointer: '/cards/1/image' }]);
   });
 });
+
+/**
+ * A deck whose cards are big enough for the list layout: a string `id` ahead of a
+ * markdown-inline `front` (which titles the row), and a markdown `back`.
+ *
+ * @returns {object}
+ */
+function bigDeckSchema() {
+  return {
+    type: 'object',
+    properties: {
+      cards: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['front'],
+          properties: {
+            id: { type: 'string', 'x-grout': { field: 'string', label: 'card.id.label', order: 10 } },
+            front: {
+              type: 'string',
+              minLength: 1,
+              'x-grout': { field: 'markdown-inline', label: 'card.front.label', order: 20 },
+            },
+            back: { type: 'string', 'x-grout': { field: 'markdown', label: 'card.back.label', order: 30 } },
+          },
+        },
+        'x-grout': { field: 'repeat', label: 'deck.cards.label', order: 10 },
+      },
+    },
+  };
+}
+
+/** Eight cards; the first front holds markdown and the sixth is blank. */
+const bigDeckOf = (count = 8) => ({
+  cards: Array.from({ length: count }, (_, index) => ({
+    id: `c${index}`,
+    front: index === 0 ? '**light**' : index === 5 ? '' : `front ${index}`,
+    back: '',
+  })),
+});
+
+const picks = () => [...document.querySelectorAll('.wn-repeat__pick')];
+const shownItems = () => items().filter((item) => !item.hidden);
+const currentPick = () => picks().findIndex((pick) => pick.getAttribute('aria-current') === 'true');
+
+describe('the list layout', () => {
+  const big = (count) => ({ formSchema: bigDeckSchema(), config: bigDeckOf(count), ready: true });
+
+  it('renders one pick per item and shows only the selected item', () => {
+    mount(big());
+
+    expect(picks()).toHaveLength(8);
+    expect(items()).toHaveLength(8);
+    expect(shownItems()).toHaveLength(1);
+    expect(currentPick()).toBe(0);
+    expect(shownItems()[0].dataset.wnItem).toBe('0');
+  });
+
+  it('titles rows from the front, as plain text', () => {
+    mount(big());
+
+    expect(visibleText(picks()[0])).toContain('light');
+    expect(visibleText(picks()[0])).not.toContain('*');
+    expect(visibleText(picks()[1])).toContain('front 1');
+    expect(visibleText(picks()[5])).toContain('Untitled');
+  });
+
+  it('shows the item position in the form heading', async () => {
+    mount(big());
+
+    await click(picks()[3]);
+
+    expect(currentPick()).toBe(3);
+    expect(shownItems()).toHaveLength(1);
+    expect(visibleText(shownItems()[0].querySelector('.wn-repeat__item-title'))).toContain('4 of 8');
+  });
+
+  it('selects and focuses a new item on add', async () => {
+    mount(big());
+
+    await click(group().querySelector('.wn-repeat__add'));
+
+    expect(picks()).toHaveLength(9);
+    expect(currentPick()).toBe(8);
+    expect(shownItems()[0].contains(document.activeElement)).toBe(true);
+  });
+
+  it('keeps a moved item selected and focus on a move control', async () => {
+    mount(big());
+    await click(picks()[3]);
+
+    await click(shownItems()[0].querySelectorAll('.wn-repeat__control')[0]);
+
+    expect(currentPick()).toBe(2);
+    expect(visibleText(picks()[2])).toContain('front 3');
+    const focused = document.activeElement;
+    expect(focused.classList.contains('wn-repeat__control')).toBe(true);
+    expect(shownItems()[0].contains(focused)).toBe(true);
+  });
+
+  it('keeps focus on a move control when the item reaches the top', async () => {
+    mount(big());
+    await click(picks()[1]);
+
+    await click(shownItems()[0].querySelectorAll('.wn-repeat__control')[0]);
+
+    expect(currentPick()).toBe(0);
+    expect(document.activeElement.disabled).toBe(false);
+    expect(shownItems()[0].contains(document.activeElement)).toBe(true);
+  });
+
+  it('selects the neighbour after a remove', async () => {
+    mount({ formSchema: bigDeckSchema(), config: { cards: [{}, { front: 'b' }, { front: 'c' }] }, ready: true });
+
+    // The first card is empty, so Remove takes it at once.
+    await click(shownItems()[0].querySelector('.wn-repeat__remove'));
+
+    expect(picks()).toHaveLength(2);
+    expect(currentPick()).toBe(0);
+    expect(visibleText(picks()[0])).toContain('b');
+    expect(document.activeElement).toBe(picks()[0]);
+  });
+
+  it('selects the new last item after removing the last', async () => {
+    mount({ formSchema: bigDeckSchema(), config: { cards: [{ front: 'a' }, {}] }, ready: true });
+    await click(picks()[1]);
+
+    await click(shownItems()[0].querySelector('.wn-repeat__remove'));
+
+    expect(picks()).toHaveLength(1);
+    expect(currentPick()).toBe(0);
+  });
+
+  it('shows the empty line and focuses Add after removing the only item', async () => {
+    mount({ formSchema: bigDeckSchema(), config: { cards: [{}] }, ready: true });
+
+    await click(shownItems()[0].querySelector('.wn-repeat__remove'));
+
+    expect(picks()).toHaveLength(0);
+    expect(group().querySelector('.wn-repeat__empty')).not.toBeNull();
+    expect(document.activeElement).toBe(group().querySelector('.wn-repeat__add'));
+  });
+
+  it('marks a row whose hidden item has an error after a publish attempt', async () => {
+    // The embedder's validator, which is what puts a verdict on a field at all.
+    const validateField = (pointer, value) =>
+      pointer.endsWith('/front') && (value === undefined || value === '') ? 'Front is required.' : null;
+    mount({ ...big(), validateField });
+
+    document.querySelector('form').requestSubmit();
+    await nextTick();
+    await nextTick();
+
+    const marker = picks()[5].querySelector('.wn-repeat__pick-attention');
+    expect(marker).not.toBeNull();
+    expect(visibleText(marker)).toBe('Needs attention');
+    expect(picks()[1].querySelector('.wn-repeat__pick-attention')).toBeNull();
+  });
+
+  it('moves a row’s error marker with the item when it is reordered', async () => {
+    const validateField = (pointer, value) =>
+      pointer.endsWith('/front') && (value === undefined || value === '') ? 'Front is required.' : null;
+    mount({ ...big(), validateField });
+    document.querySelector('form').requestSubmit();
+    await nextTick();
+    await click(picks()[5]);
+
+    await click(shownItems()[0].querySelectorAll('.wn-repeat__move')[0]);
+
+    const marked = picks()
+      .map((pick, index) => (pick.querySelector('.wn-repeat__pick-attention') ? index : -1))
+      .filter((index) => index >= 0);
+    expect(marked).toEqual([4]);
+  });
+
+  it('shifts error markers down when an earlier item is removed', async () => {
+    const validateField = (pointer, value) =>
+      pointer.endsWith('/front') && (value === undefined || value === '') ? 'Front is required.' : null;
+    const config = { cards: [{}, { front: 'b' }, { front: '' }] };
+    mount({ formSchema: bigDeckSchema(), config, ready: true, validateField });
+    document.querySelector('form').requestSubmit();
+    await nextTick();
+
+    // The first card is empty, so Remove takes it at once.
+    await click(shownItems()[0].querySelector('.wn-repeat__remove'));
+
+    const marked = picks()
+      .map((pick, index) => (pick.querySelector('.wn-repeat__pick-attention') ? index : -1))
+      .filter((index) => index >= 0);
+    expect(marked).toEqual([1]);
+  });
+
+  it('drops a removed item’s error, so the next publish is not refused for it', async () => {
+    const validateField = (pointer, value) =>
+      pointer.endsWith('/front') && (value === undefined || value === '') ? 'Front is required.' : null;
+    const onSubmit = [];
+    mount({
+      formSchema: bigDeckSchema(),
+      config: { cards: [{ front: 'a' }, { front: '', back: 'x' }] },
+      ready: true,
+      validateField,
+      onSubmit: (event) => onSubmit.push(event),
+    });
+    document.querySelector('form').requestSubmit();
+    await nextTick();
+    await click(picks()[1]);
+
+    // Card 2 holds a value, so Remove asks first.
+    await click(shownItems()[0].querySelector('.wn-repeat__remove'));
+    await click(shownItems()[0].querySelector('.wn-button--danger'));
+
+    expect(picks()).toHaveLength(1);
+    expect(picks()[0].querySelector('.wn-repeat__pick-attention')).toBeNull();
+  });
+
+  it('forgets a half-asked removal when another item is picked', async () => {
+    mount(big());
+    await click(shownItems()[0].querySelector('.wn-repeat__remove'));
+    expect(shownItems()[0].querySelector('.wn-repeat__confirm')).not.toBeNull();
+
+    await click(picks()[3]);
+    await click(picks()[0]);
+
+    expect(shownItems()[0].querySelector('.wn-repeat__confirm')).toBeNull();
+  });
+
+  it('introduces no inner scroll container', () => {
+    mount(big(20));
+
+    const scrolling = [group(), ...group().querySelectorAll('*')]
+      .filter((node) => node.scrollHeight > node.clientHeight + 1)
+      .filter((node) => !node.matches('textarea, input, .wn-control'))
+      .map((node) => `${node.tagName.toLowerCase()}.${node.className}`);
+    expect(scrolling).toEqual([]);
+  });
+
+  it('gives every control an accessible name equal to its visible text', () => {
+    mount(big(3));
+
+    const controls = [...group().querySelectorAll('button')].filter(
+      (button) => !button.closest('.wn-repeat__item > :not(.wn-repeat__item-header)'),
+    );
+    expect(controls.length).toBeGreaterThan(5);
+    for (const control of controls) {
+      expect(control.hasAttribute('aria-label')).toBe(false);
+      expect(exposedText(control)).toBe(visibleText(control));
+      expect(visibleText(control)).not.toBe('');
+    }
+  });
+});
+
+describe('compact rows', () => {
+  /** Distractor words: one string field per item. @returns {object} */
+  const wordsSchema = () => ({
+    type: 'object',
+    properties: {
+      words: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { word: { type: 'string', 'x-grout': { field: 'string', label: 'word.label' } } },
+        },
+        'x-grout': { field: 'repeat', label: 'words.label' },
+      },
+    },
+  });
+
+  it('puts a one-field item and its controls on one line at a wide viewport', () => {
+    mount({ formSchema: wordsSchema(), config: { words: [{ word: 'a' }, { word: 'b' }, { word: 'c' }] }, ready: true });
+
+    expect(picks()).toHaveLength(0);
+    const row = items()[1];
+    const input = row.querySelector('.wn-control').getBoundingClientRect();
+    const remove = row.querySelector('.wn-repeat__remove').getBoundingClientRect();
+    expect(input.height).toBeGreaterThan(0);
+    // The control's middle falls inside the input's vertical extent: same line.
+    const middle = remove.top + remove.height / 2;
+    expect(middle).toBeGreaterThanOrEqual(input.top);
+    expect(middle).toBeLessThanOrEqual(input.bottom);
+  });
+
+  it('gives a several-field item the full width and puts its controls under it', () => {
+    // Three short fields beside three labelled buttons squeeze every input to nothing in
+    // a narrow form, so a row only shares its line with the controls when it has one field.
+    mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
+
+    const row = items()[0];
+    const fields = row.querySelector('.wn-repeat__row-fields').getBoundingClientRect();
+    const controls = row.querySelector('.wn-repeat__item-controls').getBoundingClientRect();
+    expect(controls.top).toBeGreaterThanOrEqual(fields.bottom);
+  });
+
+  it('marks a listed group so a stylesheet can tell the layouts apart', () => {
+    mount({ formSchema: bigDeckSchema(), config: bigDeckOf(2), ready: true });
+
+    expect(group().classList.contains('wn-repeat--list')).toBe(true);
+  });
+
+  it('keeps a gap between compact rows', () => {
+    mount({ formSchema: deckSchema(), config: deckOf(2), ready: true });
+
+    const [first, second] = items().map((item) => item.getBoundingClientRect());
+    expect(second.top - first.bottom).toBeGreaterThan(0);
+  });
+
+  it('shows the item number on the row', () => {
+    mount({ formSchema: wordsSchema(), config: { words: [{ word: 'a' }, { word: 'b' }] }, ready: true });
+
+    expect(visibleText(items()[1].querySelector('.wn-repeat__row-pos'))).toBe('2');
+  });
+});

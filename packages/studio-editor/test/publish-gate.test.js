@@ -1113,3 +1113,109 @@ describe("publishing is refused while the widget's own check refuses (LIFECYCLE-
     expect(refusalHeading().textContent.trim()).toBe(refusalSentence(3));
   });
 });
+
+describe('a refusal entry inside a listed repeat', () => {
+  /** Cards big enough for the list layout, each requiring a front. @returns {object} */
+  const listSchema = () => ({
+    type: 'object',
+    properties: {
+      cards: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['front'],
+          properties: {
+            front: { type: 'string', 'x-grout': { field: 'markdown-inline', label: 'card.front', order: 10 } },
+            back: { type: 'string', 'x-grout': { field: 'markdown', label: 'card.back', order: 20 } },
+          },
+        },
+        'x-grout': { field: 'repeat', label: 'cards', order: 10 },
+      },
+    },
+  });
+
+  it('selects the item a refusal entry names before focusing the field', async () => {
+    const config = {
+      cards: [{ front: 'a' }, { front: 'b' }, { front: 'c' }, { front: 'd' }, { front: 'e' }, { back: 'no front' }],
+    };
+    mount({ formSchema: listSchema(), config });
+    await publishNow();
+
+    const entry = entries().find((link) => link.closest('.wn-refusal__entry'));
+    expect(entry).toBeDefined();
+    const pick = () => document.querySelectorAll('.wn-repeat__pick')[5];
+    expect(pick().getAttribute('aria-current')).toBeNull();
+
+    entry.click();
+    await nextTick();
+    await nextTick();
+
+    expect(pick().getAttribute('aria-current')).toBe('true');
+    const field = fieldAt('/cards/5/front');
+    expect(field.closest('[hidden]')).toBeNull();
+    expect(field.contains(document.activeElement)).toBe(true);
+  });
+
+  it('opens item 11, not item 2, for a field at /cards/10', async () => {
+    const cards = Array.from({ length: 12 }, (_, index) => ({ front: `f${index}` }));
+    cards[10] = { back: 'no front' };
+    mount({ formSchema: listSchema(), config: { cards } });
+    await publishNow();
+
+    entries()[0].click();
+    await nextTick();
+    await nextTick();
+
+    const current = [...document.querySelectorAll('.wn-repeat__pick')].findIndex(
+      (pick) => pick.getAttribute('aria-current') === 'true',
+    );
+    expect(current).toBe(10);
+    expect(fieldAt('/cards/10/front').contains(document.activeElement)).toBe(true);
+  });
+
+  it('opens both levels for a field inside a nested listed repeat', async () => {
+    const nested = {
+      type: 'object',
+      properties: {
+        cards: {
+          type: 'array',
+          'x-grout': { field: 'repeat', label: 'cards', order: 10 },
+          items: {
+            type: 'object',
+            properties: {
+              front: { type: 'string', 'x-grout': { field: 'markdown-inline', label: 'card.front', order: 10 } },
+              steps: {
+                type: 'array',
+                'x-grout': { field: 'repeat', label: 'steps', order: 20 },
+                items: {
+                  type: 'object',
+                  required: ['say'],
+                  properties: {
+                    say: { type: 'string', 'x-grout': { field: 'markdown-inline', label: 'step.say', order: 10 } },
+                    note: { type: 'string', 'x-grout': { field: 'markdown', label: 'step.note', order: 20 } },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    const config = {
+      cards: [
+        { front: 'a', steps: [{ say: 'x' }] },
+        { front: 'b', steps: [{ say: 'y' }, { say: 'z' }, { note: 'no say' }] },
+      ],
+    };
+    mount({ formSchema: nested, config });
+    await publishNow();
+
+    entries()[0].click();
+    await nextTick();
+    await nextTick();
+
+    const field = fieldAt('/cards/1/steps/2/say');
+    expect(field.closest('[hidden]')).toBeNull();
+    expect(field.contains(document.activeElement)).toBe(true);
+  });
+});

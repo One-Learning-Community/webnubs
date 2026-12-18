@@ -49,7 +49,7 @@ export default defineComponent({
     <template #default="wrap">
       <input
         :id="wrap.controlId"
-        class="wn-control"
+        class="wn-control wn-control--short"
         type="number"
         :required="wrap.required"
         :aria-describedby="wrap.describedBy"

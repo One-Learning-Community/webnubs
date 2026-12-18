@@ -302,6 +302,21 @@ export default defineComponent({
     outline-color var(--wn-motion-duration) linear;
 }
 
+/*
+ * A number or a choice keeps its own width instead of stretching across the column: a score of
+ * 1 in a box a thousand pixels wide reads as a field waiting for a paragraph. It never grows
+ * past the column, so a choice with a long option still fits at 320px. Both `align-self` and
+ * `justify-self`, because a field is a flex column and a compact repeat row is a grid.
+ */
+.wn-control--short {
+  box-sizing: border-box;
+  inline-size: auto;
+  min-inline-size: min(12em, 100%);
+  max-inline-size: 100%;
+  align-self: flex-start;
+  justify-self: start;
+}
+
 .wn-control:focus-visible {
   outline: var(--wn-focus-ring-width) solid var(--wn-accent);
   outline-offset: var(--wn-focus-ring-offset);

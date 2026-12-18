@@ -113,7 +113,7 @@ export default defineComponent({
     <template #default="wrap">
       <select
         :id="wrap.controlId"
-        class="wn-control"
+        class="wn-control wn-control--short"
         :required="wrap.required"
         :aria-describedby="wrap.describedBy"
         :aria-invalid="wrap.invalid ? 'true' : undefined"

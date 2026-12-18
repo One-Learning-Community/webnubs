@@ -649,3 +649,38 @@ describe('the whole document after each change', () => {
     });
   });
 });
+
+describe('short values keep a natural width', () => {
+  const widthOf = (type) =>
+    fieldsOfType(type)[0].querySelector('.wn-control').getBoundingClientRect().width;
+
+  it('draws a number and a choice narrower than the column, and text across it', () => {
+    mount({ formSchema: completeSchema(), config: {}, ready: true });
+    const column = document.querySelector('form').getBoundingClientRect().width;
+    expect(column).toBeGreaterThan(800);
+    expect(widthOf('number')).toBeLessThan(column / 2);
+    expect(widthOf('enum')).toBeLessThan(column / 2);
+    expect(widthOf('string')).toBeGreaterThan(column * 0.8);
+  });
+
+  it('keeps a choice with a long option inside the column at 320 pixels', async () => {
+    const long = 'An option whose text runs far wider than a phone screen can show '.repeat(3);
+    mount({
+      formSchema: {
+        type: 'object',
+        properties: {
+          pick: {
+            type: 'string',
+            enum: ['short', long],
+            'x-grout': { field: 'enum', label: 'Pick', order: 10 },
+          },
+        },
+      },
+      config: { pick: long },
+      ready: true,
+    });
+    await page.viewport(REFLOW.width, REFLOW.height);
+    const field = fieldsOfType('enum')[0].getBoundingClientRect();
+    expect(widthOf('enum')).toBeLessThanOrEqual(field.width + 1);
+  });
+});

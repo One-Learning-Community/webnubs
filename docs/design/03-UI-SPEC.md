@@ -98,7 +98,7 @@ Four sizes, two weights. No webfont — an embeddable editor that ships a font f
 | Display — harness widget title | 28px | 600 | 1.2 |
 
 - **16px on every text input is deliberate**, not an aesthetic choice: iOS Safari zooms the viewport on focus below 16px, and an authoring surface that jumps on every field entry is unusable on a tablet.
-- `--wn-font-mono` is used in exactly two places: the `markdown` / `markdown-inline` textarea, and the harness's content-JSON round-trip view.
+- `--wn-font-mono` is used in exactly two places: the `markdown` (block) textarea, and the harness's content-JSON round-trip view. The `markdown-inline` textarea uses the body font and starts one line tall: inline Markdown holds no table, code block or list to align by eye, and is most often a few words.
 - 14px is **not** WCAG "large text" (that floor is 18.66px bold / 24px regular). Description, helper, and error text therefore need the full **4.5:1**, not 3:1. The palette below is computed against that, and `--wn-fg-muted` must never be relaxed toward a lighter grey on the grounds that it is "secondary".
 
 ---

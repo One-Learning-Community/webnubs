@@ -107,16 +107,29 @@ beforeEach(async () => {
 });
 
 describe('both Markdown tiers render in one plain control', () => {
-  it('renders a multi-line control per tier, in the monospace stack', () => {
+  it('renders a multi-line control per tier', () => {
     // ANTI-VACUITY FIRST. Every absence below — no empty state, no error before blur,
     // no horizontal scroll — is satisfied by a field that rendered nothing.
     mount({ formSchema: markdownSchema() });
 
     for (const tier of ['markdown', 'markdown-inline']) {
-      const control = controlOf(tier);
-      expect(control.tagName).toBe('TEXTAREA');
-      expect(getComputedStyle(control).fontFamily).toContain('ui-monospace');
+      expect(controlOf(tier).tagName).toBe('TEXTAREA');
     }
+  });
+
+  it('draws the block tier four lines tall in the monospace stack', () => {
+    mount({ formSchema: markdownSchema() });
+    const control = controlOf('markdown');
+    expect(getComputedStyle(control).fontFamily).toContain('ui-monospace');
+    expect(control.clientHeight).toBeGreaterThanOrEqual(4 * 16 * 1.5);
+  });
+
+  it('draws the inline tier one line tall in the form\'s own font', () => {
+    mount({ formSchema: markdownSchema() });
+    const control = controlOf('markdown-inline');
+    expect(getComputedStyle(control).fontFamily).not.toContain('ui-monospace');
+    // One line box plus the control's padding, nowhere near the block tier's four.
+    expect(control.clientHeight).toBeLessThan(2 * 16 * 1.5);
   });
 });
 

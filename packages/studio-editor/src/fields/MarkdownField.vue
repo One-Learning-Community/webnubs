@@ -16,9 +16,11 @@
 // tier gets a different surface is an edit to that map rather than to the vocabulary.
 //
 // THE MONOSPACE STACK IS ONE OF EXACTLY TWO PLACES IT IS USED (`tokens.css`, and
-// UI-SPEC's Typography section names both). Markdown is a syntax an author aligns by
-// eye — a table, an indented code block, a nested list — and a proportional face
-// makes that alignment lie.
+// UI-SPEC's Typography section names both), and only for the BLOCK tier. Block Markdown
+// is a syntax an author aligns by eye — a table, an indented code block, a nested list —
+// and a proportional face makes that alignment lie. Inline Markdown can hold none of
+// those, and is most often a few words (an answer option, a matching item), so it is one
+// line tall in the form's own font and grows as the author types.
 //
 // IT GROWS AND THEN SCROLLS. The control's block size follows its content up to a
 // bounded maximum expressed in line boxes, after which it scrolls WITHIN ITSELF. That
@@ -82,6 +84,7 @@ export default defineComponent({
       ...field,
       control,
       resize,
+      inline: computed(() => props.field === INLINE),
       chrome: editor.chrome,
       report: computed(() => describeFlattening(removed.value, editor.chrome, editor.locale)),
       /*
@@ -118,8 +121,8 @@ export default defineComponent({
       <textarea
         :id="wrap.controlId"
         ref="control"
-        class="wn-control wn-control--markdown"
-        rows="4"
+        :class="['wn-control', 'wn-control--markdown', { 'wn-control--markdown-inline': inline }]"
+        :rows="inline ? 1 : 4"
         :placeholder="chrome(placeholderKey)"
         :required="wrap.required"
         :aria-describedby="wrap.describedBy"
@@ -164,6 +167,15 @@ export default defineComponent({
   /* UI-SPEC E7 long-text: an unbroken token — a URL with no spaces in it — breaks
    * rather than forcing the column to scroll sideways. */
   overflow-wrap: anywhere;
+}
+
+/* The inline tier: one line to start, in the form's font. The minimum is one line box and
+ * the control's own padding and border, so the script's size never falls under it. */
+.wn-control--markdown-inline {
+  font-family: inherit;
+  min-block-size: calc(
+    1em * var(--wn-line-height-body) + 2 * var(--wn-space-sm) + 2 * var(--wn-border-width)
+  );
 }
 
 /* The placeholder is muted, which is the whole of E7's empty state: there is no

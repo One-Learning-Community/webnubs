@@ -161,6 +161,8 @@ describe('the Widgets page', () => {
     try {
       const mcq = await openWidgetsPage(t.page);
       const gap = mcq.locator('[data-wn-token="--wn-space-sm"] input');
+      // Drawn as the studio's own control: the page carries the studio's tokens.
+      assert.notEqual(await gap.evaluate((el) => getComputedStyle(el).borderTopWidth), '0px', 'the input has a border');
       await gap.fill('14px');
       await gap.dispatchEvent('change');
       await mcq.getByRole('checkbox', { name: 'Let authors theme this widget' }).uncheck();

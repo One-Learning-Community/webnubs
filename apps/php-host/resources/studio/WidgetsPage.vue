@@ -81,7 +81,7 @@ export default defineComponent({
 </script>
 
 <template>
-  <div class="grout-widgets">
+  <div class="grout-widgets wn-studio">
     <section
       v-for="widget in widgets"
       :key="widget.path"

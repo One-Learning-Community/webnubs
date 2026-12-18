@@ -379,6 +379,32 @@ describe('the Theme section', () => {
     expect(visible(inputFor(container, '--t-gap'))).toBe(true);
   });
 
+  it('moves focus to the value marked not valid when the author tries to close its group', async () => {
+    const { container } = mount();
+    await openAll(container);
+    const gap = inputFor(container, '--t-gap');
+    await change(gap, '8');
+    const more = section(container).querySelector('.wn-theme__toggle--more');
+    more.click();
+    await nextTick();
+    expect(document.activeElement).toBe(gap);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    // Fixed, the group the author opened stays open: it does not snap shut under them.
+    await change(gap, '8px');
+    expect(visible(gap)).toBe(true);
+  });
+
+  it('keeps every label on its own input when a token is named after a wrapper', async () => {
+    const declarations = [
+      { name: '--body', syntax: '<color>', default: '#ffffff', description: 'Body.' },
+      { name: '--more', syntax: '<length>', default: '8px', description: 'More.' },
+    ];
+    const { container } = render(ThemeSection, { props: { declarations, open: true } });
+    for (const label of container.querySelectorAll('.wn-theme__label')) {
+      expect(document.getElementById(label.htmlFor).tagName).toBe('INPUT');
+    }
+  });
+
   it("draws its inputs and Reset as the form's own controls", async () => {
     const { container } = mount();
     expect(inputFor(container, '--t-fg').classList.contains('wn-control')).toBe(true);

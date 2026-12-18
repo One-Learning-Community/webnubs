@@ -133,6 +133,21 @@ describe('both Markdown tiers render in one plain control', () => {
   });
 });
 
+describe('an inline control that holds its text without scrolling', () => {
+  it('fits one line, and two, without a scrollbar, invalid or not', async () => {
+    mount({ formSchema: markdownSchema() });
+    const control = controlOf('markdown-inline');
+    for (const text of ['one line', 'a first line\nand a second']) {
+      await type(control, text);
+      expect(control.scrollHeight).toBeLessThanOrEqual(control.clientHeight);
+    }
+    // The invalid border is thicker; the control must still hold its line.
+    fieldOf('markdown-inline').classList.add('wn-field--invalid');
+    await type(control, 'one line again');
+    expect(control.scrollHeight).toBeLessThanOrEqual(control.clientHeight);
+  });
+});
+
 describe('an empty control', () => {
   it('shows its placeholder in the muted foreground and no separate empty state', () => {
     mount({ formSchema: markdownSchema() });

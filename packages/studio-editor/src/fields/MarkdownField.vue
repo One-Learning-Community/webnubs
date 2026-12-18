@@ -68,7 +68,9 @@ export default defineComponent({
       const el = control.value;
       if (el === null) return;
       el.style.blockSize = 'auto';
-      el.style.blockSize = `${el.scrollHeight}px`;
+      // The size set is the border box and the scroll height leaves the border out, so add it
+      // back: measured, because an invalid field draws a thicker one.
+      el.style.blockSize = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
     }
 
     onMounted(resize);
@@ -170,11 +172,11 @@ export default defineComponent({
 }
 
 /* The inline tier: one line to start, in the form's font. The minimum is one line box and
- * the control's own padding and border, so the script's size never falls under it. */
+ * the control's own padding and its thicker invalid border, so the script's size never falls under it. */
 .wn-control--markdown-inline {
   font-family: inherit;
   min-block-size: calc(
-    1em * var(--wn-line-height-body) + 2 * var(--wn-space-sm) + 2 * var(--wn-border-width)
+    1em * var(--wn-line-height-body) + 2 * var(--wn-space-sm) + 2 * var(--wn-border-width-strong)
   );
 }
 

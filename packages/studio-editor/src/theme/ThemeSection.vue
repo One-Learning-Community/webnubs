@@ -127,11 +127,22 @@ export default defineComponent({
 
     const reset = (row) => set(row, '');
     const idOf = (row) => `${props.idPrefix}-${row.name.slice(2)}`;
+    /**
+     * A group held open by a value marked not valid does not close: the click takes focus to that
+     * value instead, so it does something the author can see, and records nothing, so the group
+     * does not snap shut under them once the value is fixed.
+     */
+    const focusDraft = (list) => {
+      const row = list.find((candidate) => drafts.value[candidate.name] !== undefined);
+      if (row === undefined) return false;
+      document.getElementById(idOf(row))?.focus();
+      return true;
+    };
     const toggle = () => {
-      opened.value = !isOpen.value;
+      if (!focusDraft(rows.value)) opened.value = !opened.value;
     };
     const toggleMore = () => {
-      moreOpened.value = !moreIsOpen.value;
+      if (!focusDraft(moreRows.value)) moreOpened.value = !moreOpened.value;
     };
 
     const startingPoint = (row) =>
@@ -160,26 +171,26 @@ export default defineComponent({
         type="button"
         class="wn-theme__toggle"
         :aria-expanded="isOpen ? 'true' : 'false'"
-        :aria-controls="`${idPrefix}-body`"
+        :aria-controls="`${idPrefix}__body`"
         @click="toggle"
       >
         {{ heading ?? chrome(group ? 'studio.theme.heading-group' : 'studio.theme.heading') }}
       </button>
     </component>
-    <div :id="`${idPrefix}-body`" class="wn-theme__body" :hidden="!isOpen">
+    <div :id="`${idPrefix}__body`" class="wn-theme__body" :hidden="!isOpen">
       <template v-for="list in moreRows.length === 0 ? [firstRows] : [firstRows, moreRows]" :key="list === firstRows ? 'first' : 'more'">
         <button
           v-if="list !== firstRows"
           type="button"
           class="wn-theme__toggle wn-theme__toggle--more"
           :aria-expanded="moreIsOpen ? 'true' : 'false'"
-          :aria-controls="`${idPrefix}-more`"
+          :aria-controls="`${idPrefix}__more`"
           @click="toggleMore"
         >
           {{ chrome('studio.theme.more') }}
         </button>
         <div
-          :id="list === firstRows ? undefined : `${idPrefix}-more`"
+          :id="list === firstRows ? undefined : `${idPrefix}__more`"
           class="wn-theme__group"
           :hidden="list !== firstRows && !moreIsOpen"
         >

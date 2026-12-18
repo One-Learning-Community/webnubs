@@ -95,9 +95,15 @@ import { createAggregateLedger } from './aggregate.js';
 import { createAllocator } from './allocator.js';
 import { createAnnouncer, createLiveRegion } from './announce.js';
 import { blobImportAvailable } from './blob-probe.js';
-import { ContainerPlanError, flatPlan, planContainers } from './container-plan.js';
+import { ContainerPlanError, depthOf, flatPlan, planContainers } from './container-plan.js';
 import { applyChildAvailability, applyContainerPush } from './container-push.js';
-import { NO_ASPECTS_OBSERVED, aspectsAfter, checkGates, evaluateGates } from './gating.js';
+import {
+  NO_ASPECTS_OBSERVED,
+  aspectsAfter,
+  checkGates,
+  containerAspects,
+  evaluateGates,
+} from './gating.js';
 import { createMountPoint, createStackHost, createWidgetStack } from './chrome/mount.js';
 import { createOverBudgetNotice } from './chrome/notice.js';
 import {
@@ -846,7 +852,9 @@ export function createViewer({
   const placementOf = new Map();
 
   for (const [containerWidgetId, placed] of plan.slotsOf) {
-    const entry = plan.topLevel.find((candidate) => candidate?.widgetId === containerWidgetId);
+    // EVERY ENTRY, NOT ONLY THE TOP LEVEL: a container may sit in a slot (CONTAINER-032). The
+    // first entry carrying the id, which is the one `planContainers` resolved.
+    const entry = entries.find((candidate) => candidate?.widgetId === containerWidgetId);
 
     for (const slot of placed) {
       placementOf.set(
@@ -944,6 +952,19 @@ export function createViewer({
    *
    * @returns {void}
    */
+  /**
+   * A child's observable aspects: what it emitted for a leaf, and for a container what its
+   * own slots add up to (CONTAINER-033), at any depth. Absent when nothing was observed.
+   *
+   * @param {string} widgetId
+   * @returns {Readonly<{attempted: boolean, responded: boolean, complete: boolean}> | undefined}
+   */
+  function aspectsOf(widgetId) {
+    const placed = plan.slotsOf.get(widgetId);
+    if (placed === undefined) return observedAspects.get(widgetId);
+    return containerAspects(placed.map((slot) => aspectsOf(slot.childWidgetId)));
+  }
+
   function reevaluateGates() {
     /** @type {Map<string, Map<string, boolean>>} */
     const next = new Map();
@@ -958,7 +979,7 @@ export function createViewer({
       /** @type {Map<string, object>} */
       const observed = new Map();
       for (const slot of placed) {
-        const aspects = observedAspects.get(slot.childWidgetId);
+        const aspects = aspectsOf(slot.childWidgetId);
         if (aspects !== undefined) observed.set(slot.slotId, aspects);
       }
 
@@ -1482,6 +1503,37 @@ export function createViewer({
     if (!changed) return;
 
     pushContainer(parent);
+    liftAggregate(parent);
+  }
+
+  /**
+   * CONTAINER-032: carry a container's aggregate up to each container above it.
+   *
+   * A container emits no `result.scored` of its own, so its parent learns its score here, and
+   * that parent's parent in turn. The walk stops at the first level whose inputs did not
+   * change. Nothing here reaches telemetry: a container's grade is the host's arithmetic, and
+   * the adapter already received the leaf event that started the walk.
+   *
+   * @param {string} containerWidgetId The container whose aggregate just changed.
+   * @returns {void}
+   */
+  function liftAggregate(containerWidgetId) {
+    let child = containerWidgetId;
+    let parent = plan.claimedBy.get(child);
+    while (parent !== undefined) {
+      if (
+        !ledger.recordAggregate({
+          containerWidgetId: parent,
+          childWidgetId: child,
+          aggregate: ledger.aggregate(child),
+        })
+      ) {
+        return;
+      }
+      pushContainer(parent);
+      child = parent;
+      parent = plan.claimedBy.get(child);
+    }
   }
 
   const stack = createWidgetStack({
@@ -1597,7 +1649,41 @@ export function createViewer({
    * @returns {Promise<void>}
    */
   async function mountChildren() {
-    for (const resolution of topLevelResolutions) {
+    // ONE LEVEL AT A TIME, TO ANY DEPTH (CONTAINER-032). A container's element is registered
+    // in `containerElements` when it is pushed on mount, so a child container's own children
+    // can only be placed once that child has mounted. Each pass mounts one level and the next
+    // pass takes the containers among what it mounted. A container whose module failed never
+    // registers, so its subtree is skipped and the rest of the page still renders.
+    /** @type {ReadonlyArray<any>} */
+    let level = topLevelResolutions;
+    while (level.length > 0) {
+      level = await mountLevel(level);
+    }
+
+    const deepest = Math.max(1, ...[...plan.claimedBy.keys()].map((id) => depthOf(plan, id)));
+    if (deepest > 3) {
+      (logger.warn ?? logger.error).call(
+        logger,
+        `[webnubs] This content nests containers ${deepest} deep. Past three, the outer ` +
+          'score is derived through enough policies that an author is unlikely to predict ' +
+          'it (CONTAINER-003). It renders regardless.',
+      );
+    }
+  }
+
+  /**
+   * Mount the slotted children of every container among `parents`.
+   *
+   * @param {ReadonlyArray<any>} parents Resolutions whose children to mount.
+   * @returns {Promise<any[]>} The child resolutions mounted, for the next level.
+   */
+  async function mountLevel(parents) {
+    /** @type {any[]} */
+    const next = [];
+    /** @type {any[]} */
+    const points = [];
+
+    for (const resolution of parents) {
       const placed = plan.slotsOf.get(resolution.entry?.widgetId);
       if (placed === undefined || placed.length === 0) continue;
 
@@ -1649,24 +1735,26 @@ export function createViewer({
           position: slot.position,
         });
 
-        childPoints.push(
-          createMountPoint({
-            container: box,
-            ref: refFor(childResolution),
-            strings,
-            preferences: () => currentPreferences,
-            push: pushHostValues,
-            resolve: resolveMountRef,
-            live: () => !destroyed,
-          }),
-        );
+        next.push(childResolution);
+        const point = createMountPoint({
+          container: box,
+          ref: refFor(childResolution),
+          strings,
+          preferences: () => currentPreferences,
+          push: pushHostValues,
+          resolve: resolveMountRef,
+          live: () => !destroyed,
+        });
+        childPoints.push(point);
+        points.push(point);
       }
     }
 
     // Concurrently and independently, on `mountAll`'s own reasoning: sequential mounting
     // would make the first slow origin the second child's problem, and `mount()` never
     // rejects, so one refusal cannot abort the batch.
-    await Promise.all(childPoints.map((point) => point.mount()));
+    await Promise.all(points.map((point) => point.mount()));
+    return destroyed ? [] : next;
   }
 
   /** @type {boolean | undefined} */

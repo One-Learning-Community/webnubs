@@ -152,9 +152,10 @@ describe('aggregate-mean, aggregate-all-or-nothing and aggregate-best-of are thr
           return {
             aggregationPolicy,
             unattemptedChildPolicy,
-            answer: feed(declaredLedger({ aggregationPolicy, unattemptedChildPolicy }), THREE_ANSWERS).aggregate(
-              CONTAINER,
-            ).value,
+            answer: feed(
+              declaredLedger({ aggregationPolicy, unattemptedChildPolicy }),
+              THREE_ANSWERS,
+            ).aggregate(CONTAINER).value,
           };
         } catch (error) {
           return { aggregationPolicy, unattemptedChildPolicy, answer: error.code };
@@ -226,9 +227,11 @@ describe('aggregate-mean', () => {
   it('aggregate-mean does not depend on the order the children’s events arrived in', () => {
     const forwards = feed(declaredLedger(), THREE_ANSWERS).aggregate(CONTAINER);
     const backwards = feed(declaredLedger(), [...THREE_ANSWERS].reverse()).aggregate(CONTAINER);
-    const shuffled = feed(declaredLedger(), [THREE_ANSWERS[1], THREE_ANSWERS[2], THREE_ANSWERS[0]]).aggregate(
-      CONTAINER,
-    );
+    const shuffled = feed(declaredLedger(), [
+      THREE_ANSWERS[1],
+      THREE_ANSWERS[2],
+      THREE_ANSWERS[0],
+    ]).aggregate(CONTAINER);
 
     // IDENTITY OF THE NUMBER, NOT CLOSENESS. Floating-point addition is not associative, so a
     // sum accumulated in ARRIVAL order really can produce two different doubles from one set
@@ -245,7 +248,9 @@ describe('aggregate-mean', () => {
       ['c', 0.3],
     ];
     const oneWay = feed(declaredLedger(), awkward).aggregate(CONTAINER).value;
-    const otherWay = feed(declaredLedger(), [awkward[2], awkward[0], awkward[1]]).aggregate(CONTAINER).value;
+    const otherWay = feed(declaredLedger(), [awkward[2], awkward[0], awkward[1]]).aggregate(
+      CONTAINER,
+    ).value;
     expect(otherWay).toBe(oneWay);
   });
 });
@@ -277,7 +282,9 @@ describe('aggregate-all-or-nothing', () => {
       ['b', 0.999],
       ['c', 1],
     ];
-    const forwards = feed(declaredLedger({ aggregationPolicy: 'all-or-nothing' }), pairs).aggregate(CONTAINER);
+    const forwards = feed(declaredLedger({ aggregationPolicy: 'all-or-nothing' }), pairs).aggregate(
+      CONTAINER,
+    );
     const backwards = feed(
       declaredLedger({ aggregationPolicy: 'all-or-nothing' }),
       [...pairs].reverse(),
@@ -302,10 +309,13 @@ describe('aggregate-best-of', () => {
       ['b', 0.75],
       ['c', 0.25],
     ];
-    const forwards = feed(declaredLedger({ aggregationPolicy: 'best-of' }), pairs).aggregate(CONTAINER);
-    const backwards = feed(declaredLedger({ aggregationPolicy: 'best-of' }), [...pairs].reverse()).aggregate(
+    const forwards = feed(declaredLedger({ aggregationPolicy: 'best-of' }), pairs).aggregate(
       CONTAINER,
     );
+    const backwards = feed(
+      declaredLedger({ aggregationPolicy: 'best-of' }),
+      [...pairs].reverse(),
+    ).aggregate(CONTAINER);
 
     expect(forwards.value).toBe(0.75);
     expect(backwards.value).toBe(forwards.value);
@@ -337,7 +347,23 @@ describe('the boundary values, and the ones that are refused rather than repaire
     // one changes a denominator without telling anybody. TELEMETRY-013 already obliges a
     // widget to emit a score on the unit interval, so a value outside it is a widget defect
     // the host surfaces rather than absorbs.
-    const refused = [-0.1, -1, 1.0000001, 2, Number.NaN, Infinity, -Infinity, '0.5', '-0', '', null, true, false, {}, []];
+    const refused = [
+      -0.1,
+      -1,
+      1.0000001,
+      2,
+      Number.NaN,
+      Infinity,
+      -Infinity,
+      '0.5',
+      '-0',
+      '',
+      null,
+      true,
+      false,
+      {},
+      [],
+    ];
 
     for (const score of refused) {
       const ledger = declaredLedger();
@@ -348,7 +374,9 @@ describe('the boundary values, and the ones that are refused rather than repaire
         caught = error;
       }
 
-      expect(caught, `a score of ${String(score)} was not refused`).toBeInstanceOf(AggregationError);
+      expect(caught, `a score of ${String(score)} was not refused`).toBeInstanceOf(
+        AggregationError,
+      );
       expect(caught.code).toBe('child-score-out-of-range');
       expect(caught.message).toContain('b');
 
@@ -396,7 +424,11 @@ describe('the boundary values, and the ones that are refused rather than repaire
       'result',
     ]) {
       expect(
-        ledger.record({ containerWidgetId: CONTAINER, childWidgetId: 'c', event: { verb, payload: { score: 1 } } }),
+        ledger.record({
+          containerWidgetId: CONTAINER,
+          childWidgetId: 'c',
+          event: { verb, payload: { score: 1 } },
+        }),
       ).toBe(false);
     }
   });
@@ -516,7 +548,9 @@ describe('aggregate-weighted-refused-until-the-minor', () => {
     expect(caught.message).toContain('CONTAINER-008');
     expect(caught.message).toContain('§12');
     expect(caught.message).toContain('No aggregate was computed');
-    expect(caught.message).not.toMatch(/\.js|packages\/|\/src\/|node_modules|createAggregateLedger/);
+    expect(caught.message).not.toMatch(
+      /\.js|packages\/|\/src\/|node_modules|createAggregateLedger/,
+    );
   });
 
   it('aggregate-weighted-refused-until-the-minor grades nothing under a fallback policy afterwards', () => {
@@ -596,17 +630,26 @@ describe('the unattempted child is its own dimension, not a branch inside a poli
       UNATTEMPTED.map((unattemptedChildPolicy) => ({
         aggregationPolicy,
         unattemptedChildPolicy,
-        answer: feed(declaredLedger({ aggregationPolicy, unattemptedChildPolicy }), pairs).aggregate(CONTAINER),
+        answer: feed(
+          declaredLedger({ aggregationPolicy, unattemptedChildPolicy }),
+          pairs,
+        ).aggregate(CONTAINER),
       })),
     );
 
   it('removes an unattempted child from the calculation entirely under exclude-from-denominator', () => {
-    const ledger = feed(declaredLedger({ unattemptedChildPolicy: 'exclude-from-denominator' }), ONE_SCORED_TWO_UNTOUCHED);
+    const ledger = feed(
+      declaredLedger({ unattemptedChildPolicy: 'exclude-from-denominator' }),
+      ONE_SCORED_TWO_UNTOUCHED,
+    );
     expect(ledger.aggregate(CONTAINER)).toEqual({ state: 'scored', value: 1 });
   });
 
   it('gives an unattempted child a zero under count-as-zero, from the same events', () => {
-    const ledger = feed(declaredLedger({ unattemptedChildPolicy: 'count-as-zero' }), ONE_SCORED_TWO_UNTOUCHED);
+    const ledger = feed(
+      declaredLedger({ unattemptedChildPolicy: 'count-as-zero' }),
+      ONE_SCORED_TWO_UNTOUCHED,
+    );
     expect(ledger.aggregate(CONTAINER).value).toBe(1 / 3);
   });
 
@@ -617,8 +660,11 @@ describe('the unattempted child is its own dimension, not a branch inside a poli
     // `mean` and `all-or-nothing` each move when ONLY the unattempted key changes, which is
     // what makes the two keys independent rather than one key wearing two names.
     const valueAt = (aggregationPolicy, unattemptedChildPolicy) =>
-      rows.find((row) => row.aggregationPolicy === aggregationPolicy && row.unattemptedChildPolicy === unattemptedChildPolicy)
-        .answer.value;
+      rows.find(
+        (row) =>
+          row.aggregationPolicy === aggregationPolicy &&
+          row.unattemptedChildPolicy === unattemptedChildPolicy,
+      ).answer.value;
 
     expect(valueAt('mean', 'exclude-from-denominator')).not.toBe(valueAt('mean', 'count-as-zero'));
     expect(valueAt('all-or-nothing', 'exclude-from-denominator')).not.toBe(
@@ -629,7 +675,9 @@ describe('the unattempted child is its own dimension, not a branch inside a poli
     // HOLE IN THE IMPLEMENTATION. A counted zero is less than or equal to every score on the
     // unit interval, so it can never become the maximum. Asserted rather than left to look
     // like the dimension failing to reach one of the three.
-    expect(valueAt('best-of', 'exclude-from-denominator')).toBe(valueAt('best-of', 'count-as-zero'));
+    expect(valueAt('best-of', 'exclude-from-denominator')).toBe(
+      valueAt('best-of', 'count-as-zero'),
+    );
 
     // The value neither policy produces alone: one third appears in no other cell.
     expect(rows.filter((row) => row.answer.value === 1 / 3)).toHaveLength(1);
@@ -689,7 +737,9 @@ describe('the unattempted child is its own dimension, not a branch inside a poli
     // to keep them apart. If a zero were read as absence, `exclude-from-denominator` below
     // would find nothing in the denominator and answer ABSENT.
     for (const unattemptedChildPolicy of UNATTEMPTED) {
-      const ledger = feed(declaredLedger({ childWidgetIds: ['a', 'b'], unattemptedChildPolicy }), [['a', 0]]);
+      const ledger = feed(declaredLedger({ childWidgetIds: ['a', 'b'], unattemptedChildPolicy }), [
+        ['a', 0],
+      ]);
       expect(ledger.aggregate(CONTAINER)).toEqual({ state: 'scored', value: 0 });
     }
   });
@@ -699,10 +749,14 @@ describe('the unattempted child is its own dimension, not a branch inside a poli
     // that shows `count-as-zero` is applied to the CHILDREN IN SCOPE rather than to the
     // entries in the ledger. One scored 0 out of two children is 0 either way; the assertion
     // that carries weight is the one above it, that the container is SCORED and not absent.
-    const scoredZero = feed(declaredLedger({ childWidgetIds: ['a', 'b'], unattemptedChildPolicy: 'count-as-zero' }), [
-      ['a', 0],
-    ]);
-    const nothingAtAll = declaredLedger({ childWidgetIds: ['a', 'b'], unattemptedChildPolicy: 'count-as-zero' });
+    const scoredZero = feed(
+      declaredLedger({ childWidgetIds: ['a', 'b'], unattemptedChildPolicy: 'count-as-zero' }),
+      [['a', 0]],
+    );
+    const nothingAtAll = declaredLedger({
+      childWidgetIds: ['a', 'b'],
+      unattemptedChildPolicy: 'count-as-zero',
+    });
 
     expect(scoredZero.aggregate(CONTAINER).state).toBe('scored');
     expect(nothingAtAll.aggregate(CONTAINER).state).toBe('absent');
@@ -755,9 +809,8 @@ describe('aggregate-ungradable-child-excluded', () => {
     // The second quantifier, asserted as an EQUALITY rather than as two numbers that happen
     // to match. CONTAINER-031 is unconditional, so the unattempted-child key — which decides
     // what an UNTOUCHED child does — must have nothing to say about a child that answered.
-    const answers = ['exclude-from-denominator', 'count-as-zero'].map(
-      (unattemptedChildPolicy) =>
-        feedOneUngradable(declaredLedger({ unattemptedChildPolicy })).aggregate(CONTAINER),
+    const answers = ['exclude-from-denominator', 'count-as-zero'].map((unattemptedChildPolicy) =>
+      feedOneUngradable(declaredLedger({ unattemptedChildPolicy })).aggregate(CONTAINER),
     );
 
     expect(answers.map((answer) => answer.value)).toEqual([0.75, 0.75]);
@@ -774,9 +827,9 @@ describe('aggregate-ungradable-child-excluded', () => {
       ['exclude-from-denominator', 'count-as-zero'].map((unattemptedChildPolicy) => ({
         aggregationPolicy,
         unattemptedChildPolicy,
-        value: feedOneUngradable(declaredLedger({ aggregationPolicy, unattemptedChildPolicy })).aggregate(
-          CONTAINER,
-        ).value,
+        value: feedOneUngradable(
+          declaredLedger({ aggregationPolicy, unattemptedChildPolicy }),
+        ).aggregate(CONTAINER).value,
       })),
     );
 
@@ -865,7 +918,10 @@ describe('aggregate-ungradable-child-excluded', () => {
     // forbids. ABSENT is the answer because there is no number to compute and CONTAINER-015
     // forbids spelling that as a zero — and it is NOT an answer to §12's end-of-attempt
     // question, which is about a container every one of whose children is UNATTEMPTED.
-    const ledger = declaredLedger({ childWidgetIds: ['a'], unattemptedChildPolicy: 'count-as-zero' });
+    const ledger = declaredLedger({
+      childWidgetIds: ['a'],
+      unattemptedChildPolicy: 'count-as-zero',
+    });
     put(ledger, 'a', 1);
     putUnscored(ledger, 'a');
 
@@ -883,7 +939,10 @@ describe('aggregate-ungradable-child-excluded', () => {
     // on a SCORED event enters the arithmetic, so it is refused loudly; a payload nothing
     // reads cannot. Refusing here would be a host inventing an obligation against a widget
     // requirement it was not given to enforce.
-    const ledger = declaredLedger({ childWidgetIds: ['a', 'b'], unattemptedChildPolicy: 'count-as-zero' });
+    const ledger = declaredLedger({
+      childWidgetIds: ['a', 'b'],
+      unattemptedChildPolicy: 'count-as-zero',
+    });
     put(ledger, 'a', 0.5);
 
     expect(putUnscored(ledger, 'b', { score: 1, complete: true })).toBe(true);
@@ -942,9 +1001,10 @@ describe('the declaration refuses what it cannot act on', () => {
       } catch (error) {
         caught = error;
       }
-      expect(caught, `a child list of ${JSON.stringify(childWidgetIds) ?? String(childWidgetIds)} was accepted`).toBeInstanceOf(
-        AggregationError,
-      );
+      expect(
+        caught,
+        `a child list of ${JSON.stringify(childWidgetIds) ?? String(childWidgetIds)} was accepted`,
+      ).toBeInstanceOf(AggregationError);
       expect(caught.code).toBe('child-widget-ids-not-a-list-of-identifiers');
     }
   });
@@ -960,5 +1020,55 @@ describe('the declaration refuses what it cannot act on', () => {
         unattemptedChildPolicy: 'count-as-zero',
       }),
     ).not.toThrow();
+  });
+});
+
+describe('a container in a slot (CONTAINER-032)', () => {
+  /** An inner container `inner` of two leaves, inside `outer` beside one leaf. */
+  function nested(unattemptedChildPolicy) {
+    const ledger = createAggregateLedger();
+    ledger.declare({
+      containerWidgetId: 'inner',
+      childWidgetIds: ['x', 'y'],
+      aggregationPolicy: 'mean',
+      unattemptedChildPolicy: 'exclude-from-denominator',
+    });
+    ledger.declare({
+      containerWidgetId: 'outer',
+      childWidgetIds: ['inner', 'leaf'],
+      aggregationPolicy: 'mean',
+      unattemptedChildPolicy,
+    });
+    return ledger;
+  }
+
+  const lift = (ledger) =>
+    ledger.recordAggregate({
+      containerWidgetId: 'outer',
+      childWidgetId: 'inner',
+      aggregate: ledger.aggregate('inner'),
+    });
+
+  it("feeds a child container's aggregate to its parent as that child's score", () => {
+    const ledger = nested('exclude-from-denominator');
+    ledger.record({ containerWidgetId: 'inner', childWidgetId: 'x', event: scoredEvent(1) });
+    ledger.record({ containerWidgetId: 'inner', childWidgetId: 'y', event: scoredEvent(0) });
+    ledger.record({ containerWidgetId: 'outer', childWidgetId: 'leaf', event: scoredEvent(1) });
+
+    expect(lift(ledger)).toBe(true);
+    expect(ledger.aggregate('outer')).toEqual({ state: 'scored', value: 0.75 });
+    expect(lift(ledger)).toBe(false);
+  });
+
+  it('counts an absent child aggregate as unattempted under the parent policy', () => {
+    const zero = nested('count-as-zero');
+    zero.record({ containerWidgetId: 'outer', childWidgetId: 'leaf', event: scoredEvent(1) });
+    lift(zero);
+    expect(zero.aggregate('outer')).toEqual({ state: 'scored', value: 0.5 });
+
+    const excluded = nested('exclude-from-denominator');
+    excluded.record({ containerWidgetId: 'outer', childWidgetId: 'leaf', event: scoredEvent(1) });
+    lift(excluded);
+    expect(excluded.aggregate('outer')).toEqual({ state: 'scored', value: 1 });
   });
 });

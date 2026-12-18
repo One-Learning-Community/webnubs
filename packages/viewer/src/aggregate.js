@@ -190,7 +190,8 @@ const UNATTEMPTED_CHILD_POLICIES = Object.freeze([EXCLUDE_FROM_DENOMINATOR, COUN
  * @param {unknown} value
  * @returns {boolean}
  */
-const isScore = (value) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
+const isScore = (value) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
 
 /**
  * The scored arm: exactly one numeric member, unrounded.
@@ -690,7 +691,8 @@ export function createAggregateLedger() {
    * @returns {Readonly<object> | undefined}
    */
   function resultOf(containerWidgetId, childWidgetId) {
-    if (typeof containerWidgetId !== 'string' || typeof childWidgetId !== 'string') return undefined;
+    if (typeof containerWidgetId !== 'string' || typeof childWidgetId !== 'string')
+      return undefined;
     return containers.get(containerWidgetId)?.scores.get(childWidgetId);
   }
 
@@ -703,5 +705,29 @@ export function createAggregateLedger() {
   const knows = (containerWidgetId) =>
     typeof containerWidgetId === 'string' && containers.has(containerWidgetId);
 
-  return Object.freeze({ declare, record, aggregate, resultOf, knows });
+  /**
+   * Record a child CONTAINER's aggregate as its score in its parent (CONTAINER-032).
+   *
+   * A container emits no `result.scored` of its own, so the host carries its aggregate up.
+   * A scored aggregate becomes the child's score; an absent one removes any score the child
+   * held, which makes it unattempted for the parent, and the parent's own unattempted-child
+   * policy decides what that means.
+   *
+   * @param {{containerWidgetId: string, childWidgetId: string, aggregate: Readonly<{state: string, value?: number}>}} input
+   * @returns {boolean} Whether the parent's inputs changed.
+   */
+  function recordAggregate({ containerWidgetId, childWidgetId, aggregate: childAggregate }) {
+    const container = containers.get(containerWidgetId);
+    if (container === undefined || !container.children.includes(childWidgetId)) return false;
+
+    const held = container.scores.get(childWidgetId);
+    if (childAggregate?.state !== 'scored') {
+      return container.scores.delete(childWidgetId);
+    }
+    if (/** @type {any} */ (held)?.score === childAggregate.value) return false;
+    container.scores.set(childWidgetId, Object.freeze({ score: childAggregate.value }));
+    return true;
+  }
+
+  return Object.freeze({ declare, record, recordAggregate, aggregate, resultOf, knows });
 }

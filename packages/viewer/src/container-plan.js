@@ -37,7 +37,7 @@
 //   dangling-slot                a slot naming a `widgetId` no entry carries
 //   double-claim                 one `widgetId` claimed by two containers
 //   self-claim                   a container naming itself
-//   container-claims-container   a container claiming another container (D-17)
+//   claim-cycle                  containers holding one another in a ring (ENVELOPE-047)
 //
 // None of them resolves to a winner, and that is the whole point rather than a stylistic
 // preference: a container that RENDERED under a contradiction would have decided something
@@ -100,8 +100,8 @@ export const CONTAINER_STRUCTURE_CODES = Object.freeze([
   'duplicate-slot-id',
   'dangling-slot',
   'self-claim',
-  'container-claims-container',
   'double-claim',
+  'claim-cycle',
 ]);
 
 /**
@@ -109,7 +109,7 @@ export const CONTAINER_STRUCTURE_CODES = Object.freeze([
  *
  * ONE KEY PAIR FOR EVERY CODE, on `chrome/mount.js`'s own reasoning for the integrity
  * refusals: the learner-facing distinction between a dangling slot, a double claim, a self
- * claim, a nesting violation and a repeated slot id is nil — all of them mean this part of
+ * claim, a ring of claims and a repeated slot id is nil — all of them mean this part of
  * the activity is not here and whoever published it has to fix it — and inventing a copy per
  * code would be one more chance each to leak an internal. No new surface, no new treatment,
  * no new placement.
@@ -332,12 +332,10 @@ export function planContainers(widgets) {
 
       // ONE REFUSAL PER SLOT, ON A STATED PRECEDENCE, AND THE PRECEDENCE IS THE ARGUMENT.
       // A slot that names nothing findable can say nothing else about itself, so dangling
-      // comes first among the four. A container naming its own identity is the degenerate
-      // cycle and is a more specific statement than "it named a container", so self-claim
-      // precedes nesting.
-      // Nesting precedes the double claim because ENVELOPE-041's bound is a fact about the CLAIMED
-      // entry, and a claim that may not be made at all cannot meaningfully be called a second
-      // one. `packages/content-validate/src/envelope-structure.js` applies the same order,
+      // comes first. A container naming its own identity is the degenerate cycle and the most
+      // specific statement of one, so self-claim precedes the double claim. A longer ring
+      // (ENVELOPE-047) is a property of several claims together and is found after this walk.
+      // `packages/content-validate/src/envelope-structure.js` applies the same order,
       // deliberately: the two tiers are independent, but a page that refused for one reason
       // here and a different one there would make a diagnostic pair impossible to read.
 
@@ -378,32 +376,6 @@ export function planContainers(widgets) {
         );
       }
 
-      // ABSENT IS NOT EMPTY, ON THE CLAIMED ENTRY TOO. `slots` present is what makes an entry
-      // a container, so a childless container is still a container and still may not be
-      // claimed. A `slots?.length` test here would admit exactly the nesting ENVELOPE-041 bounds,
-      // one empty container at a time.
-      if (Array.isArray(/** @type {any} */ (child)?.slots)) {
-        throw new ContainerPlanError(
-          `The container "${String(containerWidgetId)}" claims, in slot "${String(slotId)}", ` +
-            `the entry "${String(childWidgetId)}", which carries a slots array and is ` +
-            'therefore itself a container. One level of nesting is the bound (ENVELOPE-041): a ' +
-            'container holds widgets, not containers. The container was not mounted.',
-          {
-            code: 'container-claims-container',
-            widgetId: String(containerWidgetId),
-            detail: {
-              slotId: String(slotId),
-              childWidgetId: String(childWidgetId),
-            },
-          },
-        );
-      }
-
-      // THE ADJACENCY CASE IS THIS ONE, AND IT IS WHY THE INDEX IS KEYED BY CHILD RATHER THAN
-      // BY CONTAINER. Two slots on ONE container naming the same child is "claimed by two
-      // containers" where the two are one container twice; a set of claiming container
-      // identities would see one identity, conclude there was no contradiction, and render
-      // the child twice — or once, depending on which slot won.
       const firstClaimant = claimedBy.get(childWidgetId);
       if (firstClaimant !== undefined) {
         throw new ContainerPlanError(
@@ -444,6 +416,24 @@ export function planContainers(widgets) {
     slotsOf.set(containerWidgetId, Object.freeze(placed));
   }
 
+  // ── A RING OF CLAIMS (ENVELOPE-047) ──
+  //
+  // Each slot above was fine on its own, so only following claims upward finds this. Every
+  // entry has one claimant at most, so the walk from any container either reaches the top
+  // level or loops, and a loop is rootless: its members would be placed by nobody and shown
+  // nowhere. Refused, naming the first container on the ring in document order, so the
+  // refusal renders at a mount point a reader can find.
+  const ring = firstRingMember(entries, claimedBy);
+  if (ring !== undefined) {
+    throw new ContainerPlanError(
+      `The container "${ring}" is part of a ring of containers that hold one another: ` +
+        'following the claims upward from it returns to it, so none of them is on the page. ' +
+        'ENVELOPE-047 forbids a cycle of claims. The containers on the ring were not mounted ' +
+        '(D-03).',
+      { code: 'claim-cycle', widgetId: ring, detail: {} },
+    );
+  }
+
   // THE SUBTRACTION. Everything no container actually PLACED, in authored order.
   //
   // KEYED BY ENTRY IDENTITY RATHER THAN BY `widgetId`, and the difference is a whole widget on
@@ -468,6 +458,51 @@ export function planContainers(widgets) {
     claimedBy,
     placementOf: placementsFor(topLevel, slotsOf),
   });
+}
+
+/**
+ * The first container, in document order, whose claimant chain loops back to itself.
+ *
+ * @param {ReadonlyArray<unknown>} entries
+ * @param {Map<string, string>} claimedBy Child `widgetId` to its claiming container.
+ * @returns {string | undefined}
+ */
+function firstRingMember(entries, claimedBy) {
+  for (const entry of entries) {
+    const start = /** @type {any} */ (entry)?.widgetId;
+    if (typeof start !== 'string' || !claimedBy.has(start)) continue;
+    /** @type {Set<string>} */
+    const seen = new Set();
+    let current = start;
+    while (claimedBy.has(current) && !seen.has(current)) {
+      seen.add(current);
+      current = /** @type {string} */ (claimedBy.get(current));
+    }
+    if (current === start) return start;
+  }
+  return undefined;
+}
+
+/**
+ * How deep an entry sits: 1 at the top level, one more for each container above it.
+ *
+ * CONTAINER-003 asks for a diagnostic past depth three, and this is the number it reads.
+ *
+ * @param {Readonly<ContainerPlan>} plan
+ * @param {string} widgetId
+ * @returns {number}
+ */
+export function depthOf(plan, widgetId) {
+  let depth = 1;
+  let current = widgetId;
+  /** @type {Set<string>} */
+  const seen = new Set();
+  while (plan.claimedBy.has(current) && !seen.has(current)) {
+    seen.add(current);
+    current = /** @type {string} */ (plan.claimedBy.get(current));
+    depth += 1;
+  }
+  return depth;
 }
 
 /**

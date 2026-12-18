@@ -43,6 +43,7 @@ import {
   CONTAINER_STRUCTURE_NOTICE,
   ContainerPlanError,
   flatPlan,
+  depthOf,
   planContainers,
 } from '../src/container-plan.js';
 
@@ -116,7 +117,7 @@ describe('container-refusal-is-coded', () => {
       // rather than discovering the set by reading the source — and discovering a new one by
       // shipping a default branch that says nothing.
       expect([...CONTAINER_STRUCTURE_CODES].sort()).toEqual([
-        'container-claims-container',
+        'claim-cycle',
         'dangling-slot',
         'double-claim',
         'duplicate-slot-id',
@@ -209,19 +210,37 @@ describe('container-refusal-is-coded', () => {
       expect(error.widgetId).toBe('assembly');
     });
 
-    it('container-refusal-is-coded refuses a container claiming another container', () => {
-      // ENVELOPE-041's one-level bound ENFORCED rather than documented. The inner entry is childless,
-      // so this also asserts the bound does not depend on it having children — `slots` present
-      // is what makes an entry a container, and absent is not empty.
-      const error = refusalFor([container('outer', ['inner']), container('inner', [])]);
+    it('container-refusal-is-coded plans a container in a slot rather than refusing it', () => {
+      // CONTAINER-032: a container may hold a container, to any depth.
+      const entries = [container('stepper', ['video']), container('video', ['q']), leaf('q')];
+      const plan = planContainers(entries);
 
-      expect(error.code).toBe('container-claims-container');
-      expect(error.widgetId).toBe('outer');
-      expect(error.detail.childWidgetId).toBe('inner');
-      expect(error.message).toContain('ENVELOPE-041');
+      expect(plan.topLevel).toEqual([entries[0]]);
+      expect(plan.claimedBy.get('video')).toBe('stepper');
+      expect(plan.claimedBy.get('q')).toBe('video');
+      expect(plan.slotsOf.get('stepper')?.map((s) => s.childWidgetId)).toEqual(['video']);
+      expect(plan.slotsOf.get('video')?.map((s) => s.childWidgetId)).toEqual(['q']);
+    });
 
-      // ANTI-VACUITY: the identical pair with the inner entry carrying no `slots` is accepted.
-      expect(refusalFor([container('outer', ['inner']), leaf('inner')])).toBeUndefined();
+    it('container-refusal-is-coded refuses a ring of claims as claim-cycle', () => {
+      // ENVELOPE-047. Every slot is fine alone; neither container is on any page.
+      const error = refusalFor([leaf('lead'), container('a', ['b']), container('b', ['a'])]);
+
+      expect(error).toBeInstanceOf(ContainerPlanError);
+      expect(error.code).toBe('claim-cycle');
+      expect(error.widgetId).toBe('a');
+      expect(error.message).toContain('ENVELOPE-047');
+    });
+
+    it('depthOf answers 1 at the top level and one more per container above', () => {
+      const plan = planContainers([
+        container('a', ['b']),
+        container('b', ['c']),
+        container('c', ['q']),
+        leaf('q'),
+      ]);
+
+      expect(['a', 'b', 'c', 'q'].map((id) => depthOf(plan, id))).toEqual([1, 2, 3, 4]);
     });
 
     it('container-refusal-is-coded accepts a page with no container, unchanged', () => {
@@ -273,7 +292,7 @@ describe('container-refusal-is-coded', () => {
         [container('assembly', ['ghost'])],
         [container('assembly', ['x', 'x']), leaf('x')],
         [container('assembly', ['assembly'])],
-        [container('assembly', ['inner']), container('inner', [])],
+        [container('assembly', ['inner']), container('inner', ['assembly'])],
         [containerWithRepeatedSlotId('assembly', ['x', 'y']), leaf('x'), leaf('y')],
       ]) {
         const error = refusalFor(entries);
@@ -393,7 +412,7 @@ describe('container-refusal-is-coded', () => {
         [container('assembly', ['ghost'])],
         [container('assembly', ['x', 'x']), leaf('x')],
         [container('assembly', ['assembly'])],
-        [container('assembly', ['inner']), container('inner', [])],
+        [container('assembly', ['inner']), container('inner', ['assembly'])],
         [containerWithRepeatedSlotId('assembly', ['x', 'y']), leaf('x'), leaf('y')],
       ]) {
         expect(refusalFor(entries).noticeCopy).toEqual(CONTAINER_STRUCTURE_NOTICE);
@@ -495,7 +514,7 @@ describe('container-refusal-is-coded', () => {
         [container('assembly', ['ghost'])],
         [container('assembly', ['x', 'x']), leaf('x')],
         [container('assembly', ['assembly'])],
-        [container('assembly', ['inner']), container('inner', [])],
+        [container('assembly', ['inner']), container('inner', ['assembly'])],
       ]) {
         expect(refusalFor(entries).message).toMatch(/was not (mounted|assembled|placed)|not mount/);
       }

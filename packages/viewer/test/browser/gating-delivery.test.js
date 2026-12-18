@@ -412,3 +412,57 @@ describe('a child’s out-of-range score costs the page its aggregate and nothin
     expect(toAdapter.length).toBe(2);
   });
 });
+
+describe('a gate observing a nested container (CONTAINER-033)', () => {
+  const nested = () => {
+    fixtureCounter += 1;
+    return {
+      schemaVersion: 1,
+      contentInstanceId: `instance-${fixtureCounter}`,
+      widgets: [
+        entry('outer', CONTAINER_PATH, {
+          slots: [
+            { slotId: 'quiz', childWidgetId: 'inner', label: 'Mini quiz' },
+            { slotId: 'after', childWidgetId: 'last', label: 'After the quiz' },
+          ],
+          aggregationPolicy: 'mean',
+          unattemptedChildPolicy: 'exclude-from-denominator',
+          gates: [{ slotId: 'after', observedSlotId: 'quiz', aspect: 'complete', equals: true }],
+        }),
+        entry('inner', CONTAINER_PATH, {
+          slots: [
+            { slotId: 'q1', childWidgetId: 'deep-a', label: 'One' },
+            { slotId: 'q2', childWidgetId: 'deep-b', label: 'Two' },
+          ],
+          aggregationPolicy: 'mean',
+          unattemptedChildPolicy: 'exclude-from-denominator',
+        }),
+        entry('last', LEAF_PATH),
+        entry('deep-a', LEAF_PATH),
+        entry('deep-b', LEAF_PATH),
+      ],
+    };
+  };
+
+  it('opens only when every slot of the nested container is complete', async () => {
+    const { viewer } = await boot(nested());
+    const finish = (id) =>
+      elementFor(viewer, id).services.recordEvent({
+        verb: 'result.scored',
+        payload: { score: 1, complete: true },
+      });
+
+    expect(elementFor(viewer, 'last')[CHILD_AVAILABILITY_PROPERTY]).toBe(false);
+
+    finish('deep-a');
+    await settle(3);
+    expect(elementFor(viewer, 'last')[CHILD_AVAILABILITY_PROPERTY]).toBe(false);
+
+    finish('deep-b');
+    await settle(3);
+    expect(elementFor(viewer, 'last')[CHILD_AVAILABILITY_PROPERTY]).toBe(true);
+    expect(JSON.stringify(elementFor(viewer, 'outer')[SLOT_AVAILABILITY_PROPERTY])).toBe(
+      '{"quiz":true,"after":true}',
+    );
+  });
+});

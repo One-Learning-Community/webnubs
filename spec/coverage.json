@@ -409,12 +409,12 @@
     {
       "id": "CONTAINER-023",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:709 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:711 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-025",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:732 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:734 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-028",
@@ -439,7 +439,7 @@
     {
       "id": "CONTAINER-032",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/aggregate.test.js and packages/viewer/test/browser/nested-aggregate.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/09-container.md:397."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/aggregate.test.js and packages/viewer/test/browser/container-mount.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/09-container.md:397."
     },
     {
       "id": "CONTAINER-033",

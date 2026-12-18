@@ -34,6 +34,7 @@ import {
   RESULT_UNSCORED_VERB,
   aspectsAfter,
   checkGates,
+  containerAspects,
   evaluateGates,
 } from '../src/gating.js';
 
@@ -400,7 +401,12 @@ describe('gating-aspect-equality-only', () => {
     const backwards = condition({ ...WELL_FORMED, slotId: 'intro', observedSlotId: 'finale' });
 
     expect(() =>
-      checkGates({ containerWidgetId: ASSEMBLY, slotIds: SLOT_IDS, gates: [backwards], timed: true }),
+      checkGates({
+        containerWidgetId: ASSEMBLY,
+        slotIds: SLOT_IDS,
+        gates: [backwards],
+        timed: true,
+      }),
     ).toThrow(expect.objectContaining({ code: 'gate-observes-later-slot' }));
 
     // A stepper lets a learner step over a locked step, so the same gate stands there.
@@ -409,7 +415,12 @@ describe('gating-aspect-equality-only', () => {
     ).not.toThrow();
 
     expect(() =>
-      checkGates({ containerWidgetId: ASSEMBLY, slotIds: SLOT_IDS, gates: [WELL_FORMED], timed: true }),
+      checkGates({
+        containerWidgetId: ASSEMBLY,
+        slotIds: SLOT_IDS,
+        gates: [WELL_FORMED],
+        timed: true,
+      }),
     ).not.toThrow();
   });
 });
@@ -537,5 +548,31 @@ describe('the host-to-widget push carries availability and nothing else', () => 
       'use strict';
       record.intro = true;
     }).toThrow();
+  });
+});
+
+describe('containerAspects (CONTAINER-033)', () => {
+  const seen = (attempted, responded, complete) =>
+    Object.freeze({ attempted, responded, complete });
+
+  it('is absent when nothing under the container has been observed', () => {
+    expect(containerAspects([])).toBeUndefined();
+    expect(containerAspects([undefined, undefined])).toBeUndefined();
+  });
+
+  it('is attempted and responded once any slot is', () => {
+    expect(containerAspects([seen(true, false, false), undefined])).toEqual(
+      seen(true, false, false),
+    );
+    expect(containerAspects([seen(true, true, false), seen(false, false, false)])).toEqual(
+      seen(true, true, false),
+    );
+  });
+
+  it('is complete only when every slot is complete', () => {
+    expect(containerAspects([seen(true, true, true), seen(true, true, true)])).toEqual(
+      seen(true, true, true),
+    );
+    expect(containerAspects([seen(true, true, true), undefined])).toEqual(seen(true, true, false));
   });
 });

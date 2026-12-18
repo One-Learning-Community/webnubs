@@ -1491,7 +1491,7 @@
     "text": "A container stores only its own state: a container MUST NOT store, proxy, or aggregate the learner state of any of its children.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 693
+      "line": 695
     }
   },
   {
@@ -1504,7 +1504,7 @@
     "text": "A child's learner state MUST be keyed by the stable authoring-time identifier specified in 02-content-envelope.md, independently of which container the child appears in.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 709
+      "line": 711
     }
   },
   {
@@ -1517,7 +1517,7 @@
     "text": "A container MUST NOT pass a reference to itself, its own identity, or a child's position within it into that child.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 725
+      "line": 727
     }
   },
   {
@@ -1530,7 +1530,7 @@
     "text": "A host MUST derive a widget's parent and its position from the origin of that widget's events, rather than from any value a widget supplies.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 732
+      "line": 734
     }
   },
   {
@@ -1543,7 +1543,7 @@
     "text": "A container that moves focus into a child MUST do so by calling the focus method specified in FOCUS-001, rather than by focusing an element inside the child's shadow root.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 753
+      "line": 755
     }
   },
   {
@@ -1556,7 +1556,7 @@
     "text": "A container whose child does not take focus MUST apply the declined-focus obligation specified in FOCUS-003, offering focus to the next candidate child in its own sequence.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 767
+      "line": 769
     }
   },
   {
@@ -1631,7 +1631,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "Where a gating condition observes a slot whose child is itself a container, the host MUST derive that child's observable aspects from its own slots: it is attempted when any of its slots is attempted, responded when any of its slots has responded, and complete when it has at least one slot and every one of its slots is complete. A slot whose child the host has observed nothing for is neither attempted, responded nor complete.",
+    "text": "Where a gating condition observes a slot whose child is itself a container, the host MUST derive that child's observable aspects from its own slots: it is attempted when any of its slots is attempted, responded when any of its slots has responded, and complete when it has at least one slot and every one of its slots is complete. A slot whose child the host has observed nothing for is neither attempted, responded nor complete, and a child container under which the host has observed nothing at all is a child it has observed nothing for (CONTAINER-030).",
     "source": {
       "file": "spec/protocol/09-container.md",
       "line": 670

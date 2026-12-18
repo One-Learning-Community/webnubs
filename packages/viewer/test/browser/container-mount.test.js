@@ -64,7 +64,9 @@ import { WidgetClass as ContainerWidgetClass } from '../../../../widgets/contain
  * @returns {Element}
  */
 function stackOf(root) {
-  const wrapper = root.querySelector(':scope > [data-webnubs-viewer]')?.shadowRoot?.querySelector('.wn-stack');
+  const wrapper = root
+    .querySelector(':scope > [data-webnubs-viewer]')
+    ?.shadowRoot?.querySelector('.wn-stack');
   if (!wrapper) throw new Error('no viewer stack in this root');
   return wrapper;
 }
@@ -330,8 +332,8 @@ const page = (betaPath = LEAF_PATH) => {
  *   child's resolution open or fail it while every other module resolves normally.
  * @returns {Promise<{root: HTMLElement, viewer: any, stats: any}>}
  */
-async function boot(content, seam = defaultSeam()) {
-  const { root, viewer, booting } = start(content, seam);
+async function boot(content, seam = defaultSeam(), logger = undefined) {
+  const { root, viewer, booting } = start(content, seam, logger);
   const stats = await booting;
   await settle();
   return { root, viewer, stats };
@@ -349,7 +351,7 @@ async function boot(content, seam = defaultSeam()) {
  * @param {(url: string) => Promise<string>} seam
  * @returns {{root: HTMLElement, viewer: any, booting: Promise<any>}}
  */
-function start(content, seam) {
+function start(content, seam, logger = { error: () => {}, warn: () => {}, info: () => {} }) {
   const root = document.createElement('div');
   document.body.append(root);
   mounted.push(root);
@@ -358,7 +360,7 @@ function start(content, seam) {
     origins: { primary: ORIGIN_BASE },
     root,
     content,
-    logger: { error: () => {}, warn: () => {}, info: () => {} },
+    logger,
     resolveModule: seam,
   });
   built.push(viewer);
@@ -569,7 +571,7 @@ describe('container-child-attributed-to-itself', () => {
     expect(byId.get('child-alpha').position).toBe(0);
   });
 
-  it('container receives each slot\'s at when the entry carries it (ENVELOPE-044)', async () => {
+  it("container receives each slot's at when the entry carries it (ENVELOPE-044)", async () => {
     const pushedSlots = async (content) => {
       const { root } = await boot(content);
       const element = [...stackOf(root).querySelectorAll('*')].find((candidate) =>
@@ -887,7 +889,11 @@ describe('container-structural-refusal-surface', () => {
 
     const point = createMountPoint({
       container: box,
-      ref: { widgetId: 'x', configVersion: 1, module: { url: `${ORIGIN_BASE}x.js`, integrity: 'sha256-x' } },
+      ref: {
+        widgetId: 'x',
+        configVersion: 1,
+        module: { url: `${ORIGIN_BASE}x.js`, integrity: 'sha256-x' },
+      },
       resolve: () => {
         const error = new Error('refused');
         /** @type {any} */ (error).noticeCopy = {
@@ -913,7 +919,11 @@ describe('container-structural-refusal-surface', () => {
 
     const honoured = createMountPoint({
       container: second,
-      ref: { widgetId: 'y', configVersion: 1, module: { url: `${ORIGIN_BASE}y.js`, integrity: 'sha256-y' } },
+      ref: {
+        widgetId: 'y',
+        configVersion: 1,
+        module: { url: `${ORIGIN_BASE}y.js`, integrity: 'sha256-y' },
+      },
       resolve: () => {
         const error = new Error('refused');
         /** @type {any} */ (error).noticeCopy = CONTAINER_STRUCTURE_NOTICE;
@@ -925,5 +935,106 @@ describe('container-structural-refusal-surface', () => {
     expect(second.querySelector('.wn-mount__notice-heading').textContent).toBe(
       VIEWER_CHROME_EN[CONTAINER_STRUCTURE_NOTICE.headingKey],
     );
+  });
+});
+
+// ── NESTED CONTAINERS (CONTAINER-032) ──
+
+const box = (widgetId, path, slots) =>
+  entry(widgetId, path, {
+    slots: slots.map(([slotId, childWidgetId]) => ({ slotId, childWidgetId, label: slotId })),
+    aggregationPolicy: 'mean',
+    unattemptedChildPolicy: 'exclude-from-denominator',
+  });
+
+const nestedPage = (innerPath = CONTAINER_PATH) => {
+  fixtureCounter += 1;
+  return {
+    schemaVersion: 1,
+    contentInstanceId: `instance-${fixtureCounter}`,
+    widgets: [
+      box('outer', CONTAINER_PATH, [
+        ['step-1', 'inner'],
+        ['step-2', 'last'],
+      ]),
+      box('inner', innerPath, [
+        ['inner-1', 'deep-a'],
+        ['inner-2', 'deep-b'],
+      ]),
+      entry('last', LEAF_PATH),
+      entry('deep-a', LEAF_PATH),
+      entry('deep-b', LEAF_PATH),
+    ],
+  };
+};
+
+describe('nested containers', () => {
+  it('a container in a slot mounts and receives its own children', async () => {
+    const { viewer, stats } = await boot(nestedPage());
+
+    expect(stats.mounted).toBe(5);
+    const byId = contextByWidgetId(viewer);
+    expect(byId.get('inner').parent).toBe('outer');
+    expect(byId.get('deep-a').parent).toBe('inner');
+    expect(byId.get('deep-b').parent).toBe('inner');
+    expect(byId.get('deep-b').position).toBe(1);
+
+    const innerElement = viewer.internals.contextTable
+      .all()
+      .find(({ context }) => context.widgetId === 'inner').element;
+    const slotted = [...innerElement.children].filter((node) => node.hasAttribute('slot'));
+    expect(slotted.map((node) => node.getAttribute('slot'))).toEqual(['inner-1', 'inner-2']);
+    for (const node of slotted) expect(node.firstElementChild.dataset.upgraded).toBe('leaf');
+  });
+
+  it('a middle container that fails integrity leaves its children unmounted and the page rendered', async () => {
+    const { viewer } = await boot(nestedPage(BROKEN_PATH), failingSeam(BROKEN_PATH));
+
+    const ids = [...contextByWidgetId(viewer).keys()].sort();
+    expect(ids).toEqual(['last', 'outer']);
+  });
+
+  it('past depth three the viewer logs one author diagnostic and still renders', async () => {
+    fixtureCounter += 1;
+    const warnings = [];
+    const logger = { error: () => {}, info: () => {}, warn: (m) => warnings.push(String(m)) };
+    const deep = {
+      schemaVersion: 1,
+      contentInstanceId: `instance-${fixtureCounter}`,
+      widgets: [
+        box('d1', CONTAINER_PATH, [['s', 'd2']]),
+        box('d2', CONTAINER_PATH, [['s', 'd3']]),
+        box('d3', CONTAINER_PATH, [['s', 'd4']]),
+        box('d4', CONTAINER_PATH, [['s', 'q']]),
+        entry('q', LEAF_PATH),
+      ],
+    };
+    const { stats } = await boot(deep, defaultSeam(), logger);
+
+    expect(stats.mounted).toBe(5);
+    const depthWarnings = warnings.filter((m) => m.includes('CONTAINER-003'));
+    expect(depthWarnings).toHaveLength(1);
+  });
+
+  it("answering a grandchild moves the outer container's score without a reload", async () => {
+    const { viewer } = await boot(nestedPage());
+    const element = (id) =>
+      viewer.internals.contextTable.all().find(({ context }) => context.widgetId === id).element;
+    const score = (id, value) =>
+      element(id).services.recordEvent({
+        verb: 'result.scored',
+        payload: { score: value, complete: true },
+      });
+
+    score('deep-a', 1);
+    await settle(3);
+    expect(element('inner').aggregate).toEqual({ state: 'scored', value: 1 });
+    expect(element('outer').aggregate).toEqual({ state: 'scored', value: 1 });
+
+    score('deep-b', 0);
+    score('last', 1);
+    await settle(3);
+    expect(element('inner').aggregate).toEqual({ state: 'scored', value: 0.5 });
+    expect(element('outer').aggregate).toEqual({ state: 'scored', value: 0.75 });
   });
 });

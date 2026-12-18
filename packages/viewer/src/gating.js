@@ -229,6 +229,28 @@ export function aspectsAfter(observed, event) {
 }
 
 /**
+ * The observable aspects of a child container, derived from its own slots (CONTAINER-033).
+ *
+ * A container emits no attempt of its own, so a gate observing one reads what is under it:
+ * attempted or responded once any slot is, complete only when every slot is. A slot the host
+ * has observed nothing for counts as none of the three. When NOTHING under the container has
+ * been observed the answer is absent rather than a record of falses, on CONTAINER-030's
+ * reasoning for a leaf: a defaulted aspect is a gate that opens because nothing happened.
+ *
+ * @param {ReadonlyArray<Readonly<{attempted: boolean, responded: boolean, complete: boolean}> | undefined>} slotAspects
+ *   One entry per slot, in slot order; `undefined` for a slot observed nothing for.
+ * @returns {Readonly<{attempted: boolean, responded: boolean, complete: boolean}> | undefined}
+ */
+export function containerAspects(slotAspects) {
+  if (!slotAspects.some((aspects) => aspects !== undefined)) return undefined;
+  return Object.freeze({
+    attempted: slotAspects.some((aspects) => aspects?.attempted === true),
+    responded: slotAspects.some((aspects) => aspects?.responded === true),
+    complete: slotAspects.every((aspects) => aspects?.complete === true),
+  });
+}
+
+/**
  * Check one condition against the grammar and against this container's own slot list.
  *
  * ORDER MATTERS AND IS DELIBERATE: shape, then keys, then references, then aspect, then

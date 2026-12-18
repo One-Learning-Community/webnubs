@@ -674,7 +674,9 @@ state it does not know it is in.
 > `attempted` when any of its slots is attempted, `responded` when any of its slots
 > has responded, and `complete` when it has at least one slot and every one of its
 > slots is complete. A slot whose child the host has observed nothing for is
-> neither attempted, responded nor complete.
+> neither attempted, responded nor complete, and a child container under which the
+> host has observed nothing at all is a child it has observed nothing for
+> (`CONTAINER-030`).
 
 **Target:** host
 

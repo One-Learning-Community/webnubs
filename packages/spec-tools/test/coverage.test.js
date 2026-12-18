@@ -383,7 +383,8 @@ describe('the coverage join', () => {
     // from the learner delivery branch. 439 with `FORM-053` (what an asset-ref field accepts).
     // 443 with a slot's time (`ENVELOPE-044`..`-046`) and `MODULE-040`, from the video branch;
     // 444 with FORM-055, the host's settings check on acceptance.
-    expect(run.stdout).toContain('444 normative');
+    // 446 with CONTAINER-032 and CONTAINER-033, nesting (ENVELOPE-047 replaced the withdrawn ENVELOPE-041).
+    expect(run.stdout).toContain('446 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

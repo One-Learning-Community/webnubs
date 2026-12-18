@@ -649,7 +649,7 @@
   },
   {
     "project": "node",
-    "selector": "envelope-structure-container-claims-container",
+    "selector": "envelope-structure-claim-cycle",
     "file": "packages/content-validate/test/envelope-structure.test.js",
     "since": "05.4-07"
   },

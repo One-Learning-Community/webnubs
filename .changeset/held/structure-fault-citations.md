@@ -4,4 +4,4 @@
 ---
 
 The container-structure faults cite the requirements that now state them: a second claim on a
-widget cites ENVELOPE-040, and a container inside a container cites ENVELOPE-041.
+widget cites ENVELOPE-040.

@@ -111,6 +111,7 @@ export default defineComponent({
 .grout-author__publish {
   max-inline-size: var(--wn-form-max-inline-size, 40rem);
   margin-inline: auto;
+  margin-block-start: var(--wn-space-lg, 1.5rem);
   padding-inline: var(--wn-space-md, 1rem);
 }
 </style>

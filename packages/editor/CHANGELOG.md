@@ -1,5 +1,27 @@
 # @webnubs/editor
 
+## 0.2.1
+
+### Patch Changes
+
+- e5b7a33: The editor's form fills its container instead of stopping at 720px. A host that wants a narrower
+  form sets `--wn-form-max-inline-size` on `.wn-studio`, for example `720px`. The preview still moves
+  beside the form once the editor is 1152px wide.
+- 6e603ca: When a widget fails to load in the preview, the notice names the file and says what went wrong,
+  using the runtime's author catalog. With a runtime older than this one, the preview shows the
+  runtime's default notice.
+- ebed857: Visual fixes from an audit of the editor:
+
+  - The Theme section starts closed, with its heading as the toggle, so a host's Save button follows
+    the form. Colours and fonts show first; sizes, numbers and times sit under "More settings". A
+    group holding a value marked not valid stays open. Its inputs and Reset buttons now look like the
+    form's. Pass `open` to `ThemeSection` to start it open.
+  - The Publish button keeps its accent fill. The neutral button rule used to win in the built
+    stylesheet.
+  - Inline Markdown fields start one line tall and use the form's own font. Block Markdown keeps four
+    lines and the code font.
+  - Number fields and choices keep a natural width instead of stretching across the form.
+
 ## 0.2.0
 
 ### Minor Changes

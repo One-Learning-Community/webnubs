@@ -1,5 +1,29 @@
 # @webnubs/host-runtime
 
+## 0.3.0
+
+### Minor Changes
+
+- 122fe3c: The viewer's notice for a widget that fails to mount now has two versions.
+
+  - Learners (the default) see "This activity couldn't be loaded. It isn't anything you did. Let
+    your instructor know." There is no file address and no technical cause.
+  - A page where an author reads the notice passes the new `VIEWER_AUTHOR_EN` catalog as
+    `strings`. Its notice names the file, says it could not be loaded, and adds one sentence for
+    what went wrong: a hash that does not match, a file that would not download, a file that
+    arrived but could not run (often because something it imports was served with the wrong
+    content type), and so on.
+
+  Before this, every failure said the file's hash did not match, even when the hash was fine.
+
+- 4b93148: The viewer now renders a container inside a container, to any depth: a stepper whose step is a
+  video with intermissions, say. A nested container's score counts in its parent, and a gate can
+  wait for a whole nested container to be finished. Containers that hold one another in a ring are
+  refused.
+
+  The runtime now announces protocol revision `0.8.0-draft`. Widgets built against `0.7.0-draft`
+  still connect, because a host is compatible with any widget whose minor is at or below its own.
+
 ## 0.2.0
 
 ### Minor Changes

@@ -326,6 +326,7 @@ export const CHROME_EN = Object.freeze({
   'studio.theme.heading': 'Theme',
   'studio.theme.heading-group': 'Theme this group',
   'studio.theme.reset': 'Reset',
+  'studio.theme.more': 'More settings',
   'studio.theme.pick': 'Pick a colour: {name}',
   'studio.theme.default': 'Default: {value}',
   'studio.theme.baseline': 'Host value: {value}',

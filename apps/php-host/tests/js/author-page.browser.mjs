@@ -253,6 +253,14 @@ const widgetProperty = (page, rootSelector, name) =>
 /** Run one statement against the scratch copy (never the live DB). */
 const scratchSql = (sql) => execFileSync('sqlite3', [join(scratchDir, 'database.sqlite'), sql]);
 
+/** Opens the editor's Theme section and its "More settings"; both start closed. */
+async function openTheme(page) {
+  const section = page.locator('[data-wn-theme]');
+  await section.waitFor({ timeout: 5000 });
+  await section.locator('.wn-theme__toggle').first().click();
+  await section.locator('.wn-theme__toggle--more').click();
+}
+
 describe('the author page', () => {
   it('A: an edited stem, published, renders on the content page', async () => {
     const t = await open();
@@ -514,7 +522,7 @@ describe('the author page', () => {
     try {
       const stem = await openAuthorPage(t);
       const section = t.page.locator('[data-wn-theme]');
-      await section.waitFor({ timeout: 5000 });
+      await openTheme(t.page);
       const gap = section.locator('[data-wn-token="--wn-space-sm"] input');
       await gap.fill('15px');
       await gap.dispatchEvent('change');
@@ -544,6 +552,7 @@ describe('the author page', () => {
           `values ('widgets/webnubs-widget-mcq.js', '{"--wn-space-xs":"3px"}', 1, datetime('now'), datetime('now'))`,
       );
       await openAuthorPage(t);
+      await openTheme(t.page);
       const row = t.page.locator('[data-wn-theme] [data-wn-token="--wn-space-xs"]');
       await row.getByText('Host value: 3px').waitFor({ timeout: 5000 });
       await settle(800);
@@ -568,6 +577,7 @@ describe('the author page', () => {
     const t = await open();
     try {
       await openAuthorPage(t);
+      await openTheme(t.page);
       const gap = t.page.locator('[data-wn-theme] [data-wn-token="--wn-space-md"] input');
       await gap.fill('8');
       await gap.dispatchEvent('change');

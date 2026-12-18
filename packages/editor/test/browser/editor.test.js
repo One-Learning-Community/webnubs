@@ -191,6 +191,8 @@ describe('WebNubsEditor', () => {
       },
     });
     await opened();
+    // The section starts closed; the author opens it before typing.
+    await userEvent.click(document.querySelector('[data-wn-theme] .wn-theme__toggle'));
     const input = document.querySelector('[data-wn-theme] [data-wn-token="--t-gap"] input[type="text"]');
     await userEvent.fill(input, 'not a length');
     await userEvent.tab();

@@ -104,6 +104,7 @@ export default defineComponent({
           :id-prefix="`wn-host-${widget.index}`"
           heading="Token values"
           :heading-level="3"
+          open
           @tokens="(next) => (widget.values = next)"
           @invalid="(names) => (widget.invalid = names)"
         />

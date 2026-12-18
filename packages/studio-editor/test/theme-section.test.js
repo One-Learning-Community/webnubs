@@ -60,6 +60,18 @@ const inputFor = (container, name) =>
 const pickerFor = (container, name) =>
   section(container).querySelector(`[data-wn-token="${name}"] input[type="color"]`);
 
+/** Opens the section and its "More settings", as an author does before changing a value. */
+async function openAll(container) {
+  const toggle = section(container).querySelector('.wn-theme__toggle');
+  if (toggle.getAttribute('aria-expanded') === 'false') toggle.click();
+  await nextTick();
+  const more = section(container).querySelector('.wn-theme__toggle--more');
+  if (more !== null && more.getAttribute('aria-expanded') === 'false') more.click();
+  await nextTick();
+}
+
+const visible = (element) => element.closest('[hidden]') === null;
+
 async function change(input, value) {
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -148,6 +160,7 @@ describe('the Theme section', () => {
 
   it('moves focus from a colour field to its Reset when a typed colour takes the picker away', async () => {
     const { container } = mount();
+    await openAll(container);
     const field = inputFor(container, '--t-surface');
     await userEvent.click(field);
     await userEvent.keyboard('transparent');
@@ -175,6 +188,7 @@ describe('the Theme section', () => {
     );
     definePreviewWidget(tag, PreviewWidget);
     await nextTick();
+    await openAll(container);
     const preview = container.querySelector('.wn-preview');
     preview.style.minBlockSize = '3000px';
     const theme = section(container).getBoundingClientRect();
@@ -310,5 +324,66 @@ describe('the Theme section', () => {
     const { container } = mount({ onThemeInvalid: (names) => invalid.push(names) });
     await change(inputFor(container, '--t-gap'), '8');
     expect(invalid.at(-1)).toEqual(['--t-gap']);
+  });
+
+  it('starts closed, with the heading as its disclosure, so Publish follows the form', async () => {
+    const { container } = mount({ publish: async () => {} });
+    const toggle = section(container).querySelector('h2 > button.wn-theme__toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(visible(inputFor(container, '--t-fg'))).toBe(false);
+    const form = container.querySelector('form').getBoundingClientRect();
+    const button = container.querySelector('.wn-button--publish').getBoundingClientRect();
+    expect(button.top - form.bottom).toBeLessThan(200);
+    toggle.click();
+    await nextTick();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(visible(inputFor(container, '--t-fg'))).toBe(true);
+    expect(document.getElementById(toggle.getAttribute('aria-controls'))).not.toBeNull();
+  });
+
+  it('shows colours first and keeps lengths behind "More settings"', async () => {
+    const { container } = mount();
+    section(container).querySelector('.wn-theme__toggle').click();
+    await nextTick();
+    const more = section(container).querySelector('.wn-theme__toggle--more');
+    expect(more.textContent.trim()).toBe('More settings');
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(visible(inputFor(container, '--t-surface'))).toBe(true);
+    expect(visible(inputFor(container, '--t-gap'))).toBe(false);
+    more.click();
+    await nextTick();
+    expect(visible(inputFor(container, '--t-gap'))).toBe(true);
+  });
+
+  it('has no "More settings" when every token is of one kind', async () => {
+    const { container } = mount({ tokenDeclarations: DECLARATIONS.filter((d) => d.syntax === '<length>') });
+    await openAll(container);
+    expect(section(container).querySelector('.wn-theme__toggle--more')).toBeNull();
+    expect(visible(inputFor(container, '--t-gap'))).toBe(true);
+  });
+
+  it('starts open, "More settings" too, when the embedder asks', () => {
+    const { container } = render(ThemeSection, { props: { declarations: DECLARATIONS, open: true } });
+    expect(visible(inputFor(container, '--t-fg'))).toBe(true);
+    expect(visible(inputFor(container, '--t-gap'))).toBe(true);
+  });
+
+  it('keeps a group holding a value marked not valid open', async () => {
+    const { container } = mount();
+    await openAll(container);
+    await change(inputFor(container, '--t-gap'), '8');
+    section(container).querySelector('.wn-theme__toggle--more').click();
+    await nextTick();
+    section(container).querySelector('.wn-theme__toggle').click();
+    await nextTick();
+    expect(visible(inputFor(container, '--t-gap'))).toBe(true);
+  });
+
+  it("draws its inputs and Reset as the form's own controls", async () => {
+    const { container } = mount();
+    expect(inputFor(container, '--t-fg').classList.contains('wn-control')).toBe(true);
+    expect(
+      section(container).querySelector('[data-wn-token="--t-fg"] .wn-theme__reset').classList,
+    ).toContain('wn-button');
   });
 });

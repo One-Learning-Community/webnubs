@@ -74,9 +74,9 @@
 //     guarantee-by-absence `context.js` argues for.
 //   * THE ARITHMETIC IS HERE AND NOWHERE ELSE. `./aggregate.js` owns it, CONTAINER-010
 //     forbids a container performing it, and the container receives a finished number.
-//   * ONE NESTING LEVEL. A container's children are leaf widgets (D-17); a container
-//     claiming another container refuses. `./container-plan.js` records which of D-03's four
-//     structural refusals are enforced today and which plan brings the rest.
+//   * NESTING TO ANY DEPTH (CONTAINER-032). A container's child may itself be a container;
+//     its aggregate lifts into the parent and its gate aspects derive from its slots.
+//     `./container-plan.js` refuses claims that form a cycle (ENVELOPE-047).
 //
 // ── THREE LITERALS ARE DUPLICATED FROM THE WIDGET SUBSTRATE, DELIBERATELY ──
 //
@@ -151,7 +151,7 @@ const HOST_EVENT_TYPE = 'webnubs:host';
  * widget's fault. The parity assertion in the boot test is what keeps that from happening
  * quietly.
  */
-const VIEWER_PROTOCOL_REVISION = '0.7.0-draft';
+const VIEWER_PROTOCOL_REVISION = '0.8.0-draft';
 
 /**
  * The four services a widget may declare and therefore may call (CHANNEL-008).
@@ -943,16 +943,6 @@ export function createViewer({
   let currentAvailability = new Map();
 
   /**
-   * Re-evaluate every container's gates from the aspects this host currently holds.
-   *
-   * The whole map is replaced rather than edited in place, on `observePreferences`'s
-   * precedent: the change listener replaces the preferences object on a media change for the same
-   * reason, which is that a reader holding the previous value holds a value that was true
-   * when it read it.
-   *
-   * @returns {void}
-   */
-  /**
    * A child's observable aspects: what it emitted for a leaf, and for a container what its
    * own slots add up to (CONTAINER-033), at any depth. Absent when nothing was observed.
    *
@@ -965,6 +955,16 @@ export function createViewer({
     return containerAspects(placed.map((slot) => aspectsOf(slot.childWidgetId)));
   }
 
+  /**
+   * Re-evaluate every container's gates from the aspects this host currently holds.
+   *
+   * The whole map is replaced rather than edited in place, on `observePreferences`'s
+   * precedent: the change listener replaces the preferences object on a media change for the same
+   * reason, which is that a reader holding the previous value holds a value that was true
+   * when it read it.
+   *
+   * @returns {void}
+   */
   function reevaluateGates() {
     /** @type {Map<string, Map<string, boolean>>} */
     const next = new Map();
@@ -1381,10 +1381,22 @@ export function createViewer({
     // `container-push.js`. `slotAvailability` and `aggregate` are the two pushes NO
     // `CONTAINER` requirement demands, and that record is in `container-push.js` rather than
     // here so it sits on the module that makes them.
-    applyContainerPush(element, {
-      availability: currentAvailability.get(containerWidgetId) ?? new Map(),
-      aggregate: ledger.aggregate(containerWidgetId),
-    });
+    //
+    // ONE CONTAINER'S REFUSAL STAYS WITH THAT CONTAINER. Every container is pushed on every
+    // availability change, and with nesting a grandchild's score is lifted through each
+    // container above it. A third-party element that throws on its setter would otherwise
+    // stop the walk, and every other container on the page would miss the update.
+    try {
+      applyContainerPush(element, {
+        availability: currentAvailability.get(containerWidgetId) ?? new Map(),
+        aggregate: ledger.aggregate(containerWidgetId),
+      });
+    } catch (error) {
+      logger.error(
+        `[webnubs] The container "${containerWidgetId}" did not accept its slot availability ` +
+          `or aggregate, and was skipped. ${/** @type {any} */ (error)?.message ?? String(error)}`,
+      );
+    }
   }
 
   /**
@@ -1660,7 +1672,11 @@ export function createViewer({
       level = await mountLevel(level);
     }
 
-    const deepest = Math.max(1, ...[...plan.claimedBy.keys()].map((id) => depthOf(plan, id)));
+    // A viewer destroyed mid-mount has nothing left to warn about.
+    if (destroyed) return;
+
+    // Depth counts CONTAINERS, so a leaf under three nested containers is depth three.
+    const deepest = Math.max(0, ...[...plan.slotsOf.keys()].map((id) => depthOf(plan, id)));
     if (deepest > 3) {
       (logger.warn ?? logger.error).call(
         logger,

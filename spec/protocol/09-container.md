@@ -110,7 +110,8 @@ places a container in a slot exactly as it places any other child.
 #### CONTAINER-003
 
 > A host **SHOULD** report a diagnostic when container nesting exceeds a depth of
-> three, and render the content regardless.
+> three, counting the containers on the longest chain of claims and not the leaf
+> at its end, and render the content regardless.
 
 **Target:** host
 
@@ -399,7 +400,10 @@ and the only number the host holds for it is its own aggregate.
 > Where a container's child is itself a container, the host **MUST** treat that
 > child's aggregate score as the child's score in the parent's aggregation, and
 > **MUST** treat a child container whose aggregate is absent (`CONTAINER-014`) as
-> an unattempted child of the parent.
+> an unattempted child of the parent, except that a child container whose aggregate
+> is absent and one of whose own children has emitted a `result.unscored` event,
+> or is itself excluded under this exception, **MUST** be excluded from the
+> parent's aggregate as `CONTAINER-031` excludes a child that emitted one itself.
 
 **Target:** host
 
@@ -414,7 +418,11 @@ aggregate as its score keeps every policy in force at the level it was written
 for, and it makes a container's place in a parent indistinguishable from a leaf's,
 which is what `CONTAINER-001` already says a container is. An absent aggregate
 means no child below has scored; for the parent that is exactly a child nobody has
-attempted, so the parent's own unattempted-child policy decides it.
+attempted, so the parent's own unattempted-child policy decides it. The exception
+keeps `CONTAINER-031` true one level up, and its second clause carries it up every
+level after that: a quiz whose only finished answers are essays nobody has read yet
+has no number, and under `count-as-zero` reading it, or any container above it, as
+unattempted would score the learner zero for work they did.
 
 ## 5. The three channel shapes
 

@@ -709,9 +709,10 @@ export function createAggregateLedger() {
    * Record a child CONTAINER's aggregate as its score in its parent (CONTAINER-032).
    *
    * A container emits no `result.scored` of its own, so the host carries its aggregate up.
-   * A scored aggregate becomes the child's score; an absent one removes any score the child
-   * held, which makes it unattempted for the parent, and the parent's own unattempted-child
-   * policy decides what that means.
+   * A scored aggregate becomes the child's score. An absent one removes any score the child
+   * held: if a child of the child container reported `result.unscored`, the child container is
+   * ungradable for the parent and leaves its aggregate (CONTAINER-031); otherwise it is
+   * unattempted, and the parent's own unattempted-child policy decides what that means.
    *
    * @param {{containerWidgetId: string, childWidgetId: string, aggregate: Readonly<{state: string, value?: number}>}} input
    * @returns {boolean} Whether the parent's inputs changed.
@@ -722,9 +723,18 @@ export function createAggregateLedger() {
 
     const held = container.scores.get(childWidgetId);
     if (childAggregate?.state !== 'scored') {
-      return container.scores.delete(childWidgetId);
+      // No aggregate. If something under the child container finished and could not be graded,
+      // it is an ungradable child of the parent (CONTAINER-031 one level up), never a zero;
+      // otherwise nobody has attempted it.
+      const ungradable = (containers.get(childWidgetId)?.ungradable.size ?? 0) > 0;
+      const wasUngradable = container.ungradable.has(childWidgetId);
+      const dropped = container.scores.delete(childWidgetId);
+      if (ungradable) container.ungradable.add(childWidgetId);
+      else container.ungradable.delete(childWidgetId);
+      return dropped || ungradable !== wasUngradable;
     }
-    if (/** @type {any} */ (held)?.score === childAggregate.value) return false;
+    const wasUngradable = container.ungradable.delete(childWidgetId);
+    if (!wasUngradable && /** @type {any} */ (held)?.score === childAggregate.value) return false;
     container.scores.set(childWidgetId, Object.freeze({ score: childAggregate.value }));
     return true;
   }

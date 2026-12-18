@@ -268,7 +268,7 @@ class CompositionController extends Controller
         }
 
         // A child is any entry that is not a container, other than this one; one held by
-        // another container is annotated, and choosing it is refused on save (ENVELOPE-031).
+        // another container is annotated, and choosing it is refused on save (ENVELOPE-040).
         $heldBy = [];
         foreach ($widgets as $other) {
             if (($other['widgetId'] ?? null) === $widget) {

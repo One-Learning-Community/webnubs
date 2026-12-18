@@ -2,6 +2,7 @@
 '@webnubs/viewer': minor
 '@webnubs/content-validate': minor
 '@webnubs/conformance': minor
+'@webnubs/widget-base': minor
 ---
 
 A container may hold a container, to any depth (spec 0.8.0-draft).
@@ -13,3 +14,5 @@ A container may hold a container, to any depth (spec 0.8.0-draft).
   hold one another in a ring instead, as `claim-cycle` (ENVELOPE-047). The
   `container-claims-container` code is gone.
 - The host conformance tier asserts ENVELOPE-040 and ENVELOPE-047, so a run now has 78 results.
+- The viewer, widget-base and the conformance minimal host announce protocol revision
+  `0.8.0-draft`. A widget built against `0.7.0-draft` still connects (CHANNEL-004).

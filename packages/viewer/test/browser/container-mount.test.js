@@ -994,6 +994,26 @@ describe('nested containers', () => {
     expect(ids).toEqual(['last', 'outer']);
   });
 
+  it('three containers deep is within CONTAINER-003 and logs nothing', async () => {
+    fixtureCounter += 1;
+    const warnings = [];
+    const logger = { error: () => {}, info: () => {}, warn: (m) => warnings.push(String(m)) };
+    const three = {
+      schemaVersion: 1,
+      contentInstanceId: `instance-${fixtureCounter}`,
+      widgets: [
+        box('d1', CONTAINER_PATH, [['s', 'd2']]),
+        box('d2', CONTAINER_PATH, [['s', 'd3']]),
+        box('d3', CONTAINER_PATH, [['s', 'q']]),
+        entry('q', LEAF_PATH),
+      ],
+    };
+    const { stats } = await boot(three, defaultSeam(), logger);
+
+    expect(stats.mounted).toBe(4);
+    expect(warnings.filter((m) => m.includes('CONTAINER-003'))).toEqual([]);
+  });
+
   it('past depth three the viewer logs one author diagnostic and still renders', async () => {
     fixtureCounter += 1;
     const warnings = [];
@@ -1016,6 +1036,33 @@ describe('nested containers', () => {
     expect(depthWarnings).toHaveLength(1);
   });
 
+  it('a viewer destroyed while deep content is still mounting logs no depth diagnostic', async () => {
+    fixtureCounter += 1;
+    const warnings = [];
+    const logger = { error: () => {}, info: () => {}, warn: (m) => warnings.push(String(m)) };
+    const deep = {
+      schemaVersion: 1,
+      contentInstanceId: `instance-${fixtureCounter}`,
+      widgets: [
+        box('d1', CONTAINER_PATH, [['s', 'd2']]),
+        box('d2', CONTAINER_PATH, [['s', 'd3']]),
+        box('d3', CONTAINER_PATH, [['s', 'd4']]),
+        box('d4', CONTAINER_PATH, [['s', 'q']]),
+        entry('q', GATED_PATH),
+      ],
+    };
+    const seam = gatedSeam(GATED_PATH);
+    const { viewer, booting } = start(deep, seam.resolve, logger);
+    await settle(3);
+
+    viewer.destroy();
+    seam.release();
+    await booting.catch(() => {});
+    await settle();
+
+    expect(warnings.filter((m) => m.includes('CONTAINER-003'))).toEqual([]);
+  });
+
   it("answering a grandchild moves the outer container's score without a reload", async () => {
     const { viewer } = await boot(nestedPage());
     const element = (id) =>
@@ -1036,5 +1083,29 @@ describe('nested containers', () => {
     await settle(3);
     expect(element('inner').aggregate).toEqual({ state: 'scored', value: 0.5 });
     expect(element('outer').aggregate).toEqual({ state: 'scored', value: 0.75 });
+  });
+
+  it('an outer container that refuses its aggregate costs the containers below it nothing', async () => {
+    const errors = [];
+    const logger = { error: (m) => errors.push(String(m)), info: () => {}, warn: () => {} };
+    const { viewer } = await boot(nestedPage(), defaultSeam(), logger);
+    const element = (id) =>
+      viewer.internals.contextTable.all().find(({ context }) => context.widgetId === id).element;
+    Object.defineProperty(element('outer'), 'aggregate', {
+      configurable: true,
+      set() {
+        throw new Error('a third-party container refused its aggregate');
+      },
+    });
+
+    expect(() =>
+      element('deep-a').services.recordEvent({
+        verb: 'result.scored',
+        payload: { score: 1, complete: true },
+      }),
+    ).not.toThrow();
+    await settle(3);
+    expect(element('inner').aggregate).toEqual({ state: 'scored', value: 1 });
+    expect(errors.some((m) => m.includes('refused its aggregate'))).toBe(true);
   });
 });

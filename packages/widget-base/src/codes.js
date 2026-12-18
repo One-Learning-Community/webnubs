@@ -45,10 +45,10 @@ export const HOST_EVENT_TYPE = 'webnubs:host';
  * line for the channel would mean "conformant to 0.4" named two different
  * things depending on which document a reader had open.
  *
- * It reads `0.7.0-draft` because that is what `spec/README.md` and every
- * `spec/protocol/*.md` carry. It had drifted one minor behind them, which is the
- * exact defect the paragraph above describes, discovered by comparing the two
- * rather than by anything failing. Moving it is not a compatibility event:
+ * It reads `0.8.0-draft` because that is what `spec/README.md` and every
+ * `spec/protocol/*.md` carry. It drifted one minor behind them twice, which is the
+ * exact defect the paragraph above describes, and nothing failed either time;
+ * `test/protocol-revision.test.js` now ties it to `spec/README.md`. Moving it is not a compatibility event:
  * CHANNEL-004 makes a host compatible when its minor is greater than or equal to
  * the widget's, so a widget built against the previous draft minor still
  * connects to a host announcing this one.
@@ -59,7 +59,7 @@ export const HOST_EVENT_TYPE = 'webnubs:host';
  * testable at all. Bumping the two in step deletes the only case that exercises
  * it.
  */
-export const PROTOCOL_REVISION = '0.7.0-draft';
+export const PROTOCOL_REVISION = '0.8.0-draft';
 
 /**
  * The page-level attribute that says a host was expected here (D-15).

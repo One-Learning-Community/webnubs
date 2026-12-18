@@ -230,6 +230,12 @@ describe('container-refusal-is-coded', () => {
       expect(error.code).toBe('claim-cycle');
       expect(error.widgetId).toBe('a');
       expect(error.message).toContain('ENVELOPE-047');
+      // It names the whole ring, and says only what the viewer did: no container on the page
+      // was assembled from its slots. It must not claim the other ring members were unmounted,
+      // because the fallback renders them as ordinary top-level widgets.
+      expect(error.detail.ring).toEqual(['a', 'b']);
+      expect(error.message).toContain('"b"');
+      expect(error.message).not.toContain('were not mounted');
     });
 
     it('depthOf answers 1 at the top level and one more per container above', () => {

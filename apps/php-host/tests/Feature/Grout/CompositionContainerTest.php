@@ -153,9 +153,9 @@ class CompositionContainerTest extends TestCase
 
         return [
             'dangling child' => [fn ($s, $g, $h, $o) => [[$slot('a', 'ghost')], 'mean', 'count-as-zero', []], 'ENVELOPE-031'],
-            'duplicate child' => [fn ($s, $g, $h, $o) => [[$slot('a', $g), $slot('b', $g)], 'mean', 'count-as-zero', []], 'ENVELOPE-031'],
+            'duplicate child' => [fn ($s, $g, $h, $o) => [[$slot('a', $g), $slot('b', $g)], 'mean', 'count-as-zero', []], 'ENVELOPE-040'],
             'duplicate slot id' => [fn ($s, $g, $h, $o) => [[$slot('a', $g), $slot('a', $h)], 'mean', 'count-as-zero', []], 'ENVELOPE-031'],
-            'claimed by another container' => [fn ($s, $g, $h, $o) => [[$slot('a', $h)], 'mean', 'count-as-zero', []], 'ENVELOPE-031'],
+            'claimed by another container' => [fn ($s, $g, $h, $o) => [[$slot('a', $h)], 'mean', 'count-as-zero', []], 'ENVELOPE-040'],
             'claims itself' => [fn ($s, $g, $h, $o) => [[$slot('a', $s)], 'mean', 'count-as-zero', []], 'ENVELOPE-031'],
             'empty child id' => [fn ($s, $g, $h, $o) => [[$slot('a', '')], 'mean', 'count-as-zero', []], 'ENVELOPE-031'],
             'slots not a list' => [fn ($s, $g, $h, $o) => [(object) ['a' => $slot('a', $g)], 'mean', 'count-as-zero', []], 'ENVELOPE-031'],

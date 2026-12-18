@@ -423,14 +423,15 @@ export function planContainers(widgets) {
   // level or loops, and a loop is rootless: its members would be placed by nobody and shown
   // nowhere. Refused, naming the first container on the ring in document order, so the
   // refusal renders at a mount point a reader can find.
-  const ring = firstRingMember(entries, claimedBy);
+  const ring = firstRing(entries, claimedBy);
   if (ring !== undefined) {
+    const names = ring.map((id) => `"${id}"`).join(', ');
     throw new ContainerPlanError(
-      `The container "${ring}" is part of a ring of containers that hold one another: ` +
-        'following the claims upward from it returns to it, so none of them is on the page. ' +
-        'ENVELOPE-047 forbids a cycle of claims. The containers on the ring were not mounted ' +
-        '(D-03).',
-      { code: 'claim-cycle', widgetId: ring, detail: {} },
+      `The containers ${names} hold one another in a ring: the claims, followed upward and starting at ` +
+        `"${ring[0]}", return to it, so none of them has a place on the page. ENVELOPE-047 ` +
+        'forbids a cycle of claims. The page was not assembled from any container’s slots; ' +
+        `this refusal is shown at "${ring[0]}" and every other widget renders on its own.`,
+      { code: 'claim-cycle', widgetId: ring[0], detail: { ring } },
     );
   }
 
@@ -461,24 +462,24 @@ export function planContainers(widgets) {
 }
 
 /**
- * The first container, in document order, whose claimant chain loops back to itself.
+ * The first ring of claims, starting at its first member in document order, in claim order.
  *
  * @param {ReadonlyArray<unknown>} entries
  * @param {Map<string, string>} claimedBy Child `widgetId` to its claiming container.
- * @returns {string | undefined}
+ * @returns {string[] | undefined}
  */
-function firstRingMember(entries, claimedBy) {
+function firstRing(entries, claimedBy) {
   for (const entry of entries) {
     const start = /** @type {any} */ (entry)?.widgetId;
     if (typeof start !== 'string' || !claimedBy.has(start)) continue;
-    /** @type {Set<string>} */
-    const seen = new Set();
+    /** @type {string[]} */
+    const path = [];
     let current = start;
-    while (claimedBy.has(current) && !seen.has(current)) {
-      seen.add(current);
+    while (claimedBy.has(current) && !path.includes(current)) {
+      path.push(current);
       current = /** @type {string} */ (claimedBy.get(current));
     }
-    if (current === start) return start;
+    if (current === start) return path;
   }
   return undefined;
 }

@@ -1071,4 +1071,56 @@ describe('a container in a slot (CONTAINER-032)', () => {
     lift(excluded);
     expect(excluded.aggregate('outer')).toEqual({ state: 'scored', value: 1 });
   });
+
+  it('excludes a child container whose finished children are all ungradable (CONTAINER-031)', () => {
+    const ledger = nested('count-as-zero');
+    ledger.record({ containerWidgetId: 'inner', childWidgetId: 'x', event: unscoredEvent() });
+    ledger.record({ containerWidgetId: 'outer', childWidgetId: 'leaf', event: scoredEvent(1) });
+    lift(ledger);
+
+    // Not a zero for work nobody can grade: the inner container leaves the denominator.
+    expect(ledger.aggregate('outer')).toEqual({ state: 'scored', value: 1 });
+
+    // And once something under it scores, it takes part again.
+    ledger.record({ containerWidgetId: 'inner', childWidgetId: 'y', event: scoredEvent(0) });
+    lift(ledger);
+    expect(ledger.aggregate('outer')).toEqual({ state: 'scored', value: 0.5 });
+  });
+
+  it('carries the exclusion up every level, not only the first', () => {
+    // top (count-as-zero) > middle > quiz > essay. The essay cannot be graded; middle's own
+    // children emitted nothing, yet top must not score it zero.
+    const ledger = createAggregateLedger();
+    ledger.declare({
+      containerWidgetId: 'quiz',
+      childWidgetIds: ['essay'],
+      aggregationPolicy: 'mean',
+      unattemptedChildPolicy: 'count-as-zero',
+    });
+    ledger.declare({
+      containerWidgetId: 'middle',
+      childWidgetIds: ['quiz'],
+      aggregationPolicy: 'mean',
+      unattemptedChildPolicy: 'count-as-zero',
+    });
+    ledger.declare({
+      containerWidgetId: 'top',
+      childWidgetIds: ['middle', 'leaf'],
+      aggregationPolicy: 'mean',
+      unattemptedChildPolicy: 'count-as-zero',
+    });
+    const liftInto = (parent, child) =>
+      ledger.recordAggregate({
+        containerWidgetId: parent,
+        childWidgetId: child,
+        aggregate: ledger.aggregate(child),
+      });
+
+    ledger.record({ containerWidgetId: 'quiz', childWidgetId: 'essay', event: unscoredEvent() });
+    ledger.record({ containerWidgetId: 'top', childWidgetId: 'leaf', event: scoredEvent(1) });
+    liftInto('middle', 'quiz');
+    liftInto('top', 'middle');
+
+    expect(ledger.aggregate('top')).toEqual({ state: 'scored', value: 1 });
+  });
 });

@@ -1241,7 +1241,7 @@
     "keyword": "SHOULD",
     "normative": true,
     "target": "host",
-    "text": "A host SHOULD report a diagnostic when container nesting exceeds a depth of three, and render the content regardless.",
+    "text": "A host SHOULD report a diagnostic when container nesting exceeds a depth of three, counting the containers on the longest chain of claims and not the leaf at its end, and render the content regardless.",
     "source": {
       "file": "spec/protocol/09-container.md",
       "line": 110
@@ -1257,7 +1257,7 @@
     "text": "A host MUST instantiate each of a container's children, load its module, and assign it to the named slot recorded for that child in the container's content.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 137
+      "line": 138
     }
   },
   {
@@ -1270,7 +1270,7 @@
     "text": "A container MUST NOT construct, define, import, or otherwise instantiate a child widget element itself.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 145
+      "line": 146
     }
   },
   {
@@ -1283,7 +1283,7 @@
     "text": "A container MAY ask the host to instantiate an additional child in response to a learner action, naming the child by an identifier its content already carries.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 160
+      "line": 161
     }
   },
   {
@@ -1296,7 +1296,7 @@
     "text": "A named slot MUST be identified by a stable identifier recorded in the content envelope, rather than by the child's position in the container's rendered output.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 175
+      "line": 176
     }
   },
   {
@@ -1309,7 +1309,7 @@
     "text": "A container's aggregation policy MUST be declared in its content envelope as one named value from a closed set that includes at least mean, weighted, all-or-nothing, and best-of.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 197
+      "line": 198
     }
   },
   {
@@ -1322,7 +1322,7 @@
     "text": "A container's aggregate score MUST be computed host-side, from the scores its children reported, using the policy declared in its content.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 212
+      "line": 213
     }
   },
   {
@@ -1335,7 +1335,7 @@
     "text": "A container MUST NOT compute, derive, or report an aggregate score of its children from within its own code.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 219
+      "line": 220
     }
   },
   {
@@ -1348,7 +1348,7 @@
     "text": "The treatment of an unattempted child MUST be declared in a container's content envelope as its own configuration key, separate from the aggregation policy key.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 244
+      "line": 245
     }
   },
   {
@@ -1361,7 +1361,7 @@
     "text": "The value of the unattempted-child policy MUST be exactly one of exclude-from-denominator or count-as-zero.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 252
+      "line": 253
     }
   },
   {
@@ -1374,7 +1374,7 @@
     "text": "A host MUST recompute a container's aggregate score on every result.scored and every result.unscored event emitted by one of that container's children.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 278
+      "line": 279
     }
   },
   {
@@ -1387,7 +1387,7 @@
     "text": "Before any child of a container has emitted a scored event, a host MUST report that container's aggregate score as absent.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 307
+      "line": 308
     }
   },
   {
@@ -1400,7 +1400,7 @@
     "text": "A host MUST NOT represent an absent aggregate score as a score of zero.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 314
+      "line": 315
     }
   },
   {
@@ -1413,7 +1413,7 @@
     "text": "The channels by which a widget communicates with its host or observes another widget MUST be limited to the three shapes enumerated in this section: widget-to-host request and response, host-to-widget push, and host-mediated sibling-state observation.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 447
+      "line": 455
     }
   },
   {
@@ -1426,7 +1426,7 @@
     "text": "A container MUST NOT reach into a child element: it may neither read a property of a child element, nor call a method on it other than the focus method, nor traverse a child's shadow root.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 462
+      "line": 470
     }
   },
   {
@@ -1439,7 +1439,7 @@
     "text": "Observation of one widget's state by another MUST be mediated by the host: the observing widget subscribes through the host to a named aspect of the observed widget's state, and receives updates from the host.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 479
+      "line": 487
     }
   },
   {
@@ -1452,7 +1452,7 @@
     "text": "A host MUST NOT make an aspect of a widget's state available through sibling-state observation unless that aspect is one the host has explicitly published as observable.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 487
+      "line": 495
     }
   },
   {
@@ -1465,7 +1465,7 @@
     "text": "A gating condition MUST be declared in the container's content envelope as a condition over observed sibling state.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 644
+      "line": 652
     }
   },
   {
@@ -1478,7 +1478,7 @@
     "text": "A host MUST deliver a child's own availability to that child using the host-to-widget push shape.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 656
+      "line": 664
     }
   },
   {
@@ -1491,7 +1491,7 @@
     "text": "A container stores only its own state: a container MUST NOT store, proxy, or aggregate the learner state of any of its children.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 695
+      "line": 703
     }
   },
   {
@@ -1504,7 +1504,7 @@
     "text": "A child's learner state MUST be keyed by the stable authoring-time identifier specified in 02-content-envelope.md, independently of which container the child appears in.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 711
+      "line": 719
     }
   },
   {
@@ -1517,7 +1517,7 @@
     "text": "A container MUST NOT pass a reference to itself, its own identity, or a child's position within it into that child.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 727
+      "line": 735
     }
   },
   {
@@ -1530,7 +1530,7 @@
     "text": "A host MUST derive a widget's parent and its position from the origin of that widget's events, rather than from any value a widget supplies.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 734
+      "line": 742
     }
   },
   {
@@ -1543,7 +1543,7 @@
     "text": "A container that moves focus into a child MUST do so by calling the focus method specified in FOCUS-001, rather than by focusing an element inside the child's shadow root.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 755
+      "line": 763
     }
   },
   {
@@ -1556,7 +1556,7 @@
     "text": "A container whose child does not take focus MUST apply the declined-focus obligation specified in FOCUS-003, offering focus to the next candidate child in its own sequence.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 769
+      "line": 777
     }
   },
   {
@@ -1569,7 +1569,7 @@
     "text": "The set of aspects available through host-mediated sibling-state observation is fixed by this specification and closed: a host MUST publish as observable exactly the aspects named in this subsection — attempted, responded, and complete — and no others.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 524
+      "line": 532
     }
   },
   {
@@ -1582,7 +1582,7 @@
     "text": "A host MUST derive each observable aspect's value from the event stream and learner state it already holds, without a widget declaring, registering, opting into, or being asked for that value.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 544
+      "line": 552
     }
   },
   {
@@ -1595,7 +1595,7 @@
     "text": "Where a host has no basis on which to derive an aspect's value for a widget, the host MUST report that aspect as absent rather than as a default value, and a gating condition naming an absent aspect is unsatisfied.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 563
+      "line": 571
     }
   },
   {
@@ -1608,7 +1608,7 @@
     "text": "A child that has emitted a result.unscored event MUST be excluded from its container's aggregate score, under every aggregation policy and under both unattempted-child policies.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 343
+      "line": 344
     }
   },
   {
@@ -1618,10 +1618,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "Where a container's child is itself a container, the host MUST treat that child's aggregate score as the child's score in the parent's aggregation, and MUST treat a child container whose aggregate is absent (CONTAINER-014) as an unattempted child of the parent.",
+    "text": "Where a container's child is itself a container, the host MUST treat that child's aggregate score as the child's score in the parent's aggregation, and MUST treat a child container whose aggregate is absent (CONTAINER-014) as an unattempted child of the parent, except that a child container whose aggregate is absent and one of whose own children has emitted a result.unscored event, or is itself excluded under this exception, MUST be excluded from the parent's aggregate as CONTAINER-031 excludes a child that emitted one itself.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 397
+      "line": 398
     }
   },
   {
@@ -1634,7 +1634,7 @@
     "text": "Where a gating condition observes a slot whose child is itself a container, the host MUST derive that child's observable aspects from its own slots: it is attempted when any of its slots is attempted, responded when any of its slots has responded, and complete when it has at least one slot and every one of its slots is complete. A slot whose child the host has observed nothing for is neither attempted, responded nor complete, and a child container under which the host has observed nothing at all is a child it has observed nothing for (CONTAINER-030).",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 670
+      "line": 678
     }
   },
   {

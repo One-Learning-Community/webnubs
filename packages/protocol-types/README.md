@@ -88,7 +88,7 @@ the only defence a learner gets.
 `@webnubs/content-validate/envelope-structure` exports
 `validateEnvelopeStructure(envelope)`, which returns every fault in one verdict
 and throws on nothing. It reports six codes: `dangling-slot`, `double-claim`,
-`self-claim`, `container-claims-container`, `duplicate-widget-id`, and
+`self-claim`, `claim-cycle`, `duplicate-widget-id`, and
 `duplicate-slot-id`.
 
 **`ENVELOPE-007` document uniqueness is closed by that pass**, and the previous

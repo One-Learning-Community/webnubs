@@ -992,7 +992,8 @@ class ContentComposer
     {
         return match (true) {
             $code === 'duplicate-widget-id' => 'ENVELOPE-007',
-            in_array($code, ['duplicate-slot-id', 'dangling-slot', 'double-claim', 'self-claim'], true) => 'ENVELOPE-031',
+            in_array($code, ['duplicate-slot-id', 'dangling-slot', 'self-claim'], true) => 'ENVELOPE-031',
+            $code === 'double-claim' => 'ENVELOPE-040',
             $code === 'claim-cycle' => 'ENVELOPE-047',
             $code === 'gate-aspect-not-observable' => 'CONTAINER-028',
             $code === 'gate-observes-later-slot' => 'ENVELOPE-046',

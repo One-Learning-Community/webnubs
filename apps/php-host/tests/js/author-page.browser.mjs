@@ -423,7 +423,7 @@ describe('the author page', () => {
       const preview = t.page.locator('.wn-editor-preview__root');
       const status = t.page.locator('.wn-editor-preview__status');
 
-      assert.match(await preview.locator('xpath=..').innerText(), /Nothing done here is saved/);
+      assert.match(await preview.locator('xpath=..').innerText(), /nothing you do here is saved/);
       const initial = await stem.inputValue();
       await preview.getByText(initial.replace(/\*\*/g, '').slice(0, 20)).first().waitFor({ timeout: 15000 });
 

@@ -95,7 +95,8 @@ describe('the host tier covers-comment join', () => {
     const collisions = [];
     for (const [assertion, identifiers] of Object.entries(HOST_EMITTABLE_REQUIREMENTS)) {
       for (const identifier of identifiers) {
-        if (seen.has(identifier)) collisions.push(`${identifier}: ${seen.get(identifier)} and ${assertion}`);
+        if (seen.has(identifier))
+          collisions.push(`${identifier}: ${seen.get(identifier)} and ${assertion}`);
         seen.set(identifier, assertion);
       }
     }

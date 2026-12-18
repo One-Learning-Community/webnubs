@@ -1,7 +1,7 @@
 # 02 — Content envelope
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.7.0-draft` — **Draft**
+**Version:** `0.8.0-draft` — **Draft**
 **Requirement ID section prefix:** `ENVELOPE`
 
 This document specifies the content envelope: the JSON document that names which
@@ -803,7 +803,7 @@ is a real question with no forced answer yet, and reserving a key for it now
 would answer it by accident. Adding an optional property to a widget entry later
 is a specification minor of exactly the kind this section is; it is not a break.
 
-### 11.7 One parent, one level, and how a contradiction is reported
+### 11.7 One parent, no cycle, and how a contradiction is reported
 
 #### ENVELOPE-040
 
@@ -819,22 +819,38 @@ each other with neither more authoritative than the other. A host that rendered
 under one of them would have decided something the author did not, so the second
 claim is refused rather than resolved.
 
-#### ENVELOPE-041
+`ENVELOPE-041`, which refused a slot naming an entry that carries `slots`, was
+withdrawn in `0.8.0-draft`, when [`09-container.md`](./09-container.md) answered
+how a parent scores and gates a child container (`CONTAINER-032`,
+`CONTAINER-033`). A container may now hold a container. Its identifier is recorded
+in [`../deprecated.json`](../deprecated.json) and is never issued again.
 
-> A slot's `childWidgetId` **MUST NOT** name an entry that carries a `slots`
-> property.
+Lifting the bound made one contradiction reachable that one level could not hold:
+a cycle. Container A claiming B and B claiming A breaks none of the rules above —
+each is claimed once and neither claims itself — and neither is on the page,
+because each is a child of the other and nothing roots them. A cycle can never
+hang beneath an unclaimed entry: an entry reaching into it would give one of its
+members a second parent, which is `ENVELOPE-040`'s `double-claim`. So every cycle
+is rootless, and it is reported rather than silently dropped.
+
+#### ENVELOPE-047
+
+> The claims of an envelope's slots **MUST NOT** form a cycle: following a
+> container to the container whose slot names it, and that one to the container
+> whose slot names it in turn, **MUST NOT** return to the container it started
+> from.
 
 **Target:** host
 
-Rationale (non-normative): a container holds widgets, not containers. This is a
-bound on the current revision, not a judgement that nesting is wrong:
-[`09-container.md`](./09-container.md) describes a container as a widget and
-nesting as something the model permits, and how a parent should aggregate a child
-container's score is an open question there (§12). Until it is answered, a
-document that nests is refused rather than rendered under an aggregation nobody
-specified. Lifting the bound is planned. It only turns documents this revision
-refuses into documents it accepts, so no content valid today stops being valid
-when it happens.
+Rationale (non-normative): the entries on a cycle are on no page. The top level is
+whatever no container claims, and every member of a cycle is claimed, so a host
+that read the document as written would render none of them and say nothing about
+it: a learner shown a shorter activity than the one the author published. That
+silent shortening is what every structural refusal in this section exists to make
+impossible, and a cycle is the one way to reach it that `ENVELOPE-031` and
+`ENVELOPE-040` cannot see on their own, because each slot of a cycle is fine taken
+alone. A container claiming itself is the smallest cycle and stays
+`ENVELOPE-031`'s, under its own code.
 
 #### ENVELOPE-042
 
@@ -846,13 +862,14 @@ when it happens.
 > the same entry already carries (`ENVELOPE-031`), at that later slot's
 > `/widgets/<i>/slots/<j>/slotId`; `dangling-slot`, for a `childWidgetId` that no
 > entry carries (`ENVELOPE-031`); `self-claim`, for a `childWidgetId` equal to its
-> own entry's `widgetId` (`ENVELOPE-031`); `container-claims-container`, for a
-> `childWidgetId` naming an entry that carries `slots` (`ENVELOPE-041`); and
-> `double-claim`, for a `childWidgetId` an earlier slot already claimed
-> (`ENVELOPE-040`), reported on the later claim only. The last four are reported
-> at `/widgets/<i>/slots/<j>/childWidgetId`. A slot **MUST** be reported with at
-> most one code: the first that applies, in the order `duplicate-slot-id`,
-> `dangling-slot`, `self-claim`, `container-claims-container`, `double-claim`.
+> own entry's `widgetId` (`ENVELOPE-031`); `double-claim`, for a `childWidgetId`
+> an earlier slot already claimed (`ENVELOPE-040`), reported on the later claim
+> only; and `claim-cycle`, for a claim that lies on a cycle (`ENVELOPE-047`),
+> reported on every slot whose claim lies on the cycle. The last four are
+> reported at `/widgets/<i>/slots/<j>/childWidgetId`. A slot **MUST** be reported
+> with at most one code: the first that applies, in the order `duplicate-slot-id`,
+> `dangling-slot`, `self-claim`, `double-claim`, `claim-cycle`. Cycles are found
+> among the claims that remain once the other four codes have been reported.
 > "Earlier" means at a lower index of `widgets`, or of the same entry's `slots`.
 > A slot reported with a code claims nothing, so it never makes a later slot a
 > `double-claim`. Where several entries carry one `widgetId`, a `childWidgetId`
@@ -873,9 +890,12 @@ One code per slot keeps the count of faults a function of the document rather
 than of how many rules a slot happens to break at once. The order argues from
 what each fault leaves meaningful. A repeated `slotId` comes first because every
 other message identifies a slot by its id, and a repeated id identifies nothing.
-A slot naming nothing can say nothing else about itself. Naming itself is a more
-specific statement than naming a container. And a claim the bound forbids
-outright cannot meaningfully be called a second claim.
+A slot naming nothing can say nothing else about itself. Naming itself is the
+smallest cycle there is and the most specific statement of one. A second claim is
+refused on its own, and it claims nothing, so it can neither close a cycle nor be
+part of one. A cycle is reported last because it is a property of several claims
+together rather than of one slot, and only the claims that survived the other four
+codes are real claims.
 
 The location rule uses the entry's and slot's positions, not their identifiers,
 because a fault about a duplicate identifier cannot be located by that

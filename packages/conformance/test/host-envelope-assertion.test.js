@@ -17,7 +17,11 @@ import { ENVELOPE_CASES, RENDER_CASES } from '../src/host-tier/cases.js';
 // belongs to every corpus `cases.js` exports, not to the two this file grades against.
 import * as corpora from '../src/host-tier/cases.js';
 
-const script = (body) => ({ command: [process.execPath, '-e', body], cwd: null, timeoutMs: 10_000 });
+const script = (body) => ({
+  command: [process.execPath, '-e', body],
+  cwd: null,
+  timeoutMs: 10_000,
+});
 const always = (outcome) =>
   script(
     'process.stdin.resume();process.stdin.on("end",()=>process.stdout.write(' +
@@ -84,14 +88,13 @@ const wrongVocabularyOn = (caseName) => {
 };
 
 const byId = (results) => Object.fromEntries(results.map((r) => [r.requirementId, r]));
-const idsFor = (caseName) =>
-  [].concat(ENVELOPE_CASES.find((c) => c.name === caseName).evidenceFor);
+const idsFor = (caseName) => [].concat(ENVELOPE_CASES.find((c) => c.name === caseName).evidenceFor);
 
 describe('assertEnvelopeValidation', () => {
-  it('returns exactly the twenty-two identifiers in order', async () => {
+  it('returns exactly the twenty-four identifiers in order', async () => {
     const results = await assertEnvelopeValidation(null);
     expect(results.map((r) => r.requirementId)).toEqual([...ENVELOPE_VALIDATION_REQUIREMENTS]);
-    expect(results).toHaveLength(22);
+    expect(results).toHaveLength(24);
   });
 
   it('lists its identifiers in ascending order, so a gap is visible rather than hidden', () => {
@@ -99,10 +102,10 @@ describe('assertEnvelopeValidation', () => {
     expect([...ENVELOPE_VALIDATION_REQUIREMENTS]).toEqual(sorted);
   });
 
-  it('reports cantTell for ALL twenty-two when the host declares no validator', async () => {
+  it('reports cantTell for ALL twenty-four when the host declares no validator', async () => {
     const results = await assertEnvelopeValidation(null);
     for (const result of results) expect(result.outcome).toBe('cantTell');
-    expect(results).toHaveLength(22);
+    expect(results).toHaveLength(24);
   });
 
   it('fails a validator that accepts everything', async () => {
@@ -129,7 +132,7 @@ describe('assertEnvelopeValidation', () => {
     expect(results['ENVELOPE-031'].detail).toContain('empty-slots-container');
   });
 
-  it('passes all twenty-two against a validator that answers the corpus correctly', async () => {
+  it('passes all twenty-four against a validator that answers the corpus correctly', async () => {
     const results = byId(await assertEnvelopeValidation(conformant));
     for (const id of ENVELOPE_VALIDATION_REQUIREMENTS) {
       expect(results[id].outcome, `${id}: ${results[id].detail}`).toBe('pass');
@@ -145,6 +148,19 @@ describe('assertEnvelopeValidation', () => {
     expect(results['ENVELOPE-031'].detail).toContain('dangling-child-widget-id');
   });
 
+  it('grades ENVELOPE-047 on both halves: a nested container accepted, a cycle refused', async () => {
+    expect(idsFor('container-in-container')).toEqual(['ENVELOPE-047']);
+    expect(idsFor('claim-cycle')).toEqual(['ENVELOPE-047']);
+    expect(idsFor('double-claim')).toEqual(['ENVELOPE-040']);
+    const accepting = byId(await assertEnvelopeValidation(always('valid')));
+    expect(accepting['ENVELOPE-047'].outcome).toBe('fail');
+    expect(accepting['ENVELOPE-047'].detail).toContain('claim-cycle');
+    expect(accepting['ENVELOPE-040'].outcome).toBe('fail');
+    const refusing = byId(await assertEnvelopeValidation(always('invalid')));
+    expect(refusing['ENVELOPE-047'].outcome).toBe('fail');
+    expect(refusing['ENVELOPE-047'].detail).toContain('container-in-container');
+  });
+
   it('grades ENVELOPE-027 and -028 from the one undefined-property case', async () => {
     // The specification prescribes this — 02-content-envelope.md §10 — and the corpus and
     // the assertion have to agree about it or one of them is double-counting.
@@ -157,7 +173,7 @@ describe('assertEnvelopeValidation', () => {
   // ── THE PER-CASE FAULT POLICY, WHICH IS OTHERWISE A CLAIM ──
   //
   // At four identifiers this assertion blanked the whole family when any case faulted. At
-  // twenty-two that hides twenty-one answers the run actually obtained. These two cases are the
+  // twenty-four that hides twenty-one answers the run actually obtained. These two cases are the
   // only thing standing between that policy and a paragraph in a header.
   it('blanks ONLY the identifiers a faulting case is evidence for', async () => {
     const results = byId(await assertEnvelopeValidation(faultingOn('insecure-module-url')));
@@ -197,12 +213,12 @@ describe('assertEnvelopeValidation', () => {
   // `validateEnvelope` request was graded as having rejected the envelope. It is the same
   // hazard as a fault and it takes the same route out: an answer to a question nobody asked
   // is not a refusal, and cantTell is how this tier says it does not have an answer.
-  it('reports cantTell for ALL twenty-two when every answer is out of vocabulary', async () => {
+  it('reports cantTell for ALL twenty-four when every answer is out of vocabulary', async () => {
     const results = await assertEnvelopeValidation(always('records'));
     for (const result of results) {
       expect(result.outcome, `${result.requirementId}: ${result.detail}`).toBe('cantTell');
     }
-    expect(results).toHaveLength(22);
+    expect(results).toHaveLength(24);
   });
 
   it('blanks ONLY the identifiers a wrong-vocabulary case is evidence for', async () => {
@@ -267,7 +283,7 @@ describe('the ENVELOPE corpus backs every identifier the assertion emits', () =>
         `ENVELOPE_CASES names them in its evidenceFor, so nothing is asked about them and ` +
         `they would be reported on zero evidence: ${bare.join(', ')}`,
     ).toEqual([]);
-    expect(ENVELOPE_VALIDATION_REQUIREMENTS).toHaveLength(22);
+    expect(ENVELOPE_VALIDATION_REQUIREMENTS).toHaveLength(24);
   });
 
   it('would NAME the gap if one existed, which is what makes the check actionable', () => {

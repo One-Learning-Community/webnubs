@@ -198,9 +198,11 @@ export const ENVELOPE_VALIDATION_REQUIREMENTS = Object.freeze([
   'ENVELOPE-033',
   'ENVELOPE-034',
   'ENVELOPE-035',
+  'ENVELOPE-040',
   'ENVELOPE-044',
   'ENVELOPE-045',
   'ENVELOPE-046',
+  'ENVELOPE-047',
 ]);
 
 /**
@@ -306,6 +308,9 @@ const WHEN_FAILED = Object.freeze({
     'comparison value that is not a scalar. The grammar has no nesting because a structure ' +
     'admitted here is the first step towards an expression in content, and every guarantee ' +
     'in §2 rests on the envelope not being a code carrier.',
+  'ENVELOPE-040':
+    'The host accepted one child claimed by two containers, so which of them the learner meets ' +
+    'it in was decided by the host’s own iteration order rather than by the author.',
   'ENVELOPE-044':
     'The host got a slot’s time wrong: it refused a container whose slots carry times, so no ' +
     'video with intermissions can be published on it, or it accepted a negative time, a ' +
@@ -317,6 +322,10 @@ const WHEN_FAILED = Object.freeze({
   'ENVELOPE-046':
     'The host accepted a timed container whose gate waits on a later slot. The container ' +
     'stops at the locked slot, so the gate never opens and the learner is stuck for good.',
+  'ENVELOPE-047':
+    'The host got nesting wrong: it refused a container inside a container, so a stepper ' +
+    'holding a video with intermissions cannot be published on it, or it accepted containers ' +
+    'that hold one another in a ring, none of which is on any page.',
 });
 
 /** What the host demonstrated when the identifier held. Same table discipline as above. */
@@ -360,11 +369,15 @@ const WHEN_HELD = Object.freeze({
     'The host required an unattemptedChildPolicy from its own closed set, separately from ' +
     'the aggregation policy.',
   'ENVELOPE-035': 'The host refused a gating condition whose comparison value is not a scalar.',
+  'ENVELOPE-040': 'The host refused a child claimed by two containers.',
   'ENVELOPE-044':
     'The host accepted a container whose slots carry times and refused a time before zero.',
   'ENVELOPE-045':
     'The host refused slot times on some slots and not others, and times that run backwards.',
   'ENVELOPE-046': 'The host refused a timed container’s gate that waits on a later slot.',
+  'ENVELOPE-047':
+    'The host accepted a container inside a container and refused containers that hold one ' +
+    'another in a ring.',
 });
 
 const undetermined = (detail) => ENVELOPE_VALIDATION_REQUIREMENTS.map((id) => cantTell(id, detail));
@@ -407,7 +420,7 @@ const casesFor = (id) =>
  */
 const ENVELOPE_OUTCOMES = Object.freeze(['valid', 'invalid']);
 
-// Covers: ENVELOPE-002, ENVELOPE-004, ENVELOPE-005, ENVELOPE-006, ENVELOPE-007, ENVELOPE-014, ENVELOPE-016, ENVELOPE-020, ENVELOPE-023, ENVELOPE-025, ENVELOPE-027, ENVELOPE-028, ENVELOPE-029, ENVELOPE-030, ENVELOPE-031, ENVELOPE-032, ENVELOPE-033, ENVELOPE-034, ENVELOPE-035, ENVELOPE-044, ENVELOPE-045, ENVELOPE-046
+// Covers: ENVELOPE-002, ENVELOPE-004, ENVELOPE-005, ENVELOPE-006, ENVELOPE-007, ENVELOPE-014, ENVELOPE-016, ENVELOPE-020, ENVELOPE-023, ENVELOPE-025, ENVELOPE-027, ENVELOPE-028, ENVELOPE-029, ENVELOPE-030, ENVELOPE-031, ENVELOPE-032, ENVELOPE-033, ENVELOPE-034, ENVELOPE-035, ENVELOPE-040, ENVELOPE-044, ENVELOPE-045, ENVELOPE-046, ENVELOPE-047
 /**
  * Grade a host's envelope validator over the `validateEnvelope` command.
  *

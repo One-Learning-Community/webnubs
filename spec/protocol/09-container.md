@@ -1,7 +1,7 @@
 # 09 — Containers
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.7.0-draft` — **Draft**
+**Version:** `0.8.0-draft` — **Draft**
 **Requirement ID section prefix:** `CONTAINER`
 
 This document specifies containers: widgets that own layout and sequencing over
@@ -70,14 +70,14 @@ content envelope shape, and satisfies the same element contract as any other
 widget. What distinguishes it is only what it does with its content: it lays out
 and sequences child widgets, and its score is derived from theirs.
 
-Because a container is a widget, the model permits nesting: a container could
-appear wherever a widget can appear, including inside another container. This
-revision bounds it at one level. `ENVELOPE-041` refuses a slot that names another
-container, because how a parent aggregates a child container's score is still an
-open question (§12), and a document should not render under an aggregation nobody
-specified. The bound is temporary. Lifting it only turns refused documents into
-accepted ones, and once it is lifted depth is a usability concern rather than a
-correctness one, which is how `CONTAINER-003` treats it.
+Because a container is a widget, it may appear wherever a widget can appear,
+including inside another container, to any depth. A child container takes part in
+its parent exactly as a leaf child does: its score is its own aggregate
+(`CONTAINER-032`) and its gate aspects are derived from its own slots
+(`CONTAINER-033`). Depth is a usability concern rather than a correctness one,
+which is how `CONTAINER-003` treats it. Revisions before `0.8.0-draft` bounded
+nesting at one level while the parent's arithmetic was unspecified; that bound,
+`ENVELOPE-041`, is withdrawn.
 
 #### CONTAINER-001
 
@@ -104,9 +104,8 @@ Rationale (non-normative): refusing a widget for where it sits turns an authorin
 mistake into broken content for a learner whose author is asleep. The
 composition property this specification claims — that a widget survives being
 moved between containers untouched — is worth nothing if the host holds a veto
-over where a widget may sit. The one-level bound of `ENVELOPE-041` is not such a
-veto: it refuses a container in a slot, and only while nesting is unspecified, never
-a widget for being a child.
+over where a widget may sit. A container is a widget for this purpose too: a host
+places a container in a slot exactly as it places any other child.
 
 #### CONTAINER-003
 
@@ -121,10 +120,6 @@ intermediate policies that an author is unlikely to be able to predict it, which
 is a content-design problem worth flagging to the author and never worth
 inflicting on the learner. The diagnostic is addressed to whoever is authoring;
 rendering is unaffected.
-
-Under the one-level bound of `ENVELOPE-041` no document reaches that depth, so
-this requirement cannot yet trigger. It stays because it is what applies once the
-bound is lifted.
 
 ## 3. Children and slots
 
@@ -394,6 +389,33 @@ This subsection was added by a later minor of this document, together with the
 amendment to CONTAINER-013 that widened the recomputation trigger. §5.2 recorded
 both questions as unanswered and §12 records who answered them.
 
+### 4.5 A container in a slot
+
+A container's child may itself be a container. Its parent needs a score from it,
+and the only number the host holds for it is its own aggregate.
+
+#### CONTAINER-032
+
+> Where a container's child is itself a container, the host **MUST** treat that
+> child's aggregate score as the child's score in the parent's aggregation, and
+> **MUST** treat a child container whose aggregate is absent (`CONTAINER-014`) as
+> an unattempted child of the parent.
+
+**Target:** host
+
+Rationale (non-normative): the alternative reading flattens the tree, so that a
+parent aggregates over every leaf beneath it and the intermediate containers
+contribute nothing of their own. It produces different numbers, and it overrules
+an author. Each container's policies are chosen by someone looking at that
+container: an author who set an inner quiz to `all-or-nothing` meant that quiz to
+count as right or wrong as a whole, and a parent that looked through it to the
+leaves would quietly score it as partial credit instead. Treating the child's
+aggregate as its score keeps every policy in force at the level it was written
+for, and it makes a container's place in a parent indistinguishable from a leaf's,
+which is what `CONTAINER-001` already says a container is. An absent aggregate
+means no child below has scored; for the parent that is exactly a child nobody has
+attempted, so the parent's own unattempted-child policy decides it.
+
 ## 5. The three channel shapes
 
 This was the third hole named in §1, and it is the one most likely to be filled
@@ -645,6 +667,27 @@ guesses diverge between implementations. Being told is also what makes the
 accessible presentation of a locked step possible: a widget cannot announce a
 state it does not know it is in.
 
+#### CONTAINER-033
+
+> Where a gating condition observes a slot whose child is itself a container, the
+> host **MUST** derive that child's observable aspects from its own slots: it is
+> `attempted` when any of its slots is attempted, `responded` when any of its slots
+> has responded, and `complete` when it has at least one slot and every one of its
+> slots is complete. A slot whose child the host has observed nothing for is
+> neither attempted, responded nor complete.
+
+**Target:** host
+
+Rationale (non-normative): a container emits no attempt of its own, so without a
+derivation a gate could never open on one. The derivation follows what an author
+means. "The video must be finished before the next step" means every intermission
+in it is done, so `complete` needs every slot; "the learner has started the
+video's questions" is true after the first, so `attempted` and `responded` need
+only one. The rule applies at every depth, so a container's aspects come from its
+containers' aspects in turn. A container with no slots is never complete: there
+is nothing in it to have finished, and a gate that opened on an empty container
+would open on an authoring mistake.
+
 ## 7. Child state ownership
 
 #### CONTAINER-022
@@ -792,10 +835,10 @@ trade-off reads as a decision and not as a drift.
 
 ## 12. Open questions (non-normative)
 
-Two questions in this section are genuinely unanswered. A third was recorded in
-§5.2 and has since been answered; it is accounted for at the end of this section
-so that the count in this paragraph matches what the document actually holds. The
-two below are recorded rather than resolved, because inventing an answer here
+Two questions in this section are genuinely unanswered. Two more were recorded,
+one in §5.2 and one here, and have since been answered; both are accounted for at
+the end of this section so that the count in this paragraph matches what the
+document actually holds. The two below are recorded rather than resolved, because inventing an answer here
 would produce precisely the false precision §1 warns about — normative text that
 looks settled and was in fact guessed.
 
@@ -823,33 +866,38 @@ CONTAINER-031 deliberately does not reach this — it says what one ungradable c
 does to an aggregate, and CONTAINER-014 still answers the start-of-attempt
 emptiness — so nothing below has been narrowed by that minor.
 
-**A container's own score in its parent's aggregation.** A nested container has
-an aggregate score. Whether that score participates in its parent's aggregation
-as though it were a leaf child's score, and if so what its weight is under the
-`weighted` policy, is not specified. The alternative reading — that a parent
-aggregates over the leaves beneath it, flattening intermediate containers
-entirely — produces different numbers, and both readings are defensible.
-
-*Added by the first implementation of this section, on the subordinate clause
-rather than on the question itself.* The clause above asks "what its weight is
-under the `weighted` policy" as though a weight were already defined somewhere in
-this specification, and it is not. No requirement here declares one, the content
-envelope's slot entry does not carry one, and no telemetry payload supplies one —
-so `weighted` is a policy CONTAINER-008 obliges the closed set to include and that
-nothing says how to compute. The first implementation refused it rather than
-approximating it: a container declaring `weighted` produces a coded failure and no
-score, on the ground that the plausible sources — a per-slot authored weight, a
-child's own declaration, a host default — produce different grades from identical
-content, and picking one in code would answer a specification question by
-implementation. That refusal is the evidence that the question is open. The
-enumeration is not a shortlist and no key has been reserved for any of the three,
-because reserving one would answer the question by accident. The nesting question
-itself gained no evidence: the first implementation bounds nesting out rather than
-supporting it, so it has nothing to report about how a parent should treat a child
-container's score.
+**The weight of a child under `weighted`.** `CONTAINER-008` obliges the closed set
+to include `weighted`, and nothing in this specification says where a child's
+weight comes from. No requirement here declares one, the content envelope's slot
+entry does not carry one, and no telemetry payload supplies one. The first
+implementation refused it rather than approximating it: a container declaring
+`weighted` produces a coded failure and no score, on the ground that the plausible
+sources — a per-slot authored weight, a child's own declaration, a host default —
+produce different grades from identical content, and picking one in code would
+answer a specification question by implementation. That refusal is the evidence
+that the question is open. The enumeration is not a shortlist and no key has been
+reserved for any of the three, because reserving one would answer the question by
+accident. This question was first recorded as a clause of the nesting question
+below, and it outlived it.
 
 Neither question should be answered by whoever implements this section first
 without saying so. Both should be answered by a specification minor.
+
+**A container's own score in its parent's aggregation: answered.** This section
+used to record a third open question: whether a nested container's aggregate
+takes part in its parent's aggregation as though it were a leaf child's score, or
+whether a parent aggregates over the leaves beneath it, flattening intermediate
+containers entirely. Both readings were defensible, and while the question stood
+`ENVELOPE-041` refused any container in a slot so that nothing rendered under an
+aggregation nobody had specified. The `0.8.0-draft` minor answered it, at the
+request of the maintainers building nested authoring (a stepper step that is a
+video with intermissions): `CONTAINER-032` takes the first reading and
+`CONTAINER-033` derives a child container's gate aspects from its slots. The
+reasoning is in `CONTAINER-032`'s rationale: every container's policies were
+chosen by an author looking at that container, and flattening would overrule
+them. `ENVELOPE-041` was withdrawn in the same minor and is recorded in
+`../deprecated.json`. The weight question above was part of this one and was not
+answered with it.
 
 **What was answered, by whom, and on what basis.** §5.2 recorded a third question:
 whether `result.unscored` widens CONTAINER-013's recompute trigger, and what a

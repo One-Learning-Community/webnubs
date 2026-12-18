@@ -626,6 +626,65 @@ export const ENVELOPE_CASES = deepFreeze([
       'writing.',
   }),
 
+  // ── ONE PARENT, AND NO RING OF PARENTS (ENVELOPE-040, ENVELOPE-047) ──
+  //
+  // A container may hold a container (CONTAINER-032), so the accept case is a chain two deep.
+  // The refusals are the two ways a child can end up on no page or on two: claimed by two
+  // containers, and containers claiming one another in a ring.
+  Object.freeze({
+    name: 'container-in-container',
+    mustReject: false,
+    evidenceFor: 'ENVELOPE-047',
+    envelope: withChange((e) => {
+      const outer = containerise(e);
+      const inner = e.widgets[1];
+      inner.slots = [];
+      inner.aggregationPolicy = 'mean';
+      inner.unattemptedChildPolicy = 'exclude-from-denominator';
+      withSecondChild(e, inner, 'inner-first');
+      void outer;
+    }),
+    why:
+      'A container whose step is itself a container, the shape a stepper holding a video with ' +
+      'intermissions takes. Nesting is specified (CONTAINER-032, CONTAINER-033): a host that ' +
+      'refuses it cannot publish that lesson, and an author is told a well-formed document is ' +
+      'broken.',
+  }),
+  Object.freeze({
+    name: 'claim-cycle',
+    mustReject: true,
+    evidenceFor: 'ENVELOPE-047',
+    envelope: withChange((e) => {
+      containerise(e);
+      const inner = e.widgets[1];
+      inner.slots = [{ slotId: 'back', childWidgetId: e.widgets[0].widgetId, label: 'Back' }];
+      inner.aggregationPolicy = 'mean';
+      inner.unattemptedChildPolicy = 'exclude-from-denominator';
+    }),
+    why:
+      'Two containers each holding the other. Every slot is fine on its own, and neither ' +
+      'container is on the page, because each is the other’s child and nothing roots them. A ' +
+      'host that accepts this publishes a lesson a learner opens to find empty.',
+  }),
+  Object.freeze({
+    name: 'double-claim',
+    mustReject: true,
+    evidenceFor: 'ENVELOPE-040',
+    envelope: withChange((e) => {
+      containerise(e);
+      e.widgets.push({
+        ...childEntry('grout-case-second-container'),
+        slots: [{ slotId: 'also', childWidgetId: CHILD_WIDGET_ID, label: 'Also the first step' }],
+        aggregationPolicy: 'mean',
+        unattemptedChildPolicy: 'exclude-from-denominator',
+      });
+    }),
+    why:
+      'One child claimed by two containers. It would have to appear in two places, and ' +
+      'neither claim outranks the other; a host that accepts this has decided, somewhere in ' +
+      'its own code, which container the learner sees the child in.',
+  }),
+
   Object.freeze({
     name: 'slot-without-label',
     mustReject: true,

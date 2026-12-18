@@ -4,9 +4,7 @@
     "tests": [
       {
         "description": "no container at all",
-        "requirement": [
-          "ENVELOPE-031"
-        ],
+        "requirement": ["ENVELOPE-031"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -35,9 +33,7 @@
       },
       {
         "description": "one container holding two widgets",
-        "requirement": [
-          "ENVELOPE-031"
-        ],
+        "requirement": ["ENVELOPE-031"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -89,9 +85,7 @@
       },
       {
         "description": "a child listed before its container",
-        "requirement": [
-          "ENVELOPE-031"
-        ],
+        "requirement": ["ENVELOPE-031"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -129,9 +123,7 @@
       },
       {
         "description": "a container whose slots array is present and empty",
-        "requirement": [
-          "ENVELOPE-031"
-        ],
+        "requirement": ["ENVELOPE-031"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -154,9 +146,7 @@
       },
       {
         "description": "two containers that each name a slot intro",
-        "requirement": [
-          "ENVELOPE-031"
-        ],
+        "requirement": ["ENVELOPE-031"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -221,10 +211,7 @@
       },
       {
         "description": "a slot naming a widget no entry carries",
-        "requirement": [
-          "ENVELOPE-031",
-          "ENVELOPE-042"
-        ],
+        "requirement": ["ENVELOPE-031", "ENVELOPE-042"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -259,10 +246,7 @@
       },
       {
         "description": "a container naming itself",
-        "requirement": [
-          "ENVELOPE-031",
-          "ENVELOPE-042"
-        ],
+        "requirement": ["ENVELOPE-031", "ENVELOPE-042"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -297,10 +281,7 @@
       },
       {
         "description": "two slots of one container sharing a slotId",
-        "requirement": [
-          "ENVELOPE-031",
-          "ENVELOPE-042"
-        ],
+        "requirement": ["ENVELOPE-031", "ENVELOPE-042"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -359,14 +340,11 @@
     ]
   },
   {
-    "description": "one parent, and one level",
+    "description": "one parent, and a container may hold a container",
     "tests": [
       {
         "description": "one widget claimed by two containers",
-        "requirement": [
-          "ENVELOPE-040",
-          "ENVELOPE-042"
-        ],
+        "requirement": ["ENVELOPE-040", "ENVELOPE-042"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -428,10 +406,7 @@
       },
       {
         "description": "one widget claimed by two slots of one container",
-        "requirement": [
-          "ENVELOPE-040",
-          "ENVELOPE-042"
-        ],
+        "requirement": ["ENVELOPE-040", "ENVELOPE-042"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -479,11 +454,8 @@
         ]
       },
       {
-        "description": "a container inside a container",
-        "requirement": [
-          "ENVELOPE-041",
-          "ENVELOPE-042"
-        ],
+        "description": "a container inside a container is accepted",
+        "requirement": ["CONTAINER-032", "ENVELOPE-031"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -535,20 +507,11 @@
             }
           ]
         },
-        "valid": false,
-        "faults": [
-          {
-            "pointer": "/widgets/0/slots/0/childWidgetId",
-            "code": "container-claims-container"
-          }
-        ]
+        "valid": true
       },
       {
-        "description": "a container inside a container that holds nothing yet",
-        "requirement": [
-          "ENVELOPE-041",
-          "ENVELOPE-042"
-        ],
+        "description": "an empty container inside a container is accepted",
+        "requirement": ["CONTAINER-032", "ENVELOPE-031"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -585,13 +548,7 @@
             }
           ]
         },
-        "valid": false,
-        "faults": [
-          {
-            "pointer": "/widgets/0/slots/0/childWidgetId",
-            "code": "container-claims-container"
-          }
-        ]
+        "valid": true
       }
     ]
   },
@@ -600,9 +557,7 @@
     "tests": [
       {
         "description": "a container whose slots carry no time",
-        "requirement": [
-          "ENVELOPE-045"
-        ],
+        "requirement": ["ENVELOPE-045"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -654,10 +609,7 @@
       },
       {
         "description": "times on every slot, non-decreasing, with two at one moment",
-        "requirement": [
-          "ENVELOPE-044",
-          "ENVELOPE-045"
-        ],
+        "requirement": ["ENVELOPE-044", "ENVELOPE-045"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -741,9 +693,7 @@
       },
       {
         "description": "a time on some slots and not others",
-        "requirement": [
-          "ENVELOPE-045"
-        ],
+        "requirement": ["ENVELOPE-045"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -817,9 +767,7 @@
       },
       {
         "description": "a time on a later slot only",
-        "requirement": [
-          "ENVELOPE-045"
-        ],
+        "requirement": ["ENVELOPE-045"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -878,9 +826,7 @@
       },
       {
         "description": "a time earlier than the slot before it",
-        "requirement": [
-          "ENVELOPE-045"
-        ],
+        "requirement": ["ENVELOPE-045"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -955,9 +901,7 @@
       },
       {
         "description": "two out-of-order times report only the first",
-        "requirement": [
-          "ENVELOPE-045"
-        ],
+        "requirement": ["ENVELOPE-045"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -1027,6 +971,425 @@
           {
             "pointer": "/widgets/0/slots/1/at",
             "code": "slot-time-out-of-order"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "claims form no cycle",
+    "tests": [
+      {
+        "description": "three levels: a stepper holding a video holding a quiz",
+        "requirement": ["ENVELOPE-047"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "stepper",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "video",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q1",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "video",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "quiz",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "quiz",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q2",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "four levels is still valid structure",
+        "requirement": ["ENVELOPE-047"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "a",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "b",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "b",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "c",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "c",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "d",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "d",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "two containers claiming each other",
+        "requirement": ["ENVELOPE-042", "ENVELOPE-047"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "a",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "b",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "b",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "a",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/0/childWidgetId",
+            "code": "claim-cycle"
+          },
+          {
+            "pointer": "/widgets/1/slots/0/childWidgetId",
+            "code": "claim-cycle"
+          }
+        ]
+      },
+      {
+        "description": "three containers in a ring",
+        "requirement": ["ENVELOPE-042", "ENVELOPE-047"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "a",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "b",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "b",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "c",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "c",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "a",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/0/childWidgetId",
+            "code": "claim-cycle"
+          },
+          {
+            "pointer": "/widgets/1/slots/0/childWidgetId",
+            "code": "claim-cycle"
+          },
+          {
+            "pointer": "/widgets/2/slots/0/childWidgetId",
+            "code": "claim-cycle"
+          }
+        ]
+      },
+      {
+        "description": "a cycle beside a valid stepper faults only the cycle",
+        "requirement": ["ENVELOPE-042", "ENVELOPE-047"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "stepper",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "q1",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "a",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "b",
+                  "label": "Step 1"
+                },
+                {
+                  "slotId": "slot-1",
+                  "childWidgetId": "q2",
+                  "label": "Step 2"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "b",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "a",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/2/slots/0/childWidgetId",
+            "code": "claim-cycle"
+          },
+          {
+            "pointer": "/widgets/3/slots/0/childWidgetId",
+            "code": "claim-cycle"
           }
         ]
       }

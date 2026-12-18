@@ -5,8 +5,8 @@ namespace WebNubs\Laravel\Validation\Envelope;
 /**
  * The six structure faults of ENVELOPE-042, in document order: an entry's duplicate
  * `widgetId` before that entry's slot faults, and at most one fault per slot, the first of
- * duplicate-slot-id, dangling-slot, self-claim, container-claims-container, double-claim. A
- * slot reported with a code claims nothing. Identifiers compare code unit by code unit (`===`).
+ * duplicate-slot-id, dangling-slot, self-claim, double-claim; then a claim-cycle fault on every
+ * surviving claim that lies on a cycle (ENVELOPE-047). A slot reported with a code claims nothing. Identifiers compare code unit by code unit (`===`).
  * The port of `validateEnvelopeStructure` in `@webnubs/content-validate`.
  */
 final class StructureFaults
@@ -35,7 +35,7 @@ final class StructureFaults
         }
 
         $faults = [];
-        /** @var array<string, array{container: string, slot: string}> $claimedBy */
+        /** @var array<string, array{container: string, slot: string, index: int, slotIndex: int}> $claimedBy */
         $claimedBy = [];
 
         foreach ($entries as $index => $entry) {
@@ -87,14 +87,6 @@ final class StructureFaults
 
                     continue;
                 }
-                $childSlots = self::member($target['entry'], 'slots');
-                if (is_array($childSlots) && array_is_list($childSlots)) {
-                    $faults[] = new EnvelopeFault('container-claims-container', $pointer,
-                        "The container \"{$container}\" claims, in slot \"{$slotId}\", the container \"{$child}\". "
-                        .'A container holds widgets, not containers (ENVELOPE-041).');
-
-                    continue;
-                }
                 if (array_key_exists($child, $claimedBy)) {
                     $first = $claimedBy[$child];
                     $faults[] = new EnvelopeFault('double-claim', $pointer,
@@ -103,7 +95,7 @@ final class StructureFaults
 
                     continue;
                 }
-                $claimedBy[$child] = ['container' => $container, 'slot' => $slotId];
+                $claimedBy[$child] = ['container' => $container, 'slot' => $slotId, 'index' => $index, 'slotIndex' => $slotIndex];
             }
 
             $timeFault = self::slotTimeFault($slots, $index, $container);
@@ -112,7 +104,52 @@ final class StructureFaults
             }
         }
 
-        return $faults;
+        return [...$faults, ...self::cycleFaults($claimedBy)];
+    }
+
+    /**
+     * ENVELOPE-047: one claim-cycle fault per surviving claim on a cycle, in document order.
+     * Every entry has at most one surviving claimant, so following claimants upward either
+     * reaches the top level or loops; a loop is always rootless. The port of `cycleFaults` in
+     * content-validate's `envelope-structure.js`.
+     *
+     * @param  array<string, array{container: string, slot: string, index: int, slotIndex: int}>  $claimedBy
+     * @return list<EnvelopeFault>
+     */
+    private static function cycleFaults(array $claimedBy): array
+    {
+        $settled = [];
+        $onCycle = [];
+        foreach (array_keys($claimedBy) as $start) {
+            $start = (string) $start;
+            $path = [];
+            $current = $start;
+            while (array_key_exists($current, $claimedBy) && ! isset($settled[$current]) && ! in_array($current, $path, true)) {
+                $path[] = $current;
+                $current = $claimedBy[$current]['container'];
+            }
+            $loopAt = array_search($current, $path, true);
+            if ($loopAt !== false) {
+                foreach (array_slice($path, $loopAt) as $member) {
+                    $onCycle[$member] = true;
+                }
+            }
+            foreach ($path as $visited) {
+                $settled[$visited] = true;
+            }
+        }
+
+        $claims = [];
+        foreach (array_keys($onCycle) as $child) {
+            $claims[] = ['child' => (string) $child, ...$claimedBy[$child]];
+        }
+        usort($claims, fn (array $x, array $y) => [$x['index'], $x['slotIndex']] <=> [$y['index'], $y['slotIndex']]);
+
+        return array_map(fn (array $claim) => new EnvelopeFault('claim-cycle',
+            "/widgets/{$claim['index']}/slots/{$claim['slotIndex']}/childWidgetId",
+            "The container \"{$claim['container']}\" claims, in slot \"{$claim['slot']}\", the entry \"{$claim['child']}\", "
+            .'and following the claims upward returns to it: these containers hold one another in a ring, '
+            .'so none of them is on the page (ENVELOPE-047).'), $claims);
     }
 
     /**

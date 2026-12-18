@@ -1,7 +1,7 @@
 # 11 — The form schema
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.7.0-draft` — **Draft**
+**Version:** `0.8.0-draft` — **Draft**
 **Requirement ID section prefix:** `FORM`
 
 A widget that can be edited has to describe its own configuration to an

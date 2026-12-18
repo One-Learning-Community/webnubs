@@ -48,7 +48,14 @@ describe('loadDescriptor', () => {
     });
     const loaded = loadDescriptor(text, { path: '/tmp/grout-host.json' });
     expect(loaded.ok).toBe(true);
-    for (const field of ['install', 'validateEnvelope', 'operatorLog', 'migrate', 'authoring', 'render']) {
+    for (const field of [
+      'install',
+      'validateEnvelope',
+      'operatorLog',
+      'migrate',
+      'authoring',
+      'render',
+    ]) {
       expect(loaded.descriptor[field], field).toEqual({
         command: [expect.any(String)],
         cwd: null,

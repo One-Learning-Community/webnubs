@@ -251,27 +251,44 @@ describe('envelope-structure', () => {
       expect(verdict.faults[0].message).toContain('assembly');
     });
 
-    it('envelope-structure-container-claims-container refuses one nesting level too many', () => {
-      // ENVELOPE-041's one-level bound ENFORCED rather than documented. The inner entry is a
-      // container by the only test there is — a `slots` array present on it — and it is
-      // childless, so this also asserts that the bound does not depend on the inner
-      // container having children.
+    it('envelope-structure accepts a container inside a container (CONTAINER-032)', () => {
       const verdict = validateEnvelopeStructure(
-        envelope([container('outer', ['inner']), container('inner', [])]),
+        envelope([container('outer', ['inner']), container('inner', ['q']), leaf('q')]),
+      );
+
+      expect(verdict).toEqual({ valid: true, faults: [] });
+    });
+
+    it('envelope-structure-claim-cycle is reported on every slot of a rootless cycle', () => {
+      // ENVELOPE-047. Each claim alone is fine — each entry is claimed once and none claims
+      // itself — so only the walk up the claims finds it.
+      const verdict = validateEnvelopeStructure(
+        envelope([container('a', ['b']), container('b', ['a'])]),
       );
 
       expect(verdict.valid).toBe(false);
-      expect(codesOf(verdict)).toEqual(['container-claims-container']);
-      expect(verdict.faults[0].pointer).toBe('/widgets/0/slots/0/childWidgetId');
-      expect(verdict.faults[0].message).toContain('inner');
-      expect(verdict.faults[0].message).toContain('ENVELOPE-041');
+      expect(codesOf(verdict)).toEqual(['claim-cycle', 'claim-cycle']);
+      expect(verdict.faults.map((f) => f.pointer)).toEqual([
+        '/widgets/0/slots/0/childWidgetId',
+        '/widgets/1/slots/0/childWidgetId',
+      ]);
+      expect(verdict.faults[0].message).toContain('ENVELOPE-047');
+    });
 
-      // ANTI-VACUITY: the identical envelope with the inner entry carrying no `slots` is
-      // accepted, so the refusal is about the claimed entry BEING a container rather than
-      // about the pair of identifiers.
-      expect(
-        validateEnvelopeStructure(envelope([container('outer', ['inner']), leaf('inner')])).valid,
-      ).toBe(true);
+    it('envelope-structure-claim-cycle leaves a valid tree beside it alone', () => {
+      const verdict = validateEnvelopeStructure(
+        envelope([
+          container('stepper', ['q1']),
+          leaf('q1'),
+          container('a', ['b']),
+          container('b', ['a']),
+        ]),
+      );
+
+      expect(verdict.faults.map((f) => f.pointer)).toEqual([
+        '/widgets/2/slots/0/childWidgetId',
+        '/widgets/3/slots/0/childWidgetId',
+      ]);
     });
   });
 
@@ -318,8 +335,8 @@ describe('envelope-structure', () => {
         container('c-first', ['shared']),
         container('c-second', ['shared']),
         container('c-self', ['c-self']),
-        container('c-outer', ['c-inner']),
-        container('c-inner', []),
+        container('c-ring-1', ['c-ring-2']),
+        container('c-ring-2', ['c-ring-1']),
       ]);
 
     it('envelope-structure returns every fault in one verdict rather than stopping at the first', () => {
@@ -330,7 +347,8 @@ describe('envelope-structure', () => {
         'dangling-slot',
         'double-claim',
         'self-claim',
-        'container-claims-container',
+        'claim-cycle',
+        'claim-cycle',
       ]);
     });
 
@@ -383,7 +401,7 @@ describe('envelope-structure', () => {
 
       // And the string is not empty of the thing being compared, so the equality above is
       // not two empty verdicts agreeing.
-      expect(first).toContain('container-claims-container');
+      expect(first).toContain('claim-cycle');
     });
   });
 
@@ -526,7 +544,7 @@ describe('envelope-structure', () => {
   describe('the verdict shape', () => {
     it('envelope-structure enumerates its codes, and every code is reachable', () => {
       expect([...ENVELOPE_STRUCTURE_CODES].sort()).toEqual([
-        'container-claims-container',
+        'claim-cycle',
         'dangling-slot',
         'double-claim',
         'duplicate-slot-id',
@@ -547,7 +565,7 @@ describe('envelope-structure', () => {
             envelope([container('a', ['x']), container('b', ['x']), leaf('x')]),
           ),
           validateEnvelopeStructure(envelope([container('a', ['a'])])),
-          validateEnvelopeStructure(envelope([container('a', ['b']), container('b', [])])),
+          validateEnvelopeStructure(envelope([container('a', ['b']), container('b', ['a'])])),
           validateEnvelopeStructure(envelope([leaf('t'), leaf('t')])),
           validateEnvelopeStructure(
             envelope([containerWithRepeatedSlotId('a', ['x', 'y']), leaf('x'), leaf('y')]),

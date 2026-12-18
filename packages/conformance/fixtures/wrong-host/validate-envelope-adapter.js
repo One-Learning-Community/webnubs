@@ -171,6 +171,9 @@ const DEFECTS = [
   'accepts-negative-slot-time',
   'slot-times-unordered',
   'timed-gate-forward-ok',
+  'double-claim-ok',
+  'nesting-refused',
+  'claim-cycle-ok',
 ];
 
 const FLAG = '--defect=';
@@ -267,17 +270,26 @@ const validate = (envelope) => {
 
   if (defect !== 'ignores-undefined-property') {
     for (const key of Object.keys(envelope)) {
-      if (!ROOT_PROPERTIES.includes(key)) note(`the envelope carries an undefined property "${key}"`);
+      if (!ROOT_PROPERTIES.includes(key))
+        note(`the envelope carries an undefined property "${key}"`);
     }
   }
 
   const floorless = defect === 'accepts-zero-schema-version';
-  if (!(floorless ? Number.isInteger(envelope.schemaVersion) : isCountingNumber(envelope.schemaVersion))) {
+  if (
+    !(floorless
+      ? Number.isInteger(envelope.schemaVersion)
+      : isCountingNumber(envelope.schemaVersion))
+  ) {
     note('schemaVersion is not an integer greater than zero');
   }
 
   const anyInstanceId = defect === 'accepts-empty-content-instance-id';
-  if (!(anyInstanceId ? typeof envelope.contentInstanceId === 'string' : isText(envelope.contentInstanceId))) {
+  if (
+    !(anyInstanceId
+      ? typeof envelope.contentInstanceId === 'string'
+      : isText(envelope.contentInstanceId))
+  ) {
     note('contentInstanceId is not a non-empty string');
   }
 
@@ -371,7 +383,8 @@ const validate = (envelope) => {
     const configVersionOk = anyConfigVersion
       ? typeof entry.configVersion === 'number' && entry.configVersion > 0
       : isCountingNumber(entry.configVersion);
-    if (!configVersionOk) note('a widget entry has no configVersion that is an integer greater than zero');
+    if (!configVersionOk)
+      note('a widget entry has no configVersion that is an integer greater than zero');
 
     if (!('config' in entry)) note('a widget entry carries no config');
 
@@ -537,6 +550,46 @@ const validate = (envelope) => {
         ).length;
         if (matches !== 1) {
           note(`the slot reference "${slot.childWidgetId}" resolves to ${matches} other entries`);
+        }
+      }
+    }
+  }
+
+  {
+    // ENVELOPE-040 and ENVELOPE-047: each child has one parent, and following parents upward
+    // reaches an entry no container claims. A container may hold a container
+    // (`nesting-refused` is the old one-level bound, which a host must no longer apply).
+    const parentOf = new Map();
+    for (const entry of envelope.widgets) {
+      if (!isPlainObject(entry) || !Array.isArray(entry.slots)) continue;
+      for (const slot of entry.slots) {
+        if (!isPlainObject(slot) || !isText(slot.childWidgetId)) continue;
+        const child = envelope.widgets.find(
+          (other) => isPlainObject(other) && other.widgetId === slot.childWidgetId,
+        );
+        if (defect === 'nesting-refused' && isPlainObject(child) && Array.isArray(child.slots)) {
+          note(`the slot reference "${slot.childWidgetId}" names a container`);
+        }
+        if (parentOf.has(slot.childWidgetId)) {
+          if (defect !== 'double-claim-ok') {
+            note(`the widget "${slot.childWidgetId}" is claimed by two containers`);
+          }
+          continue;
+        }
+        parentOf.set(slot.childWidgetId, entry.widgetId);
+      }
+    }
+    if (defect !== 'claim-cycle-ok') {
+      for (const start of parentOf.keys()) {
+        const seen = new Set();
+        let current = start;
+        while (parentOf.has(current) && !seen.has(current)) {
+          seen.add(current);
+          current = parentOf.get(current);
+        }
+        if (seen.has(current)) {
+          note(`the containers holding "${start}" hold one another in a ring`);
+          break;
         }
       }
     }

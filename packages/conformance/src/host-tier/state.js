@@ -340,22 +340,20 @@ export function assertHostStateBudget(record) {
   // accepted rather than read off what was refused. See this file's header.
   const state010 = floorVerdict(record);
 
-  const direct = ['STATE-011', 'STATE-014', 'STATE-015', 'STATE-016', 'STATE-017'].map(
-    (id) => {
-      const observation = seen.get(id);
-      if (!observation || observation.ok === null) {
-        return cantTell(
-          id,
-          observation?.detail
-            ? `${id} was not determined: ${observation.detail}`
-            : `The probe made no observation for ${id}.`,
-        );
-      }
-      return observation.ok
-        ? pass(id, observation.detail)
-        : fail(id, `${WHEN_FAILED[id]}\n\nObserved: ${observation.detail}`);
-    },
-  );
+  const direct = ['STATE-011', 'STATE-014', 'STATE-015', 'STATE-016', 'STATE-017'].map((id) => {
+    const observation = seen.get(id);
+    if (!observation || observation.ok === null) {
+      return cantTell(
+        id,
+        observation?.detail
+          ? `${id} was not determined: ${observation.detail}`
+          : `The probe made no observation for ${id}.`,
+      );
+    }
+    return observation.ok
+      ? pass(id, observation.detail)
+      : fail(id, `${WHEN_FAILED[id]}\n\nObserved: ${observation.detail}`);
+  });
   // Spliced back into STATE_HOST_REQUIREMENTS order, which the covers join and every
   // consumer of the results file depend on.
   return [state008, state009, state010, ...direct];

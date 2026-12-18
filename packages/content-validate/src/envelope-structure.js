@@ -64,7 +64,7 @@ export const ENVELOPE_STRUCTURE_CODES = Object.freeze([
   'dangling-slot',
   'double-claim',
   'self-claim',
-  'container-claims-container',
+  'claim-cycle',
   'slot-time-incomplete',
   'slot-time-out-of-order',
 ]);
@@ -163,7 +163,7 @@ export function validateEnvelopeStructure(envelope) {
    * claimant's coordinates so a double claim can name both sides. A bare set of claimed
    * identities would report the contradiction and leave the reader to find the other half.
    *
-   * @type {Map<string, {containerWidgetId: string, slotId: string}>}
+   * @type {Map<string, {containerWidgetId: string, slotId: string, index: number, slotIndex: number}>}
    */
   const claimedBy = new Map();
 
@@ -229,11 +229,11 @@ export function validateEnvelopeStructure(envelope) {
       // reaches a step that is blank forever and no layer says anything.
       // A slot that names nothing findable can say nothing else about itself, so dangling
       // comes next. A container naming its own identity is the degenerate cycle and is a
-      // more specific statement than "it named a container", so self-claim comes before
-      // nesting. Nesting comes before the double claim because ENVELOPE-041's one-level bound is a
-      // fact about the claimed entry, and a claim that may not be made at all cannot
-      // meaningfully be called a second claim. Emitting several faults for one slot would
-      // make the count a function of the precedence rather than of the document.
+      // more specific statement than a longer cycle, so self-claim comes before the double
+      // claim, and a refused second claim claims nothing. A cycle (ENVELOPE-047) is a property
+      // of several surviving claims together, so it is found after this walk, among the claims
+      // that remain. Emitting several faults for one slot would make the count a function of
+      // the precedence rather than of the document.
 
       // SHAPE IS NOT THIS MODULE'S SUBJECT. A `slotId` that is not a non-empty string
       // participates in no relation and is left whole to `content-envelope.schema.json`; two
@@ -296,21 +296,6 @@ export function validateEnvelopeStructure(envelope) {
         return;
       }
 
-      if (Array.isArray(child.entry?.slots)) {
-        faults.push(
-          fault(
-            'container-claims-container',
-            pointer,
-            `The container "${containerWidgetId}" claims, in slot "${slotId}", the entry ` +
-              `"${String(childWidgetId)}", which carries a slots array and is therefore ` +
-              'itself a container. One level of nesting is the bound (ENVELOPE-041): a container ' +
-              'holds widgets, not containers. Nothing was placed in that slot and no ' +
-              'container was assembled from this entry.',
-          ),
-        );
-        return;
-      }
-
       const first = claimedBy.get(childWidgetId);
       if (first !== undefined) {
         faults.push(
@@ -329,14 +314,75 @@ export function validateEnvelopeStructure(envelope) {
         return;
       }
 
-      claimedBy.set(childWidgetId, { containerWidgetId, slotId });
+      claimedBy.set(childWidgetId, { containerWidgetId, slotId, index, slotIndex });
     });
 
     const timeFault = slotTimeFault(slots, index, containerWidgetId);
     if (timeFault !== null) faults.push(timeFault);
   });
 
+  faults.push(...cycleFaults(claimedBy));
+
   return Object.freeze({ valid: faults.length === 0, faults: Object.freeze([...faults]) });
+}
+
+/**
+ * ENVELOPE-047: the surviving claims form no cycle. One `claim-cycle` fault per claim on a
+ * cycle, in document order.
+ *
+ * Every entry has at most one surviving claimant, so following claimants upward from any entry
+ * either reaches an unclaimed entry (the top level) or loops. A loop can never hang beneath a
+ * top-level entry — that would give a member a second parent, which the walk above already
+ * refused as a double claim — so every cycle found here is rootless, and its members are on no
+ * page at all.
+ *
+ * @param {Map<string, {containerWidgetId: string, slotId: string, index: number, slotIndex: number}>} claimedBy
+ * @returns {StructureFault[]}
+ */
+function cycleFaults(claimedBy) {
+  /** @type {Set<string>} Entries already known to reach the top level or to sit on a cycle. */
+  const settled = new Set();
+  /** @type {Set<string>} */
+  const onCycle = new Set();
+
+  for (const start of claimedBy.keys()) {
+    /** @type {string[]} */
+    const path = [];
+    /** @type {Set<string>} */
+    const inPath = new Set();
+    let current = start;
+    while (claimedBy.has(current) && !settled.has(current) && !inPath.has(current)) {
+      path.push(current);
+      inPath.add(current);
+      current = /** @type {{containerWidgetId: string}} */ (claimedBy.get(current))
+        .containerWidgetId;
+    }
+    if (inPath.has(current)) {
+      for (const member of path.slice(path.indexOf(current))) onCycle.add(member);
+    }
+    for (const visited of path) settled.add(visited);
+  }
+
+  return [...onCycle]
+    .map(
+      (child) =>
+        /** @type {{containerWidgetId: string, slotId: string, index: number, slotIndex: number}} */ ({
+          child,
+          ...claimedBy.get(child),
+        }),
+    )
+    .sort((x, y) => x.index - y.index || x.slotIndex - y.slotIndex)
+    .map((claim) =>
+      fault(
+        'claim-cycle',
+        `/widgets/${claim.index}/slots/${claim.slotIndex}/childWidgetId`,
+        `The container "${claim.containerWidgetId}" claims, in slot "${claim.slotId}", the ` +
+          `entry "${/** @type {any} */ (claim).child}", and following the claims upward from ` +
+          'there returns to it: these containers hold one another in a ring, so none of them ' +
+          'is on the page. ENVELOPE-047 forbids a cycle of claims. Nothing on the cycle was ' +
+          'assembled.',
+      ),
+    );
 }
 
 /**

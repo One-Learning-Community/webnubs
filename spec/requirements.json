@@ -1244,7 +1244,7 @@
     "text": "A host SHOULD report a diagnostic when container nesting exceeds a depth of three, and render the content regardless.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 111
+      "line": 110
     }
   },
   {
@@ -1257,7 +1257,7 @@
     "text": "A host MUST instantiate each of a container's children, load its module, and assign it to the named slot recorded for that child in the container's content.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 142
+      "line": 137
     }
   },
   {
@@ -1270,7 +1270,7 @@
     "text": "A container MUST NOT construct, define, import, or otherwise instantiate a child widget element itself.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 150
+      "line": 145
     }
   },
   {
@@ -1283,7 +1283,7 @@
     "text": "A container MAY ask the host to instantiate an additional child in response to a learner action, naming the child by an identifier its content already carries.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 165
+      "line": 160
     }
   },
   {
@@ -1296,7 +1296,7 @@
     "text": "A named slot MUST be identified by a stable identifier recorded in the content envelope, rather than by the child's position in the container's rendered output.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 180
+      "line": 175
     }
   },
   {
@@ -1309,7 +1309,7 @@
     "text": "A container's aggregation policy MUST be declared in its content envelope as one named value from a closed set that includes at least mean, weighted, all-or-nothing, and best-of.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 202
+      "line": 197
     }
   },
   {
@@ -1322,7 +1322,7 @@
     "text": "A container's aggregate score MUST be computed host-side, from the scores its children reported, using the policy declared in its content.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 217
+      "line": 212
     }
   },
   {
@@ -1335,7 +1335,7 @@
     "text": "A container MUST NOT compute, derive, or report an aggregate score of its children from within its own code.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 224
+      "line": 219
     }
   },
   {
@@ -1348,7 +1348,7 @@
     "text": "The treatment of an unattempted child MUST be declared in a container's content envelope as its own configuration key, separate from the aggregation policy key.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 249
+      "line": 244
     }
   },
   {
@@ -1361,7 +1361,7 @@
     "text": "The value of the unattempted-child policy MUST be exactly one of exclude-from-denominator or count-as-zero.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 257
+      "line": 252
     }
   },
   {
@@ -1374,7 +1374,7 @@
     "text": "A host MUST recompute a container's aggregate score on every result.scored and every result.unscored event emitted by one of that container's children.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 283
+      "line": 278
     }
   },
   {
@@ -1387,7 +1387,7 @@
     "text": "Before any child of a container has emitted a scored event, a host MUST report that container's aggregate score as absent.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 312
+      "line": 307
     }
   },
   {
@@ -1400,7 +1400,7 @@
     "text": "A host MUST NOT represent an absent aggregate score as a score of zero.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 319
+      "line": 314
     }
   },
   {
@@ -1413,7 +1413,7 @@
     "text": "The channels by which a widget communicates with its host or observes another widget MUST be limited to the three shapes enumerated in this section: widget-to-host request and response, host-to-widget push, and host-mediated sibling-state observation.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 425
+      "line": 447
     }
   },
   {
@@ -1426,7 +1426,7 @@
     "text": "A container MUST NOT reach into a child element: it may neither read a property of a child element, nor call a method on it other than the focus method, nor traverse a child's shadow root.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 440
+      "line": 462
     }
   },
   {
@@ -1439,7 +1439,7 @@
     "text": "Observation of one widget's state by another MUST be mediated by the host: the observing widget subscribes through the host to a named aspect of the observed widget's state, and receives updates from the host.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 457
+      "line": 479
     }
   },
   {
@@ -1452,7 +1452,7 @@
     "text": "A host MUST NOT make an aspect of a widget's state available through sibling-state observation unless that aspect is one the host has explicitly published as observable.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 465
+      "line": 487
     }
   },
   {
@@ -1465,7 +1465,7 @@
     "text": "A gating condition MUST be declared in the container's content envelope as a condition over observed sibling state.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 622
+      "line": 644
     }
   },
   {
@@ -1478,7 +1478,7 @@
     "text": "A host MUST deliver a child's own availability to that child using the host-to-widget push shape.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 634
+      "line": 656
     }
   },
   {
@@ -1491,7 +1491,7 @@
     "text": "A container stores only its own state: a container MUST NOT store, proxy, or aggregate the learner state of any of its children.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 650
+      "line": 693
     }
   },
   {
@@ -1504,7 +1504,7 @@
     "text": "A child's learner state MUST be keyed by the stable authoring-time identifier specified in 02-content-envelope.md, independently of which container the child appears in.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 666
+      "line": 709
     }
   },
   {
@@ -1517,7 +1517,7 @@
     "text": "A container MUST NOT pass a reference to itself, its own identity, or a child's position within it into that child.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 682
+      "line": 725
     }
   },
   {
@@ -1530,7 +1530,7 @@
     "text": "A host MUST derive a widget's parent and its position from the origin of that widget's events, rather than from any value a widget supplies.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 689
+      "line": 732
     }
   },
   {
@@ -1543,7 +1543,7 @@
     "text": "A container that moves focus into a child MUST do so by calling the focus method specified in FOCUS-001, rather than by focusing an element inside the child's shadow root.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 710
+      "line": 753
     }
   },
   {
@@ -1556,7 +1556,7 @@
     "text": "A container whose child does not take focus MUST apply the declined-focus obligation specified in FOCUS-003, offering focus to the next candidate child in its own sequence.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 724
+      "line": 767
     }
   },
   {
@@ -1569,7 +1569,7 @@
     "text": "The set of aspects available through host-mediated sibling-state observation is fixed by this specification and closed: a host MUST publish as observable exactly the aspects named in this subsection — attempted, responded, and complete — and no others.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 502
+      "line": 524
     }
   },
   {
@@ -1582,7 +1582,7 @@
     "text": "A host MUST derive each observable aspect's value from the event stream and learner state it already holds, without a widget declaring, registering, opting into, or being asked for that value.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 522
+      "line": 544
     }
   },
   {
@@ -1595,7 +1595,7 @@
     "text": "Where a host has no basis on which to derive an aspect's value for a widget, the host MUST report that aspect as absent rather than as a default value, and a gating condition naming an absent aspect is unsatisfied.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 541
+      "line": 563
     }
   },
   {
@@ -1608,7 +1608,33 @@
     "text": "A child that has emitted a result.unscored event MUST be excluded from its container's aggregate score, under every aggregation policy and under both unattempted-child policies.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 348
+      "line": 343
+    }
+  },
+  {
+    "id": "CONTAINER-032",
+    "section": "CONTAINER",
+    "ordinal": 32,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where a container's child is itself a container, the host MUST treat that child's aggregate score as the child's score in the parent's aggregation, and MUST treat a child container whose aggregate is absent (CONTAINER-014) as an unattempted child of the parent.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 397
+    }
+  },
+  {
+    "id": "CONTAINER-033",
+    "section": "CONTAINER",
+    "ordinal": 33,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "Where a gating condition observes a slot whose child is itself a container, the host MUST derive that child's observable aspects from its own slots: it is attempted when any of its slots is attempted, responded when any of its slots has responded, and complete when it has at least one slot and every one of its slots is complete. A slot whose child the host has observed nothing for is neither attempted, responded nor complete.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 670
     }
   },
   {
@@ -2076,7 +2102,7 @@
     "text": "A widget entry MAY carry a tokens property. Where it does, its value MUST be an object each of whose property names begins with -- and each of whose values is a string of at most 128 characters.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 987
+      "line": 1007
     }
   },
   {
@@ -2089,7 +2115,7 @@
     "text": "A host MUST apply a value from an entry's tokens only when the widget's element manifest declares that token and the value is one value of the token's declared syntax, written as below. A host MUST ignore any other member, and MUST NOT let an ignored member stop the widget rendering.<color>: a hexadecimal colour of 3, 4, 6 or 8 digits; one of rgb, rgba, hsl, hsla, hwb, lab, lch, oklab or oklch whose arguments are only numbers, percentages, angles, none, / and commas; a CSS named colour, transparent or currentcolor; or a CSS system colour.<length>: 0, or a number with a CSS length unit or %.<time>: a number with ms or s.<number>: a number.<family-name>#: family names, each a sequence of identifiers or a quoted string containing no quote, backslash, parenthesis, brace or semicolon, separated by commas.A value longer than 128 characters, or with leading or trailing white space, is not one value of any syntax.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 995
+      "line": 1015
     }
   },
   {
@@ -2102,7 +2128,7 @@
     "text": "A host MAY keep its own token values for an installed widget. Where it does, it MUST apply them under the entry's tokens, so that an entry's value wins over the host's for the same token. A host MAY decline an installed widget's entry values altogether, and then applies only its own.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 1028
+      "line": 1048
     }
   },
   {
@@ -2115,7 +2141,7 @@
     "text": "A container entry's values, for the tokens the container's element manifest declares, MUST reach the widgets in its slots, and a child entry's own value for a token MUST win over its container's. Where a host has declined entry values for a child's widget (ENVELOPE-038), its container's entry values MUST NOT reach that child either.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 1042
+      "line": 1062
     }
   },
   {
@@ -2132,29 +2158,16 @@
     }
   },
   {
-    "id": "ENVELOPE-041",
-    "section": "ENVELOPE",
-    "ordinal": 41,
-    "keyword": "MUST NOT",
-    "normative": true,
-    "target": "host",
-    "text": "A slot's childWidgetId MUST NOT name an entry that carries a slots property.",
-    "source": {
-      "file": "spec/protocol/02-content-envelope.md",
-      "line": 822
-    }
-  },
-  {
     "id": "ENVELOPE-042",
     "section": "ENVELOPE",
     "ordinal": 42,
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A validator that reports a contradiction among the widgets entries of an envelope MUST report each one with exactly one of these codes, at this RFC 6901 location: duplicate-widget-id, for a widgetId that an earlier entry already carries (ENVELOPE-007), at that later entry's /widgets/<i>/widgetId; duplicate-slot-id, for a slotId an earlier slot of the same entry already carries (ENVELOPE-031), at that later slot's /widgets/<i>/slots/<j>/slotId; dangling-slot, for a childWidgetId that no entry carries (ENVELOPE-031); self-claim, for a childWidgetId equal to its own entry's widgetId (ENVELOPE-031); container-claims-container, for a childWidgetId naming an entry that carries slots (ENVELOPE-041); and double-claim, for a childWidgetId an earlier slot already claimed (ENVELOPE-040), reported on the later claim only. The last four are reported at /widgets/<i>/slots/<j>/childWidgetId. A slot MUST be reported with at most one code: the first that applies, in the order duplicate-slot-id, dangling-slot, self-claim, container-claims-container, double-claim. \"Earlier\" means at a lower index of widgets, or of the same entry's slots. A slot reported with a code claims nothing, so it never makes a later slot a double-claim. Where several entries carry one widgetId, a childWidgetId resolves to the earliest of them.",
+    "text": "A validator that reports a contradiction among the widgets entries of an envelope MUST report each one with exactly one of these codes, at this RFC 6901 location: duplicate-widget-id, for a widgetId that an earlier entry already carries (ENVELOPE-007), at that later entry's /widgets/<i>/widgetId; duplicate-slot-id, for a slotId an earlier slot of the same entry already carries (ENVELOPE-031), at that later slot's /widgets/<i>/slots/<j>/slotId; dangling-slot, for a childWidgetId that no entry carries (ENVELOPE-031); self-claim, for a childWidgetId equal to its own entry's widgetId (ENVELOPE-031); double-claim, for a childWidgetId an earlier slot already claimed (ENVELOPE-040), reported on the later claim only; and claim-cycle, for a claim that lies on a cycle (ENVELOPE-047), reported on every slot whose claim lies on the cycle. The last four are reported at /widgets/<i>/slots/<j>/childWidgetId. A slot MUST be reported with at most one code: the first that applies, in the order duplicate-slot-id, dangling-slot, self-claim, double-claim, claim-cycle. Cycles are found among the claims that remain once the other four codes have been reported. \"Earlier\" means at a lower index of widgets, or of the same entry's slots. A slot reported with a code claims nothing, so it never makes a later slot a double-claim. Where several entries carry one widgetId, a childWidgetId resolves to the earliest of them.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 839
+      "line": 855
     }
   },
   {
@@ -2167,7 +2180,7 @@
     "text": "A validator that refuses a gates member of an entry carrying slots (ENVELOPE-035) because a condition names a slot that entry does not declare, observes its own slot, or governs a slot another condition already governs, MUST report it at /widgets/<i>/gates with exactly one of these codes: gate-slot-not-declared, for a slotId no slot of the entry carries; gate-observed-slot-not-declared, for an observedSlotId no slot of the entry carries; gate-slot-observes-itself, for a condition whose slotId equals its observedSlotId; and gate-slot-conditioned-twice, for a condition whose slotId an earlier condition already governs. It MUST report at most one gate fault per entry: the first, taking the conditions in gates order and, within one condition, gate-slot-not-declared, then gate-observed-slot-not-declared, then gate-slot-observes-itself; a condition that passes those three is then checked for gate-slot-conditioned-twice. Gate faults are reported after every fault of ENVELOPE-042, in entry order.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 884
+      "line": 904
     }
   },
   {
@@ -2180,7 +2193,7 @@
     "text": "Where a member of a slots array carries an at property, its value MUST be a finite, non-negative number: the number of seconds into the container's timed presentation at which that slot's child is presented. A host MUST deliver at to the container with the slot it belongs to, unchanged, and MUST NOT supply one the entry does not carry. A container whose module does not declare a timeline (MODULE-040) ignores it.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 920
+      "line": 940
     }
   },
   {
@@ -2193,7 +2206,7 @@
     "text": "On one entry, either no member of slots carries at or every member does. Where every member does, each at MUST be greater than or equal to the at of the member before it. A validator that refuses an entry for breaking this MUST report slot-time-incomplete at the pointer of the first member that lacks at, or slot-time-out-of-order at the at of the first member whose time is less than its predecessor's, taking members in array order and reporting at most one of the two per entry. These faults are reported among the entry's other faults of ENVELOPE-042, in entry order.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 941
+      "line": 961
     }
   },
   {
@@ -2206,7 +2219,20 @@
     "text": "On an entry whose slots carry at, each member of gates MUST name an observedSlotId that comes before its slotId in slots order. A validator that refuses a condition for breaking this MUST report gate-observes-later-slot at /widgets/<i>/gates, under the one-fault rule of ENVELOPE-043, checked after gate-slot-observes-itself and before gate-slot-conditioned-twice.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 961
+      "line": 981
+    }
+  },
+  {
+    "id": "ENVELOPE-047",
+    "section": "ENVELOPE",
+    "ordinal": 47,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "The claims of an envelope's slots MUST NOT form a cycle: following a container to the container whose slot names it, and that one to the container whose slot names it in turn, MUST NOT return to the container it started from.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 836
     }
   },
   {

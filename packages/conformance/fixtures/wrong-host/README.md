@@ -151,6 +151,9 @@ Twenty-one defects plus `none`, nineteen identifiers.
 | `accepts-negative-slot-time`        | drops the slot-time range check       | `ENVELOPE-044`                                                  | `rejects-everything`                               |
 | `slot-times-unordered`              | drops the all-or-none and order check | `ENVELOPE-045`                                                  | `rejects-everything`                               |
 | `timed-gate-forward-ok`             | lets a timed gate look forward        | `ENVELOPE-046`                                                  | `rejects-everything`                               |
+| `double-claim-ok`                   | drops the one-parent check            | `ENVELOPE-040`                                                  | `rejects-everything`                               |
+| `nesting-refused`                   | refuses a container in a slot         | `ENVELOPE-047`                                                  | `rejects-everything`, `claim-cycle-ok`             |
+| `claim-cycle-ok`                    | drops the cycle check                 | `ENVELOPE-047`                                                  | `rejects-everything`, `nesting-refused`            |
 
 `rejects-everything` is the one arrangement here that is not narrow, and that is a property of
 the corpus: the three cases that must be ACCEPTED are supersets of one another, so no
@@ -164,28 +167,28 @@ opening everything at once would have failed `ENVELOPE-025` as a side effect.
 Eighteen defects plus `none`, twelve identifiers. Its conformant direction is an INDEPENDENT
 subject, `apps/studio-harness/bin/cli.js`; `--defect=none` is kept as the narrowness control.
 
-| `--defect=`                | The rule it breaks                                           | Requirement(s)                            | Excludes                                            |
-| -------------------------- | ------------------------------------------------------------ | ----------------------------------------- | --------------------------------------------------- |
-| `none`                     | no mutation                                                  | _the narrowness control_                  | every other defect                                  |
-| `declared-from-the-schema` | takes the declared revision from the schema                  | `MIGRATE-013`, and `-033`, `-045`, `-046` | `target-from-the-entry`, `stringifies-revisions`    |
-| `target-from-the-entry`    | takes the target from the entry                              | `MIGRATE-014`, and `-033`, `-045`, `-046` | `declared-from-the-schema`, `stringifies-revisions` |
-| `stringifies-revisions`    | resolves both correctly, reports them as strings             | `MIGRATE-013`, `MIGRATE-014`              | `declared-from-the-schema`, `target-from-the-entry` |
-| `opens-without-migrating`  | computes the chain for the notice, returns the STORED config | `MIGRATE-033`, and `-045`                 | —                                                   |
-| `reads-the-declaration`    | takes the set from a declaration carried in the content      | `MIGRATE-038`, `MIGRATE-039`              | `stale-subject`                                     |
-| `stale-subject`            | derives from the stored config, not the one it was handed    | `MIGRATE-038`                             | `reads-the-declaration`                             |
-| `ignores-the-default`      | drops the has-no-default condition                           | `MIGRATE-040`                             | —                                                   |
-| `reports-optional-fields`  | drops the is-required condition                              | `MIGRATE-040`                             | —                                                   |
-| `falsy-absence`            | tests the VALUE instead of the key                           | `MIGRATE-041`, `MIGRATE-042`, and `-043`  | —                                                   |
-| `inherited-key-presence`   | tests `key in config`, so the prototype chain answers        | `MIGRATE-041`                             | —                                                   |
-| `top-level-only`           | does not descend into groups or repeatable-group items       | `MIGRATE-043`                             | —                                                   |
-| `publishes-anyway`         | drops the publish gate                                       | `MIGRATE-044`                             | `refuses-clean-publish`, `partial-write-on-refusal` |
-| `refuses-clean-publish`    | refuses a publish with no holes                              | `MIGRATE-044`                             | `publishes-anyway`, `partial-write-on-refusal`      |
-| `partial-write-on-refusal` | refuses AND returns an envelope                              | `MIGRATE-044`                             | `publishes-anyway`, `refuses-clean-publish`         |
-| `publishes-invalid-settings` | gates on holes only, never on schema validity              | `FORM-055`                                | —                                                   |
-| `gates-opening`            | refuses to open while a field needs attention                | `MIGRATE-045`                             | `opens-reporting-no-holes`                          |
-| `opens-reporting-no-holes` | opens, reports an empty set                                  | `MIGRATE-045`                             | `gates-opening`                                     |
-| `silent-chain`             | migrates and reports no steps                                | `MIGRATE-046`                             | `drops-lossy`                                       |
-| `drops-lossy`              | reports the steps without `lossy`                            | `MIGRATE-046`                             | `silent-chain`                                      |
+| `--defect=`                  | The rule it breaks                                           | Requirement(s)                            | Excludes                                            |
+| ---------------------------- | ------------------------------------------------------------ | ----------------------------------------- | --------------------------------------------------- |
+| `none`                       | no mutation                                                  | _the narrowness control_                  | every other defect                                  |
+| `declared-from-the-schema`   | takes the declared revision from the schema                  | `MIGRATE-013`, and `-033`, `-045`, `-046` | `target-from-the-entry`, `stringifies-revisions`    |
+| `target-from-the-entry`      | takes the target from the entry                              | `MIGRATE-014`, and `-033`, `-045`, `-046` | `declared-from-the-schema`, `stringifies-revisions` |
+| `stringifies-revisions`      | resolves both correctly, reports them as strings             | `MIGRATE-013`, `MIGRATE-014`              | `declared-from-the-schema`, `target-from-the-entry` |
+| `opens-without-migrating`    | computes the chain for the notice, returns the STORED config | `MIGRATE-033`, and `-045`                 | —                                                   |
+| `reads-the-declaration`      | takes the set from a declaration carried in the content      | `MIGRATE-038`, `MIGRATE-039`              | `stale-subject`                                     |
+| `stale-subject`              | derives from the stored config, not the one it was handed    | `MIGRATE-038`                             | `reads-the-declaration`                             |
+| `ignores-the-default`        | drops the has-no-default condition                           | `MIGRATE-040`                             | —                                                   |
+| `reports-optional-fields`    | drops the is-required condition                              | `MIGRATE-040`                             | —                                                   |
+| `falsy-absence`              | tests the VALUE instead of the key                           | `MIGRATE-041`, `MIGRATE-042`, and `-043`  | —                                                   |
+| `inherited-key-presence`     | tests `key in config`, so the prototype chain answers        | `MIGRATE-041`                             | —                                                   |
+| `top-level-only`             | does not descend into groups or repeatable-group items       | `MIGRATE-043`                             | —                                                   |
+| `publishes-anyway`           | drops the publish gate                                       | `MIGRATE-044`                             | `refuses-clean-publish`, `partial-write-on-refusal` |
+| `refuses-clean-publish`      | refuses a publish with no holes                              | `MIGRATE-044`                             | `publishes-anyway`, `partial-write-on-refusal`      |
+| `partial-write-on-refusal`   | refuses AND returns an envelope                              | `MIGRATE-044`                             | `publishes-anyway`, `refuses-clean-publish`         |
+| `publishes-invalid-settings` | gates on holes only, never on schema validity                | `FORM-055`                                | —                                                   |
+| `gates-opening`              | refuses to open while a field needs attention                | `MIGRATE-045`                             | `opens-reporting-no-holes`                          |
+| `opens-reporting-no-holes`   | opens, reports an empty set                                  | `MIGRATE-045`                             | `gates-opening`                                     |
+| `silent-chain`               | migrates and reports no steps                                | `MIGRATE-046`                             | `drops-lossy`                                       |
+| `drops-lossy`                | reports the steps without `lossy`                            | `MIGRATE-046`                             | `silent-chain`                                      |
 
 `stale-subject` exists for one reason and it is worth knowing: without it `MIGRATE-038` and
 `MIGRATE-039` only ever failed TOGETHER, which would have made them one observation wearing two

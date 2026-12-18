@@ -2,10 +2,7 @@
 // tests/host-tier.spec.js; these are the rules themselves, which are arithmetic over an
 // observation list and are cheaper to get right against fabricated inputs.
 import { describe, expect, it } from 'vitest';
-import {
-  CHANNEL_HOST_REQUIREMENTS,
-  assertHostChannelContract,
-} from '../src/host-tier/channel.js';
+import { CHANNEL_HOST_REQUIREMENTS, assertHostChannelContract } from '../src/host-tier/channel.js';
 
 const byId = (results) => Object.fromEntries(results.map((r) => [r.requirementId, r]));
 

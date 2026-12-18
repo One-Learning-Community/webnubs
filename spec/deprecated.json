@@ -1,0 +1,9 @@
+{
+  "deprecated": [
+    {
+      "id": "ENVELOPE-041",
+      "withdrawn": "0.8.0-draft",
+      "reason": "Nesting is specified (CONTAINER-032, CONTAINER-033); a container may hold a container."
+    }
+  ]
+}

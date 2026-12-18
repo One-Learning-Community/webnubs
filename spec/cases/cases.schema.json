@@ -113,7 +113,7 @@
                           "duplicate-slot-id",
                           "dangling-slot",
                           "self-claim",
-                          "container-claims-container",
+                          "claim-cycle",
                           "double-claim",
                           "slot-time-incomplete",
                           "slot-time-out-of-order",

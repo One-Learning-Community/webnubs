@@ -1,7 +1,7 @@
 # 03 — Module topology and distribution
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.7.0-draft` — **Draft**
+**Version:** `0.8.0-draft` — **Draft**
 **Requirement ID section prefixes:** `MODULE`, `INTEGRITY`
 
 This document specifies what a widget module is, what it exports, who registers

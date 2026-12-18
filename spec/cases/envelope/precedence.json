@@ -117,8 +117,8 @@
         ]
       },
       {
-        "description": "a second claim on a container reports the nesting, not the double claim",
-        "requirement": ["ENVELOPE-041", "ENVELOPE-042"],
+        "description": "a second claim on a container is a double claim",
+        "requirement": ["ENVELOPE-040", "ENVELOPE-042"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -176,12 +176,8 @@
         "valid": false,
         "faults": [
           {
-            "pointer": "/widgets/0/slots/0/childWidgetId",
-            "code": "container-claims-container"
-          },
-          {
             "pointer": "/widgets/1/slots/0/childWidgetId",
-            "code": "container-claims-container"
+            "code": "double-claim"
           }
         ]
       },
@@ -275,6 +271,138 @@
           {
             "pointer": "/widgets/3/slots/0/childWidgetId",
             "code": "double-claim"
+          }
+        ]
+      },
+      {
+        "description": "a double claim on a cycle member leaves the cycle, which is still a cycle",
+        "requirement": ["ENVELOPE-040", "ENVELOPE-042", "ENVELOPE-047"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "a",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "b",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "b",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "a",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "c",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "a",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/0/childWidgetId",
+            "code": "claim-cycle"
+          },
+          {
+            "pointer": "/widgets/1/slots/0/childWidgetId",
+            "code": "claim-cycle"
+          },
+          {
+            "pointer": "/widgets/2/slots/0/childWidgetId",
+            "code": "double-claim"
+          }
+        ]
+      },
+      {
+        "description": "a dangling slot claims nothing, so it closes no cycle",
+        "requirement": ["ENVELOPE-031", "ENVELOPE-042"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "a",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "b",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "b",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/w.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "slot-0",
+                  "childWidgetId": "ghost",
+                  "label": "Step 1"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/1/slots/0/childWidgetId",
+            "code": "dangling-slot"
           }
         ]
       }
@@ -417,7 +545,7 @@
       },
       {
         "description": "a slot names a repeated widgetId whose first entry is a container",
-        "requirement": ["ENVELOPE-042", "ENVELOPE-041"],
+        "requirement": ["ENVELOPE-042"],
         "envelope": {
           "schemaVersion": 1,
           "contentInstanceId": "instance-1",
@@ -468,10 +596,6 @@
           {
             "pointer": "/widgets/1/widgetId",
             "code": "duplicate-widget-id"
-          },
-          {
-            "pointer": "/widgets/2/slots/0/childWidgetId",
-            "code": "container-claims-container"
           }
         ]
       }

@@ -1,7 +1,7 @@
 # 13 — Migrations
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.7.0-draft` — **Draft**
+**Version:** `0.8.0-draft` — **Draft**
 **Requirement ID section prefix:** `MIGRATE`
 
 A widget's configuration schema changes. The content already authored against the

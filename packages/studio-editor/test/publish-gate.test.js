@@ -1219,3 +1219,27 @@ describe('a refusal entry inside a listed repeat', () => {
     expect(field.contains(document.activeElement)).toBe(true);
   });
 });
+
+describe('the Publish button draws accent-filled', () => {
+  it('keeps its fill when the neutral button rule comes after it, as it does in the bundle', async () => {
+    mount();
+    await nextTick();
+    // The built stylesheet emits `.wn-button` after `.wn-button--publish`; a rule added last
+    // stands in for that order whatever order this test run injected the components' styles in.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('.wn-button { background-color: transparent; border-color: gray; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    try {
+      const button = publishButton();
+      const accent = getComputedStyle(button).getPropertyValue('--wn-accent').trim();
+      const probe = document.createElement('span');
+      probe.style.color = accent;
+      button.append(probe);
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
+      expect(getComputedStyle(button).backgroundColor).toBe(expected);
+    } finally {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+    }
+  });
+});

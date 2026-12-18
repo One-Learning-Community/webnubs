@@ -86,8 +86,13 @@ export default defineComponent({
  * Every other interactive element — add, remove, move, the migration disclosure, the
  * refusal's own entries — is neutral, which is what keeps the accent meaning "the
  * thing to press" rather than "this is interactive".
+ *
+ * TWO CLASSES, NOT ONE. The neutral `.wn-button` rule lives in FieldChrome and the built
+ * stylesheet emits it after this file's rules; at equal specificity its transparent fill won and
+ * the Publish button drew as an outlined neutral one. A host that puts these classes on its own
+ * button (the editor has no Publish bar of its own) gets the fill too.
  */
-.wn-button--publish {
+.wn-button.wn-button--publish {
   color: var(--wn-on-accent);
   background-color: var(--wn-accent);
   border-color: var(--wn-accent);
@@ -100,7 +105,7 @@ export default defineComponent({
  * `.wn-button:disabled` grey. A control that changes colour entirely while a request
  * is in flight reads as a different control having appeared.
  */
-.wn-button--publish:disabled {
+.wn-button.wn-button--publish:disabled {
   color: var(--wn-on-accent);
   background-color: var(--wn-accent);
   border-color: var(--wn-accent);

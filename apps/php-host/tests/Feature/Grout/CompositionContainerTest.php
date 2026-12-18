@@ -164,7 +164,6 @@ class CompositionContainerTest extends TestCase
             'whitespace label' => [fn ($s, $g, $h, $o) => [[$slot('a', $g, '   ')], 'mean', 'count-as-zero', []], 'ENVELOPE-032'],
             'control in label' => [fn ($s, $g, $h, $o) => [[$slot('a', $g, "Pick\u{0007}")], 'mean', 'count-as-zero', []], 'ENVELOPE-032'],
             'label not a string' => [fn ($s, $g, $h, $o) => [[['slotId' => 'a', 'childWidgetId' => $g, 'label' => 3]], 'mean', 'count-as-zero', []], 'ENVELOPE-032'],
-            'container in a container' => [fn ($s, $g, $h, $o) => [[$slot('a', $o)], 'mean', 'count-as-zero', []], 'host:one-nesting-level'],
             'unknown aggregation' => [fn ($s, $g, $h, $o) => [[$slot('a', $g)], 'median', 'count-as-zero', []], 'ENVELOPE-033'],
             'weighted' => [fn ($s, $g, $h, $o) => [[$slot('a', $g)], 'weighted', 'count-as-zero', []], 'CONTAINER-008'],
             'aggregation not a string' => [fn ($s, $g, $h, $o) => [[$slot('a', $g)], null, 'count-as-zero', []], 'ENVELOPE-033'],
@@ -181,6 +180,37 @@ class CompositionContainerTest extends TestCase
             ]], 'ENVELOPE-035'],
             'a gate with an extra key' => [fn ($s, $g, $h, $o) => [[$slot('a', $g), $slot('b', 'x-free-abcd')], 'mean', 'count-as-zero', [['slotId' => 'b', 'observedSlotId' => 'a', 'aspect' => 'responded', 'equals' => true, 'not' => true]]], 'ENVELOPE-035'],
         ];
+    }
+
+    #[Test]
+    public function a_container_can_hold_a_container(): void
+    {
+        [$publicId, $steps, $gas, , $other] = $this->world();
+
+        $this->edit($publicId, $steps, [
+            ['slotId' => 'quiz', 'childWidgetId' => $other, 'label' => 'Mini quiz'],
+            ['slotId' => 'gas', 'childWidgetId' => $gas, 'label' => 'Pick the gas'],
+        ])->assertOk()->assertJson(['ok' => true]);
+
+        $this->assertSame($other, self::draft($publicId)[0]['slots'][0]->childWidgetId);
+    }
+
+    #[Test]
+    public function containers_holding_one_another_are_refused_as_envelope_047(): void
+    {
+        [$publicId, $steps, , $hours, $other] = $this->world();
+        $this->edit($publicId, $steps, [['slotId' => 'quiz', 'childWidgetId' => $other, 'label' => 'Mini quiz']])
+            ->assertOk()->assertJson(['ok' => true]);
+        $before = self::columns($publicId);
+
+        $answer = self::answer($this->edit($publicId, $other, [
+            ['slotId' => 'o', 'childWidgetId' => $hours, 'label' => 'Hours'],
+            ['slotId' => 'back', 'childWidgetId' => $steps, 'label' => 'Back'],
+        ])->assertOk());
+
+        $this->assertFalse($answer->ok);
+        $this->assertSame('ENVELOPE-047', $answer->rule, $answer->message);
+        $this->assertSame($before, self::columns($publicId));
     }
 
     #[Test]

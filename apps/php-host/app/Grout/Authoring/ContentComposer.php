@@ -604,9 +604,7 @@ class ContentComposer
         return array_map(fn (array $fault) => self::problem(
             self::ruleFor($fault['code']),
             $fault['pointer'],
-            $fault['code'] === 'container-claims-container'
-                ? 'This host, like the reference viewer, renders one level of containers: a container cannot hold a container (D-17). '.$fault['message']
-                : $fault['message'],
+            $fault['message'],
             self::widgetIdAt($widgets, $fault['pointer']),
         ), $this->structure->check($widgets));
     }
@@ -995,7 +993,7 @@ class ContentComposer
         return match (true) {
             $code === 'duplicate-widget-id' => 'ENVELOPE-007',
             in_array($code, ['duplicate-slot-id', 'dangling-slot', 'double-claim', 'self-claim'], true) => 'ENVELOPE-031',
-            $code === 'container-claims-container' => 'host:one-nesting-level',
+            $code === 'claim-cycle' => 'ENVELOPE-047',
             $code === 'gate-aspect-not-observable' => 'CONTAINER-028',
             $code === 'gate-observes-later-slot' => 'ENVELOPE-046',
             str_starts_with($code, 'slot-time') => 'ENVELOPE-045',

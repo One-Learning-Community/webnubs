@@ -5,6 +5,7 @@ namespace Tests\Feature\Grout;
 use App\Models\ContentInstance;
 use Database\Seeders\DemoContentSeeder;
 use Database\Seeders\MixedFrameworksDemoSeeder;
+use Database\Seeders\NestedDemoSeeder;
 use Database\Seeders\TrueFalseDemoSeeder;
 use Database\Seeders\TrueFalseSolidDemoSeeder;
 use Database\Seeders\VideoDemoSeeder;
@@ -78,6 +79,7 @@ class SeededConfigSchemaTest extends TestCase
         $this->seed(TrueFalseSolidDemoSeeder::class);
         $this->seed(MixedFrameworksDemoSeeder::class);
         $this->seed(VideoDemoSeeder::class);
+        $this->seed(NestedDemoSeeder::class);
         $workspace = rtrim((string) config('grout.workspace'), '/');
 
         $items = [];

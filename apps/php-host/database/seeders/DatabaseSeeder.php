@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
         $this->call(TrueFalseSolidDemoSeeder::class);
         $this->call(MixedFrameworksDemoSeeder::class);
         $this->call(VideoDemoSeeder::class);
+        $this->call(NestedDemoSeeder::class);
         $this->call(FillBlanksDemoSeeder::class);
         $this->call(MatchingDemoSeeder::class);
     }

@@ -855,7 +855,7 @@ refuses:
 
 - five structural faults: a slot naming a child no entry carries (`dangling-slot`), one child
   claimed twice, including twice by the same container (`double-claim`), a container claiming
-  itself (`self-claim`), a container claiming a container (`container-claims-container`), and
+  itself (`self-claim`), containers holding one another in a ring (`claim-cycle`), and
   a repeated `slotId` (`duplicate-slot-id`);
 - a policy that is absent or outside its closed set, and `weighted`, which it refuses at
   declaration because nothing authors weights;

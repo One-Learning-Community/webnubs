@@ -1,5 +1,4 @@
 ---
-'@webnubs/studio-editor': patch
 '@webnubs/editor': patch
 ---
 

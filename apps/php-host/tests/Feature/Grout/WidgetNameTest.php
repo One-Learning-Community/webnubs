@@ -127,19 +127,21 @@ class WidgetNameTest extends TestCase
     }
 
     #[Test]
-    public function the_compose_page_offers_modules_by_name(): void
+    public function new_content_offers_its_first_widget_by_name(): void
     {
-        InstalledModule::where('path', self::FLASHCARD)->update(['title' => 'deck of cards']);
-        $this->get('/author/content/photosynthesis-demo')->assertOk()
-            ->assertSeeInOrder(['Container (', 'deck of cards (', 'Multiple choice ('], false)
-            ->assertSee('Multiple choice ('.self::MCQ.')', false)
+        $this->get('/author')->assertOk()
+            ->assertSeeInOrder(['Container</option>', 'Multiple choice</option>'], false)
+            ->assertSee('<option value="'.self::MCQ.'">Multiple choice</option>', false)
             ->assertDontSee('Multiple choice question', false);
     }
 
     #[Test]
-    public function the_author_page_names_its_module(): void
+    public function the_author_page_names_each_widget_type(): void
     {
-        $this->get(self::authorUrl('photosynthesis-demo', 'photosynthesis-inputs'))->assertOk()
-            ->assertSee('(Multiple choice)', false);
+        $html = $this->get('/author/content/photosynthesis-demo')->assertOk()->getContent();
+
+        $names = array_column(json_decode(json_encode($this->authorData($html)->widgetTypes), true), 'name', 'package');
+        $this->assertSame('Multiple choice', $names['test-webnubs-widget-mcq']);
+        $this->assertSame('Container', $names['test-webnubs-widget-container']);
     }
 }

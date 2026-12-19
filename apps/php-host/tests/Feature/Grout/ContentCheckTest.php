@@ -85,9 +85,13 @@ class ContentCheckTest extends TestCase
     #[Test]
     public function an_empty_object_is_checked_as_an_object(): void
     {
+        // The stepper's steps are required (revision 2): `{}` is an object missing them, `[]` is not an object at all.
+        $empty = app(ContentCheck::class)->check(new \stdClass, self::schema('container'));
+        $this->assertSame([['pointer' => '/steps']], $empty['needsAttention']);
+        $this->assertFalse($empty['valid']);
         $this->assertSame(
             ['needsAttention' => [], 'valid' => true, 'errors' => []],
-            app(ContentCheck::class)->check(new \stdClass, self::schema('container')),
+            app(ContentCheck::class)->check((object) ['steps' => []], self::schema('container')),
         );
         $this->assertFalse(app(ContentCheck::class)->check([], self::schema('container'))['valid'], '[] is not {}');
     }

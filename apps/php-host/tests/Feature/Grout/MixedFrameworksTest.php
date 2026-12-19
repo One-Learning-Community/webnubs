@@ -96,7 +96,7 @@ class MixedFrameworksTest extends TestCase
             '[{"slotId":"solid-step","observedSlotId":"lit-step","aspect":"responded","equals":true}]',
             json_encode($container->gates, JSON_UNESCAPED_SLASHES),
         );
-        $this->assertSame('{}', json_encode($container->config));
+        $this->assertSame('{"steps":[{"slot":"lit-step"},{"slot":"solid-step"}]}', json_encode($container->config, JSON_UNESCAPED_SLASHES));
     }
 
     private function boot(string $html): stdClass

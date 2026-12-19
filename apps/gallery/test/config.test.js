@@ -67,7 +67,7 @@ describe('buildExampleConfig', () => {
     const { content, seeds } = build('container/first-step-answered');
     const [container, ...steps] = content.widgets;
     expect(container.widgetId).toBe('first-step-answered');
-    expect(container.config).toEqual({});
+    expect(container.config).toEqual({ steps: [{ slot: 'step-lookup' }, { slot: 'step-connection' }, { slot: 'step-confidence' }] });
     expect(container.slots).toEqual([
       { slotId: 'step-lookup', childWidgetId: 'step-lookup', label: 'The lookup' },
       { slotId: 'step-connection', childWidgetId: 'step-connection', label: 'The connection' },

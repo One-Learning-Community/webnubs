@@ -20,7 +20,7 @@ use WebNubs\Laravel\Registry\FormSchemaGate;
  *                   installed revision), then ContentCheck's needs-attention over the result.
  *                   A document opens even when a field needs attention (MIGRATE-045).
  *   needsAttention  ContentCheck over the request's config.
- *   publish         EntryPublisher, the save AuthorController::update delegates to: the
+ *   publish         EntryPublisher, the one-entry save this tier drives: the
  *                   MIGRATE-037 gate, ContentCheck's two gates and the one atomic write.
  *
  * The widget's form schema is the request's `formSchemas[widgetId]`, encoded once as canonical

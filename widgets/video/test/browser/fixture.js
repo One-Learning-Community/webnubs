@@ -121,7 +121,7 @@ export const SLOTS = Object.freeze([
  */
 export function withTimes(timed, config = CONFIG) {
   return {
-    slots: timed.map(({ at, ...slot }) => slot),
+    slots: timed.map(({ slotId, label }) => (label === undefined ? { slotId } : { slotId, label })),
     config: {
       ...config,
       intermissions: timed

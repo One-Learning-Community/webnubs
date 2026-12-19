@@ -52,10 +52,10 @@ class MatchingNubTest extends TestCase
     public function a_matching_nub_is_added_refused_until_its_pairs_are_set_saved_and_published(): void
     {
         $workspace = rtrim((string) config('grout.workspace'), '/');
-        $publicId = $this->createContent('Capitals');
+        $publicId = $this->createContent('Capitals', self::NUB);
 
-        // 1. Added: an empty object config at the installed configVersion, nothing published.
-        $widgetId = $this->addWidget($publicId, self::NUB, 'Capitals');
+        // 1. Created with the nub as its root: an empty object config at the installed configVersion, nothing published.
+        $widgetId = self::rootWidgetId($publicId);
         $columns = self::columns($publicId);
         $this->assertSame('[]', $columns['widgets']);
         $this->assertStringContainsString('"config":{}', $columns['draft_widgets']);
@@ -64,27 +64,27 @@ class MatchingNubTest extends TestCase
         $answer = self::answer($this->op("/author/content/{$publicId}/publish")->assertOk());
         $this->assertFalse($answer->ok);
         $this->assertSame('MIGRATE-044', $answer->rule);
-        $this->assertSame(['/pairs'], array_map(fn ($problem) => $problem->pointer, $answer->problems));
+        $this->assertSame(['/widgets/0/config/pairs'], array_map(fn ($problem) => $problem->pointer, $answer->problems));
         $this->assertSame($widgetId, $answer->problems[0]->widgetId);
         $this->assertSame($columns, self::columns($publicId), 'a refused publish writes nothing');
 
-        // 3. The author page serves the nub's own schema and catalog bytes.
-        $page = self::authorUrl($publicId, $widgetId);
-        $data = $this->authorData($this->get($page)->assertOk()->getContent());
+        // 3. The author page opens, and its widget type serves the nub's own schema and catalog bytes.
+        $this->get("/author/content/{$publicId}")->assertOk();
+        $data = $this->widgetType(self::NUB);
         $this->assertSame(file_get_contents("{$workspace}/widgets/matching/form-schema.json"), $this->get($data->files->formSchema)->assertOk()->getContent());
         $this->assertSame(file_get_contents("{$workspace}/widgets/matching/authoring/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
 
         // 4. A single pair is refused by the schema's minItems, and writes nothing.
         $one = ['pairs' => [['prompt' => 'France', 'answer' => 'Paris']]];
-        $refused = self::answer($this->putRaw($page, json_encode(['config' => $one, 'configVersion' => 1]))->assertOk());
+        $refused = self::answer($this->saveConfig($publicId, $widgetId, $one)->assertOk());
         $this->assertFalse($refused->ok);
         $this->assertSame('invalid', $refused->reason);
-        $this->assertContains('/pairs', array_column($refused->problems, 'pointer'));
+        $this->assertContains('/widgets/0/config/pairs', array_column($refused->problems, 'pointer'));
         $this->assertSame($columns, self::columns($publicId));
 
         // 5. The demo config saves and publishes; the content page carries it.
         $config = self::demoConfig('matching-demo');
-        $this->putRaw($page, json_encode(['config' => $config, 'configVersion' => 1], self::JSON_FLAGS))
+        $this->saveConfig($publicId, $widgetId, $config)
             ->assertOk()->assertExactJson(['ok' => true]);
         $this->op("/author/content/{$publicId}/publish")->assertOk()->assertExactJson(['ok' => true]);
 

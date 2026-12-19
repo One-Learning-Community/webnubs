@@ -21,20 +21,23 @@ export default {
         provider: 'youtube',
         videoId: 's8ycVQ5jWMo',
         title: 'NASA eClips: Our World, Plants in Space',
+        // When each widget below is shown: its slot and its time, in the video's own settings.
+        intermissions: [
+          { at: 30, slot: 'intermission-check' },
+          { at: 90, slot: 'intermission-question' },
+        ],
       },
       children: [
         {
           widgetId: 'intermission-check',
           module: 'true-false',
           label: 'A quick check',
-          at: 30,
           config: config(trueFalse, 'true-false/fresh'),
         },
         {
           widgetId: 'intermission-question',
           module: 'mcq',
           label: 'One question',
-          at: 90,
           config: config(mcq, 'mcq/fresh'),
         },
       ],
@@ -50,6 +53,11 @@ export default {
         provider: 'youtube',
         videoId: 's8ycVQ5jWMo',
         title: 'NASA eClips: Our World, Plants in Space',
+        // When each widget below is shown: its slot and its time, in the video's own settings.
+        intermissions: [
+          { at: 30, slot: 'intermission-check' },
+          { at: 90, slot: 'intermission-question' },
+        ],
       },
       // Open the first intermission from the list to see the answered check.
       children: [
@@ -57,7 +65,6 @@ export default {
           widgetId: 'intermission-check',
           module: 'true-false',
           label: 'A quick check',
-          at: 30,
           config: config(trueFalse, 'true-false/answered-wrong'),
           seed: example(trueFalse, 'true-false/answered-wrong').seed,
         },
@@ -65,7 +72,6 @@ export default {
           widgetId: 'intermission-question',
           module: 'mcq',
           label: 'One question',
-          at: 90,
           config: config(mcq, 'mcq/fresh'),
         },
       ],

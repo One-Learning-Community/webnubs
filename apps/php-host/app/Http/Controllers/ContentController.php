@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\ContentInstance;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 
 class ContentController extends Controller
 {
@@ -23,14 +22,13 @@ class ContentController extends Controller
     /**
      * The learner page. What it carries of the player (import map, boot script, the content's
      * data block and bearer token) is `<x-webnubs::player>`'s, in content.show: webnubs/laravel's
-     * delivery. This controller adds only the page around it and the author links.
+     * delivery. This controller adds only the page around it and the author link.
      */
     public function show(ContentInstance $content): View
     {
         return view('content.show', [
             'content' => $content,
-            'authorLinks' => $this->authorLinks($content),
-            // The composition page (quick task 260928-g4h), linked only where authoring is on.
+            // The author page, one editor on the whole content, linked only where authoring is on.
             'composeUrl' => config('grout.authoring.enabled') === true ? route('author.compose', $content) : null,
         ]);
     }
@@ -50,36 +48,5 @@ class ContentController extends Controller
             'second' => $other,
             'also' => is_string($also) ? $also : null,
         ]);
-    }
-
-    /**
-     * D-10: only where authoring is enabled, a link to each widget entry's author page whose
-     * module was installed with a form schema. A read of `webnubs_installed_modules.config_version`
-     * alone; the render path never touches `webnubs_installed_module_files` (MIGRATE-011). The entries
-     * are the AUTHORING copy's (the composition draft when one exists), because that is what the
-     * author page opens; the page's grout-data stays the published envelope.
-     *
-     * @return list<array{widgetId: string, url: string}>
-     */
-    private function authorLinks(ContentInstance $content): array
-    {
-        if (config('grout.authoring.enabled') !== true) {
-            return [];
-        }
-
-        $widgets = $content->authoringWidgets();
-        $resolver = app(ModuleResolver::class);
-
-        $links = [];
-        foreach ($widgets as $widget) {
-            if (is_string($widget['widgetId'] ?? null) && $resolver->resolve($widget['module'] ?? null)?->config_version !== null) {
-                $links[] = [
-                    'widgetId' => $widget['widgetId'],
-                    'url' => route('author.widget.show', ['content' => $content, 'widget' => $widget['widgetId']]),
-                ];
-            }
-        }
-
-        return $links;
     }
 }

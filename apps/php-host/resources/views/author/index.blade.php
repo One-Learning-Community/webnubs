@@ -3,9 +3,9 @@
 @section('title', 'Compose content')
 
 {{--
-  The composition pages' content list (quick task 260928-g4h). Every author value goes through
+  The author's content list. Every author value goes through
   the escaping double-brace echo, and the data block is inert JSON read with textContent
-  (@json escapes <, >, & and quotes). One module script, compose.js, with its integrity, and no import map.
+  (@json escapes <, >, & and quotes). One module script, author-index.js, with its integrity, and no import map.
 --}}
 @push('head')
 <style nonce="{{ $cspNonce }}">
@@ -32,17 +32,28 @@
 <p><a href="{{ route('author.widgets') }}">Widgets: the host's theme values</a></p>
 
 <div id="compose-refusal" tabindex="-1" hidden class="refusal">
-  <h2 id="compose-refusal-heading">Not saved</h2>
+  <h2 id="compose-refusal-heading">Not created</h2>
   <p id="compose-refusal-message"></p>
   <ul id="compose-refusal-problems"></ul>
 </div>
 
 <section aria-labelledby="new-heading">
   <h2 id="new-heading">New content</h2>
+  @if ($rootModules === [])
+  <p>No widget with a form schema is installed, so there is nothing to start new content from.</p>
+  @else
   <form data-op="create">
     <label>Title <input type="text" name="title" maxlength="200" autocomplete="off"></label>
+    <label>Starts with
+      <select name="module">
+        @foreach ($rootModules as $module)
+        <option value="{{ $module['path'] }}">{{ $module['title'] }}</option>
+        @endforeach
+      </select>
+    </label>
     <button type="submit">Create content</button>
   </form>
+  @endif
 </section>
 
 <section aria-labelledby="list-heading">
@@ -69,6 +80,6 @@
 
 <noscript><p>Creating content needs JavaScript.</p></noscript>
 <script type="application/json" id="grout-compose-data">@json($data)</script>
-<script type="module" src="{{ $composeScript }}" integrity="{{ $composeIntegrity }}"></script>
+<script type="module" src="{{ $indexScript }}" integrity="{{ $indexIntegrity }}"></script>
 </main>
 @endsection

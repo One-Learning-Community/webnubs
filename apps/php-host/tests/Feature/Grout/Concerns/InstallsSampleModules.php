@@ -47,7 +47,12 @@ trait InstallsSampleModules
                 'served_path' => Installer::servedPath($path, $hex),
                 'integrity' => 'sha256-'.$hex,
                 'title' => $title,
-                'config_version' => $path === 'widgets/webnubs-estimate.js' ? null : 1,
+                // Each widget's form-schema revision: the stepper places its steps with slot fields since 2.
+                'config_version' => match ($path) {
+                    'widgets/webnubs-estimate.js' => null,
+                    'widgets/webnubs-widget-container.js' => 2,
+                    default => 1,
+                },
             ]);
         }
 

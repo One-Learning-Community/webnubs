@@ -13,9 +13,9 @@ use Illuminate\Database\Seeder;
  *
  *     php artisan db:seed --class=MixedFrameworksDemoSeeder
  *
- * As in `unit-review`, the structure lives on the container's entry and its config is the JSON
- * object {} (a stdClass; a PHP [] would encode as an array). The solid step is gated on the Lit
- * step having been answered.
+ * As in `unit-review`, the children, labels, policies and gate live on the container's entry,
+ * and its config places the two slots in order (ENVELOPE-048). The solid step is gated on the
+ * Lit step having been answered.
  */
 class MixedFrameworksDemoSeeder extends Seeder
 {
@@ -36,8 +36,9 @@ class MixedFrameworksDemoSeeder extends Seeder
                 [
                     'widgetId' => 'mixed-steps',
                     'module' => 'widgets/webnubs-widget-container.js',
-                    'configVersion' => 1,
-                    'config' => new \stdClass,
+                    'configVersion' => 2,
+                    // Where each step goes: the slots below, in the same order (ENVELOPE-048).
+                    'config' => ['steps' => [['slot' => 'lit-step'], ['slot' => 'solid-step']]],
                     'slots' => [
                         ['slotId' => 'lit-step', 'childWidgetId' => 'mixed-lit-true-false', 'label' => 'Built with Lit'],
                         ['slotId' => 'solid-step', 'childWidgetId' => 'mixed-solid-true-false', 'label' => 'Built with Solid'],

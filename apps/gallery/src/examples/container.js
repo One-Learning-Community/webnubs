@@ -4,6 +4,9 @@ import trueFalse from './true-false.js';
 
 const config = (examples, id) => examples.examples.find((example) => example.id === id).config;
 
+/** The stepper's own settings: one step per slot, in order (config revision 2, ENVELOPE-048). */
+const steps = { steps: [{ slot: 'step-lookup' }, { slot: 'step-connection' }, { slot: 'step-confidence' }] };
+
 /** The three steps, in order. The container shows one at a time, starting from the first. */
 const children = (firstSeed) => [
   {
@@ -38,14 +41,14 @@ export default {
     {
       id: 'container/fresh',
       label: 'Fresh',
-      config: {},
+      config: steps,
       children: children(),
       expect: { present: ['[part~="step-heading"]'], absent: ['[part~="verdict"]'] },
     },
     {
       id: 'container/first-step-answered',
       label: 'First step answered',
-      config: {},
+      config: steps,
       // The container keeps no state of its own and always opens on its first step, so the
       // answered step goes first to be seen on load.
       children: children({ v: 1, s: ['ip'], a: 1, d: 1, h: 1 }),

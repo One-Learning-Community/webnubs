@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Casts\AsContentWidgets;
+use App\Casts\AsJsonObject;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use stdClass;
 
 /**
  * A piece of authored content. INERT JSON — never a code carrier.
@@ -21,10 +23,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property list<array{widgetId: string, module: string, config: mixed, configVersion: int}> $widgets
  *                                                                                                     `config` is exactly as authored: a JSON object is a stdClass, a JSON array a list (AsContentWidgets)
  *                                                                                                     THE PUBLISHED ENVELOPE: the only list the render path, the state and event routes, the operator page and the conformance tier read
- * @property list<array<string, mixed>>|null $draft_widgets the composition page's working copy (quick task 260928-g4h, R2): null when
+ * @property list<array<string, mixed>>|null $draft_widgets the author page's working copy (R2): null when
  *                                                          nothing is pending, `[]` for a draft with no widgets. Read and written ONLY
  *                                                          through authoringWidgets(), hasDraft(), replaceAuthoringWidgets(),
  *                                                          writeDraft(), publishDraft() and discardDraft(), and by App\Grout\Authoring\ContentComposer.
+ * @property stdClass|null $metadata the published envelope's metadata (`assets` and the rest), object mode
+ * @property stdClass|null $draft_metadata the draft's metadata; meaningful only while a draft exists
  */
 class ContentInstance extends Model
 {
@@ -32,7 +36,7 @@ class ContentInstance extends Model
      * `draft_widgets` is fillable for ContentComposer::create alone, which builds every value it
      * passes; no request array ever reaches fill() or create() (T-g4h-09).
      */
-    protected $fillable = ['public_id', 'title', 'schema_version', 'conformance', 'widgets', 'draft_widgets'];
+    protected $fillable = ['public_id', 'title', 'schema_version', 'conformance', 'widgets', 'draft_widgets', 'metadata', 'draft_metadata'];
 
     /**
      * Conformance content exists only where `grout.conformance.enabled` is strictly true (D-08).
@@ -60,6 +64,8 @@ class ContentInstance extends Model
             'widgets' => AsContentWidgets::class,
             // The same cast, so a draft's `{}` config survives exactly as `widgets`' does (L11).
             'draft_widgets' => AsContentWidgets::class,
+            'metadata' => AsJsonObject::class,
+            'draft_metadata' => AsJsonObject::class,
         ];
     }
 
@@ -77,6 +83,12 @@ class ContentInstance extends Model
     public function authoringWidgets(): array
     {
         return $this->draft_widgets ?? $this->widgets;
+    }
+
+    /** The metadata an author edits: the draft's while a draft exists, otherwise the published. */
+    public function authoringMetadata(): ?stdClass
+    {
+        return $this->hasDraft() ? $this->draft_metadata : $this->metadata;
     }
 
     /** Whether composition changes are pending that learners do not see yet. */
@@ -106,9 +118,10 @@ class ContentInstance extends Model
      *
      * @param  list<array<string, mixed>>  $widgets
      */
-    public function writeDraft(array $widgets): void
+    public function writeDraft(array $widgets, ?stdClass $metadata = null): void
     {
         $this->draft_widgets = $widgets;
+        $this->draft_metadata = $metadata;
     }
 
     /**
@@ -121,13 +134,16 @@ class ContentInstance extends Model
             return;
         }
         $this->attributes['widgets'] = $this->attributes['draft_widgets'];
+        $this->attributes['metadata'] = $this->attributes['draft_metadata'] ?? null;
         $this->draft_widgets = null;
+        $this->draft_metadata = null;
     }
 
     /** Discard: clear the draft; the published copy is untouched. The caller saves. */
     public function discardDraft(): void
     {
         $this->draft_widgets = null;
+        $this->draft_metadata = null;
     }
 
     /**

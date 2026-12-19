@@ -3,6 +3,7 @@
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\Grout\AuthorController;
 use App\Http\Controllers\Grout\CompositionController;
+use App\Http\Controllers\Grout\WidgetTypeController;
 use App\Http\Controllers\Grout\OperatorController;
 use App\Http\Controllers\Grout\WidgetThemeController;
 use App\Http\Middleware\AuthoringEnabled;
@@ -30,37 +31,21 @@ Route::middleware([PlayerPolicyHeader::class.':inline', AuthoringEnabled::class]
     Route::get('/author', [CompositionController::class, 'index'])->name('author.index');
     // The Widgets page: the host's theme per installed widget (WidgetThemeController).
     Route::get('/author/widgets', [WidgetThemeController::class, 'index'])->name('author.widgets');
-    Route::get('/author/content/{content}', [CompositionController::class, 'show'])->name('author.compose');
-    Route::get('/author/content/{content}/containers/{widget}', [CompositionController::class, 'container'])
-        ->where('widget', '.+')
-        ->name('author.container');
-    // The author page (D-05).
-    Route::get('/author/content/{content}/widgets/{widget}', [AuthorController::class, 'show'])
-        ->where('widget', '.+')
-        ->name('author.widget.show');
+    // The author page: one editor on the whole content instance (nested containers, part 2).
+    Route::get('/author/content/{content}', [AuthorController::class, 'show'])->name('author.compose');
 });
 
-// The author page's save (D-08) and the composition operations. JSON, not pages, so outside the
+// The author page's save (the whole document), the editor's widget types, and create, publish and
+// discard. JSON, not pages, so outside the
 // CSP group; in the web group for the session and CSRF. Off unless enabled (D-10). The authoring
 // files are webnubs/laravel's route under /author/files, registered by config/webnubs.php `authoring`.
 Route::middleware(AuthoringEnabled::class)->group(function () {
-    Route::put('/author/content/{content}/widgets/{widget}', [AuthorController::class, 'update'])
-        ->middleware('throttle:grout')
-        ->where('widget', '.+')
-        ->name('author.widget.update');
-
-    // The composition operations (quick task 260928-g4h). JSON, throttled like the save. A
-    // widgetId travels in the body, never in these URLs.
     Route::middleware('throttle:grout')->group(function () {
+        Route::put('/author/content/{content}', [AuthorController::class, 'save'])->name('author.content.save');
+        Route::get('/author/widget-type', WidgetTypeController::class)->name('author.widget-type');
         Route::post('/author/content', [CompositionController::class, 'store'])->name('author.content.store');
-        Route::post('/author/content/{content}/widgets', [CompositionController::class, 'add'])->name('author.compose.add');
         Route::post('/author/content/{content}/publish', [CompositionController::class, 'publish'])->name('author.compose.publish');
         Route::post('/author/content/{content}/discard', [CompositionController::class, 'discard'])->name('author.compose.discard');
-        Route::post('/author/content/{content}/move', [CompositionController::class, 'move'])->name('author.compose.move');
-        Route::post('/author/content/{content}/duplicate', [CompositionController::class, 'duplicate'])->name('author.compose.duplicate');
-        Route::post('/author/content/{content}/rename', [CompositionController::class, 'rename'])->name('author.compose.rename');
-        Route::post('/author/content/{content}/remove', [CompositionController::class, 'remove'])->name('author.compose.remove');
-        Route::put('/author/content/{content}/container', [CompositionController::class, 'updateContainer'])->name('author.compose.container');
         Route::put('/author/widgets/theme', [WidgetThemeController::class, 'update'])->name('author.widgets.theme');
     });
 });

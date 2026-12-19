@@ -69,10 +69,9 @@ class DemoContentSeeder extends Seeder
         ]);
 
         // One first-party container holding a first-party MCQ, the third-party webnubs-estimate
-        // nub and a short answer. The structure lives on the container's ENTRY (§11,
-        // ENVELOPE-031..035), never in its config: the container's form schema declares no
-        // properties, so its config is the JSON object {} — a stdClass, because a PHP []
-        // would encode as a JSON array and fail that schema.
+        // nub and a short answer. Which child fills each slot, its label, the policies and the
+        // gates live on the container's ENTRY (§11, ENVELOPE-031..035); its config places the
+        // slots, one step per slot in the same order (FORM-056, ENVELOPE-048).
         ContentInstance::updateOrCreate(['public_id' => 'unit-review'], [
             'title' => 'Unit review',
             'schema_version' => 1,
@@ -80,8 +79,9 @@ class DemoContentSeeder extends Seeder
                 [
                     'widgetId' => 'unit-review-steps',
                     'module' => 'widgets/webnubs-widget-container.js',
-                    'configVersion' => 1,
-                    'config' => new \stdClass,
+                    'configVersion' => 2,
+                    // Where each step goes: the slots below, in the same order (ENVELOPE-048).
+                    'config' => ['steps' => [['slot' => 'check'], ['slot' => 'estimate'], ['slot' => 'reflect']]],
                     'slots' => [
                         ['slotId' => 'check', 'childWidgetId' => 'unit-review-oxygen', 'label' => 'Which gas plants release'],
                         ['slotId' => 'estimate', 'childWidgetId' => 'unit-review-hours-per-week', 'label' => 'Hours in a week'],

@@ -24,8 +24,9 @@ class NestedDemoSeeder extends Seeder
                 [
                     'widgetId' => 'nested-lesson',
                     'module' => 'widgets/webnubs-widget-container.js',
-                    'configVersion' => 1,
-                    'config' => (object) [],
+                    'configVersion' => 2,
+                    // Where each step goes: the slots below, in the same order (ENVELOPE-048).
+                    'config' => ['steps' => [['slot' => 'warm-up'], ['slot' => 'watch'], ['slot' => 'recap']]],
                     'slots' => [
                         ['slotId' => 'warm-up', 'childWidgetId' => 'nested-warm-up', 'label' => 'Warm up'],
                         ['slotId' => 'watch', 'childWidgetId' => 'nested-video', 'label' => 'Watch and check in'],
@@ -52,15 +53,19 @@ class NestedDemoSeeder extends Seeder
                 [
                     'widgetId' => 'nested-video',
                     'module' => 'widgets/webnubs-widget-video.js',
-                    'configVersion' => 1,
+                    'configVersion' => 2,
                     'config' => [
                         'provider' => 'youtube',
                         'videoId' => 's8ycVQ5jWMo',
                         'title' => 'NASA eClips: Our World, Plants in Space',
+                        'intermissions' => [
+                            ['at' => 30, 'slot' => 'light'],
+                            ['at' => 90, 'slot' => 'quiz'],
+                        ],
                     ],
                     'slots' => [
-                        ['slotId' => 'light', 'childWidgetId' => 'nested-light', 'label' => 'What plants need', 'at' => 30],
-                        ['slotId' => 'quiz', 'childWidgetId' => 'nested-quiz', 'label' => 'A two-question quiz', 'at' => 90],
+                        ['slotId' => 'light', 'childWidgetId' => 'nested-light', 'label' => 'What plants need'],
+                        ['slotId' => 'quiz', 'childWidgetId' => 'nested-quiz', 'label' => 'A two-question quiz'],
                     ],
                     ...$policies,
                     'gates' => [
@@ -82,8 +87,9 @@ class NestedDemoSeeder extends Seeder
                 [
                     'widgetId' => 'nested-quiz',
                     'module' => 'widgets/webnubs-widget-container.js',
-                    'configVersion' => 1,
-                    'config' => (object) [],
+                    'configVersion' => 2,
+                    // Where each step goes: the slots below, in the same order (ENVELOPE-048).
+                    'config' => ['steps' => [['slot' => 'leds'], ['slot' => 'gas']]],
                     'slots' => [
                         ['slotId' => 'leds', 'childWidgetId' => 'nested-leds', 'label' => 'Light for growing'],
                         ['slotId' => 'gas', 'childWidgetId' => 'nested-gas', 'label' => 'What plants give off'],

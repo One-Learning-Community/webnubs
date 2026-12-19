@@ -19,7 +19,7 @@ return [
     |                      bytes (`webnubs:install`)
     |   studio/<build>/    immutable, one directory per author-page build
     |                      (`grout:studio`)
-    |   compose.js         shipped with the app, served as `?v=<digest>`
+    |   author-index.js    shipped with the app, served as `?v=<digest>`
     |
     | The same directory is the base URL of the "primary" origin handed to the
     | viewer.

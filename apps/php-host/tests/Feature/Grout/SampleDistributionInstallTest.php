@@ -75,10 +75,13 @@ class SampleDistributionInstallTest extends TestCase
         $path = "widgets/webnubs-widget-{$widget}.js";
         $row = InstalledModule::where('path', $path)->sole();
         $this->assertSame($module, $row->source);
-        $this->assertSame(1, $row->config_version);
+        // Each widget's own revision, from its form schema (the stepper is at 2 since it places its steps with slot fields).
+        $this->assertSame(json_decode((string) file_get_contents(config('grout.workspace')."/widgets/{$widget}/form-schema.json"))->configVersion, $row->config_version);
         $this->assertSame([], $row->custom_field_tags);
+        // A widget past its first revision ships its upgrade steps too.
+        $migrations = $row->config_version > 1 ? ['migrations '] : [];
         $this->assertEqualsCanonicalizing(
-            ['element-manifest ', 'form-schema ', 'catalog en'],
+            ['element-manifest ', 'form-schema ', 'catalog en', ...$migrations],
             $row->files->map(fn (InstalledModuleFile $f) => "{$f->role->value} {$f->locale}")->all(),
         );
 
@@ -89,7 +92,7 @@ class SampleDistributionInstallTest extends TestCase
         [$exit, $output] = $this->install(['--manifest' => "{$this->base}/{$widget}.json"], $from);
 
         $this->assertSame(0, $exit, $output);
-        $this->assertSame(4, substr_count($output, '| verified |'), $output);
+        $this->assertSame(4 + count($migrations), substr_count($output, '| verified |'), $output);
         $this->assertStringNotContainsString('recorded', $output);
         foreach (InstalledModuleFile::all() as $f) {
             $this->assertTrue($f->integrity->matchesFile("{$this->authoring}/{$f->stored_path}"), $f->stored_path);

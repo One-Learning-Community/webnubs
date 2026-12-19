@@ -66,7 +66,7 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        // Page scripts that ship with this app (compose.js), versioned by their bytes.
+        // Page scripts that ship with this app (author-index.js), versioned by their bytes.
         $this->app->scoped(HostAsset::class, fn () => new HostAsset(
             public_path(config('grout.public_path')),
             asset(config('grout.public_path')),

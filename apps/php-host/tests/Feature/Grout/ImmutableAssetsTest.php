@@ -226,18 +226,18 @@ class ImmutableAssetsTest extends TestCase
     #[Test]
     public function a_host_asset_url_carries_its_digest_and_a_deploy_changes_it(): void
     {
-        file_put_contents("{$this->root}/compose.js", 'export {};');
+        file_put_contents("{$this->root}/author-index.js", 'export {};');
         $assets = new HostAsset($this->root, 'https://host.test/grout');
 
         $this->assertSame(
-            'https://host.test/grout/compose.js?v='.substr(hash('sha256', 'export {};'), 0, 16),
-            $assets->url('compose.js'),
+            'https://host.test/grout/author-index.js?v='.substr(hash('sha256', 'export {};'), 0, 16),
+            $assets->url('author-index.js'),
         );
 
-        file_put_contents("{$this->root}/compose.js", 'export {}; // deployed');
+        file_put_contents("{$this->root}/author-index.js", 'export {}; // deployed');
         $this->assertSame(
-            'https://host.test/grout/compose.js?v='.substr(hash('sha256', 'export {}; // deployed'), 0, 16),
-            (new HostAsset($this->root, 'https://host.test/grout'))->url('compose.js'),
+            'https://host.test/grout/author-index.js?v='.substr(hash('sha256', 'export {}; // deployed'), 0, 16),
+            (new HostAsset($this->root, 'https://host.test/grout'))->url('author-index.js'),
         );
     }
 

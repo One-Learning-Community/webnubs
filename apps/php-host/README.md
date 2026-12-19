@@ -3,7 +3,7 @@
 A Laravel 13 app that installs widget modules with install-time verification and serves them
 through the WebNubs viewer. The learner side (the pages' player, the state, events, incidents and
 token endpoints, the runtime and player installs) is `webnubs/laravel`'s learner delivery; this app
-binds three seams to it and adds authoring, composition and an operator page on top. Verified end to end on 2026-09-22: one MCQ rendered, Markdown
+binds three seams to it and adds authoring and an operator page on top. Verified end to end on 2026-09-22: one MCQ rendered, Markdown
 parsed, `mounted 1 of 1`.
 
 **This is scaffolding, not a reference.** It was written with Claude, as scaffolding for
@@ -44,9 +44,9 @@ with SubtleCrypto, which only works in a secure context.
 After pulling a change that adds tables or columns, run `php artisan migrate` again. The
 persistence tables arrived that way, and so did the widget registry's tables
 (`webnubs_installed_modules` and `webnubs_installed_module_files`, from `webnubs/laravel`'s own
-migration; see Authoring inputs), and the composition page's
-working copy (migration `2026_09_28_000003`: a nullable `content_instances.draft_widgets`; see
-Composing content). Then run
+migration; see Authoring inputs), and the author page's
+working copy (migration `2026_09_28_000003`: a nullable `content_instances.draft_widgets`, and
+`2026_12_18_000001`: nullable `metadata` and `draft_metadata`; see The author page). Then run
 `php artisan webnubs:runtime` and `php artisan webnubs:player` once each (see Run it), or every
 page answers 503 until you do, and `php artisan grout:studio` once, or the author page answers 503
 until you do. Both prebuilt sets also install from the tarballs `pnpm pack` makes, with
@@ -64,7 +64,7 @@ bytes. A browser or a cache that keeps a URL forever is then never wrong about i
 | `/grout/player/<build>/<file>.js` | The player: `boot.js`, `frame-boot.js`, the adapters, `grout-embed.js` (`webnubs:player`) | Never. A new build gets a new directory |
 | `/grout/studio/<build>/studio.js`, `studio.css` | The author page's Vue entry (`grout:studio`) | Never. A new build gets a new directory |
 | `/author/files/<module>/<role>/<locale>/<hex16>` | An installed form schema, catalog or migrations entry, for the author page only | Never. The digest is the stored file's |
-| `/grout/compose.js?v=<hex16>` | The composition pages' script, which ships with this app | Only the query, when the file's bytes change |
+| `/grout/author-index.js?v=<hex16>` | The author content list's script, which ships with this app | Only the query, when the file's bytes change |
 
 **How the names are computed.**
 
@@ -74,7 +74,7 @@ bytes. A browser or a cache that keeps a URL forever is then never wrong about i
   in `strcmp` order of their relative path, each as `<path> NUL <byte length> NUL <bytes>`. The
   lengths and NULs make the input unambiguous, so two different sets cannot hash the same input.
 - A host asset's `v` is the first 16 hex of the sha256 of the file, computed per request by
-  `HostAsset` (today only `compose.js`).
+  `HostAsset` (today only `author-index.js`).
 
 **`runtime.json` and `player.json`.** `webnubs:runtime <dir>` and `webnubs:player <dir>` (or
 `--archive=<tarball> --integrity=<value>`, for a server with no workspace) verify a prebuilt set
@@ -281,30 +281,38 @@ the record, and its `configVersion` with them. Reinstall a sample with the expor
 
 ## The author page
 
-`/author/content/{content}/widgets/{widget}` edits ONE widget entry's config in an existing
-content instance, in the WebNubs editor (`@webnubs/editor`'s `WebNubsEditor`, imported from its
-built `dist/` as any host would), which previews it through the runtime viewer, and publishes it.
-The page itself is the editor, a Publish button that asks the editor's `check()` and then PUTs,
-and this host's sentence for each of its server's refusals, handed back to the editor as
-`problems`. Adding, ordering and removing widgets, and containers'
-slots, are the composition page's (see Composing content).
+`/author/content/{content}` is the one page for building a content instance. It mounts the
+WebNubs editor (`@webnubs/editor`, imported from its built `dist/` as any host would) on the whole
+document: every widget in order, each one's config, and every container's slots, children and
+grandchildren included. The editor previews it through the runtime viewer. The page saves a draft
+and publishes it. There is no separate page for adding, ordering or removing widgets, and none
+for one widget or one container: the editor does all of it.
 
-**It edits the authoring copy.** That is the composition draft when one exists
-(`ContentInstance::authoringWidgets`), and otherwise the published `widgets`, exactly as before
-drafts existed. So an entry added by composition can be opened and configured before it is ever
-published, and a save under a pending draft joins the draft instead of overwriting what learners
-see; the page then says so, with a link to the composition page, and learners see the edit only
-after Publish. With no draft, a save writes `widgets` in one UPDATE, as it always did. The
-conformance tier's authoring adapter creates its content with no draft, so it is unaffected.
+`/author` is the content list in front of it. It shows every content instance (never conformance
+content) with its title, how many widgets are published and whether a draft is pending, and links
+to each one's author page. "New content" takes a title and a "Starts with" widget, any installed
+widget that has a form schema, and Copy duplicates one row. The learner's content page links one
+"Edit this content (unauthenticated, local)" link to the author page.
+
+**It edits the authoring copy.** That is the draft when one exists
+(`ContentInstance::authoringWidgets` and `authoringMetadata`), and otherwise the published
+`widgets` and `metadata`. A save writes the draft only: `content_instances.draft_widgets` and
+`draft_metadata`, created from the published copy on first use (null means nothing is pending).
+Learners keep seeing `widgets` until Publish. Publish copies both columns across in one
+transaction and clears the draft; Discard clears it. The render path, the state, event and
+incident routes, the operator page and the conformance tier read `widgets` only, and
+`CompositionTest` fails if anything under `app/` other than `ContentInstance` and
+`ContentComposer` names `draft_widgets`.
+
+A draft may be unfinished. A required field with no value is saved, and refused at Publish
+(MIGRATE-044).
 
 **It is on only where authoring is enabled.** `config('grout.authoring.enabled')` must be
 strictly `true`. It defaults to true only when `APP_ENV` is `local`, and
-`GROUT_AUTHORING_ENABLED=true|false` overrides it. Otherwise every author route (the page, its
-save and its files) answers 404, and content pages carry no author links. There is no
-authentication: the page says it is an unauthenticated local authoring surface, and anyone who
-can reach the host can change its content through it. With authoring on, each content page
-lists `Edit {widgetId} (unauthenticated, local)` for every entry whose module was installed with
-a form schema, read from `webnubs_installed_modules.config_version` alone.
+`GROUT_AUTHORING_ENABLED=true|false` overrides it. Otherwise every author route (the list, the
+page, its save, the widget types and its files) answers 404, and content pages carry no author
+link. There is no authentication: the page says it is an unauthenticated local authoring surface,
+and anyone who can reach the host can change its content through it.
 
 **`grout:studio`.** It publishes an immutable, content-addressed build, as the runtime's are. Node runs
 `scripts/build-studio.mjs` from the workspace root, building `resources/studio/main.js` (a small
@@ -327,62 +335,154 @@ needs `node` and the workspace, with `pnpm install` run there.
 
 | Route | What it is |
 |---|---|
-| `GET /author/content/{content}/widgets/{widget}` | The page, under the same CSP middleware as every page. 404 when the entry does not exist or its module has no form schema (FORM-001); 503 naming the command without a studio build |
-| `PUT /author/content/{content}/widgets/{widget}` | The save. CSRF-protected, `throttle:grout` |
+| `GET /author` | The content list, with "New content" and a Copy form per row. Its one script is `author-index.js` |
+| `GET /author/content/{content}` | The author page, under the same CSP middleware as every page. 503 naming the command without a studio build |
+| `PUT /author/content/{content}` | The save: `{content: {widgets, metadata?}}`. CSRF-protected, `throttle:grout` |
+| `GET /author/widget-type?module=` | The editor's `loadWidget`: one widget type's installed facts. `module` is a module URL or a bare logical path |
+| `POST /author/content` | `{title, module}` creates content starting with one root widget of that module; `{title, copyOf}` copies one |
+| `POST /author/content/{content}/publish` | `{}`: checks the draft and makes it what learners see |
+| `POST /author/content/{content}/discard` | `{}` |
 | `GET /author/files/{module}/{role}/{locale}/{digest}` | An authoring file, by identity |
+
+The JSON routes are `throttle:grout`. A widgetId never travels in a URL.
 
 **The page.** Its CSP header is the content page's, apart from the nonce: `script-src` carries
 neither `'unsafe-eval'` nor `'unsafe-inline'`. Its import map is the render path's own, nonced.
 Its one module script is `grout/studio/<build>/studio.js`. It carries one inert
 `<script type="application/json" id="grout-author-data">` block:
 
-- `content {contentInstanceId, title}`;
-- `widget {widgetId, module, config, configVersion}`, the entry as stored (`{}` stays `{}`);
-- `module {path, configVersion, customFieldTags}`, the install record's facts;
-- `files {formSchema, catalog, migrations}`, digest-bearing `/author/files/...` URLs, a URL or
-  null for the catalog of the active locale and for the migrations entry;
+- `title`;
+- `content {widgets, metadata?}`, the authoring copy as stored (`{}` stays `{}`). An entry whose
+  module is stored as a bare logical path is pinned to `{url, integrity}` first, in the hex
+  spelling, because that is the only spelling the runtime viewer verifies
+  (`EditorModuleReference`);
+- `widgetTypes [{module, name, package, container}]`, every installed widget with a form schema
+  except the conformance probe, by name. `module` is the module's URL and `container` is true
+  when its form schema has a slot field;
 - `locale` (the app locale, which is also `<html lang>` and so the viewer's `contentLanguage`);
-- `save {url, csrfToken}`, `contentUrl`;
-- `preview {origins, manifest, content}`, what the preview hands the viewer.
+- `preview {origins, manifest, tokens, contentInstanceId}`, what the preview hands the viewer. It
+  covers every current module, so a widget type added in the editor previews, and any older
+  version an entry is pinned to. There is no MIGRATE-035 comparison: the editor is where an
+  entry is migrated;
+- `save {url, csrfToken}`, `publish {url}`, `widgetTypeUrl` and `contentUrl`.
 
-On open the page fetches the form schema and catalog, imports a migrations entry if there is one
-(same origin only), and runs `@webnubs/migrate`'s chain from the entry's `configVersion` to the
-installed schema's (MIGRATE-033). FormRoot's notice reports the applied chain (MIGRATE-046).
-Field labels resolve through the studio's resolver: the widget's catalog for the active locale,
-then the key verbatim (FORM-031..034; there is no override catalog). The page does not refuse an
-entry at another `configVersion`; the render path does (MIGRATE-035), and this is where such an
-entry is migrated.
+The page has two buttons, Save draft and Publish content. Both ask the editor's `check()` first,
+which opens no request when it refuses: it lists each problem against its field and moves focus
+there. `check()` includes each widget's own `checkConfig` (LIFECYCLE-031), so a config the widget
+would refuse is caught before anything is sent. Then both save the whole document. Publish then
+posts to the publish route. A server refusal is listed by field label, and activating one moves
+focus to its control.
 
-**The widget's own check.** Before anything is sent, the page asks the widget itself
-(LIFECYCLE-031 in the element contract). It loads the entry's class through the runtime viewer's
-`loadWidgetClasses`, by the same reference rules, install gate and verified registration the
-preview mounts it with, and passes `WidgetClass.checkConfig` to FormRoot as `checkConfig`. FormRoot
-asks it at publish, after its own gates, and lists each problem against the field its pointer
-names: fill-in-the-blanks with `{fence}` is refused at the passage, with the `{{answer}}` syntax.
-A widget that declares no check is not refused. A class that cannot be loaded, a check that
-throws, or one still loading refuses with a reason rather than publishing unchecked. The server's
-checks below are unchanged; it cannot run widget code.
+**`loadWidget`.** `GET /author/widget-type?module=` answers, for the module named:
 
-**The save.** The body is exactly `{"config": ..., "configVersion": <int>}`, decoded in object
-mode. The server decides in this order, and each refusal writes nothing:
+- `module {path, configVersion, customFieldTags, reference {url, integrity}}`, the install
+  record's facts;
+- `files {formSchema, catalog, migrations}`, same-origin digest URLs under `/author/files/`, a URL
+  or null for the catalog of the active locale and for the migrations entry;
+- `tokens`, the widget's theming tokens with the host's values, or null.
 
-1. over 1 MiB: 413; not JSON, nested deeper than 64, not exactly those two keys, or a
-   `configVersion` that is not an integer: 422 `{"ok":false,"reason":"malformed"}`;
-2. a `configVersion` other than the installed schema's: 200 `config-version` (MIGRATE-037);
-3. needs-attention, with the studio's own `deriveNeedsAttention`: 200 `needs-attention` (MIGRATE-044);
-4. validation, with `@webnubs/content-validate`, the validator the browser uses: 200 `invalid` (FORM-026);
-5. one transaction: the row re-read, the one entry's `config` and `configVersion` replaced in
-   one literal, saved through `AsContentWidgets` in one UPDATE. The answer is exactly
-   `{"ok":true}`.
+An unknown module, or one installed without a form schema, is a 404. The editor imports a
+migrations entry itself (same origin only) and runs `@webnubs/migrate`'s chain from an entry's
+`configVersion` to the installed schema's (MIGRATE-033). Field labels resolve through the widget's
+catalog for the active locale, then the key verbatim (FORM-031..034; there is no override
+catalog). The page does not refuse an entry at another `configVersion`; the render path does
+(MIGRATE-035), and the editor is where such an entry is migrated.
 
-Steps 3 and 4 run in PHP (`ContentCheck`): `webnubs/laravel`'s `NeedsAttention` and
-`SettingsCheck`, which reach the browser's verdicts (`spec/cases/settings/`), against the form
-schema's bytes re-verified against the install record. A form schema that is not a JSON object, or
-schema bytes that no longer match, answer 503
-`{"ok":false,"reason":"unavailable"}`. A refusal is `{"ok":false,"reason":...,"problems":[{"pointer","message"}]}`.
-A missing CSRF token, or `Sec-Fetch-Site: cross-site`, answers 419. The page lists each refused
-field by its catalog label; activating one moves focus to its control. Two authors saving one
-entry: the last write wins.
+**The save.** The body is exactly `{"content": {"widgets": [...], "metadata": {...}}}`, with
+`metadata` optional, decoded in object mode. `ContentComposer::save` re-reads the row inside one
+transaction and checks the whole document, in this order. Each refusal writes nothing.
+
+1. The host's own rules: each entry's keys are a subset of the nine allowed ones
+   (`widgetId`, `module`, `config`, `configVersion`, `slots`, `aggregationPolicy`,
+   `unattemptedChildPolicy`, `gates`, `tokens`), with the first four present (anything else is
+   `ENVELOPE-028`, and its message names `ENVELOPE-027` for `order`, `index` or `position`); a
+   non-empty string widgetId (`ENVELOPE-007`); an installed module that is not the conformance
+   probe (`host:module-not-installed`, `host:probe-module`); an integer `configVersion` of at
+   least 1 (`ENVELOPE-029`); policies and gates only on an entry with `slots`
+   (`host:container-keys-without-slots`); `tokens` of the right shape (`TokenShape`, ENVELOPE-036);
+   and the container rules under Containers below.
+2. `StructureCheck`, which runs `webnubs/laravel`'s `EnvelopeCheck`: the structure faults of
+   `ENVELOPE-042` (a duplicate widgetId or slotId; a dangling, doubly claimed or self-claimed
+   child; containers holding one another in a ring), the gate faults of `ENVELOPE-043` and the gate
+   grammar (`ENVELOPE-035`, `CONTAINER-028`), and each container's agreement with its slot
+   fields (`ENVELOPE-048`, from the slot fields recorded at install, FORM-058). The same verdicts
+   as content-validate and the viewer's `checkGates`, held to `spec/cases/envelope/`, so the host
+   refuses what the learner page would refuse.
+3. Each entry's settings, in PHP (`ContentCheck`): its `configVersion` is its module's installed
+   one (`MIGRATE-035`), and the browser's validator accepts its config (`FORM-055`). These are
+   `webnubs/laravel`'s `NeedsAttention` and `SettingsCheck`, which reach the browser's verdicts
+   (`spec/cases/settings/`), against the form schema's bytes re-verified against the install
+   record. A module installed without a form schema is skipped.
+
+The answer is HTTP 200 `{"ok":true}`, or `{"ok":false,"reason":"invalid","rule":...,"message":...,
+"problems":[{rule, pointer, message, widgetId?}]}`. Pointers are whole-document ones, such as
+`/widgets/3/config/title`. The agreement rules are named `envelope:<code>`, such as
+`envelope:config-slot-missing`. A 4xx is only a request that is not a save: 404 (authoring off,
+unknown content, or conformance content, which is never edited), 413 over 1 MiB, 419 no CSRF
+token or `Sec-Fetch-Site: cross-site`, 422 `{"ok":false,"reason":"malformed"}` for invalid JSON,
+nesting deeper than 64, or a body that is not exactly that shape. A check that cannot run, times
+out or answers something unexpected writes nothing and answers 503
+`{"ok":false,"reason":"unavailable"}`. Two authors saving one content instance: the last write
+wins.
+
+**Publish.** `POST /author/content/{content}/publish` takes exactly `{}`. It re-checks the whole
+draft: everything a save checks, and also MIGRATE-044, that no entry needs attention. Every problem
+across every entry is listed. With none, the draft's bytes (widgets and metadata) become the
+published ones in one transaction. With no draft it is a no-op. The answer is `{"ok":true}` or the
+same refusal shape as the save. The server does not run widget code; the widgets' own check is the
+editor's, in the browser (LIFECYCLE-031). A client that posts `{}` directly skips it, and the
+widget then refuses the content at render, as it always did.
+
+**Create and copy.** Create mints a fresh `contentInstanceId` from the title (ENVELOPE-006,
+ENVELOPE-010), publishes nothing, and starts a draft of one root entry from the chosen module: a
+legible generated widgetId, its `{url, integrity}` reference, config `{}` at the installed
+`configVersion`, and for a container `slots: []` with no policies, which the editor asks the
+author to choose (ENVELOPE-033, ENVELOPE-034). That first entry is unfinished by design and is
+not checked until the first save. A title is refused (`host:title`) when it is blank, over 200
+characters, or carries a control character. The probe and an uninstalled path are refused as a
+root. Content with nothing published is not on the learner index. The answer is
+`{"ok":true,"url":<the new author page>}`.
+
+Copy (`copyOf`) mints a fresh `contentInstanceId`, keeps every widgetId, and puts the source's
+authoring copy and metadata in the new draft; nothing is published and no learner state is
+copied. State is keyed by the (content, widgetId) pair, so the same ids in a new instance collide
+with nothing. Missing or conformance content is `host:no-such-content`. The copy is checked whole
+before it is written.
+
+A generated id (the root widget's, and the content's own from its title) is a slug cut to 40
+characters, then `-` and four characters starting with a letter, such as `seconds-per-day-7k2q`
+(`WidgetIds`). The save does not apply that class's id policy to ids an author types in the
+editor.
+
+**Containers.** A container is a module whose form schema has a slot field (FORM-056). The host
+reads that from the slot fields it recorded at install, never from a manifest. The entry carries
+the structure: `slots` (a list of objects with exactly `slotId`, `childWidgetId` and `label`),
+the two policies and the gates. The container's config carries where each slot goes, and the two
+name the same slots in the same order (ENVELOPE-048). Every save checks:
+
+- `slots` is a list of objects with exactly those three keys, the first two non-empty strings
+  (`ENVELOPE-031`); another key, a retired `at` among them, is `ENVELOPE-028`;
+- the label is ENVELOPE-032's "non-empty string of plain text", read here as at least one
+  non-whitespace character, no control character or U+2028/U+2029, and at most 200 characters
+  (`ENVELOPE-032`);
+- `aggregationPolicy` is `mean`, `all-or-nothing` or `best-of`; `weighted` is refused by name
+  (`CONTAINER-008`), because nothing authors a weight and the reference viewer replaces a weighted
+  container's whole layout with a notice; anything else is `ENVELOPE-033`;
+- `unattemptedChildPolicy` is `exclude-from-denominator` or `count-as-zero` (`ENVELOPE-034`);
+- `gates` is a list (`ENVELOPE-035`), and the viewer's `checkGates` decides the rest: exactly four
+  keys, both slots declared, a slot never gated on itself, an aspect of `attempted`, `responded`
+  and `complete`, a boolean `equals`, and one gate per slot.
+
+A container may hold a container, and containers holding one another in a ring are refused
+(`ENVELOPE-047`). Slots have no time and the protocol has no `slotTiming`: a widget that wants
+times, as the video does for its intermissions, keeps them in its own config.
+
+**Learner state.** Nothing here reads or writes a state, event or incident row. Removing a widget in the editor and publishing
+leaves its stored rows where they are: the operator page marks each such row as belonging to a
+widget no longer in the content, kept rather than deleted. Those rows still count toward the
+whole-attempt total (StateStore measures every stored row), because changing that measure would
+change STATE behaviour the conformance tier grades; the operator page says so. A rename in the
+editor leaves the widget's stored state under the old id.
 
 **The files.** `AuthoringFileController` finds a file by (installed module id, role, locale) and
 never builds a path from the request. The role is `form-schema`, `catalog` or `migrations`; the
@@ -400,34 +500,33 @@ standalone mode: learner state and telemetry stay in memory, and nothing reaches
 `/grout/events` or `/grout/incidents`. The viewer logs `[viewer] no adapter was supplied` with
 `console.error` on each render; that is its documented operator diagnostic. The preview shows
 only a document that validates whole, updates 300 ms after edits go quiet, keeps the last
-renderable version when the current one is not, and says that nothing in it is saved. The edited
-entry is resolved as the render path resolves it but without the MIGRATE-035 comparison; a
-container's children follow it, compared.
+renderable version when the current one is not, and says that nothing in it is saved.
+
+**Theme.** An entry may carry `tokens` (ENVELOPE-036), and the save checks their shape only
+(`TokenShape`); the viewer applies a value only to a declared token and only when it suits the
+token's syntax. `loadWidget` hands the editor the widget's declared tokens with the host's values,
+and the preview's `tokens` carries the host's values for every module, so the preview shows what
+a learner will see. The host's own values are set on the Widgets page.
 
 **Limits.**
 
 - No authentication. The surface is local-only by default and says so.
+- No multi-author concurrency: the last write wins. A save holds SQLite's write lock through its
+  node checks (one structure check, and one content check per entry with a form schema). That is
+  accepted for a local, unauthenticated surface.
 - No asset picker. The asset field's pick control is disabled, nothing on the page grants
   `pickAsset`, and an asset is referenced by typing its address.
 - No custom fields beyond the empty tag set every sample installs.
-- Widgets, their order and a container's slots are edited on the composition page, not here.
 - No override catalog (FORM-035).
-- The last write wins per entry.
-
-**Theme.** When the widget declares theming tokens (its element manifest's `cssProperties`,
-recorded at install), the form ends with a Theme section: an input per token, starting from the
-host's values (labelled "Host value") where the Widgets page set any, else the widget's
-defaults. Edits show in the preview at once, unsaved, over the host's values. Publish sends them
-with the config as the entry's `tokens`; an empty set removes them. On a container's entry the
-section themes the whole group. When the host has turned author theming off for the widget the
-section is absent, and a publish sends no `tokens`, so the entry's stored ones are kept for when
-it is turned back on. The server checks their shape only (`TokenShape`); the viewer applies a
-value only to a declared token and only when it suits the token's syntax.
+- No import or export, and no delete-content operation.
+- A module that ships no form schema (webnubs-estimate) is not offered in the editor, because no
+  host can author its config (FORM-001). Content that already names one still renders, and the
+  widget's own check refuses its `{}`.
 
 ## Widget names
 
-Wherever grout-host lists or heads a widget (the Widgets page, the composition page's module lists
-and widget list, the author page) it shows the name the widget gives itself: its form schema's
+Wherever grout-host lists or heads a widget (the Widgets page, the content list's "Starts with" list,
+the author page's widget types) it shows the name the widget gives itself: its form schema's
 root `x-grout.name`, a key resolved in its catalog for the app's locale (FORM-042, FORM-043). A
 module with no form schema, a schema that names nothing, no catalog for the locale, or a file that
 fails its install record shows the title it was installed with instead: a manifest's `title`, or
@@ -437,9 +536,9 @@ reinstall that changes the catalog changes the name with nothing else to do.
 ## The Widgets page
 
 `/author/widgets`, behind the same local-only switch as the author pages (no authentication),
-linked from the composition page. It lists every installed widget by name, the ones that
+linked from the content list. It lists every installed widget by name, the ones that
 declare tokens first. Each of those is folded under a summary of how many values are set and
-whether authors may theme it; opened, it shows the same Theme section the author page uses, with
+whether authors may theme it; opened, it shows a Theme section with
 the host's values, and a "Let authors theme this widget" switch; each widget has its own Save. The values are stored
 in `widget_themes`, keyed by the module's logical path, so a reinstall at a new version keeps
 them; a value for a token the new version no longer declares is ignored by the viewer with a
@@ -455,195 +554,6 @@ install record; 413 over 1 MiB; 419 without the CSRF token.
 
 A widget installed before its declarations were recorded (2026-12-11) shows "Nothing to theme"
 until it is reinstalled.
-
-## Composing content
-
-The composition page builds content in the host: a content instance, its widgets and their
-order, and containers with labelled slots, policies and gates, then publishes it to learners. No
-seeder is needed. It is gated exactly like the author page (`AuthoringEnabled`: 404 unless
-`grout.authoring.enabled` is strictly `true`), unauthenticated, under the same CSP, and every
-write needs the CSRF token.
-
-**The routes.**
-
-| Route | What it is |
-|---|---|
-| `GET /author` | The content list (never conformance content), with "New content" and a Copy form per row |
-| `POST /author/content` | `{title}` creates content; `{title, copyOf}` copies one |
-| `GET /author/content/{content}` | The composition page: the authoring copy's widgets in order |
-| `GET /author/content/{content}/containers/{widget}` | One container's editor |
-| `POST /author/content/{content}/widgets` | Add: `{module, name}`, or `{module, name, container: {aggregationPolicy, unattemptedChildPolicy}}` |
-| `POST /author/content/{content}/move` | `{widgetId, direction: "up" \| "down"}` |
-| `POST /author/content/{content}/duplicate` | `{widgetId}` |
-| `POST /author/content/{content}/rename` | `{widgetId, newWidgetId}` |
-| `POST /author/content/{content}/remove` | `{widgetId}` |
-| `PUT /author/content/{content}/container` | `{widgetId, slots, aggregationPolicy, unattemptedChildPolicy, gates}` |
-| `POST /author/content/{content}/publish` | `{}`; `{"dryRun": true}`: every check, nothing written, answers `{ok, check, revision}`; `{"revision"}`: publish only that revision of the draft |
-| `POST /author/content/{content}/discard` | `{}` |
-
-The JSON routes are `throttle:grout`, like the author page's save. A widgetId travels in the
-body, never in these URLs. Every verdict about the content is HTTP 200: `{"ok":true,"focus":...}`
-(publish and discard answer `{"ok":true}`, create `{"ok":true,"url":...}`), or
-`{"ok":false,"rule":...,"message":...,"problems":[{rule, pointer, message, widgetId?, editUrl?}]}`,
-where `rule` names the requirement or the host rule refused. A 4xx is only a request that is not
-an operation: 404 (authoring off, unknown content or widget, or conformance content, which is
-never composed), 413 over 1 MiB, 419 no CSRF token or `Sec-Fetch-Site: cross-site`, 422 not
-exactly the operation's JSON object. A check that cannot run answers 503
-`{"ok":false,"reason":"unavailable"}`.
-
-**Draft and publish.** Composition writes land in `content_instances.draft_widgets`, the
-content's working copy, created from `widgets` on first use; null means nothing is pending.
-Learners keep seeing `widgets` until Publish. The reason is that every sample leaf's form schema
-has required fields with no default, so every added leaf starts out needing attention (MIGRATE-044):
-without a separate publish step an added widget would either reach learners needing attention or
-the page would have to refuse to render it, which MIGRATE-045 forbids. Publish re-checks the whole
-draft, then per entry: its `configVersion` is its module's installed one (MIGRATE-035), nothing
-needs attention (MIGRATE-044), and the browser's own validator accepts it (FORM-026), the last two
-in node exactly as the author page's save runs them. Every problem across every entry is listed,
-each linked to its editor.
-
-**The widgets are asked too, in the browser (LIFECYCLE-031).** The page's Publish button first
-posts `{"dryRun": true}`, which runs every check above, writes nothing, and answers the current
-draft's `check` data (each entry as the viewer resolves it, the install records it uses, each
-editor link) and its `revision`, a digest of the draft's stored bytes. Then it imports the runtime
-viewer (the page carries the render path's import map, nonced), loads each entry's class with
-`loadWidgetClasses` and asks `checkConfig`. Any problem refuses the publish before it is sent:
-rule `widget-check`, the widget, the pointer, the widget's own message, and the editor link. Only
-then does it post `{"revision": …}`; a draft that changed since the dry run is refused
-(`host:draft-changed`) rather than published unchecked.
-The server's Publish does not run widget code; it cannot. A client that posts `{}` directly skips
-the widgets' check, and the widget then refuses the content at render, as it always did. If there is none, the draft's bytes become `widgets`' bytes in one
-transaction and the draft is cleared. Discard clears the draft. The render path, the state, event
-and incident routes, the operator page and the conformance tier read `widgets` only;
-`CompositionTest` fails if anything under `app/` other than `ContentInstance` and
-`ContentComposer` names `draft_widgets`.
-
-**Every write is checked whole.** `app/Grout/Authoring/ContentComposer` owns every operation. It
-re-reads the row inside one transaction, applies the operation to the authoring copy, and checks
-the whole resulting widget list before writing it:
-
-1. the host's own rules: each entry's keys are a subset of the eight §4 and §11 keys, with the
-   first four present (anything else is `ENVELOPE-028`, and its message names `ENVELOPE-027` for
-   `order`, `index` or `position`); a non-empty string widgetId (`ENVELOPE-007`); an installed
-   module that is not the conformance probe (`host:module-not-installed`, `host:probe-module`); an
-   integer `configVersion` of at least 1 (`ENVELOPE-029`); policies and gates only on an entry
-   with `slots` (`host:container-keys-without-slots`); and the container rules below;
-2. `StructureCheck`, which runs `webnubs/laravel`'s `EnvelopeCheck`: the structure faults of
-   `ENVELOPE-042` (a duplicate widgetId or slotId; a dangling, doubly claimed or self-claimed
-   child; a container in a container, the one-level bound) and the gate faults of `ENVELOPE-043`
-   and the gate grammar (`ENVELOPE-035`, `CONTAINER-028`). The same verdicts as content-validate
-   and the viewer's `checkGates`, held to `spec/cases/envelope/`, so the composer refuses exactly
-   what the learner page would refuse.
-
-A refusal writes nothing. A structure check that cannot run, times out or answers anything but
-`{"faults":[{code, pointer, message}]}` writes nothing and answers 503.
-
-**The operations.**
-
-- **Create** mints a fresh `contentInstanceId` from the title (ENVELOPE-006, ENVELOPE-010),
-  publishes nothing, and starts an empty draft. A title is refused (`host:title`) when it is
-  blank, over 200 characters, or carries a control character. Content with nothing published is
-  not on the learner index.
-- **Copy** (`copyOf`) mints a fresh `contentInstanceId`, keeps every widgetId, and puts the
-  source's authoring copy in the new draft; nothing is published and no learner state is copied.
-  State is keyed by the (content, widgetId) pair, so the same ids in a new instance collide with
-  nothing. Missing or conformance content is `host:no-such-content`.
-- **Add** appends an entry from an installed module with `config` `{}` and `configVersion` the
-  installed form schema's, or 1, the ENVELOPE-029 floor, for a module installed without one (such
-  as webnubs-estimate). The starting config is `{}`, never the schema's `default`s: the defaults the
-  samples declare are on optional fields, and MIGRATE-040 already counts a required field with a
-  default as filled, so `{}` needs attention for exactly the required fields with no default.
-  The page's Add control offers only modules with a form schema, and names the others below it
-  ("Not offered: … installed without an authoring form"), because nothing here could configure
-  them. The server still accepts such a module (the seeded pages and container children use the
-  estimate), and the widget's own check refuses its `{}` at Publish.
-- **Move** swaps an entry with its neighbour. Order is array order and nothing else; no key
-  records a position (ENVELOPE-027). Past either end: `host:order-boundary`.
-- **Duplicate** inserts the copy right after its source, with a fresh widgetId (ENVELOPE-009)
-  and a deep copy of every value (`{}` stays `{}`). A container copies with `slots: []`, both
-  policies and no gates, because a child appears in exactly one place.
-- **Rename** rewrites every slot `childWidgetId` naming the old id in the same write.
-- **Remove** is refused while a slot holds the widget (`host:slotted-child`, naming the container
-  and the slot), and for a container that still has slots (`host:container-not-empty`): the
-  alternative, taking it out of the slot too, would silently change a second entry and drop any
-  gate on that slot. Discard is the undo until Publish.
-
-**Ids.** A generated id is a slug of the name (or the module, the label or the title), cut to 40
-characters, then `-` and four characters starting with a letter: `seconds-per-day-7k2q`. It never
-takes an id already in the content, published or drafted, or one with stored learner state here.
-An author-chosen id (Rename) is refused when it is:
-
-- empty (`ENVELOPE-007`), or already another entry's id (`ENVELOPE-007`);
-- positional (`ENVELOPE-008`): digits alone, or one of widget, entry, item, element, position,
-  pos, index, idx, step, slot, part, question, q, no, number or n, then at most one separator
-  (`-`, `_`, `.` or a space), then digits, compared case-insensitively. ENVELOPE-008 cannot be
-  decided in general, so this pattern is the host's reading;
-- `.` or `..` (unaddressable in a URL path), over 100 characters, carrying a control character or
-  U+2028/U+2029, or with leading or trailing whitespace (`host:id-policy`);
-- retired (`host:id-retired`): published but removed in the draft, or holding stored learner
-  state in this content with no current entry. The host cannot tell an undo from reuse, and
-  silently adopting another widget's state corrupts it.
-
-**Containers.** Nothing machine-readable says a module is a container, so the host infers it:
-"Add a container" offers, and the server accepts, only a module whose verified element manifest
-declares at least one slot on a custom-element declaration (the reference container declares
-`«slotId»`; no leaf does). The manifest is read through `AuthoringFiles::verifiedBytes` on this
-authoring path only; a read or verification failure means "not a container module". Such a
-module is added only as a container, with both policies chosen and no default (ENVELOPE-033,
-ENVELOPE-034): `host:not-a-container-module` and `host:container-needs-policies` refuse the other
-two combinations. The editor edits the slots (a child from the content's non-container entries, a
-label, the order), both policies and the gates (slot, observed slot, aspect, equals), and every
-save is checked by these rules:
-
-- `slots` is a list of objects with exactly `slotId`, `childWidgetId` and `label`, the first two
-  non-empty strings (`ENVELOPE-031`); another key is `ENVELOPE-028`;
-- the label is ENVELOPE-032's "non-empty string of plain text", read here as at least one
-  non-whitespace character, no control character or U+2028/U+2029, and at most 200 characters
-  (`ENVELOPE-032`);
-- `aggregationPolicy` is `mean`, `all-or-nothing` or `best-of`; `weighted` is refused by name
-  (`CONTAINER-008`), because nothing authors a weight and the reference viewer replaces a weighted
-  container's whole layout with a notice; anything else is `ENVELOPE-033`;
-- `unattemptedChildPolicy` is `exclude-from-denominator` or `count-as-zero` (`ENVELOPE-034`);
-- `gates` is a list (`ENVELOPE-035`), and the viewer's `checkGates` decides the rest: exactly four
-  keys, both slots declared, a slot never gated on itself, an aspect of `attempted`, `responded`
-  and `complete`, a boolean `equals`, and one gate per slot.
-
-A new slot gets a slotId minted from its label; an existing slotId is kept. Gates name saved
-slots, so a new slot can be gated after it is saved.
-
-**Learner state.** No operation reads or writes a state, event or incident row, except to learn
-which ids hold stored state. Reorder and duplicate never touch it. A rename leaves the widget's
-stored state under the old id, which is why the page warns before a rename. A removed widget's
-rows stay where they are: after the removal is published, the operator page marks each such row
-as belonging to a widget no longer in the content, kept rather than deleted. Those rows still
-count toward the whole-attempt total (StateStore measures every stored row), because changing that
-measure would change STATE behaviour the conformance tier grades; the operator page says so.
-
-**The page.** Blade, plus one hand-written module script, `public/grout/compose.js` (no imports,
-no build, served as `?v=<digest>` by `HostAsset`). Every author value is escaped in text,
-attributes and `<option>`s; the data block is inert JSON; the script builds every node with
-`createElement` and `textContent` and never builds a CSS selector from an author value.
-Reordering is Move up and Move down buttons, operable from the keyboard; a control that can do
-nothing is not offered. Every button's name says which widget it acts on. After an operation the
-page reloads, and focus lands on the moved, added, duplicated or renamed widget's heading, which
-reads its id and "position N of M"; on the Widgets heading after a removal; on the Publish heading
-after Publish or Discard; on the new page's heading after Create or Copy; on the editor's heading
-after a container save. A refusal of any kind, a transport fault included, fills a visible summary
-with the rule, the message and each problem (with a link to the widget's editor where there is
-one), and focus moves to it. The container editor's rows are added, moved and removed with
-buttons, from the keyboard, before Save. Each composed widget's heading notes where a container
-places it; a widget's position in the list does not change where a container shows it.
-
-**Limits.**
-
-- No authentication; local-only by default, and the pages say so.
-- No multi-author concurrency: the last write wins, and the pages say so. Each operation holds
-  SQLite's write lock through its node checks (one structure check, and on Publish one content
-  check per entry with a form schema). That is accepted for a local, unauthenticated surface.
-- No import or export, no asset picking, and no delete-content operation.
-- A module that ships no form schema (webnubs-estimate) can be added, but no host can author its
-  config (FORM-001), so a composed webnubs-estimate shows its no-content message until its config is
-  edited by hand.
 
 ## Where things live
 
@@ -666,7 +576,7 @@ places it; a widget's position in the list does not change where a container sho
 | Import map | `webnubs/laravel`'s `RuntimeImportMap`, built from the active runtime's and player's own manifests |
 | The runtime and player installs | `webnubs:runtime` and `webnubs:player` (`webnubs/laravel`), the `webnubs_prebuilt_sets` table |
 | The studio's builds | `app/Grout/Runtime/RuntimeBuilds` (`grout:studio`). `RuntimeNotBuilt` is its "no active build" |
-| `?v=` URL for `compose.js` | `app/Grout/Viewer/HostAsset` |
+| `?v=` URL for `author-index.js` | `app/Grout/Viewer/HostAsset` |
 | CSP and nonce | `webnubs/laravel`'s `PlayerPolicyHeader` middleware on every page route, `CspNonce` scoped singleton |
 | Host-provided runtime modules | `@webnubs/host-runtime`: its `dist/runtime.json` names every specifier, file, integrity and substrate version; `webnubs:runtime` installs it |
 | Browser boot | `@webnubs/player`'s `boot.js`, importing by bare specifier. The server has already resolved everything; the page carries `<x-webnubs::player>` |
@@ -675,19 +585,20 @@ places it; a widget's position in the list does not change where a container sho
 | Stored state, events, incidents | `webnubs_learner_states`, `webnubs_learning_events` and `webnubs_state_incidents` tables, `webnubs/laravel`'s models |
 | The browser adapter | `@webnubs/player`'s `adapter.js`, installed by `webnubs:player` |
 | The operator page | `/operator/content/{content}`, `OperatorController`, `app/Grout/OperatorSummary`, `resources/views/operator/show.blade.php` |
-| The author page | `Grout\AuthorController`, `resources/views/author/show.blade.php`, the Vue entry in `resources/studio/` |
+| The author page | `Grout\AuthorController` (`show`, `save`), `resources/views/author/show.blade.php`, the Vue page `resources/studio/AuthorPage.vue` over `@webnubs/editor` |
 | Its gate | `app/Http/Middleware/AuthoringEnabled`, `config/grout.php` `authoring.enabled` |
 | Its build and `studio.json` | `grout:studio`, `scripts/build-studio.mjs`, a second `RuntimeBuilds` bound as `grout.studio.builds` |
 | Its authoring files | `Grout\AuthoringFileController`, `app/Grout/Authoring/AuthoringFiles` (lookup, URL, verify-on-serve) |
-| The save's server check | `app/Grout/Authoring/ContentCheck`, running `webnubs/laravel`'s `SettingsCheck` and `NeedsAttention` |
+| The settings check | `app/Grout/Authoring/ContentCheck`, running `webnubs/laravel`'s `SettingsCheck` and `NeedsAttention` |
 | The preview's and Publish's viewer inputs | `app/Grout/Authoring/AuthoringViewerInputs`, over `ViewerInputs::forEntries` |
-| The save's gates and one write | `app/Grout/Authoring/EntryPublisher`, shared by `AuthorController::update` and the authoring adapter |
+| The conformance tier's one-entry publish | `app/Grout/Authoring/EntryPublisher`, used by the authoring adapter |
 | The open path on the server | `app/Grout/Authoring/MigrationRunner`, running `scripts/run-migrations.mjs` (`resolveBundle`, `recordsFrom`, `openEntry`, from `@webnubs/editor`'s built `dist/open.js`) under node's permission model |
 | The delivery seams | `app/Grout/ContentInstanceResolver`, `WidgetThemeHostThemes`, the session learner, bound in `AppServiceProvider`; configured by `config/webnubs.php` `delivery` |
 | Host conformance | `conformance/` (descriptor, probe, manifest, RESULTS.md), `app/Console/Commands/Conformance/`, `ConformanceContentSeeder`, `config/grout.php` `conformance.enabled` |
-| The composition pages | `Grout\CompositionController`, `resources/views/author/{index,compose,container}.blade.php`, `public/grout/compose.js` |
-| Every structural operation | `app/Grout/Authoring/ContentComposer` |
-| The working copy | `content_instances.draft_widgets`, read and written only through `ContentInstance` (`authoringWidgets`, `hasDraft`, `replaceAuthoringWidgets`, `writeDraft`, `publishDraft`, `discardDraft`) and `ContentComposer` |
+| The content list, create, publish and discard | `Grout\CompositionController`, `resources/views/author/index.blade.php`, `public/grout/author-index.js` |
+| The whole-document save and the checks around it | `app/Grout/Authoring/ContentComposer` (`save`, `publish`, `create`, `discard`) |
+| One widget type, for the editor's `loadWidget` | `Grout\WidgetTypeController`, `app/Grout/Authoring/EditorModuleReference` (pins a bare path to `{url, integrity}`) |
+| The working copy | `content_instances.draft_widgets` and `draft_metadata`, read and written only through `ContentInstance` (`authoringWidgets`, `authoringMetadata`, `hasDraft`, `replaceAuthoringWidgets`, `writeDraft`, `publishDraft`, `discardDraft`) and `ContentComposer` |
 | The whole-envelope structure check | `app/Grout/Authoring/StructureCheck`, running `webnubs/laravel`'s `EnvelopeCheck` |
 | Generated ids and the id policy | `app/Grout/Authoring/WidgetIds` |
 
@@ -793,7 +704,7 @@ client-reported (a write the viewer in the learner's browser refused).
 For content with a container it also lists each container's slots, with each child's stored
 bytes, its policies and its gates (see Containers). A stored row whose widget the published
 content no longer carries is marked as belonging to a removed widget: kept, not deleted, and still
-counted in the whole-attempt total (see Composing content).
+counted in the whole-attempt total (see The author page).
 It is under the player's CSP and escapes every stored value.
 
 **It is a single-learner debug view, not an access-controlled operator console.** There is no
@@ -819,8 +730,9 @@ about the container, and it runs inside one as an ordinary child.
 
 ### What the host forwards
 
-A container's structure lives on its envelope entry, not in its config (02-content-envelope.md
-§11, ENVELOPE-031..035). There are exactly four keys: `slots`, `aggregationPolicy`,
+A container's structure lives on its envelope entry (02-content-envelope.md §11,
+ENVELOPE-031..035); its config only says where each slot goes (see The author page). There are
+exactly four keys: `slots`, `aggregationPolicy`,
 `unattemptedChildPolicy` and `gates`. `ViewerInputs` copies each one per key, verbatim,
 only when the stored entry has it, checked with `array_key_exists`:
 
@@ -830,18 +742,13 @@ only when the stored entry has it, checked with `array_key_exists`:
 - a leaf entry gains none of the four.
 
 The values arrive value-exact through `AsContentWidgets`, which decodes in object mode.
-`ContainerPageTest` holds all of this.
-
-The container's own config is `{}`. Its form schema declares no properties and
-`additionalProperties: false`, so the seeder writes `new \stdClass`: a PHP `[]` would be stored
-as a JSON array and fail that schema.
 
 ### What is validated, and by whom
 
-**Composition writes are checked on the server.** Every write from the composition page is
-checked whole before it is stored: §11's shapes, ENVELOPE-032's label, both policy sets, and,
-through node, content-validate's cross-entry pass and the viewer's own gate grammar (see
-Composing content). So content composed in this host cannot carry a dangling or doubly claimed
+**Author-page saves are checked on the server.** Every save from the author page is checked
+whole before it is stored: §11's shapes, ENVELOPE-032's label, both policy sets, and, through
+node, content-validate's cross-entry pass, the viewer's own gate grammar and the slot agreement
+(see The author page). So content built in this host cannot carry a dangling or doubly claimed
 child, a slot with no label, or a gate the viewer would refuse.
 
 **The runtime path still validates nothing.** Content that reaches `widgets` any other way (the
@@ -863,7 +770,7 @@ refuses:
   `responded`, `complete`, and `equals`).
 
 Nothing on the runtime path checks widgetId uniqueness (the first entry wins) or that a slot
-has a label (the container falls back to its ordinal step copy). The composition page checks both
+has a label (the container falls back to its ordinal step copy). The author page's save checks both
 before it writes.
 
 The host's own refusal is for two things, and a child's entry counts for both. An uninstalled
@@ -914,8 +821,8 @@ above against its whole distribution, and requires every row of the reinstall to
 pnpm --filter @webnubs/widget-true-false webnubs:install
 ```
 
-A kit nub ships a form schema, so a composed copy of it is authorable through `/author`, which a
-composed webnubs-estimate is not (F-59). The kit, its checks and the limit of the verified reinstall
+A kit nub ships a form schema, so an entry of it is authorable through `/author`, which an
+webnubs-estimate entry is not (F-59). The kit, its checks and the limit of the verified reinstall
 are described in [`packages/nub-kit/README.md`](../../packages/nub-kit/README.md).
 
 ### The two seeded pages
@@ -1083,7 +990,7 @@ tier's request and calls the service the real route or command calls:
 | `grout:conformance:install` | `webnubs/laravel`'s `Installer`, as `webnubs:install` does, against scratch roots under `storage/app/grout/conformance-scratch/` inside a rolled-back transaction. Each request module becomes a widget named `conformance-<id>` (lowercased) titled `<id>`; an id that cannot be a name is rejected. It re-encodes the suite's base64 digests to hex and changes nothing else. |
 | `grout:conformance:operator-log` | `IncidentLog::forLearner`, the operator page's incident source, for each learner with an incident on conformance content. |
 | `grout:conformance:migrate` | `MigrationRunner`: the editor's `resolveBundle` and `openEntry`, in node, `data:text/javascript` records only, under `--permission` with reads narrowed to the script and `@webnubs/editor`'s built `dist/`. |
-| `grout:conformance:authoring` | `MigrationRunner` and `ContentCheck` for open, `ContentCheck` for needs-attention, and `EntryPublisher` (the save `AuthorController::update` delegates to) for publish, on a transient conformance row that is rolled back. |
+| `grout:conformance:authoring` | `MigrationRunner` and `ContentCheck` for open, `ContentCheck` for needs-attention, and `EntryPublisher` (the one-entry publish this tier drives) for publish, on a transient conformance row that is rolled back. |
 | `grout:conformance:render` | `ViewerInputs::forContent`, the content page's render path, over a transient install row whose `config_version` is the `FormSchemaGate` verdict. `ConfigVersionMismatch` is the refusal. |
 
 No `validateEnvelope` command is declared: grout-host has no envelope validation for one to call
@@ -1091,7 +998,7 @@ No `validateEnvelope` command is declared: grout-host has no envelope validation
 
 ## Tests
 
-`php artisan test` runs 533 tests, covering: each INTEGRITY requirement, fail-closed on a mismatch
+`php artisan test` covers: each INTEGRITY requirement, fail-closed on a mismatch
 partway through a set, path traversal, the manifest round-trip, the per-path export verifying a
 single-module reinstall while the whole record is still refused for it, the `webnubs-estimate`
 publisher manifest's drift guard, the verified install of that nub, the import-map nonce matching
@@ -1107,7 +1014,7 @@ files that match their recorded integrity, the page refusing a served path it ca
 the studio build's tree digest (order independence and framing), a symlink refused in a build,
 publishing moving a build and recording it, an identical publish touching nothing, an existing
 build never replaced, every malformed record giving "no active build", `?v=` equal to
-`compose.js`'s digest, every script URL on the page being immutable (a runtime, player or widget
+`author-index.js`'s digest, every script URL on the page being immutable (a runtime, player or widget
 digest directory), and nothing appearing under `public/` while a build runs or an install stages
 (a stand-in `node` lists `public/` mid-build, through `grout:studio`). Installing the prebuilt
 runtime and player, and refusing a bad one, are `webnubs/laravel`'s tests. The page tests here
@@ -1125,16 +1032,10 @@ carries, the operator page's totals, 50-event limit, isolation and escaping, the
 prune, and `StateFramingPinTest` running the player's `adapter.js` in `node` against the package's
 `AttemptRecord`.
 
-The container tests cover: `ContainerPageTest` holds the four §11 keys reaching the page
-value-exact, leaves carrying none of them, `[]` versus absent, a present `null`, dangling and
-duplicate slots forwarded unchanged with a 200, a slot label unable to close the `<script>`
-element, every module's installed integrity, and an uninstalled child refused in its own placement.
 `SeededConfigSchemaTest` holds every seeded config valid against its widget's form schema (see
 Containers). `WidgetGalleryPageTest` holds the gallery's six leaves in order with their
-installed integrities, and the seeder being idempotent. `OperatorContainerTest` holds the
-children's state listed under their own ids with no row for the container, the Containers
-section's slots, stored bytes, policies, gates and no-aggregate sentence, escaping of every
-author value, and malformed slot members shown as absent rather than a 500.
+installed integrities, and the seeder being idempotent. `NestedDemoTest` holds the nested demo
+well formed and rendering.
 
 The authoring-input tests use temp roots and real `node`. `FormSchemaGateTest` holds the
 FORM-004, 005, 019, 020 and 041 refusals, each naming the file, the rule and the pointer. It also
@@ -1158,14 +1059,24 @@ MIGRATE-035 refusal in the placement's status line, including a container child'
 installed schema is never refused.
 
 The author-page tests use temp roots, a temp studio build and the real sample distributions.
-`AuthorPageTest` holds the gate and its default, the page's CSP and single module script, the data
-block, files served only by row identity (traversal, a wrong digest, an unknown role and the
-element manifest all 404), tampered bytes never served, a publish, the MIGRATE-037 refusal, the
-preview block, a container's children, links only when enabled, and one locale. `AuthorSaveTest`
-holds CSRF, malformed and oversized bodies, needs-attention before validation, `{}` preserved,
-other entries byte-identical, a fault after the UPDATE leaving both members old, exactly one
-UPDATE, and tampered schema bytes. `ContentCheckTest` runs the save check for real, with no node,
-and proves a form schema that is not a JSON object fails closed. `NodeBinaryTest` holds the node
+`AuthorPageTest` holds the gate and its default, the page's CSP and single module script with
+their integrity, the import map being the render path's own, the data block (the whole authoring
+copy, the widget types by URL, name, package and container flag, the preview and the URLs), `{}`
+staying an object, a stored SRI reference reaching the editor in the hex spelling, an entry pinned
+by hash loading the version it names after an update, the preview covering every current module,
+a widget type carrying its tokens and the host's theme, files served only by row identity
+(traversal, a wrong digest, an unknown role and the element manifest all 404), tampered bytes
+never served, a hostile `</script>` never appearing raw, links only when authoring is enabled, one
+locale, and the 503 naming the command with no studio build. `AuthorSaveTest` holds a nested
+document saved as the draft with its metadata while learners see nothing, a top-level list, the
+slot agreement refusing a container whose settings lack a slot and slots on a widget with no slot
+field, missing policies, an invalid setting two levels down refused at a whole-document pointer,
+an unfinished widget saved and refused at publish, a saved draft publishing and rendering, CSRF,
+malformed and oversized bodies, the removed composition and per-widget routes answering 404, the
+widget-type route (installed facts, same-origin file URLs, 404 for an unknown or schema-less
+module), and conformance content never saved. `ContentCheckTest` runs the settings check for
+real, with no node, and proves a form schema that is not a JSON object fails closed.
+`NodeBinaryTest` holds the node
 resolution order for the migration runner, the one place this host still runs node (GROUT_NODE,
 then the node `grout:studio` recorded in `storage/app/grout/node.json`, then
 PATH), the record written once, and a recorded node that has gone failing closed with the choice
@@ -1181,34 +1092,28 @@ instances and its reset touching only them, and the probe and manifest matching 
 fixture. Each adapter's test holds its answers on both outcomes, a non-zero exit on input that is
 not a JSON object, and a container-bound spy or stand-in script proving it calls the host's
 service. `InstallAdapterTest` also holds that nothing reaches the install record or a real tree,
-and `MigrateAdapterTest` that a records module cannot write a file. `AuthorSaveTest` holds that a
-save goes through the container's `EntryPublisher`.
+and `MigrateAdapterTest` that a records module cannot write a file.
 
-The composition tests use the author page's temp world and real node checks.
-`CompositionTest` holds create (the fresh id, collisions, title rules), add (`{}`, the installed
-or floor `configVersion`, legible ids), publish (byte-identical, a no-op without a draft, and the
-MIGRATE-044, MIGRATE-035 and FORM-026 refusals naming each entry and its editor), the whole-list
-check refusing a duplicate id, a dangling slot and an `order` key, the structure check failing
-closed with stand-in scripts and a timeout, the probe and uninstalled modules, a fault after the
-UPDATE leaving both columns unchanged, the gate, CSRF, malformed and oversized bodies, conformance
-content, the pages' CSP and one module script, a hostile title escaped, the draft column named
-only by the model and the composer, a seeded page byte-identical while its content has a draft,
-and `compose.js` holding no HTML-string sink. `CompositionOperationsTest` holds move, duplicate
-(deep copy, containers copying no structure), rename (slot references rewritten; taken,
-positional, unaddressable, invisible and retired ids refused), remove (slotted children and
-non-empty containers refused), discard, copy, unknown widgets 404ing, every learner, event and
-incident row byte-identical across all of them with the operator page marking a removed widget's
-row, atomicity, the gate and CSRF, and the page's controls. `AuthorDraftTest` holds part 2 on the
-working copy. `CompositionContainerTest` holds adding a container (both policies, `weighted`,
-manifest-inferred capability), every §11 and ENVELOPE-032 refusal with nothing written, slot ids
-kept and minted, the editor page and its escaping, the content page's compose link, and the seeded
-container republishing byte-identically.
+The content-list, create and publish tests use the author page's temp world and real node
+checks. `CompositionTest` holds create (a draft of one root widget, the fresh id, collisions,
+title rules, a container root starting with no slots and no policies, the probe and uninstalled
+modules refused as a root), copy (the source's authoring copy and metadata under a new id),
+publish (byte-identical, a no-op without a draft, anything but `{}` malformed, and the
+MIGRATE-044, MIGRATE-035 and FORM-055 refusals), discard, the whole-document check refusing a
+duplicate id, a dangling slot and an `order` key, theme tokens of the right shape, the structure
+check failing closed with stand-in scripts and a timeout, a fault after the UPDATE leaving both
+columns unchanged, the gate, CSRF, malformed and oversized bodies, conformance content, the
+list's CSP and one module script, a hostile title escaped, the index script building no markup
+from strings, the draft column named only by the model and the composer, and a seeded page
+byte-identical while its content has a draft. `CompositionContainerTest` holds a container saved
+with its slots, a container holding a container, containers in a ring refused as ENVELOPE-047, a
+slot carrying a position, an extra key or a retired time refused by key, slots in another order
+than the config's refused, and gates surviving a save byte for byte.
 
 `TrueFalseNubTest` holds a kit-built nub end to end, with webnubs-true-false's real form schema and
-catalog attached from `widgets/true-false`: added with `{}`, publish refused by MIGRATE-044 at
-exactly `/answer` and `/statement` with each editor named, the author page serving the nub's own
-schema and catalog bytes, an empty statement refused, the demo config saved into the draft and
-published, and the content page carrying it. It also holds `TrueFalseDemoSeeder` creating only
+catalog attached from `widgets/true-false`: a root entry started with `{}`, publish refused until
+its statement and answer are set, then saved into the draft, published, and carried by the content
+page. It also holds `TrueFalseDemoSeeder` creating only
 its own row, idempotently, with every other row byte-identical, its config equal to the nub's
 `demoConfig` (read from `test/distribution.test.mjs` and evaluated by node), the seeded page
 rendering the entry, and `DatabaseSeeder` calling it after `DemoContentSeeder`.
@@ -1240,18 +1145,15 @@ The author page runs end to end in headless Chromium against a **scratch copy** 
 the live file is copied read-only (`sqlite3 "file:...?mode=ro&immutable=1" ".backup ..."`) into
 `GROUT_SCRATCH_DIR` (default: the OS temp directory) and served by `php -S 127.0.0.1` from this
 tree, and the test refuses any other host. It needs `webnubs:runtime`, `webnubs:player`, `grout:studio` and the MCQ
-installed with its form schema. It covers publishing an edited stem, the client refusal, a
-server refusal, the preview, a synthetic migration chain, CSP (with a probe proving the
-collector fires) and axe:
+installed with its form schema. It covers an edited stem published and rendered on the content page (case A), a local check
+refusal that sends nothing and focuses the field (B), a server refusal listed by field label
+(C), Save draft keeping the edit unpublished (D), CSP (with a probe proving the collector fires)
+(E) and axe (F). The test also migrates its scratch copy itself (`php artisan migrate --force`
+with `DB_DATABASE` pointed at the copy):
 
 ```sh
 node --test tests/js/author-page.browser.mjs
 ```
-
-It also covers the Theme section: a value previewed live and kept across a field edit, then
-published; the host's value shown as the starting point and in the preview; and, with author
-theming off, no section and a publish that keeps the stored theme. Its case H needs fill-blanks
-installed as a distribution too, as the samples are.
 
 The Widgets page runs the same way (`tests/js/widgets-page.browser.mjs`, same prerequisites): a
 saved host value and switch reach the content page's viewer and the learner's widget; every label
@@ -1262,31 +1164,16 @@ nothing.
 node --test tests/js/widgets-page.browser.mjs
 ```
 
-The composition pages run the same way, against a scratch copy that the test migrates itself
-(`php artisan migrate --force` with `DB_DATABASE` pointed at the copy, asserting the live file's
-migration table is unchanged). It needs `webnubs:runtime`, `webnubs:player`, `grout:studio`, the six sample
-distributions and webnubs-estimate installed. It covers creating content and publishing an
-webnubs-estimate that mounts; reordering, duplicating and removing from the keyboard with focus
-checked after each, a refused rename, a refused publish and a transport fault each shown in a
-focused summary; and the brief's whole flow (two leaves, reorder, duplicate, a container with two
-labelled slots and a gate, both MCQs configured through the author page's save, Publish) ending in
-`mounted 4 of 4 widget(s)`, with axe clean on the composition page and the container editor and no
-CSP violation on any page:
-
-```sh
-node --test tests/js/compose-page.browser.mjs
-```
-
 Concurrency needs a running host and real parallel requests, so it is a script rather than a
 PHPUnit test: `tests/concurrency/burst.sh` (see Concurrency above).
 
 ## What this does not do
 
 - **No authentication.** Learners are anonymous, one per browser session.
-- **No authentication on the author pages.** The author page and the composition pages exist
-  only where authoring is enabled, and say they are unauthenticated and local. There is no
+- **No authentication on the author pages.** The content list and the author page exist only
+  where authoring is enabled, and say they are unauthenticated and local. There is no
   multi-author concurrency (the last write wins), no import or export, no asset picking and no
-  delete-content operation (see Composing content).
+  delete-content operation (see The author page).
 - **`grout:studio` needs the workspace.** `GROUT_WORKSPACE` defaults to the repository root,
   two directories up. The runtime and the player are prebuilt (`@webnubs/host-runtime`,
   `@webnubs/player`), and install from their `dist/` folders or their packed tarballs with no Node on
@@ -1296,5 +1183,3 @@ PHPUnit test: `tests/concurrency/burst.sh` (see Concurrency above).
   schema rejects the `{origin, path, integrity}` module form this host renders, so a check cannot
   be added until that is settled (conformance/RESULTS.md, F-56 and F-53).
 - **No `grout:prune`.** Old widget digests and old runtime builds stay on disk (see Immutable URLs).
-- **The author page's `studio.js` and `compose.js` carry no integrity.** Integrity covers what a
-  learner's page loads (see Integrity); the authoring surface is not yet in it.

@@ -1,19 +1,21 @@
-// The publish transport: one PUT and its outcome. It imports nothing, so node can test it.
+// The save transport: one PUT of the whole document and its outcome. It imports nothing, so node can test it.
 //
 // It NEVER THROWS. Every outcome is a value:
 //   {ok: true}                                   only a 200 whose body is exactly {ok: true}
-//   {ok: false, reason, problems: [...]}         a 200 refusal of exactly that shape, passed through
+//   {ok: false, reason, message?, problems}      a 200 refusal of that shape (rule and message
+//                                                optional), passed through with whole-document pointers
 //   {ok: false, reason: 'transport', status}     everything else: another status, another shape,
 //                                                a body that is not JSON, a rejected fetch (status null)
 
 /**
+ * Send the whole content document, `{widgets, metadata?}`, as the draft.
+ *
  * @param {typeof fetch} fetchImpl
  * @param {{url: string, csrfToken: string}} target
- * @param {{config: unknown, configVersion: number, tokens?: Record<string, string>}} body
- *   `tokens` is sent only when given: absent, the server keeps the entry's stored ones.
+ * @param {{widgets: unknown[], metadata?: object}} content
  * @returns {Promise<{ok: true} | {ok: false, reason: string, problems?: Array<{pointer: string, message: string}>, status?: number | null}>}
  */
-export async function saveEntry(fetchImpl, target, { config, configVersion, tokens }) {
+export async function saveContent(fetchImpl, target, content) {
   let response;
   try {
     response = await fetchImpl(target.url, {
@@ -24,7 +26,7 @@ export async function saveEntry(fetchImpl, target, { config, configVersion, toke
         Accept: 'application/json',
         'X-CSRF-TOKEN': target.csrfToken,
       },
-      body: JSON.stringify(tokens === undefined ? { config, configVersion } : { config, configVersion, tokens }),
+      body: JSON.stringify({ content }),
     });
   } catch {
     return transport(null);
@@ -45,6 +47,7 @@ export async function saveEntry(fetchImpl, target, { config, configVersion, toke
     return {
       ok: false,
       reason: body.reason,
+      ...(typeof body.message === 'string' ? { message: body.message } : {}),
       problems: body.problems.map(({ pointer, message }) => ({ pointer, message })),
     };
   }
@@ -64,10 +67,21 @@ function hasExactly(object, keys) {
   return own.length === keys.length && [...keys].sort().every((key, i) => own[i] === key);
 }
 
+/** Keys a refusal may carry beyond `{ok, reason, problems}`: the host's rule and its sentence. */
+const REFUSAL_EXTRAS = ['rule', 'message'];
+/** Keys a problem may carry beyond `{pointer, message}`. */
+const PROBLEM_EXTRAS = ['rule', 'widgetId'];
+
+function hasRequiredAndOnly(object, required, optional) {
+  const own = Object.keys(object);
+  return required.every((key) => own.includes(key)) && own.every((key) => required.includes(key) || optional.includes(key));
+}
+
 function isRefusal(body) {
   return (
     isPlainObject(body) &&
-    hasExactly(body, ['ok', 'reason', 'problems']) &&
+    hasRequiredAndOnly(body, ['ok', 'reason', 'problems'], REFUSAL_EXTRAS) &&
+    REFUSAL_EXTRAS.every((key) => body[key] === undefined || typeof body[key] === 'string') &&
     body.ok === false &&
     typeof body.reason === 'string' &&
     body.reason !== '' &&
@@ -75,7 +89,7 @@ function isRefusal(body) {
     body.problems.every(
       (p) =>
         isPlainObject(p) &&
-        hasExactly(p, ['pointer', 'message']) &&
+        hasRequiredAndOnly(p, ['pointer', 'message'], PROBLEM_EXTRAS) &&
         typeof p.pointer === 'string' &&
         typeof p.message === 'string',
     )

@@ -1,34 +1,18 @@
 <script>
-// The author page: one widget entry, edited in the WebNubs editor and published to this host.
-//
-// WIRING ONLY, AND BUILT ON THE PUBLISHED EDITOR. The form, the upgrade on open, the live preview
-// and the publish checks are @webnubs/editor's, imported from its built dist/ exactly as any
-// host's page would import them. What is left here is what is this host's: the Publish button,
-// the PUT (./save.js), the sentence for each of this server's refusals, and the link to the
-// published content.
-//
-// PUBLISH IS: ASK THE EDITOR, THEN SAVE. The button calls the editor's `check()`. A refusal there
-// is already on screen, focused, and nothing is sent. A pass is PUT to this host; the server's
-// refusal goes back into the editor as `problems`, with this page's sentence for it, and the
-// editor lists it against the fields it names. Success is said through the editor's one live
-// region.
-//
-// The page's own strings are English literals: the studio's chrome resolves through its catalog,
-// and these few lines are this host's, not the studio's. Text interpolation only; nothing here
-// renders raw markup.
+// The author page: one WebNubs editor on the whole content instance. Save keeps the draft;
+// Publish saves, then publishes the draft. The editor checks the document first; the server
+// checks it again (structure, each container's agreement with its slots, every widget's
+// settings) and its refusals come back as `problems` the editor can open.
 
 import { defineComponent, ref } from 'vue';
 import WebNubsEditor from '@webnubs/editor';
 import '@webnubs/editor/style.css';
-import { saveEntry } from './save.js';
+import { saveContent } from './save.js';
 
-/** One sentence per refusal this host's server makes. Each says that nothing was saved. */
 function hostSentence(outcome) {
   switch (outcome.reason) {
     case 'invalid':
-      return "This host's validator, the same one this page uses, refused the content. Nothing was saved.";
-    case 'config-version':
-      return "This was edited against a different version of the widget's form schema than the one installed. Nothing was saved; reload the page.";
+      return "This host's checks refused the content. Nothing was saved.";
     case 'transport':
       if (outcome.status === 419) return 'Your session expired. Nothing was saved; reload the page.';
       if (outcome.status === null || outcome.status === undefined) {
@@ -51,34 +35,55 @@ export default defineComponent({
     const data = props.data;
     const editor = ref(null);
     const problems = ref(null);
-    const published = ref(false);
+    const status = ref('');
     let busy = false;
 
-    async function publish() {
+    const loadWidget = async (module) => {
+      const url = new URL(data.widgetTypeUrl, location.href);
+      url.searchParams.set('module', module);
+      const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error(`the widget could not be loaded (HTTP ${response.status})`);
+      return response.json();
+    };
+
+    async function save(thenPublish) {
       if (busy) return;
       busy = true;
-      published.value = false;
+      status.value = '';
       try {
         const verdict = await editor.value.check();
         if (!verdict.ok) return;
-        const outcome = await saveEntry(globalThis.fetch.bind(globalThis), data.save, {
-          config: verdict.config,
-          configVersion: verdict.configVersion,
-          ...(verdict.tokens === undefined ? {} : { tokens: verdict.tokens }),
-        });
+        const outcome = await saveContent(globalThis.fetch.bind(globalThis), data.save, verdict.content);
         if (!outcome.ok) {
-          problems.value = { message: hostSentence(outcome), problems: outcome.problems ?? [] };
+          const sentence = outcome.message === undefined ? hostSentence(outcome) : outcome.message;
+          problems.value = { message: sentence, problems: outcome.problems ?? [] };
           return;
         }
         problems.value = null;
-        published.value = true;
-        editor.value.announce('Content published.');
+        if (thenPublish) {
+          const response = await fetch(data.publish.url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': data.save.csrfToken },
+            body: '{}',
+          });
+          const answer = response.ok ? await response.json() : { ok: false, message: `The server answered with status ${response.status}.` };
+          if (!answer.ok) {
+            problems.value = { message: answer.message ?? 'The content could not be published.', problems: answer.problems ?? [] };
+            return;
+          }
+          status.value = 'published';
+          editor.value.announce('Content published.');
+        } else {
+          status.value = 'saved';
+          editor.value.announce('Draft saved.');
+        }
       } finally {
         busy = false;
       }
     }
 
-    return { data, editor, problems, published, publish };
+    return { data, editor, problems, status, loadWidget, save };
   },
 });
 </script>
@@ -87,19 +92,20 @@ export default defineComponent({
   <div class="grout-author">
     <WebNubsEditor
       ref="editor"
-      :widget="data.widget"
-      :module="data.module"
-      :files="data.files"
+      :content="data.content"
+      :widget-types="data.widgetTypes"
+      :load-widget="loadWidget"
       :locale="data.locale"
       :preview="data.preview"
-      :tokens="data.tokens"
       :problems="problems"
     >
       <template #actions>
         <div class="grout-author__publish">
-          <button type="button" class="wn-button wn-button--publish" @click="publish">Publish content</button>
-          <p v-if="published" class="grout-author__published">
-            Published. <a :href="data.contentUrl">View {{ data.content.title }}</a>
+          <button type="button" class="wn-button" @click="save(false)">Save draft</button>
+          <button type="button" class="wn-button wn-button--publish" @click="save(true)">Publish content</button>
+          <p v-if="status === 'saved'" class="grout-author__published">Draft saved.</p>
+          <p v-if="status === 'published'" class="grout-author__published">
+            Published. <a :href="data.contentUrl">View {{ data.title }}</a>
           </p>
         </div>
       </template>

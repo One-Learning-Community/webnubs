@@ -8,13 +8,13 @@ use Illuminate\Database\Seeder;
 /**
  * `video-demo`: a NASA video ("Our World: Plants in Space", s8ycVQ5jWMo) with three
  * intermissions: a true-or-false, a multiple-choice question and a fill-in-the-blanks. Each
- * slot carries its time (ENVELOPE-044), and the gates are the "require answers" chain the
- * container editor writes: each intermission opens when the one before it is complete, so the
- * video stops at the first one not yet answered. It touches only its own row:
+ * intermission's time is in the video's own config, beside the slot it opens (config v2), and
+ * the gates are the "Require answers" chain the editor writes: each intermission opens when the
+ * one before it is complete, so the video stops at the first one not yet answered. It touches only its own row:
  *
  *     php artisan db:seed --class=VideoDemoSeeder
  *
- * Needs @webnubs/widget-video installed, which declares slotTiming: timeline (MODULE-040).
+ * Needs @webnubs/widget-video installed, at config revision 2.
  */
 class VideoDemoSeeder extends Seeder
 {
@@ -27,16 +27,21 @@ class VideoDemoSeeder extends Seeder
                 [
                     'widgetId' => 'plants-video',
                     'module' => 'widgets/webnubs-widget-video.js',
-                    'configVersion' => 1,
+                    'configVersion' => 2,
                     'config' => [
                         'provider' => 'youtube',
                         'videoId' => 's8ycVQ5jWMo',
                         'title' => 'NASA eClips: Our World, Plants in Space',
+                        'intermissions' => [
+                            ['at' => 30, 'slot' => 'light'],
+                            ['at' => 90, 'slot' => 'leds'],
+                            ['at' => 150, 'slot' => 'recap'],
+                        ],
                     ],
                     'slots' => [
-                        ['slotId' => 'light', 'childWidgetId' => 'video-true-false', 'label' => 'What plants need', 'at' => 30],
-                        ['slotId' => 'leds', 'childWidgetId' => 'video-mcq', 'label' => 'Light for growing', 'at' => 90],
-                        ['slotId' => 'recap', 'childWidgetId' => 'video-fill-blanks', 'label' => 'Recap', 'at' => 150],
+                        ['slotId' => 'light', 'childWidgetId' => 'video-true-false', 'label' => 'What plants need'],
+                        ['slotId' => 'leds', 'childWidgetId' => 'video-mcq', 'label' => 'Light for growing'],
+                        ['slotId' => 'recap', 'childWidgetId' => 'video-fill-blanks', 'label' => 'Recap'],
                     ],
                     'aggregationPolicy' => 'mean',
                     'unattemptedChildPolicy' => 'count-as-zero',

@@ -46,7 +46,7 @@ class ConfigVersionPageTest extends TestCase
             if ($path === 'widgets/webnubs-estimate.js') {
                 $this->assertSame(['title' => $row->title], $entry);
             } else {
-                $this->assertSame(['title' => $row->title, 'configVersion' => 1], $entry, $path);
+                $this->assertSame(['title' => $row->title, 'configVersion' => $row->config_version], $entry, $path);
             }
         }
     }

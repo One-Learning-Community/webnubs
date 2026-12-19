@@ -8,15 +8,17 @@ use Database\Seeders\NestedDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
-use WebNubs\Laravel\Validation\Envelope\SlotTimingCheck;
 
-/** The nested demo is well formed three containers deep, and its page renders (CONTAINER-032). */
+/**
+ * The nested demo is well formed three containers deep, and its page renders (CONTAINER-032).
+ * Its agreement with the slot fields is SeededContentCheckTest's, which records the widgets' real schemas.
+ */
 class NestedDemoTest extends TestCase
 {
     use RefreshDatabase;
 
     #[Test]
-    public function the_nested_demo_passes_the_structure_and_slot_time_checks_and_renders(): void
+    public function the_nested_demo_passes_the_structure_check_and_renders(): void
     {
         $this->seed(NestedDemoSeeder::class);
         $content = ContentInstance::where('public_id', 'nested-demo')->firstOrFail();
@@ -28,7 +30,6 @@ class NestedDemoTest extends TestCase
             $widgets,
             $objects,
         )));
-        $this->assertSame([], app(SlotTimingCheck::class)->check((object) ['widgets' => $objects]));
 
         $this->get('/content/nested-demo')->assertOk();
     }

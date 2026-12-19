@@ -440,11 +440,13 @@ class DistributionInstallTest extends TestCase
         foreach ([$sha, $hex, $stored, 'migrations.js', '/author/files/'] as $trace) {
             $this->assertStringNotContainsString($trace, $body);
         }
-        $this->assertStringContainsString('/author/content/m-demo/widgets/w-1', $body, 'the content page links its author page');
+        $this->assertStringContainsString('/author/content/m-demo"', $body, 'the content page links its author page');
 
-        $page = $this->get('/author/content/m-demo/widgets/w-1')->assertOk()->getContent();
-        preg_match('/<script type="application\/json" id="grout-author-data">(.*?)<\/script>/s', $page, $m);
-        $url = json_decode($m[1])->files->migrations;
+        $page = $this->get('/author/content/m-demo')->assertOk()->getContent();
+        foreach ([$sha, $hex, $stored, 'migrations.js', '/author/files/'] as $trace) {
+            $this->assertStringNotContainsString($trace, $page, 'the page names no authoring file: the editor asks for its widget types');
+        }
+        $url = json_decode($this->getJson('/author/widget-type?module='.rawurlencode('widgets/w.js'))->assertOk()->getContent())->files->migrations;
         $module = InstalledModule::where('path', 'widgets/w.js')->sole();
         $this->assertSame(url("/author/files/{$module->id}/migrations/-/{$hex}"), $url);
 

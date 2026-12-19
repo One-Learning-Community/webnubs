@@ -88,13 +88,11 @@ export function buildExampleConfig({ installRecord, href, example }) {
     children.length === 0
       ? {}
       : {
-          // A container's structure is written on its entry, not in its config.
+          // Which child fills each slot is written on the entry; the config places the slots.
           slots: children.map((child) => ({
             slotId: child.widgetId,
             childWidgetId: child.widgetId,
             label: child.label,
-            // A timed container's slot carries its time (ENVELOPE-044).
-            ...(child.at === undefined ? {} : { at: child.at }),
           })),
           aggregationPolicy: 'mean',
           unattemptedChildPolicy: 'exclude-from-denominator',

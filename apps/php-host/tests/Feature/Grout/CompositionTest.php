@@ -15,10 +15,10 @@ use Tests\TestCase;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
- * Content composition, the tracer (quick task 260928-g4h, Task 1): create content, add a widget
- * from the installed modules into the working copy, publish it, and see the content page carry
- * it. Every write is validated whole (the host's own rules, then content-validate's
- * envelope-structure.js and the viewer's checkGates in node) and refused whole.
+ * Content around the author page's editor: create content from a root widget (or as a copy),
+ * save the whole document, publish it, and see the content page carry it. Every write is
+ * validated whole (the host's own rules, then the envelope check: structure, gates and slot
+ * agreement) and refused whole.
  *
  * The node checks run for real against the workspace, except where a stand-in proves the
  * transport fails closed.
@@ -33,6 +33,8 @@ class CompositionTest extends TestCase
     private const ESTIMATE = 'widgets/webnubs-estimate.js';
 
     private const MCQ = 'widgets/webnubs-widget-mcq.js';
+
+    private const CONTAINER = 'widgets/webnubs-widget-container.js';
 
     protected function setUp(): void
     {
@@ -50,12 +52,12 @@ class CompositionTest extends TestCase
         parent::tearDown();
     }
 
-    // The tracer ----------------------------------------------------------------------------
+    // Creating -------------------------------------------------------------------------------
 
     #[Test]
-    public function create_answers_the_composition_page_and_writes_an_empty_published_copy_and_an_empty_draft(): void
+    public function create_answers_the_author_page_and_writes_nothing_published_and_a_draft_of_one_root_widget(): void
     {
-        $answer = self::answer($this->op('/author/content', ['title' => 'Earth facts'])->assertOk());
+        $answer = self::answer($this->op('/author/content', ['title' => 'Earth facts', 'module' => self::ESTIMATE])->assertOk());
 
         $this->assertSame(['ok', 'url'], array_keys(get_object_vars($answer)));
         $this->assertTrue($answer->ok);
@@ -68,13 +70,34 @@ class CompositionTest extends TestCase
         $this->assertSame('Earth facts', $row->title);
         $this->assertSame(1, $row->schema_version);
         $this->assertFalse($row->conformance);
-        $this->assertSame(['widgets' => '[]', 'draft_widgets' => '[]'], self::columns($publicId));
+        $columns = self::columns($publicId);
+        $this->assertSame('[]', $columns['widgets']);
+        $draft = json_decode($columns['draft_widgets'], false, 512, JSON_THROW_ON_ERROR);
+        $this->assertCount(1, $draft);
+        $this->assertSame(['widgetId', 'module', 'config', 'configVersion'], array_keys(get_object_vars($draft[0])));
+        $this->assertMatchesRegularExpression('/^webnubs-estimate-[a-z][a-z0-9]{3}$/', $draft[0]->widgetId);
+        // The spec's {url, integrity}: the hash names the module, whatever path it has later.
+        $this->assertSame((string) InstalledModule::current()->where('path', self::ESTIMATE)->sole()->integrity, $draft[0]->module->integrity, 'the hex spelling the viewer verifies');
+        $this->assertStringContainsString('"config":{}', $columns['draft_widgets']);
+        $this->assertSame(1, $draft[0]->configVersion, 'webnubs-estimate ships no form schema, so the ENVELOPE-029 floor');
+    }
+
+    #[Test]
+    public function a_root_with_a_form_schema_takes_its_installed_config_version_and_a_container_root_starts_with_no_slots_and_no_policies(): void
+    {
+        $this->modules[self::MCQ]->forceFill(['config_version' => 3])->save();
+        $this->assertSame(3, self::draft($this->createContent('Pick', self::MCQ))[0]['configVersion']);
+
+        $stepper = self::draft($this->createContent('Steps', self::CONTAINER))[0];
+        $this->assertSame([], $stepper['slots']);
+        $this->assertArrayNotHasKey('aggregationPolicy', $stepper, 'ENVELOPE-033: the author chooses, in the editor');
+        $this->assertArrayNotHasKey('unattemptedChildPolicy', $stepper);
     }
 
     #[Test]
     public function create_generates_a_fresh_public_id_that_collides_with_nothing(): void
     {
-        $suffixes = ['aaaa', 'aaaa', 'bbbb'];
+        $suffixes = ['aaaa', 'aaaa', 'bbbb', 'cccc'];
         $this->app->instance(WidgetIds::class, new WidgetIds(function () use (&$suffixes) {
             return array_shift($suffixes);
         }));
@@ -89,7 +112,7 @@ class CompositionTest extends TestCase
         $count = ContentInstance::count();
 
         foreach (['', '   ', str_repeat('x', 201), "a\u{0007}b", "a\u{2028}b"] as $title) {
-            $answer = self::answer($this->op('/author/content', ['title' => $title])->assertOk());
+            $answer = self::answer($this->op('/author/content', ['title' => $title, 'module' => self::MCQ])->assertOk());
             $this->assertFalse($answer->ok, json_encode($title));
             $this->assertSame('host:title', $answer->rule);
             $this->assertNotSame('', $answer->message);
@@ -99,54 +122,48 @@ class CompositionTest extends TestCase
     }
 
     #[Test]
-    public function add_appends_a_legible_entry_to_the_draft_with_an_empty_object_config_and_the_floor_config_version(): void
+    public function the_probe_module_and_an_uninstalled_path_are_refused_as_a_root_and_the_probe_is_never_offered(): void
     {
+        $this->installProbe();
+        $count = ContentInstance::count();
+
+        foreach (['widgets/grout-host-probe.js' => 'host:probe-module', 'widgets/nope.js' => 'host:module-not-installed'] as $module => $rule) {
+            $answer = self::answer($this->op('/author/content', ['title' => 'x', 'module' => $module])->assertOk());
+            $this->assertSame($rule, $answer->rule);
+        }
+        $this->assertSame($count, ContentInstance::count());
+
+        $html = $this->get('/author')->assertOk()->getContent();
+        $this->assertStringNotContainsString('grout-host-probe', $html);
+        // A module with no form schema has no editor, so new content never starts from one.
+        $this->assertStringNotContainsString('value="'.self::ESTIMATE.'"', $html);
+        $this->assertStringContainsString('value="'.self::MCQ.'"', $html);
         $publicId = $this->createContent();
-
-        $answer = self::answer($this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => 'Earth circumference'])->assertOk());
-
-        $this->assertSame(['ok', 'focus'], array_keys(get_object_vars($answer)));
-        $this->assertTrue($answer->ok);
-        $this->assertMatchesRegularExpression('/^earth-circumference-[a-z][a-z0-9]{3}$/', $answer->focus);
-
-        $columns = self::columns($publicId);
-        $this->assertSame('[]', $columns['widgets'], 'nothing is published by an add');
-        $draft = json_decode($columns['draft_widgets'], false, 512, JSON_THROW_ON_ERROR);
-        $this->assertCount(1, $draft);
-        $this->assertSame(['widgetId', 'module', 'config', 'configVersion'], array_keys(get_object_vars($draft[0])));
-        $this->assertSame($answer->focus, $draft[0]->widgetId);
-        // The spec's {url, integrity}: the hash names the module, whatever path it has later.
-        $this->assertSame(['url', 'integrity'], array_keys(get_object_vars($draft[0]->module)));
-        $installed = \WebNubs\Laravel\Registry\Models\InstalledModule::current()->where('path', self::ESTIMATE)->sole();
-        $this->assertSame($installed->integrity->toSri(), $draft[0]->module->integrity);
-        $this->assertStringContainsString('"config":{}', $columns['draft_widgets']);
-        $this->assertSame(1, $draft[0]->configVersion, 'webnubs-estimate ships no form schema, so the ENVELOPE-029 floor');
+        $this->assertStringNotContainsString('grout-host-probe', $this->get("/author/content/{$publicId}")->assertOk()->getContent());
     }
 
     #[Test]
-    public function an_added_module_with_a_form_schema_takes_its_installed_config_version(): void
+    public function a_copy_keeps_the_sources_authoring_copy_and_metadata_under_a_new_id(): void
     {
-        $this->modules[self::MCQ]->forceFill(['config_version' => 3])->save();
-        $publicId = $this->createContent();
+        $source = ContentInstance::where('public_id', 'photosynthesis-demo')->sole();
+        $source->writeDraft($source->widgets, (object) ['assets' => []]);
+        $source->save();
 
-        $this->addWidget($publicId, self::MCQ, 'Pick the gas');
+        $answer = self::answer($this->op('/author/content', ['title' => 'Copy', 'copyOf' => 'photosynthesis-demo'])->assertOk());
+        $copy = basename(parse_url($answer->url, PHP_URL_PATH));
 
-        $this->assertSame(3, self::draft($publicId)[0]['configVersion']);
+        $this->assertSame(self::columns('photosynthesis-demo')['draft_widgets'], self::columns($copy)['draft_widgets']);
+        $this->assertEquals((object) ['assets' => []], ContentInstance::where('public_id', $copy)->sole()->authoringMetadata());
+        $this->assertSame('[]', self::columns($copy)['widgets']);
     }
 
-    #[Test]
-    public function an_unnamed_widget_is_named_after_its_module(): void
-    {
-        $publicId = $this->createContent();
-
-        $this->assertMatchesRegularExpression('/^webnubs-estimate-[a-z][a-z0-9]{3}$/', $this->addWidget($publicId, self::ESTIMATE));
-    }
+    // Publishing -------------------------------------------------------------------------------
 
     #[Test]
     public function publish_copies_the_draft_byte_for_byte_and_the_content_page_carries_it(): void
     {
-        $publicId = $this->createContent();
-        $widgetId = $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
+        $publicId = $this->createContent('Earth facts', self::ESTIMATE);
+        $widgetId = self::rootWidgetId($publicId);
         $draft = self::columns($publicId)['draft_widgets'];
 
         $this->op("/author/content/{$publicId}/publish")->assertOk()->assertExactJson(['ok' => true]);
@@ -160,79 +177,10 @@ class CompositionTest extends TestCase
     }
 
     #[Test]
-    public function a_dry_run_publish_checks_everything_and_writes_nothing(): void
+    public function a_publish_body_other_than_empty_is_malformed(): void
     {
         $publicId = $this->createContent();
-        $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
-        $before = self::columns($publicId);
-
-        $this->assertTrue(self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk())->ok);
-        $this->assertSame($before, self::columns($publicId), 'a dry run writes nothing');
-
-        $mcq = $this->addWidget($publicId, self::MCQ, 'Pick the gas');
-        $before = self::columns($publicId);
-        $answer = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk());
-        $this->assertFalse($answer->ok);
-        $this->assertSame('MIGRATE-044', $answer->rule, 'the same refusal a real publish gives');
-        $this->assertSame($mcq, $answer->problems[0]->widgetId);
-        $this->assertSame($before, self::columns($publicId));
-    }
-
-    #[Test]
-    public function a_dry_run_answers_the_current_drafts_check_data_and_revision(): void
-    {
-        $publicId = $this->createContent();
-        $estimate = $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
-
-        $answer = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk());
-
-        $this->assertSame(['ok', 'check', 'revision'], array_keys(get_object_vars($answer)));
-        $this->assertSame([$estimate], array_column($answer->check->content->widgets, 'widgetId'));
-        $this->assertObjectHasProperty('origins', $answer->check);
-        $this->assertSame(hash('sha256', self::columns($publicId)['draft_widgets']), $answer->revision);
-    }
-
-    #[Test]
-    public function a_dry_run_names_an_entry_whose_module_has_no_served_path_rather_than_dropping_it(): void
-    {
-        $publicId = $this->createContent();
-        $unserved = $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
-        // Recorded, but not at a content-addressed path this host will emit: the viewer can't
-        // load it, so the page can't ask it, and it must be named rather than skipped.
-        InstalledModule::query()->where('path', self::ESTIMATE)->update(['served_path' => 'elsewhere/'.self::ESTIMATE]);
-
-        $answer = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk());
-
-        $this->assertTrue($answer->ok);
-        $this->assertSame([], $answer->check->content->widgets);
-        $this->assertSame([$unserved], array_column($answer->check->unresolved, 'widgetId'));
-        $this->assertStringContainsString('no content-addressed served path', $answer->check->unresolved[0]->message);
-    }
-
-    #[Test]
-    public function a_publish_naming_a_revision_the_draft_has_moved_past_is_refused_and_writes_nothing(): void
-    {
-        $publicId = $this->createContent();
-        $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
-        $checked = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk())->revision;
-        $this->addWidget($publicId, self::ESTIMATE, 'Added in another tab');
-        $before = self::columns($publicId);
-
-        $answer = self::answer($this->op("/author/content/{$publicId}/publish", ['revision' => $checked])->assertOk());
-        $this->assertFalse($answer->ok);
-        $this->assertSame('host:draft-changed', $answer->rule);
-        $this->assertSame($before, self::columns($publicId));
-
-        $current = self::answer($this->op("/author/content/{$publicId}/publish", ['dryRun' => true])->assertOk())->revision;
-        $this->op("/author/content/{$publicId}/publish", ['revision' => $current])->assertOk()->assertExactJson(['ok' => true]);
-        $this->assertNull(self::columns($publicId)['draft_widgets']);
-    }
-
-    #[Test]
-    public function a_publish_body_other_than_empty_or_a_dry_run_is_malformed(): void
-    {
-        $publicId = $this->createContent();
-        foreach ([['dryRun' => false, 'x' => 1], ['dry' => true], ['dryRun' => 'yes'], ['revision' => 7]] as $body) {
+        foreach ([['dryRun' => true], ['dry' => true], ['revision' => 'x']] as $body) {
             $this->op("/author/content/{$publicId}/publish", $body)->assertStatus(422);
         }
     }
@@ -247,14 +195,23 @@ class CompositionTest extends TestCase
         $this->assertSame($before, self::columns('photosynthesis-demo'));
     }
 
-    // The publish gates ---------------------------------------------------------------------
+    #[Test]
+    public function discard_throws_the_draft_away_and_leaves_the_published_copy(): void
+    {
+        $before = self::columns('photosynthesis-demo');
+        $this->saveDocument('photosynthesis-demo', [self::mcqEntry('pick-abcd', self::validMcq())])->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertNotNull(self::columns('photosynthesis-demo')['draft_widgets']);
+
+        $this->op('/author/content/photosynthesis-demo/discard')->assertOk();
+
+        $this->assertSame($before, self::columns('photosynthesis-demo'));
+    }
 
     #[Test]
-    public function an_added_mcq_needs_attention_and_publish_is_refused_naming_its_fields_and_editor(): void
+    public function a_new_mcq_needs_attention_and_publish_is_refused_naming_its_fields(): void
     {
-        $publicId = $this->createContent();
-        $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
-        $mcq = $this->addWidget($publicId, self::MCQ, 'Pick the gas');
+        $publicId = $this->createContent('Pick the gas', self::MCQ);
+        $mcq = self::rootWidgetId($publicId);
         $before = self::columns($publicId);
 
         $answer = self::answer($this->op("/author/content/{$publicId}/publish")->assertOk());
@@ -267,49 +224,51 @@ class CompositionTest extends TestCase
         foreach ($answer->problems as $problem) {
             $this->assertSame('MIGRATE-044', $problem->rule);
             $this->assertSame($mcq, $problem->widgetId);
-            $this->assertSame(route('author.widget.show', ['content' => $publicId, 'widget' => $mcq]), $problem->editUrl);
             $pointers[] = $problem->pointer;
         }
         sort($pointers);
-        $this->assertSame(['/multipleAnswer', '/options', '/stem'], $pointers);
+        $this->assertSame(['/widgets/0/config/multipleAnswer', '/widgets/0/config/options', '/widgets/0/config/stem'], $pointers);
         $this->assertSame($before, self::columns($publicId));
     }
 
     #[Test]
-    public function a_config_version_other_than_the_installed_one_is_refused_on_publish(): void
+    public function a_config_version_other_than_the_installed_one_is_refused_on_save_and_on_publish(): void
     {
         $publicId = $this->createContent();
-        self::setDraft($publicId, [self::mcqEntry('pick-the-gas-abcd', self::validMcq(), 2)]);
         $before = self::columns($publicId);
 
-        $answer = self::answer($this->op("/author/content/{$publicId}/publish")->assertOk());
+        $answer = self::answer($this->saveDocument($publicId, [self::mcqEntry('pick-the-gas-abcd', self::validMcq(), 2)])->assertOk());
+        $this->assertSame('MIGRATE-035', $answer->rule);
+        $this->assertSame($before, self::columns($publicId));
 
+        self::setDraft($publicId, [self::mcqEntry('pick-the-gas-abcd', self::validMcq(), 2)]);
+        $before = self::columns($publicId);
+        $answer = self::answer($this->op("/author/content/{$publicId}/publish")->assertOk());
         $this->assertSame('MIGRATE-035', $answer->rule);
         $this->assertSame('pick-the-gas-abcd', $answer->problems[0]->widgetId);
         $this->assertSame($before, self::columns($publicId));
     }
 
     #[Test]
-    public function a_complete_but_invalid_config_is_refused_on_publish_by_the_browsers_validator(): void
+    public function a_complete_but_invalid_config_is_refused_by_the_browsers_validator(): void
     {
         $publicId = $this->createContent();
         $config = self::validMcq();
         $config->options[0]->id = '';
-        self::setDraft($publicId, [self::mcqEntry('pick-the-gas-abcd', $config)]);
         $before = self::columns($publicId);
 
-        $answer = self::answer($this->op("/author/content/{$publicId}/publish")->assertOk());
+        $answer = self::answer($this->saveDocument($publicId, [self::mcqEntry('pick-the-gas-abcd', $config)])->assertOk());
 
         $this->assertSame('FORM-055', $answer->rule);
-        $this->assertContains('/options/0/id', array_column($answer->problems, 'pointer'));
+        $this->assertContains('/widgets/0/config/options/0/id', array_column($answer->problems, 'pointer'));
         $this->assertSame($before, self::columns($publicId));
     }
 
     #[Test]
-    public function a_complete_valid_draft_publishes(): void
+    public function a_complete_valid_document_saves_and_publishes(): void
     {
         $publicId = $this->createContent();
-        self::setDraft($publicId, [self::mcqEntry('pick-the-gas-abcd', self::validMcq())]);
+        $this->saveDocument($publicId, [self::mcqEntry('pick-the-gas-abcd', self::validMcq())])->assertOk()->assertExactJson(['ok' => true]);
 
         $this->op("/author/content/{$publicId}/publish")->assertOk()->assertExactJson(['ok' => true]);
 
@@ -319,19 +278,21 @@ class CompositionTest extends TestCase
     // The whole-envelope check --------------------------------------------------------------
 
     #[Test]
-    public function a_draft_carrying_a_duplicate_widget_id_refuses_every_operation_with_nothing_written(): void
+    public function a_duplicate_widget_id_refuses_the_save_and_the_publish_with_nothing_written(): void
     {
         $publicId = $this->createContent();
-        self::setDraft($publicId, [self::mcqEntry('twin-abcd', self::validMcq()), self::mcqEntry('twin-abcd', self::validMcq())]);
+        $twins = [self::mcqEntry('twin-abcd', self::validMcq()), self::mcqEntry('twin-abcd', self::validMcq())];
+
         $before = self::columns($publicId);
+        $answer = self::answer($this->saveDocument($publicId, $twins)->assertOk());
+        $this->assertSame('ENVELOPE-007', $answer->rule);
+        $this->assertSame('/widgets/1/widgetId', $answer->problems[0]->pointer);
+        $this->assertSame($before, self::columns($publicId));
 
-        foreach ([['widgets', ['module' => self::ESTIMATE, 'name' => '']], ['publish', []]] as [$op, $body]) {
-            $answer = self::answer($this->op("/author/content/{$publicId}/{$op}", $body)->assertOk());
-            $this->assertFalse($answer->ok);
-            $this->assertSame('ENVELOPE-007', $answer->rule, $op);
-            $this->assertSame('/widgets/1/widgetId', $answer->problems[0]->pointer);
-        }
-
+        self::setDraft($publicId, $twins);
+        $before = self::columns($publicId);
+        $answer = self::answer($this->op("/author/content/{$publicId}/publish")->assertOk());
+        $this->assertSame('ENVELOPE-007', $answer->rule);
         $this->assertSame($before, self::columns($publicId));
     }
 
@@ -339,18 +300,17 @@ class CompositionTest extends TestCase
     public function a_dangling_slot_is_refused_as_envelope_031(): void
     {
         $publicId = $this->createContent();
-        self::setDraft($publicId, [[
+        $before = self::columns($publicId);
+
+        $answer = self::answer($this->saveDocument($publicId, [[
             'widgetId' => 'steps-abcd',
-            'module' => 'widgets/webnubs-widget-container.js',
-            'config' => new \stdClass,
-            'configVersion' => 1,
+            'module' => self::CONTAINER,
+            'config' => (object) ['steps' => [(object) ['slot' => 'one']]],
+            'configVersion' => 2,
             'slots' => [(object) ['slotId' => 'one', 'childWidgetId' => 'ghost', 'label' => 'Ghost']],
             'aggregationPolicy' => 'mean',
             'unattemptedChildPolicy' => 'count-as-zero',
-        ]]);
-        $before = self::columns($publicId);
-
-        $answer = self::answer($this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertOk());
+        ]])->assertOk());
 
         $this->assertSame('ENVELOPE-031', $answer->rule);
         $this->assertSame($before, self::columns($publicId));
@@ -362,10 +322,9 @@ class CompositionTest extends TestCase
         $publicId = $this->createContent();
 
         foreach (['order' => 'ENVELOPE-027', 'colour' => 'ENVELOPE-028'] as $key => $named) {
-            self::setDraft($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), $key => 1]]);
             $before = self::columns($publicId);
 
-            $answer = self::answer($this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertOk());
+            $answer = self::answer($this->saveDocument($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), $key => 1]])->assertOk());
 
             $this->assertSame('ENVELOPE-028', $answer->rule);
             $this->assertStringContainsString($named, $answer->message);
@@ -381,15 +340,12 @@ class CompositionTest extends TestCase
         // which values match their syntax is the viewer's to apply (ENVELOPE-037).
         $publicId = $this->createContent();
 
-        self::setDraft($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), 'tokens' => ['--wn-accent' => '#aa0000']]]);
-        $answer = self::answer($this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertOk());
-        $this->assertNotSame('ENVELOPE-028', $answer->rule ?? null);
-        $this->assertNotSame('ENVELOPE-036', $answer->rule ?? null);
+        $this->saveDocument($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), 'tokens' => ['--wn-accent' => '#aa0000']]])
+            ->assertOk()->assertExactJson(['ok' => true]);
 
         foreach ([['accent' => '#aa0000'], ['--wn-accent' => 8], ['#aa0000']] as $tokens) {
-            self::setDraft($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), 'tokens' => $tokens]]);
             $before = self::columns($publicId);
-            $answer = self::answer($this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertOk());
+            $answer = self::answer($this->saveDocument($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), 'tokens' => $tokens]])->assertOk());
             $this->assertSame('ENVELOPE-036', $answer->rule, json_encode($tokens));
             $this->assertSame($before, self::columns($publicId));
         }
@@ -398,12 +354,11 @@ class CompositionTest extends TestCase
     #[Test]
     public function a_structure_check_that_cannot_run_fails_closed(): void
     {
-        $publicId = $this->createContent();
-        $this->addWidget($publicId, self::ESTIMATE);
+        $publicId = $this->createContent('Earth facts', self::ESTIMATE);
         $this->app->instance(StructureCheck::class, $this->failingStructureCheck());
         $before = self::columns($publicId);
 
-        $this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])
+        $this->saveDocument($publicId, self::draft($publicId))
             ->assertStatus(503)->assertExactJson(['ok' => false, 'reason' => 'unavailable']);
         $this->op("/author/content/{$publicId}/publish")
             ->assertStatus(503)->assertExactJson(['ok' => false, 'reason' => 'unavailable']);
@@ -411,26 +366,16 @@ class CompositionTest extends TestCase
         $this->assertSame($before, self::columns($publicId));
     }
 
-    // The module list -----------------------------------------------------------------------
-
     #[Test]
-    public function the_probe_module_and_an_uninstalled_path_are_refused_and_the_probe_is_never_offered(): void
+    public function an_entry_naming_the_probe_or_an_uninstalled_module_is_refused(): void
     {
         $this->installProbe();
         $publicId = $this->createContent();
 
         foreach (['widgets/grout-host-probe.js' => 'host:probe-module', 'widgets/nope.js' => 'host:module-not-installed'] as $module => $rule) {
-            $answer = self::answer($this->op("/author/content/{$publicId}/widgets", ['module' => $module, 'name' => ''])->assertOk());
+            $answer = self::answer($this->saveDocument($publicId, [['widgetId' => 'x-abcd', 'module' => $module, 'config' => new \stdClass, 'configVersion' => 1]])->assertOk());
             $this->assertSame($rule, $answer->rule);
         }
-        $this->assertSame(['widgets' => '[]', 'draft_widgets' => '[]'], self::columns($publicId));
-
-        $html = $this->get("/author/content/{$publicId}")->assertOk()->getContent();
-        $this->assertStringNotContainsString('grout-host-probe', $html);
-        // The estimate is installed without a form schema, so Add names it rather than offering it.
-        $this->assertStringContainsString('(widgets/webnubs-estimate.js)', $html);
-        $this->assertStringNotContainsString('value="'.self::ESTIMATE.'"', $html);
-        $this->assertStringContainsString('value="'.self::MCQ.'"', $html);
     }
 
     // Atomicity -----------------------------------------------------------------------------
@@ -438,14 +383,13 @@ class CompositionTest extends TestCase
     #[Test]
     public function a_fault_after_the_update_leaves_both_columns_unchanged(): void
     {
-        $publicId = $this->createContent();
-        $this->addWidget($publicId, self::ESTIMATE);
+        $publicId = $this->createContent('Earth facts', self::ESTIMATE);
         $before = self::columns($publicId);
+        $draft = self::draft($publicId);
         ContentInstance::saved(fn () => throw new RuntimeException('fault after the UPDATE'));
 
-        foreach ([['widgets', ['module' => self::ESTIMATE, 'name' => '']], ['publish', []]] as [$op, $body]) {
-            $response = $this->op("/author/content/{$publicId}/{$op}", $body);
-            $this->assertGreaterThanOrEqual(500, $response->getStatusCode(), $op);
+        foreach ([$this->saveDocument($publicId, $draft), $this->op("/author/content/{$publicId}/publish")] as $response) {
+            $this->assertGreaterThanOrEqual(500, $response->getStatusCode());
             $this->assertStringNotContainsString('"ok":true', (string) $response->getContent());
         }
 
@@ -466,9 +410,10 @@ class CompositionTest extends TestCase
 
             $this->get('/author')->assertNotFound();
             $this->get("/author/content/{$publicId}")->assertNotFound();
-            $this->op('/author/content', ['title' => 'x'])->assertNotFound();
-            $this->op("/author/content/{$publicId}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertNotFound();
+            $this->op('/author/content', ['title' => 'x', 'module' => self::MCQ])->assertNotFound();
+            $this->saveDocument($publicId, [])->assertNotFound();
             $this->op("/author/content/{$publicId}/publish")->assertNotFound();
+            $this->op("/author/content/{$publicId}/discard")->assertNotFound();
         }
 
         $this->assertSame($before, self::columns($publicId));
@@ -483,7 +428,7 @@ class CompositionTest extends TestCase
         $before = self::columns($publicId);
         $count = ContentInstance::count();
 
-        foreach (["/author/content/{$publicId}/widgets" => '{"module":"'.self::ESTIMATE.'","name":""}', "/author/content/{$publicId}/publish" => '{}', '/author/content' => '{"title":"x"}'] as $uri => $raw) {
+        foreach (["/author/content/{$publicId}/publish" => '{}', "/author/content/{$publicId}/discard" => '{}', '/author/content' => '{"title":"x","module":"'.self::MCQ.'"}'] as $uri => $raw) {
             $this->postRaw($uri, $raw)->assertStatus(419);
             $this->postRaw($uri, $raw, ['HTTP_SEC_FETCH_SITE' => 'cross-site'])->assertStatus(419);
         }
@@ -502,8 +447,7 @@ class CompositionTest extends TestCase
         $deep = str_repeat('[', 64).str_repeat(']', 64);
 
         foreach ([
-            '/author/content' => ['{nope', '[]', '{}', '{"title":1}', '{"title":"x","extra":1}', '{"title":'.$deep.'}'],
-            "/author/content/{$publicId}/widgets" => ['{}', '{"module":"'.self::ESTIMATE.'"}', '{"module":1,"name":""}', '{"module":"'.self::ESTIMATE.'","name":null}', '{"module":"'.self::ESTIMATE.'","name":"","x":1}'],
+            '/author/content' => ['{nope', '[]', '{}', '{"title":"x"}', '{"title":1,"module":"m"}', '{"title":"x","module":1}', '{"title":"x","module":"m","copyOf":"c"}', '{"title":"x","module":"m","extra":1}', '{"title":'.$deep.',"module":"m"}'],
             "/author/content/{$publicId}/publish" => ['[]', '{"x":1}', '"x"'],
         ] as $uri => $bodies) {
             foreach ($bodies as $raw) {
@@ -525,48 +469,38 @@ class CompositionTest extends TestCase
         $before = self::columns($id);
 
         $this->get("/author/content/{$id}")->assertNotFound();
-        $this->op("/author/content/{$id}/widgets", ['module' => self::ESTIMATE, 'name' => ''])->assertNotFound();
+        $this->saveDocument($id, [])->assertNotFound();
         $this->op("/author/content/{$id}/publish")->assertNotFound();
+        $this->op('/author/content', ['title' => 'x', 'copyOf' => $id])->assertOk()->assertJsonPath('rule', 'host:no-such-content');
         $this->assertStringNotContainsString($id, $this->get('/author')->assertOk()->getContent());
 
         $this->assertSame($before, self::columns($id));
     }
 
-    // The pages -----------------------------------------------------------------------------
+    // The content list ----------------------------------------------------------------------
 
     #[Test]
-    public function both_pages_carry_the_content_pages_csp_and_exactly_one_module_script_the_compose_script(): void
+    public function the_content_list_carries_the_content_pages_csp_and_exactly_one_module_script_with_its_integrity(): void
     {
-        $publicId = $this->createContent();
         $blank = fn (string $csp) => preg_replace("/'nonce-[^']+'/", "'nonce-X'", $csp);
         $contentCsp = $this->get('/content/photosynthesis-demo')->headers->get('Content-Security-Policy');
 
-        foreach (['/author', "/author/content/{$publicId}"] as $uri) {
-            $page = $this->get($uri)->assertOk();
-            $csp = $page->headers->get('Content-Security-Policy');
-            $this->assertSame($blank($contentCsp), $blank($csp), $uri);
-            $scriptSrc = collect(explode(';', $csp))->first(fn ($d) => str_starts_with(trim($d), 'script-src'));
-            $this->assertMatchesRegularExpression("/^\s*script-src 'self' blob: 'nonce-[^']+'$/", $scriptSrc);
+        $page = $this->get('/author')->assertOk();
+        $csp = $page->headers->get('Content-Security-Policy');
+        $this->assertSame($blank($contentCsp), $blank($csp));
 
-            preg_match_all('/<script\b([^>]*)>/', $page->getContent(), $scripts);
-            $modules = array_values(array_filter($scripts[1], fn ($a) => str_contains($a, 'type="module"')));
-            $this->assertCount(1, $modules, $uri);
-            $this->assertMatchesRegularExpression('#src="'.preg_quote(asset('grout/compose.js'), '#').'\?v=[0-9a-f]{16}"#', $modules[0]);
-            foreach ($scripts[1] as $attributes) {
-                // The compose page's import map is the render path's, nonced: its Publish imports
-                // the runtime viewer to ask each widget about its config (LIFECYCLE-031).
-                $this->assertTrue(
-                    str_contains($attributes, 'type="module"')
-                    || str_contains($attributes, 'type="application/json"')
-                    || preg_match('/^ type="importmap" nonce="[^"]+"$/', $attributes) === 1,
-                    "<script{$attributes}>",
-                );
-            }
-
-            $text = self::text($page->getContent());
-            $this->assertStringContainsString('unauthenticated local authoring surface', $text);
-            $this->assertStringContainsString('the last write wins', $text);
+        preg_match_all('/<script\b([^>]*)>/', $page->getContent(), $scripts);
+        $modules = array_values(array_filter($scripts[1], fn ($a) => str_contains($a, 'type="module"')));
+        $this->assertCount(1, $modules);
+        $sri = 'sha384-'.base64_encode(hash_file('sha384', public_path('grout/author-index.js'), true));
+        $this->assertMatchesRegularExpression('#src="'.preg_quote(asset('grout/author-index.js'), '#').'\?v=[0-9a-f]{16}" integrity="'.preg_quote($sri, '#').'"#', $modules[0]);
+        foreach ($scripts[1] as $attributes) {
+            $this->assertTrue(str_contains($attributes, 'type="module"') || str_contains($attributes, 'type="application/json"'), "<script{$attributes}>");
         }
+
+        $text = self::text($page->getContent());
+        $this->assertStringContainsString('unauthenticated local authoring surface', $text);
+        $this->assertStringContainsString('the last write wins', $text);
     }
 
     #[Test]
@@ -580,68 +514,31 @@ class CompositionTest extends TestCase
             $this->assertStringNotContainsString('<img src=x', $html, $uri);
             $this->assertStringContainsString('&lt;/script&gt;&lt;img src=x onerror=alert(1)&gt;', $html, $uri);
         }
-        $this->assertSame($hostile, self::composeData($this->get("/author/content/{$publicId}")->getContent())->content->title);
+        $this->assertSame($hostile, $this->authorData($this->get("/author/content/{$publicId}")->getContent())->title);
     }
 
     #[Test]
-    public function the_compose_page_lists_the_authoring_copy_in_order_with_positions_and_editor_links(): void
+    public function the_index_script_builds_no_markup_from_strings(): void
     {
-        $publicId = $this->createContent();
-        $estimate = $this->addWidget($publicId, self::ESTIMATE, 'Earth circumference');
-        $mcq = $this->addWidget($publicId, self::MCQ, 'Pick the gas');
+        $source = (string) file_get_contents(public_path('grout/author-index.js'));
+        $code = preg_replace(['#/\*.*?\*/#s', '#(^|[^:])//[^\n]*#'], ['', '$1'], $source);
 
-        $html = $this->get("/author/content/{$publicId}")->assertOk()->getContent();
-
-        $this->assertSame(1, preg_match_all('/<ol\b[^>]*id="widget-list"/', $html));
-        preg_match_all('/<li data-widget-id="([^"]+)"/', $html, $items);
-        $this->assertSame([$estimate, $mcq], $items[1]);
-        $text = self::text($html);
-        $this->assertStringContainsString("{$estimate} (position 1 of 2)", $text);
-        $this->assertStringContainsString("{$mcq} (position 2 of 2)", $text);
-        $this->assertStringContainsString('href="'.route('author.widget.show', ['content' => $publicId, 'widget' => $mcq]).'"', $html);
-        $this->assertStringNotContainsString(route('author.widget.show', ['content' => $publicId, 'widget' => $estimate]), $html);
-        $this->assertStringContainsString('<h1 id="compose-heading" tabindex="-1">', $html);
-        $this->assertStringContainsString('<div id="compose-refusal" tabindex="-1" hidden', $html);
-    }
-
-    #[Test]
-    public function add_offers_only_modules_with_a_form_schema_and_names_the_others(): void
-    {
-        $publicId = $this->createContent();
-
-        $html = $this->get("/author/content/{$publicId}")->assertOk()->getContent();
-
-        preg_match('/<form data-op="add">(.*?)<\/form>/s', $html, $leafForm);
-        $this->assertStringContainsString('value="'.self::MCQ.'"', $leafForm[1]);
-        $this->assertStringNotContainsString('value="'.self::ESTIMATE.'"', $leafForm[1]);
-        $this->assertMatchesRegularExpression(
-            '/Not offered: [^<]*\(widgets\/webnubs-estimate\.js\)\. It was installed without an authoring form, so it can(\'|&#039;)t be configured here\./',
-            self::text($html),
-        );
-    }
-
-    #[Test]
-    public function the_compose_page_carries_the_render_path_import_map(): void
-    {
-        $publicId = $this->createContent();
-        $response = $this->get("/author/content/{$publicId}")->assertOk();
-        $html = $response->getContent();
-
-        preg_match('/<script type="importmap" nonce="([^"]+)">/', $html, $importMap);
-        $this->assertNotEmpty($importMap, 'the compose page carries a nonced import map');
-        $this->assertStringContainsString("'nonce-{$importMap[1]}'", (string) $response->headers->get('Content-Security-Policy'));
-
-        $this->assertObjectNotHasProperty('check', self::composeData($html), 'Publish takes its check data from the dry run, not from the page');
+        foreach (['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write'] as $sink) {
+            $this->assertStringNotContainsString($sink, $code);
+        }
+        $this->assertStringContainsString('textContent', $code);
+        $this->assertStringContainsString('X-CSRF-TOKEN', $code);
     }
 
     // Confinement ---------------------------------------------------------------------------
 
     #[Test]
-    public function the_draft_column_is_named_only_by_the_model_and_the_composer(): void
+    public function the_draft_columns_are_named_only_by_the_model_and_the_composer(): void
     {
         $files = [];
         foreach (File::allFiles(app_path()) as $file) {
-            if (str_contains((string) file_get_contents($file->getPathname()), 'draft_widgets')) {
+            $source = (string) file_get_contents($file->getPathname());
+            if (str_contains($source, 'draft_widgets') || str_contains($source, 'draft_metadata')) {
                 $files[] = $file->getRelativePathname();
             }
         }
@@ -654,40 +551,16 @@ class CompositionTest extends TestCase
     public function a_seeded_content_page_is_byte_identical_while_its_content_has_a_draft(): void
     {
         $data = function (): string {
-            preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $this->get('/content/estimation-demo')->assertOk()->getContent(), $m);
+            preg_match('/<script type="application\/json" data-grout-data>(.*?)<\/script>/s', $this->get('/content/photosynthesis-demo')->assertOk()->getContent(), $m);
 
             return preg_replace('/"token":"grt_[A-Za-z0-9_-]{43}"/', '"token":"grt_masked"', $m[1]);
         };
         $before = $data();
 
-        $this->addWidget('estimation-demo', self::MCQ, 'Unpublished');
+        $this->saveDocument('photosynthesis-demo', [self::mcqEntry('unpublished-abcd', self::validMcq())])->assertOk()->assertExactJson(['ok' => true]);
 
-        $this->assertCount(3, self::draft('estimation-demo'));
+        $this->assertSame('unpublished-abcd', self::draft('photosynthesis-demo')[0]['widgetId']);
         $this->assertSame($before, $data());
-    }
-
-    #[Test]
-    public function the_compose_script_carries_its_integrity_on_both_pages(): void
-    {
-        $publicId = $this->createContent();
-        $sri = 'sha384-'.base64_encode(hash_file('sha384', public_path('grout/compose.js'), true));
-        foreach (['/author', "/author/content/{$publicId}"] as $uri) {
-            $html = $this->get($uri)->assertOk()->getContent();
-            $this->assertMatchesRegularExpression('#src="[^"]+/grout/compose\.js\?v=[0-9a-f]{16}" integrity="'.preg_quote($sri, '#').'"#', $html, $uri);
-        }
-    }
-
-    #[Test]
-    public function the_compose_script_builds_no_markup_from_strings(): void
-    {
-        $source = (string) file_get_contents(public_path('grout/compose.js'));
-        $code = preg_replace(['#/\*.*?\*/#s', '#(^|[^:])//[^\n]*#'], ['', '$1'], $source);
-
-        foreach (['innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write'] as $sink) {
-            $this->assertStringNotContainsString($sink, $code);
-        }
-        $this->assertStringContainsString('textContent', $code);
-        $this->assertStringContainsString('X-CSRF-TOKEN', $code);
     }
 
     // ---------------------------------------------------------------------------------------
@@ -695,7 +568,7 @@ class CompositionTest extends TestCase
     private function createContentWithToken(): string
     {
         $this->get('/author')->assertOk();
-        $answer = self::answer($this->postRaw('/author/content', '{"title":"Earth facts"}', ['HTTP_X_CSRF_TOKEN' => session()->token()])->assertOk());
+        $answer = self::answer($this->postRaw('/author/content', '{"title":"Earth facts","module":"'.self::MCQ.'"}', ['HTTP_X_CSRF_TOKEN' => session()->token()])->assertOk());
 
         return basename(parse_url($answer->url, PHP_URL_PATH));
     }

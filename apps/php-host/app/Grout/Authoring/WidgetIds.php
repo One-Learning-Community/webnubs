@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Identifiers the composition page mints, and the policy an author-supplied one must meet
+ * Identifiers the author pages mint (a new content's id and its root widget's), and the policy an author-supplied one must meet
  * (quick task 260928-g4h, L2, R10, R11).
  *
  * A generated id is a slug of something a person wrote (a widget's name, a slot's label, a

@@ -17,10 +17,7 @@
 @if ($composeUrl !== null)
 <nav aria-label="Author this content">
   <ul>
-    <li><a href="{{ $composeUrl }}">Compose this content (unauthenticated, local)</a></li>
-    @foreach ($authorLinks as $link)
-    <li><a href="{{ $link['url'] }}">Edit {{ $link['widgetId'] }} (unauthenticated, local)</a></li>
-    @endforeach
+    <li><a href="{{ $composeUrl }}">Edit this content (unauthenticated, local)</a></li>
   </ul>
 </nav>
 @endif

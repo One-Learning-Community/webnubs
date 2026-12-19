@@ -9,6 +9,7 @@ use Database\Seeders\DemoContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\Page\ViewerInputs;
 use WebNubs\Laravel\Integrity\Integrity;
 use WebNubs\Laravel\Registry\Installer;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
@@ -117,9 +118,9 @@ class WidgetThemeViewerTest extends TestCase
     {
         $this->theme();
         $content = ContentInstance::where('public_id', 'photosynthesis-demo')->firstOrFail();
-        $widgetId = $content->widgets[0]['widgetId'];
 
-        $preview = app(AuthoringViewerInputs::class)->previewFor($content, $widgetId);
+        // What AuthorController hands the editor's preview: the package's resolution of the authoring copy.
+        $preview = app(ViewerInputs::class)->forEntries($content->public_id, $content->schema_version, $content->authoringWidgets(), false);
 
         $this->assertEquals(
             (object) [self::INTEGRITY => ['values' => (object) ['--wn-accent' => '#aa0000'], 'authorTheming' => false]],

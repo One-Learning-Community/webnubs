@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { saveEntry } from '../../resources/studio/save.js';
+import { saveContent } from '../../resources/studio/save.js';
 import { saveTheme } from '../../resources/studio/theme-save.js';
 
 const TARGET = Object.freeze({ url: '/author/content/c/widgets/w', csrfToken: 'token-123' });
@@ -34,12 +34,12 @@ function response(status, body) {
   };
 }
 
-// saveEntry ---------------------------------------------------------------------------------
+// saveContent ---------------------------------------------------------------------------------
 
-test('saveEntry sends one PUT with the token, credentials and a body that keeps {}', async () => {
+test('saveContent sends one PUT with the token, credentials and a body holding the whole content', async () => {
   const fetchImpl = fakeFetch(() => response(200, { ok: true }));
 
-  await saveEntry(fetchImpl, TARGET, { config: {}, configVersion: 1 });
+  await saveContent(fetchImpl, TARGET, { widgets: [] });
 
   assert.equal(fetchImpl.calls.length, 1);
   const [{ url, init }] = fetchImpl.calls;
@@ -49,30 +49,47 @@ test('saveEntry sends one PUT with the token, credentials and a body that keeps 
   assert.equal(init.headers['X-CSRF-TOKEN'], 'token-123');
   assert.equal(init.headers.Accept, 'application/json');
   assert.equal(init.headers['Content-Type'], 'application/json');
-  assert.equal(init.body, '{"config":{},"configVersion":1}');
+  assert.equal(init.body, '{"content":{"widgets":[]}}');
 });
 
-test('saveEntry answers ok only for a 200 whose body is exactly {ok: true}', async () => {
-  assert.deepEqual(await saveEntry(fakeFetch(() => response(200, { ok: true })), TARGET, { config: {}, configVersion: 1 }), {
+test('saveContent answers ok only for a 200 whose body is exactly {ok: true}', async () => {
+  assert.deepEqual(await saveContent(fakeFetch(() => response(200, { ok: true })), TARGET, { widgets: [] }), {
     ok: true,
   });
   assert.deepEqual(
-    await saveEntry(fakeFetch(() => response(200, { ok: true, extra: 1 })), TARGET, { config: {}, configVersion: 1 }),
+    await saveContent(fakeFetch(() => response(200, { ok: true, extra: 1 })), TARGET, { widgets: [] }),
     { ok: false, reason: 'transport', status: 200 },
   );
   assert.deepEqual(
-    await saveEntry(fakeFetch(() => response(200, { ok: 'true' })), TARGET, { config: {}, configVersion: 1 }),
+    await saveContent(fakeFetch(() => response(200, { ok: 'true' })), TARGET, { widgets: [] }),
     { ok: false, reason: 'transport', status: 200 },
   );
 });
 
-test('saveEntry passes a refusal of the exact shape through', async () => {
+test('saveContent passes a refusal of the exact shape through', async () => {
   const refusal = { ok: false, reason: 'needs-attention', problems: [{ pointer: '/stem', message: 'needs a value' }] };
 
-  assert.deepEqual(await saveEntry(fakeFetch(() => response(200, refusal)), TARGET, { config: {}, configVersion: 1 }), refusal);
+  assert.deepEqual(await saveContent(fakeFetch(() => response(200, refusal)), TARGET, { widgets: [] }), refusal);
 });
 
-test('saveEntry turns a wrong-shape 200 into transport', async () => {
+test("saveContent passes the host's whole-document refusal through, with its message and whole-document pointers", async () => {
+  const refusal = {
+    ok: false,
+    reason: 'invalid',
+    rule: 'envelope:config-slot-missing',
+    message: 'The settings lack a slot. Nothing was saved.',
+    problems: [{ rule: 'envelope:config-slot-missing', pointer: '/widgets/0/slots/1', message: 'The settings lack a slot.', widgetId: 'stepper-a' }],
+  };
+
+  assert.deepEqual(await saveContent(fakeFetch(() => response(200, refusal)), TARGET, { widgets: [] }), {
+    ok: false,
+    reason: 'invalid',
+    message: 'The settings lack a slot. Nothing was saved.',
+    problems: [{ pointer: '/widgets/0/slots/1', message: 'The settings lack a slot.' }],
+  });
+});
+
+test('saveContent turns a wrong-shape 200 into transport', async () => {
   for (const body of [
     { ok: false, reason: 'invalid' },
     { ok: false, reason: '', problems: [] },
@@ -88,7 +105,7 @@ test('saveEntry turns a wrong-shape 200 into transport', async () => {
         ? { ok: true, status: 200, json: async () => JSON.parse('not json') }
         : response(200, body),
     );
-    assert.deepEqual(await saveEntry(fetchImpl, TARGET, { config: {}, configVersion: 1 }), {
+    assert.deepEqual(await saveContent(fetchImpl, TARGET, { widgets: [] }), {
       ok: false,
       reason: 'transport',
       status: 200,
@@ -96,10 +113,10 @@ test('saveEntry turns a wrong-shape 200 into transport', async () => {
   }
 });
 
-test('saveEntry turns 419, 422 and 503 into transport with their status', async () => {
+test('saveContent turns 419, 422 and 503 into transport with their status', async () => {
   for (const status of [419, 422, 503, 500, 404]) {
     assert.deepEqual(
-      await saveEntry(fakeFetch(() => response(status, { ok: false, reason: 'x', problems: [] })), TARGET, {
+      await saveContent(fakeFetch(() => response(status, { ok: false, reason: 'x', problems: [] })), TARGET, {
         config: {},
         configVersion: 1,
       }),
@@ -108,11 +125,11 @@ test('saveEntry turns 419, 422 and 503 into transport with their status', async 
   }
 });
 
-test('saveEntry turns a rejected fetch into transport with a null status, and never throws', async () => {
+test('saveContent turns a rejected fetch into transport with a null status, and never throws', async () => {
   const rejecting = async () => {
     throw new TypeError('Failed to fetch');
   };
-  assert.deepEqual(await saveEntry(rejecting, TARGET, { config: {}, configVersion: 1 }), {
+  assert.deepEqual(await saveContent(rejecting, TARGET, { widgets: [] }), {
     ok: false,
     reason: 'transport',
     status: null,
@@ -121,7 +138,7 @@ test('saveEntry turns a rejected fetch into transport with a null status, and ne
   const throwingSync = () => {
     throw new Error('sync');
   };
-  assert.deepEqual(await saveEntry(throwingSync, TARGET, { config: {}, configVersion: 1 }), {
+  assert.deepEqual(await saveContent(throwingSync, TARGET, { widgets: [] }), {
     ok: false,
     reason: 'transport',
     status: null,
@@ -193,18 +210,3 @@ test("saveTheme passes the server's reason through for a 422, and turns anything
   });
 });
 
-// the entry's tokens ------------------------------------------------------------------------
-
-test('saveEntry sends tokens when given, and no tokens key when not', async () => {
-  const withTokens = fakeFetch(() => response(200, { ok: true }));
-  await saveEntry(withTokens, TARGET, { config: {}, configVersion: 1, tokens: { '--x': '1px' } });
-  assert.equal(withTokens.calls[0].init.body, '{"config":{},"configVersion":1,"tokens":{"--x":"1px"}}');
-
-  const empty = fakeFetch(() => response(200, { ok: true }));
-  await saveEntry(empty, TARGET, { config: {}, configVersion: 1, tokens: {} });
-  assert.equal(empty.calls[0].init.body, '{"config":{},"configVersion":1,"tokens":{}}');
-
-  const without = fakeFetch(() => response(200, { ok: true }));
-  await saveEntry(without, TARGET, { config: {}, configVersion: 1 });
-  assert.equal(without.calls[0].init.body, '{"config":{},"configVersion":1}');
-});

@@ -55,10 +55,10 @@ class TrueFalseNubTest extends TestCase
     public function a_kit_nub_is_added_refused_until_its_statement_and_answer_are_set_saved_and_published(): void
     {
         $workspace = rtrim((string) config('grout.workspace'), '/');
-        $publicId = $this->createContent('Boiling point');
+        $publicId = $this->createContent('Boiling point', self::NUB);
 
-        // 1. Added: an empty object config at the installed configVersion, nothing published.
-        $widgetId = $this->addWidget($publicId, self::NUB, 'Boiling point');
+        // 1. Created with the nub as its root: an empty object config at the installed configVersion, nothing published.
+        $widgetId = self::rootWidgetId($publicId);
         $columns = self::columns($publicId);
         $this->assertSame('[]', $columns['widgets']);
         $this->assertStringContainsString('"config":{}', $columns['draft_widgets']);
@@ -66,7 +66,7 @@ class TrueFalseNubTest extends TestCase
         $this->assertCount(1, $draft);
         $this->assertSame($widgetId, $draft[0]->widgetId);
         $installed = \WebNubs\Laravel\Registry\Models\InstalledModule::current()->where('path', self::NUB)->sole();
-        $this->assertSame($installed->integrity->toSri(), $draft[0]->module->integrity);
+        $this->assertSame((string) $installed->integrity, $draft[0]->module->integrity);
         $this->assertSame(1, $draft[0]->configVersion);
 
         // 2. Publish is refused: `statement` and `answer` are required with no default (MIGRATE-044).
@@ -77,31 +77,29 @@ class TrueFalseNubTest extends TestCase
         foreach ($answer->problems as $problem) {
             $this->assertSame('MIGRATE-044', $problem->rule);
             $this->assertSame($widgetId, $problem->widgetId);
-            $this->assertSame(route('author.widget.show', ['content' => $publicId, 'widget' => $widgetId]), $problem->editUrl);
             $pointers[] = $problem->pointer;
         }
         sort($pointers);
-        $this->assertSame(['/answer', '/statement'], $pointers);
+        $this->assertSame(['/widgets/0/config/answer', '/widgets/0/config/statement'], $pointers);
         $this->assertSame($columns, self::columns($publicId), 'a refused publish writes nothing');
 
-        // 3. The author page opens, and serves the nub's own schema and catalog bytes.
-        $page = self::authorUrl($publicId, $widgetId);
-        $data = $this->authorData($this->get($page)->assertOk()->getContent());
-        $this->assertSame($widgetId, $data->widget->widgetId);
-        $this->assertEquals((object) ['path' => self::NUB, 'configVersion' => 1, 'customFieldTags' => []], $data->module);
+        // 3. The author page opens, and its widget type serves the nub's own schema and catalog bytes.
+        $this->get("/author/content/{$publicId}")->assertOk();
+        $data = $this->widgetType(self::NUB);
+        $this->assertSame([self::NUB, 1, []], [$data->module->path, $data->module->configVersion, $data->module->customFieldTags]);
         $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/form-schema.json"), $this->get($data->files->formSchema)->assertOk()->getContent());
         $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/authoring/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
 
         // 4. An empty statement is refused by the schema's minLength (F-49), and writes nothing.
-        $refused = self::answer($this->putRaw($page, json_encode(['config' => ['statement' => '', 'answer' => true], 'configVersion' => 1]))->assertOk());
+        $refused = self::answer($this->saveConfig($publicId, $widgetId, ['statement' => '', 'answer' => true])->assertOk());
         $this->assertFalse($refused->ok);
         $this->assertSame('invalid', $refused->reason);
-        $this->assertContains('/statement', array_column($refused->problems, 'pointer'));
+        $this->assertContains('/widgets/0/config/statement', array_column($refused->problems, 'pointer'));
         $this->assertSame($columns, self::columns($publicId));
 
         // 5. The demo config saves, and joins the draft; the published copy is untouched.
         $config = self::demoConfig();
-        $this->putRaw($page, json_encode(['config' => $config, 'configVersion' => 1], self::JSON_FLAGS))
+        $this->saveConfig($publicId, $widgetId, $config)
             ->assertOk()->assertExactJson(['ok' => true]);
         $this->assertSame('[]', self::columns($publicId)['widgets']);
         $this->assertSame(json_encode($config, self::JSON_FLAGS), json_encode(self::draft($publicId)[0]['config'], self::JSON_FLAGS));

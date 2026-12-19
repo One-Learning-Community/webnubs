@@ -8,10 +8,9 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Publishing one widget entry: the author page's save, from its first gate to its one write.
- * AuthorController::update keeps the HTTP concerns (the entry and its installed module, the
- * body's size and shape) and delegates everything below to this, and the conformance tier's
- * `authoring` adapter calls the same method, so both publish through one path.
+ * Publishing one widget entry, from its first gate to its one write: the conformance tier's
+ * `authoring` adapter's `publish` command. (The author page saves the whole document through
+ * ContentComposer::save, whose per-entry checks run in this order too.)
  *
  * The order, which is FormRoot's and 13-migrations.md's (the gates ask different questions):
  *  1. the configVersion (MIGRATE-037): an entry is published only at its installed revision;

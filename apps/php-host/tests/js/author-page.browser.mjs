@@ -10,7 +10,7 @@
 //
 // Prerequisites: `php artisan grout:runtime`, `php artisan grout:studio`, and the MCQ
 // distribution installed with its form schema (`webnubs:install`), all as recorded in the live
-// DB and storage/ that the copy was taken from.
+// DB and storage/ that the copy was taken from. The copy is migrated before the server starts.
 //
 // NEVER `page.waitForFunction`. It evaluates a string on a timer inside the page, and under a
 // policy with no 'unsafe-eval' the driver's own evaluation can be what the policy refuses
@@ -28,22 +28,20 @@ import { fileURLToPath } from 'node:url';
 
 import playwright from 'playwright';
 
-// The studio's own English chrome (no imports), for the preview's status lines, and the
-// conformance suite's axe wrapper, both reached by path: grout-host is not a workspace package.
-import { CHROME_EN } from '../../../../packages/studio-editor/src/i18n/chrome-en.js';
+// The conformance suite's axe wrapper, reached by path: grout-host is not a workspace package.
 import { analyseRaw } from '../../../../packages/conformance/src/assertions/index.js';
 
 const APP = fileURLToPath(new URL('../../', import.meta.url));
 const WORKSPACE = join(APP, '../..');
 const LIVE_DB = join(APP, 'database/database.sqlite');
-const AUTHOR_PATH = '/author/content/photosynthesis-demo/widgets/photosynthesis-inputs';
+const AUTHOR_PATH = '/author/content/photosynthesis-demo';
+const PUBLISH_PATH = `${AUTHOR_PATH}/publish`;
 const CONTENT_PATH = '/content/photosynthesis-demo';
 
 /** The viewer's documented operator diagnostic in its no-adapter (preview) mode. */
 const NO_ADAPTER_DIAGNOSTIC = '[viewer] no adapter was supplied';
 
 const MCQ_CATALOG = JSON.parse(readFileSync(join(WORKSPACE, 'widgets/mcq/authoring/en.json'), 'utf8'));
-const FB_CATALOG = JSON.parse(readFileSync(join(WORKSPACE, 'widgets/fill-blanks/authoring/en.json'), 'utf8'));
 
 /** Every CSP violation any author-page document raised, across every case. */
 const authorViolations = [];
@@ -86,6 +84,7 @@ before(async () => {
   const copy = join(scratchDir, 'database.sqlite');
   execFileSync('sqlite3', [`file:${LIVE_DB}?mode=ro&immutable=1`, `.backup '${copy}'`]);
   assert.notEqual(realpathSync(copy), realpathSync(LIVE_DB), 'the scratch copy IS the live database');
+  execFileSync('php', ['artisan', 'migrate', '--force', '--no-interaction'], { cwd: APP, env: { ...process.env, DB_DATABASE: copy }, stdio: 'ignore' });
 
   const port = await freePort();
   base = `http://127.0.0.1:${port}`;
@@ -196,13 +195,16 @@ async function openAuthorPage(t) {
   return stem;
 }
 
-/** Press Publish and return the PUT's response body (the server's verdict). */
+/** Press Publish: the page saves the draft (PUT), then publishes it (POST). Answers both verdicts. */
 async function publish(page) {
-  const [response] = await Promise.all([
+  const [put] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'PUT' && new URL(r.url()).pathname === AUTHOR_PATH),
     page.getByRole('button', { name: 'Publish content' }).click(),
   ]);
-  return { status: response.status(), body: await response.json() };
+  const body = await put.json();
+  if (put.status() !== 200 || body.ok !== true) return { status: put.status(), body };
+  const post = await page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === PUBLISH_PATH);
+  return { status: post.status(), body: await post.json(), saved: body };
 }
 
 /** The content page as a learner sees it: booted, and the text of the widget's shadow root. */
@@ -221,45 +223,12 @@ async function storedEntry() {
   return JSON.parse(match[1]).content.widgets[0];
 }
 
-/** Response headers minus content-length, for a fulfilled body of another length. */
-const withoutLength = (headers) => Object.fromEntries(Object.entries(headers).filter(([k]) => k.toLowerCase() !== 'content-length'));
-
 /** Let queued work settle, from Node. */
 const settle = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The id of the focused element's, read without evaluating a string in the page. */
 const focusedId = (page) => page.evaluate(() => document.activeElement?.id ?? null);
 const focusedText = (page) => page.evaluate(() => document.activeElement?.textContent?.trim() ?? null);
-
-/** A custom property's computed value on the widget inside `rootSelector`, through shadow roots. */
-const widgetProperty = (page, rootSelector, name) =>
-  page.evaluate(
-    ({ rootSelector, name }) => {
-      const walk = (root) => {
-        for (const el of root.querySelectorAll('*')) {
-          if (el.localName.includes('mcq')) return el;
-          const inner = el.shadowRoot && walk(el.shadowRoot);
-          if (inner) return inner;
-        }
-        return null;
-      };
-      const root = document.querySelector(rootSelector);
-      const el = root && walk(root);
-      return el ? getComputedStyle(el).getPropertyValue(name).trim() : null;
-    },
-    { rootSelector, name },
-  );
-
-/** Run one statement against the scratch copy (never the live DB). */
-const scratchSql = (sql) => execFileSync('sqlite3', [join(scratchDir, 'database.sqlite'), sql]);
-
-/** Opens the editor's Theme section and its "More settings"; both start closed. */
-async function openTheme(page) {
-  const section = page.locator('[data-wn-theme]');
-  await section.waitFor({ timeout: 5000 });
-  await section.locator('.wn-theme__toggle').first().click();
-  await section.locator('.wn-theme__toggle--more').click();
-}
 
 describe('the author page', () => {
   it('A: an edited stem, published, renders on the content page', async () => {
@@ -301,44 +270,33 @@ describe('the author page', () => {
       await t.page.keyboard.press('Tab');
       assert.equal(await optionId.inputValue(), '');
 
-      // Every text the studio's live region takes from here on, recorded in the page.
-      await t.page.evaluate(() => {
-        const region = document.querySelector('.wn-live-region');
-        window.__liveTexts = [];
-        new MutationObserver(() => window.__liveTexts.push(region.textContent)).observe(region, {
-          childList: true,
-          characterData: true,
-          subtree: true,
-        });
-      });
       await t.page.getByRole('button', { name: 'Publish content' }).click();
 
       // The field's own chrome.
-      await t.page.locator('[data-wn-pointer="/options/0/id"] [aria-invalid="true"]').waitFor({ timeout: 5000 });
-      const fieldMessage = (await t.page.locator('[data-wn-pointer="/options/0/id"] .wn-field__error-text').textContent()).trim();
+      await t.page.locator('[data-wn-widget] [data-wn-pointer="/options/0/id"] [aria-invalid="true"]').waitFor({ timeout: 5000 });
+      const fieldMessage = (await t.page.locator('[data-wn-widget] [data-wn-pointer="/options/0/id"] .wn-field__error-text').textContent()).trim();
       assert.notEqual(fieldMessage, '', 'the field names its error');
 
-      // What a person perceives: a visible summary naming the field, focus on its heading, and
-      // the live region speaking.
+      // What a person perceives: a visible summary naming the field, and focus on the field.
       const summary = t.page.locator('.wn-editor-refusal');
       await summary.waitFor({ state: 'visible', timeout: 5000 });
       const heading = summary.getByRole('heading', { name: 'Not saved', exact: true });
       assert.ok(await heading.isVisible(), 'the summary has a visible heading');
       const entry = summary.getByRole('button', { name: new RegExp(`^${MCQ_CATALOG['mcq.option.id.label']}: `) });
-      assert.equal(await entry.count(), 1, 'the summary names Option ID');
+      assert.equal(await entry.count(), 1, 'the summary names Option ID, once');
       await settle(200);
-      assert.equal(await focusedText(t.page), 'Not saved', 'focus moved to the summary heading');
-      const spoken = await t.page.evaluate(() => window.__liveTexts.filter((text) => text.trim() !== ''));
-      assert.ok(spoken.length > 0, 'the live region said something after Publish');
-      console.log(`# B: live region after Publish ${JSON.stringify(spoken)}; summary ${JSON.stringify((await summary.innerText()).replace(/\s+/g, ' '))}`);
+      // check() opens the widget holding the problem and focuses the field itself.
+      assert.equal(await focusedId(t.page), await optionId.getAttribute('id'), 'focus moved to the field');
+      console.log(`# B: summary ${JSON.stringify((await summary.innerText()).replace(/\s+/g, ' '))}`);
 
+      await heading.focus();
       await entry.click();
       assert.equal(await focusedId(t.page), await optionId.getAttribute('id'), 'activating the entry focuses the field');
 
       assert.deepEqual(
-        t.requests.filter((r) => r.method === 'PUT'),
+        t.requests.filter((r) => r.method !== 'GET'),
         [],
-        'no PUT was sent',
+        'nothing was sent',
       );
       assert.deepEqual(await storedEntry(), before, 'the stored entry is unchanged');
       assert.deepEqual(t.errors, [], 'console errors');
@@ -347,53 +305,23 @@ describe('the author page', () => {
     }
   });
 
-  it("H: single braces in a passage are refused by the widget's own check, at the passage, before anything is sent", async () => {
-    const t = await open();
-    try {
-      const path = '/author/content/fill-blanks-demo/widgets/paris-typed';
-      const response = await t.page.goto(`${base}${path}`);
-      assert.equal(response.status(), 200);
-      const passage = t.page.getByRole('textbox', { name: FB_CATALOG['webnubs-fill-blanks.passage.label'], exact: true });
-      await passage.waitFor({ state: 'visible', timeout: 15000 });
-
-      await passage.fill('Mend the {fence} before the {hat} blows away.');
-      await passage.blur();
-      await t.page.getByRole('button', { name: 'Publish content' }).click();
-
-      const refusal = t.page.locator('.wn-refusal');
-      await refusal.waitFor({ state: 'visible', timeout: 5000 });
-      const heading = (await refusal.locator('.wn-refusal__heading').textContent()).trim();
-      assert.equal(heading, CHROME_EN['studio.publish.widgetRefusal.heading.one'].replace('{n}', '1'));
-      const entry = refusal.locator('.wn-refusal__link');
-      const text = (await entry.textContent()).trim();
-      assert.ok(text.startsWith(`${FB_CATALOG['webnubs-fill-blanks.passage.label']}: `), `the entry names the passage: ${text}`);
-      assert.match(text, /\{\{/, 'the message shows the double-brace syntax');
-
-      await entry.click();
-      assert.equal(await focusedId(t.page), await passage.getAttribute('id'), 'activating the entry focuses the passage');
-      assert.deepEqual(t.requests.filter((r) => r.method === 'PUT'), [], 'no PUT was sent');
-      assert.deepEqual(t.errors, [], 'console errors');
-    } finally {
-      await t.close();
-    }
-  });
-
-  it('C: a server refusal is listed by label, focused, and never announced as published', async () => {
+  it('C: a server refusal, at a whole-document pointer, is listed by label, focused, and never announced as published', async () => {
     const t = await open();
     try {
       const before = await storedEntry();
-      // A tampered client: the PUT leaves with no stem, which the page itself would never send.
+      // A tampered client: the PUT leaves with a stem that is not text, which the page itself would never send.
       await t.page.route(`${base}${AUTHOR_PATH}`, async (route) => {
         if (route.request().method() !== 'PUT') return route.continue();
         const sent = JSON.parse(route.request().postData());
-        delete sent.config.stem;
+        sent.content.widgets[0].config.stem = 42;
         return route.continue({ postData: JSON.stringify(sent) });
       });
       const stem = await openAuthorPage(t);
 
       const { status, body } = await publish(t.page);
       assert.equal(status, 200);
-      assert.equal(body.reason, 'needs-attention');
+      assert.equal(body.reason, 'invalid');
+      assert.equal(body.problems[0].pointer, '/widgets/0/config/stem');
 
       const heading = t.page.getByRole('heading', { name: 'Not saved', exact: true });
       await heading.waitFor({ timeout: 5000 });
@@ -416,179 +344,31 @@ describe('the author page', () => {
       await t.close();
     }
   });
-  it('D: the preview renders through the runtime viewer and never reaches the store', async () => {
-    const t = await open();
-    try {
-      const stem = await openAuthorPage(t);
-      const preview = t.page.locator('.wn-editor-preview__root');
-      const status = t.page.locator('.wn-editor-preview__status');
-
-      assert.match(await preview.locator('xpath=..').innerText(), /nothing you do here is saved/);
-      const initial = await stem.inputValue();
-      await preview.getByText(initial.replace(/\*\*/g, '').slice(0, 20)).first().waitFor({ timeout: 15000 });
-
-      const marker = `Previewed stem ${Date.now()}`;
-      await stem.fill(marker);
-      await preview.getByText(marker).waitFor({ timeout: 5000 });
-
-      const optionId = t.page
-        .getByRole('textbox', { name: MCQ_CATALOG['mcq.option.id.label'], exact: true })
-        .first();
-      const id = await optionId.inputValue();
-      await optionId.fill('');
-      await status.getByText(CHROME_EN['studio.preview.stale.incomplete']).waitFor({ timeout: 5000 });
-      assert.equal(await preview.getByText(marker).count(), 1, 'the previous preview stays');
-
-      await optionId.fill(id);
-      await status.getByText(CHROME_EN['studio.preview.stale.incomplete']).waitFor({ state: 'detached', timeout: 5000 });
-      await preview.getByText(marker).waitFor({ timeout: 5000 });
-
-      await preview.getByRole('radio').first().check();
-      await preview.getByRole('button', { name: 'Check answer' }).click();
-      await settle(800);
-
-      const store = t.requests.filter((r) => /^\/grout\/(state|events|incidents)\b/.test(r.path));
-      assert.deepEqual(store, [], 'the preview sent nothing to the store');
-      const viewers = t.requests.filter((r) => r.path.endsWith('/viewer.js')).map((r) => r.path);
-      assert.ok(viewers.length >= 1, 'the preview loaded a viewer');
-      for (const path of viewers) assert.match(path, /^\/grout\/runtime\/[0-9a-f]{16}\/viewer\.js$/, 'only the runtime build\'s viewer.js');
-      console.log(`# preview: ${t.diagnostics.length} no-adapter diagnostic(s) logged as console.error over this session`);
-      assert.deepEqual(t.errors, [], 'console errors');
-    } finally {
-      await t.close();
-    }
-  });
-
-  it('G: a migration chain on open is reported, and its configVersion is refused on publish', async () => {
+  it('D: Save draft keeps the edit unpublished; the content page is unchanged until Publish', async () => {
     const t = await open();
     try {
       const before = await storedEntry();
-      const synthetic = 'export const migrations = [{ version: 2, changelog: "Synthetic step for the author-page test", lossy: true, migrate: (c) => c }];';
-      let migrationsPath = null;
-
-      await t.page.route(`${base}${AUTHOR_PATH}`, async (route) => {
-        if (route.request().method() !== 'GET') return route.continue();
-        const response = await route.fetch();
-        const html = await response.text();
-        const rewritten = html.replace(
-          /(<script type="application\/json" id="grout-author-data">)([\s\S]*?)(<\/script>)/,
-          (_, open, json, close) => {
-            const data = JSON.parse(json);
-            const moduleId = new URL(data.files.formSchema).pathname.split('/')[3];
-            migrationsPath = `/author/files/${moduleId}/migrations/-/0000000000000000`;
-            data.files.migrations = migrationsPath;
-            return open + JSON.stringify(data).replaceAll('<', '\\u003c') + close;
-          },
-        );
-        return route.fulfill({ response, body: rewritten, headers: withoutLength(response.headers()) });
-      });
-      await t.page.route(`${base}/author/files/*/migrations/-/0000000000000000`, (route) =>
-        route.fulfill({ status: 200, contentType: 'text/javascript', body: synthetic }),
-      );
-      await t.page.route(`${base}/author/files/*/form-schema/-/*`, async (route) => {
-        const response = await route.fetch();
-        const schema = await response.json();
-        schema.configVersion = 2;
-        return route.fulfill({ response, body: JSON.stringify(schema), headers: withoutLength(response.headers()) });
-      });
-
-      await openAuthorPage(t);
-      assert.ok(migrationsPath, 'the data block was rewritten');
-
-      await t.page.getByText('Content updated from version 1 to version 2', { exact: true }).waitFor({ timeout: 5000 });
-      await t.page.getByRole('button', { name: CHROME_EN['studio.migration.show'] }).click();
-      await t.page.getByText('Synthetic step for the author-page test').waitFor({ timeout: 5000 });
-      await t.page.getByText(CHROME_EN['studio.migration.lossy']).waitFor({ timeout: 5000 });
+      const marker = `Draft only ${Date.now()}`;
+      const stem = await openAuthorPage(t);
+      await stem.fill(marker);
+      await stem.blur();
 
       const [put] = await Promise.all([
-        t.page.waitForRequest((r) => r.method() === 'PUT' && new URL(r.url()).pathname === AUTHOR_PATH),
-        t.page.getByRole('button', { name: 'Publish content' }).click(),
+        t.page.waitForResponse((r) => r.request().method() === 'PUT' && new URL(r.url()).pathname === AUTHOR_PATH),
+        t.page.getByRole('button', { name: 'Save draft' }).click(),
       ]);
-      assert.equal(JSON.parse(put.postData()).configVersion, 2);
+      assert.equal(put.status(), 200);
+      assert.deepEqual(await put.json(), { ok: true });
+      const sent = JSON.parse(put.request().postData());
+      assert.deepEqual(Object.keys(sent), ['content']);
+      assert.equal(sent.content.widgets[0].config.stem, marker);
+      await t.page.getByText('Draft saved.', { exact: true }).first().waitFor({ state: 'attached', timeout: 5000 });
 
-      await t.page.getByRole('heading', { name: 'Not saved', exact: true }).waitFor({ timeout: 5000 });
-      await t.page.locator('.wn-editor-refusal').getByText(/MIGRATE-037/).waitFor({ timeout: 5000 });
-      assert.equal(await t.page.getByText('Content published.', { exact: true }).count(), 0);
-
-      assert.deepEqual(await storedEntry(), before, 'the stored entry is unchanged');
-      assert.deepEqual(t.errors, [], 'console errors');
-    } finally {
-      await t.close();
-    }
-  });
-
-  it("I: a theme value previews live, survives a field edit, and is published with the config", async () => {
-    const t = await open();
-    try {
-      const stem = await openAuthorPage(t);
-      const section = t.page.locator('[data-wn-theme]');
-      await openTheme(t.page);
-      const gap = section.locator('[data-wn-token="--wn-space-sm"] input');
-      await gap.fill('15px');
-      await gap.dispatchEvent('change');
-      await settle(800);
-      assert.equal(await widgetProperty(t.page, '.wn-editor-preview__root', '--wn-space-sm'), '15px');
-
-      const marker = `Themed stem ${Date.now()}`;
-      await stem.fill(marker);
-      await t.page.locator('.wn-editor-preview__root').getByText(marker).waitFor({ timeout: 5000 });
-      assert.equal(await widgetProperty(t.page, '.wn-editor-preview__root', '--wn-space-sm'), '15px', 'a field edit kept the theme');
-
-      const { status, body } = await publish(t.page);
-      assert.equal(status, 200);
-      assert.deepEqual(body, { ok: true });
-      assert.deepEqual((await storedEntry()).tokens, { '--wn-space-sm': '15px' });
-      assert.deepEqual(t.errors, [], 'console errors');
-    } finally {
-      await t.close();
-    }
-  });
-
-  it("J: with the host's values shown as the starting point, and author theming off, there is no section and a publish keeps the stored theme", async () => {
-    const t = await open();
-    try {
-      scratchSql(
-        `insert into widget_themes (path, "values", author_theming, created_at, updated_at) ` +
-          `values ('widgets/webnubs-widget-mcq.js', '{"--wn-space-xs":"3px"}', 1, datetime('now'), datetime('now'))`,
-      );
+      assert.deepEqual(await storedEntry(), before, 'learners still see the published entry');
+      await t.page.reload();
       await openAuthorPage(t);
-      await openTheme(t.page);
-      const row = t.page.locator('[data-wn-theme] [data-wn-token="--wn-space-xs"]');
-      await row.getByText('Host value: 3px').waitFor({ timeout: 5000 });
-      await settle(800);
-      assert.equal(await widgetProperty(t.page, '.wn-editor-preview__root', '--wn-space-xs'), '3px', "the preview has the host's value");
-
-      scratchSql(`update widget_themes set author_theming = 0 where path = 'widgets/webnubs-widget-mcq.js'`);
-      const before = (await storedEntry()).tokens;
-      const stem = await openAuthorPage(t);
-      assert.equal(await t.page.locator('[data-wn-theme]').count(), 0);
-      await stem.fill(`Unthemed stem ${Date.now()}`);
-      const { body } = await publish(t.page);
-      assert.deepEqual(body, { ok: true });
-      assert.deepEqual((await storedEntry()).tokens, before, 'the stored theme is untouched');
+      assert.equal(await t.page.getByRole('textbox', { name: MCQ_CATALOG['mcq.stem.label'], exact: true }).inputValue(), marker, 'the page reopens on the draft');
       assert.deepEqual(t.errors, [], 'console errors');
-    } finally {
-      scratchSql(`delete from widget_themes`);
-      await t.close();
-    }
-  });
-
-  it('K: a theme value marked not valid refuses Publish, says why, and sends nothing', async () => {
-    const t = await open();
-    try {
-      await openAuthorPage(t);
-      await openTheme(t.page);
-      const gap = t.page.locator('[data-wn-theme] [data-wn-token="--wn-space-md"] input');
-      await gap.fill('8');
-      await gap.dispatchEvent('change');
-      const before = t.requests.filter((r) => r.method === 'PUT').length;
-      await t.page.getByRole('button', { name: 'Publish content' }).click();
-      const heading = t.page.getByRole('heading', { name: 'Not saved' });
-      await heading.waitFor({ timeout: 5000 });
-      await t.page.getByText('A theme value is marked as not valid').waitFor({ timeout: 5000 });
-      await settle(400);
-      assert.equal(t.requests.filter((r) => r.method === 'PUT').length, before, 'nothing was sent');
-      assert.equal(await t.page.getByText('Content published.', { exact: true }).count(), 0);
     } finally {
       await t.close();
     }
@@ -609,7 +389,7 @@ describe('the author page', () => {
 
       await t.page.getByRole('textbox', { name: MCQ_CATALOG['mcq.stem.label'], exact: true }).waitFor({ timeout: 15000 });
       await settle();
-      assert.deepEqual(authorViolations, [], 'no author page raised a CSP violation in cases A to D and G');
+      assert.deepEqual(authorViolations, [], 'no author page raised a CSP violation in cases A to C');
 
       // The anti-vacuity probe, last: an inline script with no nonce must be refused, and
       // the collector must see it.
@@ -667,7 +447,7 @@ describe('the author page', () => {
       await t.page.route(`${base}${AUTHOR_PATH}`, async (route) => {
         if (route.request().method() !== 'PUT') return route.continue();
         const sent = JSON.parse(route.request().postData());
-        delete sent.config.stem;
+        sent.content.widgets[0].config.stem = 42;
         return route.continue({ postData: JSON.stringify(sent) });
       });
       await publish(t.page);

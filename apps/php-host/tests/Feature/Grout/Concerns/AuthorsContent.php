@@ -10,6 +10,7 @@ use Illuminate\Testing\TestResponse;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
+use WebNubs\Laravel\Validation\SlotFields;
 
 /**
  * The author page's world, built per test under one temp base and removed in tearDown:
@@ -80,6 +81,8 @@ trait AuthorsContent
         $module->forceFill([
             'config_version' => json_decode($schema, false, 512, JSON_THROW_ON_ERROR)->configVersion,
             'custom_field_tags' => [],
+            // Where config keeps slot ids, as the installer records it (FORM-058).
+            'slot_fields' => SlotFields::of(json_decode($schema, false, 512, JSON_THROW_ON_ERROR)),
         ])->save();
 
         return [
@@ -113,11 +116,6 @@ trait AuthorsContent
         $this->modules = $this->installSampleModules();
         $this->attachDistribution($this->modules['widgets/webnubs-widget-mcq.js'], 'mcq');
         $this->attachDistribution($this->modules['widgets/webnubs-widget-container.js'], 'container');
-    }
-
-    protected static function authorUrl(string $content, string $widget): string
-    {
-        return "/author/content/{$content}/widgets/".rawurlencode($widget);
     }
 
     /** The author page's data block, decoded in OBJECT mode, so `{}` stays an object. */

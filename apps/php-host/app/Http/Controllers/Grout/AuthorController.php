@@ -2,55 +2,47 @@
 
 namespace App\Http\Controllers\Grout;
 
-use App\Grout\Authoring\AuthoringFiles;
-use App\Grout\Authoring\AuthoringViewerInputs;
-use App\Grout\Authoring\EntryPublisher;
+use App\Grout\Authoring\ContentCheckFailed;
+use App\Grout\Authoring\ContentComposer;
+use App\Grout\Authoring\EditorModuleReference;
 use App\Grout\Authoring\PublishUnavailable;
-use App\Grout\Authoring\TokenShape;
 use App\Grout\Authoring\WidgetName;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
+use Database\Seeders\ConformanceContentSeeder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use InvalidArgumentException;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Delivery\Content\ModuleReferences;
 use WebNubs\Laravel\Delivery\Page\CspNonce;
 use WebNubs\Laravel\Delivery\Page\ModuleNotInstalled;
 use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
 use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
-use WebNubs\Laravel\Registry\FileRole;
-use WebNubs\Laravel\Delivery\Content\ModuleReferences;
-use WebNubs\Laravel\Delivery\Content\ModuleResolver;
+use WebNubs\Laravel\Delivery\Page\ViewerInputs;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
-use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
 /**
- * The author page: one widget entry of an existing ContentInstance, edited in the studio form
- * and published (D-05, D-08). Every route here sits behind AuthoringEnabled (D-10).
+ * The author page: one @webnubs/editor on a whole content instance, children and grandchildren
+ * included (nested containers, part 2). Every route here sits behind AuthoringEnabled (D-10).
  *
  * `show` serves the page: the render path's own import map (nonced), the studio build's one
- * module script under its digest directory, and an inert JSON data block carrying the entry,
- * the installed module's facts, digest-bearing URLs for its authoring files, the save URL and
- * the CSRF token, and the preview's viewer inputs (AuthoringViewerInputs::previewFor). It never
- * asks the package for the PUBLISHED content's inputs, which refuse an entry whose
- * configVersion differs from the installed schema's (MIGRATE-035): the author page is exactly
- * where such an entry is migrated (MIGRATE-033, MIGRATE-045).
+ * module script under its digest directory, and an inert JSON data block carrying the authoring
+ * copy (`{widgets, metadata?}`), the widget types an author may add, the preview's viewer inputs
+ * (covering every current module, so a type added in the editor previews), and the URLs the page
+ * saves, publishes and loads widget types through.
  *
- * `update` is the save. Its order, which is FormRoot's and 13-migrations.md's (the two gates
- * ask different questions): the body's shape; the configVersion (MIGRATE-037); needs-attention
- * (MIGRATE-044) and then validation (FORM-026), both re-run in node with the browser's own
- * functions against the form schema's bytes re-verified against the install record; then one
- * transaction that replaces the one entry's config and configVersion together. Everything after
- * the body's shape is EntryPublisher's, which the conformance tier's authoring adapter shares. A
- * check that cannot run answers 503 and writes nothing.
- *
- * Every verdict about the content is HTTP 200 with `{ok:false, reason, problems}`; a 4xx is only
- * for a request that is not a save at all (404 nothing to edit, 413 too large, 419 no CSRF
- * token, 422 not a `{config, configVersion}` body).
+ * `save` takes the editor's whole document, `{content: {widgets, metadata?}}`, and hands it to
+ * ContentComposer::save, which checks it whole and writes the draft. Every verdict about the
+ * content is HTTP 200: `{ok: true}` or `{ok: false, reason: "invalid", rule, message, problems}`
+ * with whole-document pointers. A 4xx is only for a request that is not a save at all (404
+ * nothing to edit, 413 too large, 419 no CSRF token, 422 not the save's shape). A check that
+ * cannot run answers 503 and writes nothing.
  */
 class AuthorController extends Controller
 {
@@ -62,14 +54,15 @@ class AuthorController extends Controller
 
     public function show(
         ContentInstance $content,
-        string $widget,
-        AuthoringFiles $files,
         RuntimeImportMap $importMap,
         CspNonce $nonce,
-        AuthoringViewerInputs $viewer,
+        ViewerInputs $inputs,
         SubresourceIntegrity $integrity,
+        ModuleReferences $references,
+        EditorModuleReference $editorReferences,
+        ContentComposer $composer,
     ): View|Response {
-        [$entry, $module, $formSchema] = $this->resolve($content, $widget, $files);
+        self::editable($content);
 
         /** @var RuntimeBuilds $studio */
         $studio = app('grout.studio.builds');
@@ -84,16 +77,13 @@ class AuthorController extends Controller
         }
         $studioBase = config('grout.public_path').'/'.$studio->runtimeDir()."/{$build}";
 
-        $host = $viewer->hostTheme($module->path);
         $locale = app()->getLocale();
-        $catalog = $files->file($module, FileRole::Catalog, $locale);
-        $migrations = $files->file($module, FileRole::Migrations);
+        $widgets = self::pinned($content->authoringWidgets(), $editorReferences);
+        $metadata = $content->authoringMetadata();
 
         return view('author.show', [
             'content' => $content,
             'hasDraft' => $content->hasDraft(),
-            'widgetId' => $entry['widgetId'],
-            'moduleTitle' => app(WidgetName::class)->of($module, $locale),
             'importMap' => $importMap->forPage(),
             'nonce' => $nonce->value(),
             'studioScript' => asset("{$studioBase}/studio.js"),
@@ -102,55 +92,23 @@ class AuthorController extends Controller
             'studioIntegrity' => $integrity->forFile($studio->fileOf($build, 'studio.js')),
             'studioStyleIntegrity' => $integrity->forFile($studio->fileOf($build, 'studio.css')),
             'data' => [
-                'content' => ['contentInstanceId' => $content->public_id, 'title' => $content->title],
-                'widget' => [
-                    'widgetId' => $entry['widgetId'],
-                    'module' => $entry['module'],
-                    'config' => $entry['config'] ?? null,
-                    'configVersion' => $entry['configVersion'] ?? null,
-                ],
-                'module' => [
-                    'path' => $module->path,
-                    'configVersion' => $module->config_version,
-                    // AUTHORING-004: no element manifest installed is an empty set, never a permissive one.
-                    'customFieldTags' => $module->custom_field_tags ?? [],
-                ],
-                'files' => [
-                    'formSchema' => $files->url($formSchema),
-                    'catalog' => $catalog === null ? null : $files->url($catalog),
-                    'migrations' => $migrations === null ? null : $files->url($migrations),
-                ],
+                'title' => $content->title,
+                // Entries are string-keyed arrays and encode as objects; `{}` configs stay objects.
+                'content' => ['widgets' => $widgets, ...($metadata === null ? [] : ['metadata' => $metadata])],
+                'widgetTypes' => self::widgetTypes($references, $composer, $locale),
                 'locale' => $locale,
-                'save' => [
-                    'url' => route('author.widget.update', ['content' => $content, 'widget' => $entry['widgetId']]),
-                    'csrfToken' => csrf_token(),
-                ],
+                'preview' => self::preview($content, $widgets, $inputs),
+                'save' => ['url' => route('author.content.save', $content), 'csrfToken' => csrf_token()],
+                'publish' => ['url' => route('author.compose.publish', $content)],
+                'widgetTypeUrl' => route('author.widget-type'),
                 'contentUrl' => route('content.show', $content),
-                // D-09: what the preview hands the runtime viewer. A container's children are
-                // compared under MIGRATE-035 here exactly as the render path compares them.
-                'preview' => $viewer->previewFor($content, $entry['widgetId']),
-                // The Theme section (ENVELOPE-036..039): the widget's declared tokens, the entry's
-                // own values, the host's values it starts from, whether the host lets authors'
-                // values through, and whether this entry themes a group (a container).
-                'tokens' => [
-                    'declarations' => $module->tokens ?? [],
-                    'values' => (object) (array) ($entry['tokens'] ?? []),
-                    'host' => (object) $host['values'],
-                    'authorTheming' => $host['authorTheming'],
-                    'group' => is_array($entry['slots'] ?? null) && array_is_list($entry['slots']),
-                ],
             ],
         ]);
     }
 
-    public function update(
-        ContentInstance $content,
-        string $widget,
-        Request $request,
-        AuthoringFiles $files,
-        EntryPublisher $publisher,
-    ): JsonResponse {
-        [$entry, $module, $formSchema] = $this->resolve($content, $widget, $files);
+    public function save(ContentInstance $content, Request $request, ContentComposer $composer): JsonResponse
+    {
+        self::editable($content);
 
         $raw = $request->getContent();
         if (strlen($raw) > self::MAX_BODY_BYTES) {
@@ -163,28 +121,28 @@ class AuthorController extends Controller
         } catch (JsonException) {
             $body = null;
         }
-        if (! $body instanceof stdClass
-            || ! (self::hasExactly($body, ['config', 'configVersion']) || self::hasExactly($body, ['config', 'configVersion', 'tokens']))
-            || ! is_int($body->configVersion)
-            || (property_exists($body, 'tokens') && (! $body->tokens instanceof stdClass || ! TokenShape::valid($body->tokens)))) {
-            return response()->json(['ok' => false, 'reason' => 'malformed'], 422);
+        $document = $body instanceof stdClass && array_keys(get_object_vars($body)) === ['content'] ? $body->content : null;
+        if (! $document instanceof stdClass) {
+            return self::malformed();
+        }
+        $keys = array_keys(get_object_vars($document));
+        sort($keys);
+        if (! in_array($keys, [['widgets'], ['metadata', 'widgets']], true)
+            || ! is_array($document->widgets) || ! array_is_list($document->widgets)
+            || (property_exists($document, 'metadata') && ! $document->metadata instanceof stdClass)) {
+            return self::malformed();
+        }
+        $widgets = [];
+        foreach ($document->widgets as $entry) {
+            if (! $entry instanceof stdClass) {
+                return self::malformed();
+            }
+            $widgets[] = get_object_vars($entry);
         }
 
-        // The gates and the one write are EntryPublisher's, shared with the conformance tier's
-        // authoring adapter. The schema bytes are verified lazily, after the configVersion gate.
         try {
-            $result = $publisher->publish(
-                $content,
-                $entry['widgetId'],
-                $body->config,
-                $body->configVersion,
-                $module->config_version,
-                $module->path,
-                fn () => $files->verifiedBytes($formSchema),
-                $body->tokens ?? null,
-                app(ModuleReferences::class)->for($module),
-            );
-        } catch (PublishUnavailable $e) { // a ContentCheckFailed, or bytes that no longer match their install record
+            $result = $composer->save($content, $widgets, $document->metadata ?? null);
+        } catch (ContentCheckFailed|PublishUnavailable $e) {
             report($e->getPrevious() ?? $e);
 
             return response()->json(['ok' => false, 'reason' => 'unavailable'], 503);
@@ -192,63 +150,95 @@ class AuthorController extends Controller
 
         return $result['ok']
             ? response()->json(['ok' => true])
-            : self::refused($result['reason'], $result['problems']);
+            : response()->json([
+                'ok' => false,
+                'reason' => 'invalid',
+                'rule' => $result['rule'],
+                'message' => $result['message'],
+                'problems' => $result['problems'],
+            ]);
     }
 
     /**
-     * The entry, its installed module and the module's form-schema row, or 404 when there is
-     * nothing to edit. A module named but not installed is the render path's 503.
+     * The widgets an author may add, as the editor's `widgetTypes` (`{module, name, package,
+     * container}`): every installed module with a form schema except the conformance probe, by
+     * name. `module` is the module's URL, the key `loadWidget` and an entry's `module.url` share.
      *
-     * @return array{0: array<string, mixed>, 1: InstalledModule, 2: InstalledModuleFile}
+     * @return list<array{module: string, name: string, package: string, container: bool}>
      */
-    private function resolve(ContentInstance $content, string $widgetId, AuthoringFiles $files): array
+    private static function widgetTypes(ModuleReferences $references, ContentComposer $composer, string $locale): array
     {
-        // The authoring copy (quick task 260928-g4h, R3): the draft when one exists, so an entry
-        // added by composition can be opened and configured; otherwise `widgets`, as before.
-        $widgets = $content->authoringWidgets();
-        $index = self::indexOf($widgets, $widgetId) ?? abort(404);
-        $entry = $widgets[$index];
+        $names = app(WidgetName::class);
+        $types = [];
+        foreach (InstalledModule::current()->where('path', '!=', ConformanceContentSeeder::MODULE)->whereNotNull('config_version')->get() as $row) {
+            try {
+                $url = $references->for($row)['url'];
+            } catch (InvalidArgumentException) {
+                continue;
+            }
+            $types[] = ['module' => $url, 'name' => $names->of($row, $locale), 'package' => $row->name, 'container' => $composer->slotBearing($row)];
+        }
+        usort($types, fn (array $a, array $b) => strcasecmp($a['name'], $b['name']) ?: strcmp($a['module'], $b['module']));
 
-        if (! is_string($entry['module'] ?? null) && ! is_array($entry['module'] ?? null) && ! is_object($entry['module'] ?? null)) {
+        return $types;
+    }
+
+    /**
+     * What the preview hands the viewer: the render path's origins, manifest and host themes,
+     * covering every current module (a type added in the editor previews) and any older version
+     * an entry is pinned to. No MIGRATE-035 comparison: the editor is where an entry is migrated.
+     *
+     * @param  list<array<string, mixed>>  $widgets
+     * @return array{origins: array<string, string>, manifest: array<string, mixed>, tokens: object, contentInstanceId: string}
+     */
+    private static function preview(ContentInstance $content, array $widgets, ViewerInputs $inputs): array
+    {
+        try {
+            $resolved = $inputs->forEntries($content->public_id, $content->schema_version, $widgets, false);
+        } catch (ModuleNotInstalled) { // the editor names that entry; the rest still previews
+            $resolved = $inputs->forEntries($content->public_id, $content->schema_version, [], false);
+        }
+
+        // The conformance probe is test equipment, never a widget an author adds or previews.
+        $probe = InstalledModule::where('path', ConformanceContentSeeder::MODULE)->get()->map(fn (InstalledModule $m) => (string) $m->integrity)->all();
+
+        return [
+            'origins' => $resolved['origins'],
+            'manifest' => array_diff_key($resolved['manifest'], array_flip($probe)),
+            'tokens' => $resolved['tokens'],
+            'contentInstanceId' => $content->public_id,
+        ];
+    }
+
+    /**
+     * Entries as the editor gets them, each `module` normalised (EditorModuleReference): one
+     * still stored as a bare logical path is pinned to the version installed now, the version
+     * it is about to be edited against, and the first save stores the pin.
+     *
+     * @param  list<array<string, mixed>>  $widgets
+     * @return list<array<string, mixed>>
+     */
+    private static function pinned(array $widgets, EditorModuleReference $references): array
+    {
+        return array_map(function (array $entry) use ($references) {
+            if (array_key_exists('module', $entry)) {
+                $entry['module'] = $references->normalise($entry['module']);
+            }
+
+            return $entry;
+        }, $widgets);
+    }
+
+    /** Conformance content is never edited, whatever the gate says (R13). */
+    private static function editable(ContentInstance $content): void
+    {
+        if ($content->conformance) {
             abort(404);
         }
-        $module = app(ModuleResolver::class)->resolve($entry['module'])
-            ?? throw new ModuleNotInstalled(is_string($entry['module']) ? $entry['module'] : (string) json_encode($entry['module']), $widgetId);
-
-        // FORM-001: a widget may ship no form schema, and then it offers no editor.
-        $formSchema = $module->config_version === null ? null : $files->file($module, FileRole::FormSchema);
-        if ($formSchema === null) {
-            abort(404, "Widget \"{$widgetId}\" offers no editor: its module was installed without a form schema.");
-        }
-
-        return [$entry, $module, $formSchema];
     }
 
-    /** @param list<array<string, mixed>> $widgets */
-    private static function indexOf(array $widgets, string $widgetId): ?int
+    private static function malformed(): JsonResponse
     {
-        foreach ($widgets as $i => $widget) {
-            if (($widget['widgetId'] ?? null) === $widgetId) {
-                return $i;
-            }
-        }
-
-        return null;
-    }
-
-    /** @param list<string> $keys */
-    private static function hasExactly(stdClass $object, array $keys): bool
-    {
-        $have = array_keys(get_object_vars($object));
-        sort($have);
-        sort($keys);
-
-        return $have === $keys;
-    }
-
-    /** @param list<array{pointer: string, message: string}> $problems */
-    private static function refused(string $reason, array $problems): JsonResponse
-    {
-        return response()->json(['ok' => false, 'reason' => $reason, 'problems' => $problems]);
+        return response()->json(['ok' => false, 'reason' => 'malformed'], 422);
     }
 }

@@ -48,7 +48,6 @@ class StylePolicyTest extends TestCase
             '/operator/content/photosynthesis-demo',
             '/author',
             '/author/content/photosynthesis-demo',
-            '/author/content/photosynthesis-demo/widgets/photosynthesis-inputs',
         ] as $uri) {
             $response = $this->get($uri)->assertOk();
             $this->assertStyleAdmittedByNonce($response->headers->get('Content-Security-Policy'), $response->getContent(), $uri);
@@ -71,7 +70,7 @@ class StylePolicyTest extends TestCase
     {
         config(['webnubs.delivery.isolation' => 'frame']);
 
-        foreach (['/author/content/photosynthesis-demo/widgets/photosynthesis-inputs', '/author/content/photosynthesis-demo', '/author/widgets'] as $uri) {
+        foreach (['/author/content/photosynthesis-demo', '/author/widgets'] as $uri) {
             $this->assertStringContainsString("script-src 'self' blob:", $this->get($uri)->assertOk()->headers->get('Content-Security-Policy'), $uri);
         }
         $this->assertStringNotContainsString('blob:', $this->get('/content/photosynthesis-demo')->assertOk()->headers->get('Content-Security-Policy'));

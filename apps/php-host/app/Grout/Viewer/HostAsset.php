@@ -7,8 +7,8 @@ use RuntimeException;
 use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
 
 /**
- * URLs for the page script that ships with this app (the composition pages'
- * `compose.js`; the learner pages' scripts are webnubs/laravel's player), versioned by
+ * URLs for the page script that ships with this app (the author content list's
+ * `author-index.js`; the learner pages' scripts are webnubs/laravel's player), versioned by
  * their bytes: `<base>/boot.js?v=<first 16 hex of sha256>`. A deploy that changes a file
  * changes its URL, so a browser holding the old one in cache fetches the new one.
  *
@@ -22,7 +22,7 @@ use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
  */
 final class HostAsset
 {
-    private const NAMES = ['compose.js'];
+    private const NAMES = ['author-index.js'];
 
     /** @var array<string, string> */
     private array $urls = [];

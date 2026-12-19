@@ -95,6 +95,7 @@ const typeInto = async (input, value) => {
 };
 
 async function addStepHolding(typeName) {
+  const filled = document.querySelectorAll('.wn-slot--filled, .wn-slot__failed').length;
   (await until(() => [...document.querySelectorAll('.wn-repeat__add')].at(-1))).click();
   await wait();
   const select = await until(() => [...document.querySelectorAll('.wn-slot__select')].at(-1));
@@ -102,7 +103,10 @@ async function addStepHolding(typeName) {
   select.dispatchEvent(new Event('change'));
   await wait();
   button('Add', select.closest('.wn-slot__choose')).click();
-  await wait(60);
+  // The child is made after its type loads, which takes as long as the machine takes: wait for
+  // the slot to fill (or to say the type failed), never a fixed delay.
+  await until(() => document.querySelectorAll('.wn-slot--filled, .wn-slot__failed').length > filled);
+  await wait();
 }
 
 const envelope = (doc) => ({ schemaVersion: 1, contentInstanceId: 'i', ...doc });

@@ -39,7 +39,8 @@ return new class extends Migration
             $table->boolean('complete');
             $table->timestamps();
 
-            $table->unique(['learner_key', 'content_id', 'widget_id']);
+            // Named, because the generated name is 66 characters and MySQL allows 64.
+            $table->unique(['learner_key', 'content_id', 'widget_id'], 'webnubs_placement_results_learner_content_widget_unique');
         });
     }
 

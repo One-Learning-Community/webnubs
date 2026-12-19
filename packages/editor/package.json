@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/editor",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "description": "The WebNubs editor, prebuilt: a Vue component that edits a whole content asset, nested widgets included, with a live preview and the checks a save needs.",
   "license": "Apache-2.0",

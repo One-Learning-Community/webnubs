@@ -1,5 +1,15 @@
 # @webnubs/player
 
+## 0.2.0
+
+### Minor Changes
+
+- c14a2c2: The player keeps the viewer's record of what it observed and reports each placement's result,
+  inline and in frame mode. `createGroutHostAdapter` takes `hostRecordUrl` and `resultUrl`, and
+  offers `readHostRecord`, `writeHostRecord` and `recordResult` when they are given. The frame
+  offers the record across the port when its block says `frame.hostRecord`, and
+  `measureRecordFraming(ids, {hostRecord})` counts the record as one more entry keyed `host`.
+
 ## 0.1.1
 
 ### Patch Changes

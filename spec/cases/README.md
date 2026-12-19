@@ -15,7 +15,7 @@ running any implementation.
 | Folder          | What the check decides                                                                                                                                                                                                                                                                                                                         | Its input                                                                         |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `settings/`     | Whether a widget's settings value satisfies the widget's form subschema: the JSON Schema 2020-12 keywords, plus the protocol's own field checks (`url`, `asset-ref`, `markdown`, `markdown-inline`).                                                                                                                                           | a form subschema, a value, and optionally the content document's `metadata` block |
-| `envelope/`     | Whether a content document's container structure holds together: identifiers unique, every slot naming exactly one other entry, no widget claimed twice, no cycle of claims, and every gate naming its own container's slots, each governed once. Shape is not checked here; every case document is valid against the content-envelope schema. | a whole content document                                                          |
+| `envelope/`     | Whether a content document's container structure holds together: identifiers unique, every slot naming exactly one other entry, no widget claimed twice, no cycle of claims, every gate naming its own container's slots, each governed once, and each container's config naming the same slots as its entry, in the same order. Shape is not checked here; every case document is valid against the content-envelope schema. | a whole content document                                                          |
 | `form-schema/`  | Whether a host may install a widget's `form-schema.json`: a valid 2020-12 document using only the keywords, `format` values and presentation vocabulary this specification permits.                                                                                                                                                            | a whole form-schema document                                                      |
 | `distribution/` | Whether a host may read a widget distribution's `grout.json` descriptor, or a listed install manifest: the members, paths, name, title, language tags, externals and integrity values that §8.7 of the module-topology chapter permits.                                                                                                        | a whole descriptor, or a whole listed manifest                                    |
 
@@ -72,8 +72,13 @@ listed without `check`; a location where a protocol check fired is listed once p
 ```
 
 A test gives `envelope`. A fault is a pointer into the document and one of the codes this
-specification names, at the location it assigns them: the six structural contradictions of
-ENVELOPE-042, and the four gate faults of ENVELOPE-043.
+specification names, at the location it assigns them: the structural contradictions of
+ENVELOPE-042, the gate faults of ENVELOPE-043, and the agreement faults of ENVELOPE-048.
+
+The agreement check needs to know where each module keeps its slot ids. A group that tests it
+gives `slotFields`, keyed by module URL, each value the list a host records at install
+(FORM-058): `[{ "pattern": "/steps/*/slot", "containers": true }]`, an empty list for a module
+with no slot field. An entry whose module the group does not list is not judged by it.
 
 ### form-schema
 
@@ -97,7 +102,8 @@ ENVELOPE-042, and the four gate faults of ENVELOPE-043.
 }
 ```
 
-A test gives `schema`. An error is a pointer into that document.
+A test gives `schema`. An error is a pointer into that document. A valid schema with slot fields
+also gives `slotFields`, the list a host records for it at install (FORM-058).
 
 ### distribution
 

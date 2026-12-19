@@ -1,7 +1,7 @@
 # 11 — The form schema
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.8.0-draft` — **Draft**
+**Version:** `0.9.0-draft` — **Draft**
 **Requirement ID section prefix:** `FORM`
 
 A widget that can be edited has to describe its own configuration to an
@@ -421,7 +421,7 @@ or none that names it, where the module's existing title is all there is.
 
 > A subschema's `x-grout.field` **MUST** be one of `string`, `text`,
 > `markdown`, `markdown-inline`, `number`, `boolean`, `enum`, `url`,
-> `asset-ref`, `group`, `repeat`, or `custom`.
+> `asset-ref`, `group`, `repeat`, `custom`, or `slot`.
 
 **Target:** widget
 
@@ -435,7 +435,8 @@ or none that names it, where the module's existing title is all there is.
 Rationale (non-normative): the set is closed, and the interesting part is which
 absences are deliberate.
 
-Twelve names, and they divide into four groups. Four are scalars a form has
+Thirteen names. Twelve divide into four groups, and the thirteenth, `slot`, places
+a child widget (§17). Four are scalars a form has
 always needed — `string`, `number`, `boolean`, `enum`. Two are longer text with
 no markup — `text` is the multi-line counterpart of `string`. Two are the rich
 text tiers TEXT-005 already fixed: `markdown` admits the full subset and
@@ -1102,7 +1103,8 @@ dependency §12 exists to remove, reintroduced one level down.
 > A subschema's `x-grout.accept` **MUST**, wherever it is present, be a non-empty
 > array of unique strings, each a media type written `type/subtype` or `type/*`
 > in lowercase with each name at most 127 characters, and **MUST** appear only on
-> a subschema whose `x-grout.field` is `asset-ref`.
+> a subschema whose `x-grout.field` is `asset-ref` or `slot`. On a `slot` field
+> each entry is a widget's descriptor `name` instead of a media type (FORM-057).
 
 **Target:** widget
 
@@ -1111,8 +1113,10 @@ it wants, so a host's picker can offer images for an image field and not every f
 it holds. It is a list because a field may want more than one kind, and each entry
 is a media type because that is the vocabulary a picker already filters by. `*` is
 allowed only as the whole subtype, so `image/*` means any image. `*/*` is not
-allowed: a field that takes anything leaves `accept` out. It is limited to `asset-ref` because no other field type picks an asset, and a hint
-sitting on a field that cannot use it is a hint a host would have to guess about.
+allowed: a field that takes anything leaves `accept` out. It is limited to `asset-ref` and `slot` because no other field type picks
+anything, and a hint sitting on a field that cannot use it is a hint a host would
+have to guess about. A slot field picks a widget, not an asset, so its entries
+name widgets.
 
 #### FORM-054
 
@@ -1127,3 +1131,66 @@ that is why this is only a permission. Narrowing what may be stored by media
 type is not done here: a URL does not reliably carry its media type, so a check on
 one would be a guess, and two hosts would guess differently. The hint is for the
 person choosing, not a rule about what was chosen.
+
+## 17. Slot fields
+
+#### FORM-056
+
+> A subschema whose `x-grout.field` is `slot` **MUST** have `type` `string`. Its
+> value, when present and non-empty, **MUST** be the `slotId` of a slot on the
+> same widget entry's `slots` (ENVELOPE-048). A slot field **MAY** appear
+> anywhere a field may, inside a `repeat` included.
+
+**Target:** widget
+
+Rationale (non-normative): a container decides where its children go the way it
+decides where any setting goes: by placing a field. The field holds only the
+slot's id. What fills the slot and what it is called stay on the entry, where a
+host reads them without a schema; anything the container needs to know about a
+slot (a time, a position, a caption) is an ordinary setting beside the slot field,
+so a new kind of container needs no addition here.
+
+#### FORM-057
+
+> A slot field's `x-grout.accept`, wherever present, **MUST** be a non-empty array
+> of unique descriptor `name`s (MODULE-034); an editor **MUST** offer only those
+> widgets for it. A slot field's `x-grout.containers`, wherever present, **MUST**
+> be a boolean; when it is `false` an editor **MUST NOT** offer a container
+> (CONTAINER-034) for it. Absent, `accept` admits every installed widget and
+> `containers` is `true`.
+
+**Target:** host
+
+Rationale (non-normative): a module URL changes with every release, a descriptor
+name does not, so a container written today still names the same widgets in five
+years.
+
+#### FORM-058
+
+> A host installing a module **MUST** record its slot fields as pointer patterns
+> into config, one per slot field in document order, with `*` standing for each
+> array index on the way (for example `/intermissions/*/slot`), together with each
+> field's `accept` and `containers`.
+
+**Target:** host
+
+Rationale (non-normative): the agreement rule (ENVELOPE-048) runs on every save.
+Recording where slot ids live once, at install, lets a host find them in config
+without reparsing a schema, and keeps a host with no JSON Schema machinery at
+save time able to enforce it.
+
+## 18. Sorted repeats
+
+#### FORM-059
+
+> A `repeat`'s `x-grout.sortBy`, wherever present, **MUST** name a property of the
+> repeat's item schema. An editor **MUST** keep the repeat's items in ascending
+> order of that property, items without it last and ties in their existing order,
+> and **MUST NOT** offer to reorder them by hand.
+
+**Target:** host
+
+Rationale (non-normative): some lists have an order that is a fact about their
+items, such as intermissions in a video, which happen at their times. Letting an
+author drag one out of time order would store an order the widget then has to
+undo.

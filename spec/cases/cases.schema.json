@@ -7,21 +7,52 @@
     "requirement": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "string", "pattern": "^[A-Z0-9]+-[0-9]{3}$" }
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z0-9]+-[0-9]{3}$"
+      }
     },
     "pointer": {
       "type": "string",
       "description": "An RFC 6901 JSON Pointer.",
       "pattern": "^(/([^~/]|~[01])*)*$"
     },
-    "description": { "type": "string", "minLength": 1 },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
     "verdict": {
       "description": "valid: false requires a non-empty error list; valid: true forbids one.",
-      "if": { "properties": { "valid": { "const": false } } },
-      "then": { "anyOf": [{ "required": ["errors"] }, { "required": ["faults"] }] },
-      "else": { "not": { "anyOf": [{ "required": ["errors"] }, { "required": ["faults"] }] } }
+      "if": {
+        "properties": {
+          "valid": {
+            "const": false
+          }
+        }
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": ["errors"]
+          },
+          {
+            "required": ["faults"]
+          }
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": ["errors"]
+            },
+            {
+              "required": ["faults"]
+            }
+          ]
+        }
+      }
     },
-
     "settingsFile": {
       "type": "array",
       "minItems": 1,
@@ -30,7 +61,9 @@
         "additionalProperties": false,
         "required": ["description", "schema", "tests"],
         "properties": {
-          "description": { "$ref": "#/$defs/description" },
+          "description": {
+            "$ref": "#/$defs/description"
+          },
           "schema": {
             "description": "A form subschema, exactly as a widget's form schema would hold it."
           },
@@ -47,12 +80,18 @@
               "required": ["description", "requirement", "value", "valid"],
               "$ref": "#/$defs/verdict",
               "properties": {
-                "description": { "$ref": "#/$defs/description" },
-                "requirement": { "$ref": "#/$defs/requirement" },
+                "description": {
+                  "$ref": "#/$defs/description"
+                },
+                "requirement": {
+                  "$ref": "#/$defs/requirement"
+                },
                 "value": {
                   "description": "The settings value checked against the group's schema."
                 },
-                "valid": { "type": "boolean" },
+                "valid": {
+                  "type": "boolean"
+                },
                 "errors": {
                   "type": "array",
                   "minItems": 1,
@@ -61,68 +100,11 @@
                     "additionalProperties": false,
                     "required": ["pointer"],
                     "properties": {
-                      "pointer": { "$ref": "#/$defs/pointer" },
-                      "check": { "enum": ["url", "asset-ref", "markdown", "markdown-inline"] }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-
-    "envelopeFile": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["description", "tests"],
-        "properties": {
-          "description": { "$ref": "#/$defs/description" },
-          "tests": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["description", "requirement", "envelope", "valid"],
-              "$ref": "#/$defs/verdict",
-              "properties": {
-                "description": { "$ref": "#/$defs/description" },
-                "requirement": { "$ref": "#/$defs/requirement" },
-                "envelope": {
-                  "type": "object",
-                  "description": "A whole content document, valid in shape."
-                },
-                "valid": { "type": "boolean" },
-                "faults": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["pointer", "code"],
-                    "properties": {
-                      "pointer": { "$ref": "#/$defs/pointer" },
-                      "code": {
-                        "enum": [
-                          "duplicate-widget-id",
-                          "duplicate-slot-id",
-                          "dangling-slot",
-                          "self-claim",
-                          "claim-cycle",
-                          "double-claim",
-                          "slot-time-incomplete",
-                          "slot-time-out-of-order",
-                          "gate-slot-not-declared",
-                          "gate-observed-slot-not-declared",
-                          "gate-slot-observes-itself",
-                          "gate-slot-conditioned-twice",
-                          "gate-observes-later-slot"
-                        ]
+                      "pointer": {
+                        "$ref": "#/$defs/pointer"
+                      },
+                      "check": {
+                        "enum": ["url", "asset-ref", "markdown", "markdown-inline"]
                       }
                     }
                   }
@@ -133,8 +115,7 @@
         }
       }
     },
-
-    "distributionFile": {
+    "envelopeFile": {
       "type": "array",
       "minItems": 1,
       "items": {
@@ -142,26 +123,31 @@
         "additionalProperties": false,
         "required": ["description", "tests"],
         "properties": {
-          "description": { "$ref": "#/$defs/description" },
+          "description": {
+            "$ref": "#/$defs/description"
+          },
           "tests": {
             "type": "array",
             "minItems": 1,
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["description", "requirement", "valid"],
+              "required": ["description", "requirement", "envelope", "valid"],
               "$ref": "#/$defs/verdict",
-              "oneOf": [{ "required": ["descriptor"] }, { "required": ["manifest"] }],
               "properties": {
-                "description": { "$ref": "#/$defs/description" },
-                "requirement": { "$ref": "#/$defs/requirement" },
-                "descriptor": {
-                  "description": "A whole grout.json document, as a distribution carries it."
+                "description": {
+                  "$ref": "#/$defs/description"
                 },
-                "manifest": {
-                  "description": "A whole listed install manifest, {\"modules\": [ … ]}."
+                "requirement": {
+                  "$ref": "#/$defs/requirement"
                 },
-                "valid": { "type": "boolean" },
+                "envelope": {
+                  "type": "object",
+                  "description": "A whole content document, valid in shape."
+                },
+                "valid": {
+                  "type": "boolean"
+                },
                 "faults": {
                   "type": "array",
                   "minItems": 1,
@@ -170,7 +156,98 @@
                     "additionalProperties": false,
                     "required": ["pointer", "code"],
                     "properties": {
-                      "pointer": { "$ref": "#/$defs/pointer" },
+                      "pointer": {
+                        "$ref": "#/$defs/pointer"
+                      },
+                      "code": {
+                        "enum": [
+                          "duplicate-widget-id",
+                          "duplicate-slot-id",
+                          "dangling-slot",
+                          "self-claim",
+                          "claim-cycle",
+                          "double-claim",
+                          "gate-slot-not-declared",
+                          "gate-observed-slot-not-declared",
+                          "gate-slot-observes-itself",
+                          "gate-slot-conditioned-twice",
+                          "slots-without-slot-field",
+                          "config-slot-missing",
+                          "config-slot-unknown",
+                          "config-slot-repeated",
+                          "slot-order"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "slotFields": {
+            "type": "object",
+            "description": "The slot fields of each module the group's documents use, keyed by module URL. A module absent here is unknown to the agreement check (ENVELOPE-048), which skips its entries.",
+            "additionalProperties": {
+              "$ref": "#/$defs/slotFields"
+            }
+          }
+        }
+      }
+    },
+    "distributionFile": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["description", "tests"],
+        "properties": {
+          "description": {
+            "$ref": "#/$defs/description"
+          },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["description", "requirement", "valid"],
+              "$ref": "#/$defs/verdict",
+              "oneOf": [
+                {
+                  "required": ["descriptor"]
+                },
+                {
+                  "required": ["manifest"]
+                }
+              ],
+              "properties": {
+                "description": {
+                  "$ref": "#/$defs/description"
+                },
+                "requirement": {
+                  "$ref": "#/$defs/requirement"
+                },
+                "descriptor": {
+                  "description": "A whole grout.json document, as a distribution carries it."
+                },
+                "manifest": {
+                  "description": "A whole listed install manifest, {\"modules\": [ … ]}."
+                },
+                "valid": {
+                  "type": "boolean"
+                },
+                "faults": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["pointer", "code"],
+                    "properties": {
+                      "pointer": {
+                        "$ref": "#/$defs/pointer"
+                      },
                       "code": {
                         "enum": [
                           "missing-member",
@@ -182,7 +259,6 @@
                           "bad-locale",
                           "bad-specifier",
                           "bad-integrity",
-                          "bad-slot-timing",
                           "unsupported-version"
                         ]
                       }
@@ -195,7 +271,6 @@
         }
       }
     },
-
     "formSchemaFile": {
       "type": "array",
       "minItems": 1,
@@ -204,7 +279,9 @@
         "additionalProperties": false,
         "required": ["description", "tests"],
         "properties": {
-          "description": { "$ref": "#/$defs/description" },
+          "description": {
+            "$ref": "#/$defs/description"
+          },
           "tests": {
             "type": "array",
             "minItems": 1,
@@ -214,12 +291,18 @@
               "required": ["description", "requirement", "schema", "valid"],
               "$ref": "#/$defs/verdict",
               "properties": {
-                "description": { "$ref": "#/$defs/description" },
-                "requirement": { "$ref": "#/$defs/requirement" },
+                "description": {
+                  "$ref": "#/$defs/description"
+                },
+                "requirement": {
+                  "$ref": "#/$defs/requirement"
+                },
                 "schema": {
                   "description": "A whole form-schema.json document, as a widget publishes it."
                 },
-                "valid": { "type": "boolean" },
+                "valid": {
+                  "type": "boolean"
+                },
                 "errors": {
                   "type": "array",
                   "minItems": 1,
@@ -227,11 +310,42 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["pointer"],
-                    "properties": { "pointer": { "$ref": "#/$defs/pointer" } }
+                    "properties": {
+                      "pointer": {
+                        "$ref": "#/$defs/pointer"
+                      }
+                    }
                   }
+                },
+                "slotFields": {
+                  "$ref": "#/$defs/slotFields",
+                  "description": "On a valid schema, the slot fields a host records at install (FORM-058)."
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "slotFields": {
+      "type": "array",
+      "description": "Slot fields as FORM-058 records them, in document order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pattern", "containers"],
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "accept": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "containers": {
+            "type": "boolean"
           }
         }
       }

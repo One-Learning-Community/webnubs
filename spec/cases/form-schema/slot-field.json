@@ -1,0 +1,415 @@
+[
+  {
+    "description": "a slot field places a child widget, anywhere a field can go",
+    "tests": [
+      {
+        "description": "a slot field at the root",
+        "requirement": ["FORM-056"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "feature": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.feature",
+                "field": "slot"
+              }
+            }
+          }
+        },
+        "valid": true,
+        "slotFields": [
+          {
+            "pattern": "/feature",
+            "containers": true
+          }
+        ]
+      },
+      {
+        "description": "a slot field in each item of a repeat",
+        "requirement": ["FORM-056"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "steps": {
+              "type": "array",
+              "x-grout": {
+                "label": "w.steps",
+                "field": "repeat"
+              },
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["slot"],
+                "properties": {
+                  "slot": {
+                    "type": "string",
+                    "x-grout": {
+                      "label": "w.step",
+                      "field": "slot"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true,
+        "slotFields": [
+          {
+            "pattern": "/steps/*/slot",
+            "containers": true
+          }
+        ]
+      },
+      {
+        "description": "slot fields in nested repeats, in document order",
+        "requirement": ["FORM-056", "FORM-058"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sections": {
+              "type": "array",
+              "x-grout": {
+                "label": "w.sections",
+                "field": "repeat"
+              },
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "intro": {
+                    "type": "string",
+                    "x-grout": {
+                      "label": "w.intro",
+                      "field": "slot"
+                    }
+                  },
+                  "parts": {
+                    "type": "array",
+                    "x-grout": {
+                      "label": "w.parts",
+                      "field": "repeat"
+                    },
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "slot": {
+                          "type": "string",
+                          "x-grout": {
+                            "label": "w.step",
+                            "field": "slot"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true,
+        "slotFields": [
+          {
+            "pattern": "/sections/*/intro",
+            "containers": true
+          },
+          {
+            "pattern": "/sections/*/parts/*/slot",
+            "containers": true
+          }
+        ]
+      },
+      {
+        "description": "a slot field that is not a string",
+        "requirement": ["FORM-056"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "feature": {
+              "type": "number",
+              "x-grout": {
+                "label": "w.f",
+                "field": "slot"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/feature/type"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a slot field's accept names widgets, and containers is a boolean",
+    "tests": [
+      {
+        "description": "accept naming two widgets, containers kept out",
+        "requirement": ["FORM-057", "FORM-053"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "feature": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.feature",
+                "field": "slot",
+                "accept": ["@webnubs/widget-mcq", "@acme/widget-word-pick"],
+                "containers": false
+              }
+            }
+          }
+        },
+        "valid": true,
+        "slotFields": [
+          {
+            "pattern": "/feature",
+            "accept": ["@webnubs/widget-mcq", "@acme/widget-word-pick"],
+            "containers": false
+          }
+        ]
+      },
+      {
+        "description": "an empty accept",
+        "requirement": ["FORM-057"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "feature": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.feature",
+                "field": "slot",
+                "accept": []
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/feature/x-grout/accept"
+          }
+        ]
+      },
+      {
+        "description": "a duplicate accept entry",
+        "requirement": ["FORM-057"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "feature": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.feature",
+                "field": "slot",
+                "accept": ["@webnubs/widget-mcq", "@webnubs/widget-mcq"]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/feature/x-grout/accept"
+          }
+        ]
+      },
+      {
+        "description": "containers that is not a boolean",
+        "requirement": ["FORM-057"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "feature": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.feature",
+                "field": "slot",
+                "containers": "no"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/feature/x-grout/containers"
+          }
+        ]
+      },
+      {
+        "description": "containers on a field that is not a slot",
+        "requirement": ["FORM-057"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.t",
+                "field": "string",
+                "containers": false
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/title/x-grout"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "sortBy keeps a repeat in the order of one of its item's properties",
+    "tests": [
+      {
+        "description": "sortBy naming an item property",
+        "requirement": ["FORM-059"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "intermissions": {
+              "type": "array",
+              "x-grout": {
+                "label": "w.intermissions",
+                "field": "repeat",
+                "sortBy": "at"
+              },
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["at", "slot"],
+                "properties": {
+                  "at": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-grout": {
+                      "label": "w.at",
+                      "field": "number"
+                    }
+                  },
+                  "slot": {
+                    "type": "string",
+                    "x-grout": {
+                      "label": "w.step",
+                      "field": "slot"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true,
+        "slotFields": [
+          {
+            "pattern": "/intermissions/*/slot",
+            "containers": true
+          }
+        ]
+      },
+      {
+        "description": "sortBy naming a property the item does not have",
+        "requirement": ["FORM-059"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "intermissions": {
+              "type": "array",
+              "x-grout": {
+                "label": "w.intermissions",
+                "field": "repeat",
+                "sortBy": "time"
+              },
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["at", "slot"],
+                "properties": {
+                  "at": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "x-grout": {
+                      "label": "w.at",
+                      "field": "number"
+                    }
+                  },
+                  "slot": {
+                    "type": "string",
+                    "x-grout": {
+                      "label": "w.step",
+                      "field": "slot"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/intermissions/x-grout/sortBy"
+          }
+        ]
+      },
+      {
+        "description": "sortBy on a field that is not a repeat",
+        "requirement": ["FORM-059"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.t",
+                "field": "string",
+                "sortBy": "at"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/title/x-grout"
+          }
+        ]
+      }
+    ]
+  }
+]

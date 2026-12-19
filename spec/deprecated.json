@@ -4,6 +4,26 @@
       "id": "ENVELOPE-041",
       "withdrawn": "0.8.0-draft",
       "reason": "Nesting is specified (CONTAINER-032, CONTAINER-033); a container may hold a container."
+    },
+    {
+      "id": "ENVELOPE-044",
+      "withdrawn": "0.9.0-draft",
+      "reason": "Slot times retired: a container keeps per-slot facts in its own config beside a slot field (FORM-056, ENVELOPE-048)."
+    },
+    {
+      "id": "ENVELOPE-045",
+      "withdrawn": "0.9.0-draft",
+      "reason": "Slot times retired: a container keeps per-slot facts in its own config beside a slot field (FORM-056, ENVELOPE-048)."
+    },
+    {
+      "id": "ENVELOPE-046",
+      "withdrawn": "0.9.0-draft",
+      "reason": "Slot times retired: a container keeps per-slot facts in its own config beside a slot field (FORM-056, ENVELOPE-048)."
+    },
+    {
+      "id": "MODULE-040",
+      "withdrawn": "0.9.0-draft",
+      "reason": "slotTiming guarded slot times, which are retired (ENVELOPE-048)."
     }
   ]
 }

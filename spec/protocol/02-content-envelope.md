@@ -1,7 +1,7 @@
 # 02 — Content envelope
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.8.0-draft` — **Draft**
+**Version:** `0.9.0-draft` — **Draft**
 **Requirement ID section prefix:** `ENVELOPE`
 
 This document specifies the content envelope: the JSON document that names which
@@ -929,72 +929,43 @@ own container, and that is what these four codes cover. One fault per entry,
 because a gate set with a broken condition decides nothing for any of the
 container's children, and the first fault is enough to say why.
 
-### 11.8 A slot's time
+### 11.8 Config and slots agree
 
-Some containers present their children on a timeline rather than as steps: a
-video that pauses at authored moments and shows the child placed there. The
-moment is a fact about one placement, as a slot's label is, and it sits beside
-the label for the same reason (§11.3). A host already delivers the slot list to
-the container, so the time reaches the container with no new channel.
+A container places its children with slot fields in its own `config`
+([`11-form-schema.md`](./11-form-schema.md) §17), and the entry's `slots` says what
+fills each slot and what it is called. Each fact lives once; the one fact both
+sides carry is which slot ids there are, and in what order.
 
-#### ENVELOPE-044
+#### ENVELOPE-048
 
-> Where a member of a `slots` array carries an `at` property, its value **MUST**
-> be a finite, non-negative number: the number of seconds into the container's
-> timed presentation at which that slot's child is presented. A host **MUST** deliver
-> `at` to the container with the slot it belongs to, unchanged, and **MUST NOT**
-> supply one the entry does not carry. A container whose module does not declare
-> a timeline (`MODULE-040`) ignores it.
-
-**Target:** host
-
-Rationale (non-normative): the alternative was a map from slot identifier to
-time inside the container's own `config`. That describes one slot in two
-places, and the two drift: a slot removed in one leaves a time behind in the
-other, and a slot added in one has no time in the other. §11.1 places a fact the
-widget alone reads in `config`, but the label is also read only by the container,
-and it sits on the slot because a per-placement fact has nowhere else to live
-without that drift. The time is the same kind of fact. Seconds as a number, not
-a formatted string, because a host compares and orders them, and a format is a
-second grammar to agree on.
-
-#### ENVELOPE-045
-
-> On one entry, either no member of `slots` carries `at` or every member does.
-> Where every member does, each `at` **MUST** be greater than or equal to the `at`
-> of the member before it. A validator that refuses an entry for breaking this
-> **MUST** report `slot-time-incomplete` at the pointer of the first member that
-> lacks `at`, or `slot-time-out-of-order` at the `at` of the first member whose
-> time is less than its predecessor's, taking members in array order and
-> reporting at most one of the two per entry. These faults are reported among
-> the entry's other faults of `ENVELOPE-042`, in entry order.
+> For an entry whose module has slot fields (`FORM-058`), the slot ids found in
+> its `config` at those fields, taken in document order and skipping empty
+> values, **MUST** equal the `slotId`s of its `slots`, in order, each id once on
+> each side. An entry that carries `slots` **MUST NOT** use a module with no slot
+> field. A validator that refuses an entry for breaking this **MUST** report, in
+> entry order and after that entry's faults of `ENVELOPE-042`:
+> `slots-without-slot-field` at `/widgets/<i>/slots` for a module with no slot
+> field; otherwise `config-slot-missing` at each member of `slots` whose id config
+> lacks, `config-slot-unknown` at each config value naming an id `slots` lacks,
+> `config-slot-repeated` at each config value repeating an earlier one, and, only
+> when none of those three applies to the entry, `slot-order` at
+> `/widgets/<i>/slots` when the two orders differ.
 
 **Target:** host
 
-Rationale (non-normative): array order is the container's presentation order
-(`ENVELOPE-031`), and on a timeline the time is too. Letting the two disagree
-would leave a host and a container each free to pick one, and they could pick
-differently. Requiring agreement makes the question impossible to ask. Equal
-times are allowed: two children placed at one moment are presented in array
-order, one after the other, at a single pause.
+Rationale (non-normative): a host loads children from `slots` without reading any
+schema, and a container presents them where its `config` puts them. If the two
+disagreed, a child would load and never be shown, or a placement would point at
+nothing, and a child's position among its siblings (its widget context) would be
+wrong. Requiring equal order means the order of `slots` always is the order the
+container presents.
 
-#### ENVELOPE-046
-
-> On an entry whose slots carry `at`, each member of `gates` **MUST** name an
-> `observedSlotId` that comes before its `slotId` in `slots` order. A validator
-> that refuses a condition for breaking this **MUST** report
-> `gate-observes-later-slot` at `/widgets/<i>/gates`, under the one-fault rule of
-> `ENVELOPE-043`, checked after `gate-slot-observes-itself` and before
-> `gate-slot-conditioned-twice`.
-
-**Target:** host
-
-Rationale (non-normative): a timed container cannot let a learner past a locked
-slot's moment, because passing it is passing that child. A gate that waits on a
-later slot therefore waits on something the learner can never reach, and the
-content locks for good. A stepper lets a learner step over a locked step to a
-later one, so the same gate is legitimate there, and this rule applies only
-where the slots carry times.
+`ENVELOPE-044` to `ENVELOPE-046`, which let a slot carry a time `at` and ordered
+and gated slots by it, were withdrawn in `0.9.0-draft`. A slot field lets a
+container keep any fact about a placement, a time included, as an ordinary
+setting beside the slot, so a slot's time no longer needs a place on the entry.
+Their identifiers are recorded in [`../deprecated.json`](../deprecated.json) and
+are never issued again.
 
 ## 12. Theming tokens on a widget entry
 

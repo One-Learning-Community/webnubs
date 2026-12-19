@@ -1257,7 +1257,7 @@
     "text": "A host MUST instantiate each of a container's children, load its module, and assign it to the named slot recorded for that child in the container's content.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 138
+      "line": 153
     }
   },
   {
@@ -1270,7 +1270,7 @@
     "text": "A container MUST NOT construct, define, import, or otherwise instantiate a child widget element itself.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 146
+      "line": 161
     }
   },
   {
@@ -1283,7 +1283,7 @@
     "text": "A container MAY ask the host to instantiate an additional child in response to a learner action, naming the child by an identifier its content already carries.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 161
+      "line": 176
     }
   },
   {
@@ -1296,7 +1296,7 @@
     "text": "A named slot MUST be identified by a stable identifier recorded in the content envelope, rather than by the child's position in the container's rendered output.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 176
+      "line": 191
     }
   },
   {
@@ -1309,7 +1309,7 @@
     "text": "A container's aggregation policy MUST be declared in its content envelope as one named value from a closed set that includes at least mean, weighted, all-or-nothing, and best-of.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 198
+      "line": 213
     }
   },
   {
@@ -1322,7 +1322,7 @@
     "text": "A container's aggregate score MUST be computed host-side, from the scores its children reported, using the policy declared in its content.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 213
+      "line": 228
     }
   },
   {
@@ -1335,7 +1335,7 @@
     "text": "A container MUST NOT compute, derive, or report an aggregate score of its children from within its own code.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 220
+      "line": 235
     }
   },
   {
@@ -1348,7 +1348,7 @@
     "text": "The treatment of an unattempted child MUST be declared in a container's content envelope as its own configuration key, separate from the aggregation policy key.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 245
+      "line": 260
     }
   },
   {
@@ -1361,7 +1361,7 @@
     "text": "The value of the unattempted-child policy MUST be exactly one of exclude-from-denominator or count-as-zero.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 253
+      "line": 268
     }
   },
   {
@@ -1374,7 +1374,7 @@
     "text": "A host MUST recompute a container's aggregate score on every result.scored and every result.unscored event emitted by one of that container's children.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 279
+      "line": 294
     }
   },
   {
@@ -1387,7 +1387,7 @@
     "text": "Before any child of a container has emitted a scored event, a host MUST report that container's aggregate score as absent.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 308
+      "line": 323
     }
   },
   {
@@ -1400,7 +1400,7 @@
     "text": "A host MUST NOT represent an absent aggregate score as a score of zero.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 315
+      "line": 330
     }
   },
   {
@@ -1413,7 +1413,7 @@
     "text": "The channels by which a widget communicates with its host or observes another widget MUST be limited to the three shapes enumerated in this section: widget-to-host request and response, host-to-widget push, and host-mediated sibling-state observation.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 455
+      "line": 470
     }
   },
   {
@@ -1426,7 +1426,7 @@
     "text": "A container MUST NOT reach into a child element: it may neither read a property of a child element, nor call a method on it other than the focus method, nor traverse a child's shadow root.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 470
+      "line": 485
     }
   },
   {
@@ -1439,7 +1439,7 @@
     "text": "Observation of one widget's state by another MUST be mediated by the host: the observing widget subscribes through the host to a named aspect of the observed widget's state, and receives updates from the host.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 487
+      "line": 502
     }
   },
   {
@@ -1452,7 +1452,7 @@
     "text": "A host MUST NOT make an aspect of a widget's state available through sibling-state observation unless that aspect is one the host has explicitly published as observable.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 495
+      "line": 510
     }
   },
   {
@@ -1465,7 +1465,7 @@
     "text": "A gating condition MUST be declared in the container's content envelope as a condition over observed sibling state.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 652
+      "line": 667
     }
   },
   {
@@ -1478,7 +1478,7 @@
     "text": "A host MUST deliver a child's own availability to that child using the host-to-widget push shape.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 664
+      "line": 679
     }
   },
   {
@@ -1491,7 +1491,7 @@
     "text": "A container stores only its own state: a container MUST NOT store, proxy, or aggregate the learner state of any of its children.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 703
+      "line": 718
     }
   },
   {
@@ -1504,7 +1504,7 @@
     "text": "A child's learner state MUST be keyed by the stable authoring-time identifier specified in 02-content-envelope.md, independently of which container the child appears in.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 719
+      "line": 734
     }
   },
   {
@@ -1517,7 +1517,7 @@
     "text": "A container MUST NOT pass a reference to itself, its own identity, or a child's position within it into that child.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 735
+      "line": 750
     }
   },
   {
@@ -1530,7 +1530,7 @@
     "text": "A host MUST derive a widget's parent and its position from the origin of that widget's events, rather than from any value a widget supplies.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 742
+      "line": 757
     }
   },
   {
@@ -1543,7 +1543,7 @@
     "text": "A container that moves focus into a child MUST do so by calling the focus method specified in FOCUS-001, rather than by focusing an element inside the child's shadow root.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 763
+      "line": 778
     }
   },
   {
@@ -1556,7 +1556,7 @@
     "text": "A container whose child does not take focus MUST apply the declined-focus obligation specified in FOCUS-003, offering focus to the next candidate child in its own sequence.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 777
+      "line": 792
     }
   },
   {
@@ -1569,7 +1569,7 @@
     "text": "The set of aspects available through host-mediated sibling-state observation is fixed by this specification and closed: a host MUST publish as observable exactly the aspects named in this subsection — attempted, responded, and complete — and no others.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 532
+      "line": 547
     }
   },
   {
@@ -1582,7 +1582,7 @@
     "text": "A host MUST derive each observable aspect's value from the event stream and learner state it already holds, without a widget declaring, registering, opting into, or being asked for that value.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 552
+      "line": 567
     }
   },
   {
@@ -1595,7 +1595,7 @@
     "text": "Where a host has no basis on which to derive an aspect's value for a widget, the host MUST report that aspect as absent rather than as a default value, and a gating condition naming an absent aspect is unsatisfied.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 571
+      "line": 586
     }
   },
   {
@@ -1608,7 +1608,7 @@
     "text": "A child that has emitted a result.unscored event MUST be excluded from its container's aggregate score, under every aggregation policy and under both unattempted-child policies.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 344
+      "line": 359
     }
   },
   {
@@ -1621,7 +1621,7 @@
     "text": "Where a container's child is itself a container, the host MUST treat that child's aggregate score as the child's score in the parent's aggregation, and MUST treat a child container whose aggregate is absent (CONTAINER-014) as an unattempted child of the parent, except that a child container whose aggregate is absent and one of whose own children has emitted a result.unscored event, or is itself excluded under this exception, MUST be excluded from the parent's aggregate as CONTAINER-031 excludes a child that emitted one itself.",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 398
+      "line": 413
     }
   },
   {
@@ -1634,7 +1634,20 @@
     "text": "Where a gating condition observes a slot whose child is itself a container, the host MUST derive that child's observable aspects from its own slots: it is attempted when any of its slots is attempted, responded when any of its slots has responded, and complete when it has at least one slot and every one of its slots is complete. A slot whose child the host has observed nothing for is neither attempted, responded nor complete, and a child container under which the host has observed nothing at all is a child it has observed nothing for (CONTAINER-030).",
     "source": {
       "file": "spec/protocol/09-container.md",
-      "line": 678
+      "line": 693
+    }
+  },
+  {
+    "id": "CONTAINER-034",
+    "section": "CONTAINER",
+    "ordinal": 34,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A module whose form schema has at least one slot field (11-form-schema.md FORM-056) MUST be treated as a container: its entries carry aggregationPolicy and unattemptedChildPolicy, and its children are named by its entry's slots. A module with none MUST NOT be treated as one.",
+    "source": {
+      "file": "spec/protocol/09-container.md",
+      "line": 125
     }
   },
   {
@@ -2102,7 +2115,7 @@
     "text": "A widget entry MAY carry a tokens property. Where it does, its value MUST be an object each of whose property names begins with -- and each of whose values is a string of at most 128 characters.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 1007
+      "line": 978
     }
   },
   {
@@ -2115,7 +2128,7 @@
     "text": "A host MUST apply a value from an entry's tokens only when the widget's element manifest declares that token and the value is one value of the token's declared syntax, written as below. A host MUST ignore any other member, and MUST NOT let an ignored member stop the widget rendering.<color>: a hexadecimal colour of 3, 4, 6 or 8 digits; one of rgb, rgba, hsl, hsla, hwb, lab, lch, oklab or oklch whose arguments are only numbers, percentages, angles, none, / and commas; a CSS named colour, transparent or currentcolor; or a CSS system colour.<length>: 0, or a number with a CSS length unit or %.<time>: a number with ms or s.<number>: a number.<family-name>#: family names, each a sequence of identifiers or a quoted string containing no quote, backslash, parenthesis, brace or semicolon, separated by commas.A value longer than 128 characters, or with leading or trailing white space, is not one value of any syntax.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 1015
+      "line": 986
     }
   },
   {
@@ -2128,7 +2141,7 @@
     "text": "A host MAY keep its own token values for an installed widget. Where it does, it MUST apply them under the entry's tokens, so that an entry's value wins over the host's for the same token. A host MAY decline an installed widget's entry values altogether, and then applies only its own.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 1048
+      "line": 1019
     }
   },
   {
@@ -2141,7 +2154,7 @@
     "text": "A container entry's values, for the tokens the container's element manifest declares, MUST reach the widgets in its slots, and a child entry's own value for a token MUST win over its container's. Where a host has declined entry values for a child's widget (ENVELOPE-038), its container's entry values MUST NOT reach that child either.",
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
-      "line": 1062
+      "line": 1033
     }
   },
   {
@@ -2184,45 +2197,6 @@
     }
   },
   {
-    "id": "ENVELOPE-044",
-    "section": "ENVELOPE",
-    "ordinal": 44,
-    "keyword": "MUST",
-    "normative": true,
-    "target": "host",
-    "text": "Where a member of a slots array carries an at property, its value MUST be a finite, non-negative number: the number of seconds into the container's timed presentation at which that slot's child is presented. A host MUST deliver at to the container with the slot it belongs to, unchanged, and MUST NOT supply one the entry does not carry. A container whose module does not declare a timeline (MODULE-040) ignores it.",
-    "source": {
-      "file": "spec/protocol/02-content-envelope.md",
-      "line": 940
-    }
-  },
-  {
-    "id": "ENVELOPE-045",
-    "section": "ENVELOPE",
-    "ordinal": 45,
-    "keyword": "MUST",
-    "normative": true,
-    "target": "host",
-    "text": "On one entry, either no member of slots carries at or every member does. Where every member does, each at MUST be greater than or equal to the at of the member before it. A validator that refuses an entry for breaking this MUST report slot-time-incomplete at the pointer of the first member that lacks at, or slot-time-out-of-order at the at of the first member whose time is less than its predecessor's, taking members in array order and reporting at most one of the two per entry. These faults are reported among the entry's other faults of ENVELOPE-042, in entry order.",
-    "source": {
-      "file": "spec/protocol/02-content-envelope.md",
-      "line": 961
-    }
-  },
-  {
-    "id": "ENVELOPE-046",
-    "section": "ENVELOPE",
-    "ordinal": 46,
-    "keyword": "MUST",
-    "normative": true,
-    "target": "host",
-    "text": "On an entry whose slots carry at, each member of gates MUST name an observedSlotId that comes before its slotId in slots order. A validator that refuses a condition for breaking this MUST report gate-observes-later-slot at /widgets/<i>/gates, under the one-fault rule of ENVELOPE-043, checked after gate-slot-observes-itself and before gate-slot-conditioned-twice.",
-    "source": {
-      "file": "spec/protocol/02-content-envelope.md",
-      "line": 981
-    }
-  },
-  {
     "id": "ENVELOPE-047",
     "section": "ENVELOPE",
     "ordinal": 47,
@@ -2233,6 +2207,19 @@
     "source": {
       "file": "spec/protocol/02-content-envelope.md",
       "line": 836
+    }
+  },
+  {
+    "id": "ENVELOPE-048",
+    "section": "ENVELOPE",
+    "ordinal": 48,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "For an entry whose module has slot fields (FORM-058), the slot ids found in its config at those fields, taken in document order and skipping empty values, MUST equal the slotIds of its slots, in order, each id once on each side. An entry that carries slots MUST NOT use a module with no slot field. A validator that refuses an entry for breaking this MUST report, in entry order and after that entry's faults of ENVELOPE-042: slots-without-slot-field at /widgets/<i>/slots for a module with no slot field; otherwise config-slot-missing at each member of slots whose id config lacks, config-slot-unknown at each config value naming an id slots lacks, config-slot-repeated at each config value repeating an earlier one, and, only when none of those three applies to the entry, slot-order at /widgets/<i>/slots when the two orders differ.",
+    "source": {
+      "file": "spec/protocol/02-content-envelope.md",
+      "line": 939
     }
   },
   {
@@ -2476,7 +2463,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "widget",
-    "text": "A subschema's x-grout.field MUST be one of string, text, markdown, markdown-inline, number, boolean, enum, url, asset-ref, group, repeat, or custom.",
+    "text": "A subschema's x-grout.field MUST be one of string, text, markdown, markdown-inline, number, boolean, enum, url, asset-ref, group, repeat, custom, or slot.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
       "line": 420
@@ -2505,7 +2492,7 @@
     "text": "A host MUST render a field's label, its description, and any validation error against that field, from the field's x-grout annotations and the validation verdict.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 477
+      "line": 478
     }
   },
   {
@@ -2518,7 +2505,7 @@
     "text": "A widget MUST NOT render its own label, description, or validation error for a field of its form schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 493
+      "line": 494
     }
   },
   {
@@ -2531,7 +2518,7 @@
     "text": "A declarative constraint on a field's value that this specification defines MUST be expressed through x-grout.field.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 514
+      "line": 515
     }
   },
   {
@@ -2544,7 +2531,7 @@
     "text": "A declarative constraint on a field's value that this specification defines MUST NOT be expressed as a format value.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 521
+      "line": 522
     }
   },
   {
@@ -2557,7 +2544,7 @@
     "text": "A form schema MUST NOT use $dynamicRef or $dynamicAnchor.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 556
+      "line": 557
     }
   },
   {
@@ -2570,7 +2557,7 @@
     "text": "A form schema MUST NOT declare a format value outside the set in §8.1.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 562
+      "line": 563
     }
   },
   {
@@ -2583,7 +2570,7 @@
     "text": "A host MUST reject at install time a form schema that violates FORM-019 or FORM-020.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 568
+      "line": 569
     }
   },
   {
@@ -2596,7 +2583,7 @@
     "text": "A host MUST reject a url or asset-ref field value whose scheme is outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 708
+      "line": 709
     }
   },
   {
@@ -2609,7 +2596,7 @@
     "text": "A value in a markdown-inline field that contains block-level Markdown syntax MUST NOT be treated as invalid.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 763
+      "line": 764
     }
   },
   {
@@ -2622,7 +2609,7 @@
     "text": "An asset-ref field value MUST be an absolute URL with the https scheme.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 793
+      "line": 794
     }
   },
   {
@@ -2635,7 +2622,7 @@
     "text": "A host MUST reject an asset-ref field value for which the content envelope's metadata.assets carries no entry whose source, as required by ENVELOPE-030, equals that URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 800
+      "line": 801
     }
   },
   {
@@ -2648,7 +2635,7 @@
     "text": "A host MUST produce the same validity verdict for a given value, subschema, and content envelope at author time and when it accepts the content (FORM-055).",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 834
+      "line": 835
     }
   },
   {
@@ -2661,7 +2648,7 @@
     "text": "A subschema's x-grout.label and x-grout.description MUST hold catalog keys rather than display strings.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 894
+      "line": 895
     }
   },
   {
@@ -2674,7 +2661,7 @@
     "text": "A widget distribution that offers an editor MUST publish one flat key-to-string JSON catalog per locale it supports, alongside its form-schema.json.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 901
+      "line": 902
     }
   },
   {
@@ -2687,7 +2674,7 @@
     "text": "A catalog published under FORM-028 MUST be covered by a content hash in the install manifest on the same terms FORM-002 requires of the schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 909
+      "line": 910
     }
   },
   {
@@ -2700,7 +2687,7 @@
     "text": "A host MUST select the catalog it resolves keys against using the content language and user preferences it already delivers under LIFECYCLE-023.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 916
+      "line": 917
     }
   },
   {
@@ -2713,7 +2700,7 @@
     "text": "Resolution of a catalog key MUST proceed in exactly this order: the platform override catalog for the active locale, then the widget bundle catalog for the active locale, then the key itself rendered verbatim.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 946
+      "line": 947
     }
   },
   {
@@ -2726,7 +2713,7 @@
     "text": "Resolution MUST be evaluated per key, rather than selecting one catalog and resolving every key against it.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 954
+      "line": 955
     }
   },
   {
@@ -2739,7 +2726,7 @@
     "text": "A host MUST NOT substitute a string from a locale other than the active one for an unresolved key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 961
+      "line": 962
     }
   },
   {
@@ -2752,7 +2739,7 @@
     "text": "A host MUST NOT render an empty string in place of an unresolved catalog key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 968
+      "line": 969
     }
   },
   {
@@ -2765,7 +2752,7 @@
     "text": "A host MAY accept a platform override catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1006
+      "line": 1007
     }
   },
   {
@@ -2778,7 +2765,7 @@
     "text": "A platform override catalog MUST be supplied through an administrative channel.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1012
+      "line": 1013
     }
   },
   {
@@ -2791,7 +2778,7 @@
     "text": "A platform override catalog MUST NOT be author-supplied.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1019
+      "line": 1020
     }
   },
   {
@@ -2804,7 +2791,7 @@
     "text": "A platform override catalog MUST NOT be treated as covered by the install manifest's content hashes.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1025
+      "line": 1026
     }
   },
   {
@@ -2817,7 +2804,7 @@
     "text": "A host's own chrome catalog and a widget's field catalog MUST be separate stores.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1067
+      "line": 1068
     }
   },
   {
@@ -2830,7 +2817,7 @@
     "text": "A translator localising a widget's editor MUST NOT be required to modify a host's chrome catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1074
+      "line": 1075
     }
   },
   {
@@ -2843,7 +2830,7 @@
     "text": "A form schema MUST NOT use pattern or patternProperties, and a host MUST reject at install time a form schema that does.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 575
+      "line": 576
     }
   },
   {
@@ -2908,7 +2895,7 @@
     "text": "A host that rejects a form schema at install time because of one keyword MUST identify that keyword's location in the document as an RFC 6901 JSON Pointer to the keyword itself. A host that rejects one because an x-grout annotation breaks the shape §4 gives it MUST identify the location JSON Schema 2020-12's output format assigns the failure: the annotation object for a member it lacks or does not permit, and the member itself for a value that member may not hold.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 582
+      "line": 583
     }
   },
   {
@@ -2921,7 +2908,7 @@
     "text": "A host MUST reject a url field value that is not an absolute URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 729
+      "line": 730
     }
   },
   {
@@ -2947,7 +2934,7 @@
     "text": "A host MUST judge a string against a permitted format by the definition §8.1 gives it, and by no other.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 616
+      "line": 617
     }
   },
   {
@@ -2960,7 +2947,7 @@
     "text": "A host MUST apply the url, asset-ref, markdown and markdown-inline field checks at every location the form presents a field: through properties, items and prefixItems, following a same-document $ref to its target. A host MUST NOT apply them to a subschema reached only through allOf, anyOf, oneOf, if, then, else, not, dependentSchemas, contains or additionalProperties.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 743
+      "line": 744
     }
   },
   {
@@ -2996,10 +2983,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "widget",
-    "text": "A subschema's x-grout.accept MUST, wherever it is present, be a non-empty array of unique strings, each a media type written type/subtype or type/* in lowercase with each name at most 127 characters, and MUST appear only on a subschema whose x-grout.field is asset-ref.",
+    "text": "A subschema's x-grout.accept MUST, wherever it is present, be a non-empty array of unique strings, each a media type written type/subtype or type/* in lowercase with each name at most 127 characters, and MUST appear only on a subschema whose x-grout.field is asset-ref or slot. On a slot field each entry is a widget's descriptor name instead of a media type (FORM-057).",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1100
+      "line": 1101
     }
   },
   {
@@ -3012,7 +2999,7 @@
     "text": "A host MAY give a field's x-grout.accept to the picker it offers for that field.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1117
+      "line": 1121
     }
   },
   {
@@ -3025,7 +3012,59 @@
     "text": "A host MUST check each widget entry's settings against that widget's installed form schema whenever it accepts content, by whatever route the content arrives — saved from an authoring tool, imported, migrated, or written by any other means — and MUST NOT serve content whose settings fail that check.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 863
+      "line": 864
+    }
+  },
+  {
+    "id": "FORM-056",
+    "section": "FORM",
+    "ordinal": 56,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema whose x-grout.field is slot MUST have type string. Its value, when present and non-empty, MUST be the slotId of a slot on the same widget entry's slots (ENVELOPE-048). A slot field MAY appear anywhere a field may, inside a repeat included.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1137
+    }
+  },
+  {
+    "id": "FORM-057",
+    "section": "FORM",
+    "ordinal": 57,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A slot field's x-grout.accept, wherever present, MUST be a non-empty array of unique descriptor names (MODULE-034); an editor MUST offer only those widgets for it. A slot field's x-grout.containers, wherever present, MUST be a boolean; when it is false an editor MUST NOT offer a container (CONTAINER-034) for it. Absent, accept admits every installed widget and containers is true.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1153
+    }
+  },
+  {
+    "id": "FORM-058",
+    "section": "FORM",
+    "ordinal": 58,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host installing a module MUST record its slot fields as pointer patterns into config, one per slot field in document order, with * standing for each array index on the way (for example /intermissions/*/slot), together with each field's accept and containers.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1168
+    }
+  },
+  {
+    "id": "FORM-059",
+    "section": "FORM",
+    "ordinal": 59,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A repeat's x-grout.sortBy, wherever present, MUST name a property of the repeat's item schema. An editor MUST keep the repeat's items in ascending order of that property, items without it last and ties in their existing order, and MUST NOT offer to reorder them by hand.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1184
     }
   },
   {
@@ -3181,7 +3220,7 @@
     "text": "In archive form, a distribution is one gzip-compressed tar file and one integrity value. Verifying the archive's bytes verifies every file the descriptor names. The descriptor MUST sit at the archive's root, or under exactly one top-level directory. A host MUST refuse an archive that holds a link, device or FIFO entry, an absolute name, a name with a .. segment, or two entries of one name, and MUST NOT write any entry before the archive has verified. The tar is POSIX ustar. A host MUST honour the path and size of a PAX extended header, MAY ignore PAX keys that only describe metadata (timestamps, ownership, a comment, or a vendor's own keys), and MAY refuse a GNU long-name header, a PAX global header and any other PAX key.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1158
+      "line": 1144
     }
   },
   {
@@ -3194,7 +3233,7 @@
     "text": "In listed form, a distribution is installed from {\"modules\": [ … ]}, a non-empty array in which each entry has the shape of a descriptor, except that every path is replaced by an object {\"path\", \"integrity\"} (a catalog maps its language tag to that object). Each file is verified against its own integrity value. A host MUST refuse a listed manifest that does not have this shape, and MUST install all of its modules or none. A path listed more than once in one entry MUST carry the same integrity value every time (the same algorithm and digest, whether written in base64 or in hex), whether it is listed under two roles or for two locales. A host MUST refuse a manifest in which it does not, as bad-integrity at the later occurrence's integrity.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1178
+      "line": 1164
     }
   },
   {
@@ -3207,7 +3246,7 @@
     "text": "An integrity value MUST be <algorithm>-<digest>, where the algorithm is sha256, sha384 or sha512, in lowercase, and the digest is the base64 form of the hash, the syntax of Subresource Integrity: the standard alphabet (A–Z a–z 0–9 + /), = padding, and exactly the length the algorithm's digest has (44, 64 and 88 characters). A host MAY also accept a digest in hexadecimal, which is then lowercase and exactly 64, 96 or 128 characters.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1193
+      "line": 1179
     }
   },
   {
@@ -4754,7 +4793,7 @@
     "text": "A widget distribution MAY declare, in its element manifest (custom-elements.json), the CSS custom properties its styles read, as cssProperties on the custom element's declaration, each with a name beginning with --, a syntax that is one of <color>, <length>, <time>, <number> or <family-name>#, and a default. A host MUST NOT apply a theme value to a token the widget does not declare.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1210
+      "line": 1196
     }
   },
   {
@@ -4767,7 +4806,7 @@
     "text": "A host MUST NOT honour token declarations from an element manifest whose bytes its install record does not cover by digest.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1227
+      "line": 1213
     }
   },
   {
@@ -4780,7 +4819,7 @@
     "text": "A widget distribution MUST carry a file named grout.json at its root, conforming to this section.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1045
+      "line": 1044
     }
   },
   {
@@ -4793,7 +4832,7 @@
     "text": "A host MUST refuse a descriptor that lacks a required member (descriptorVersion, name, title, module, externals), that has a member of the wrong type, that has a member this section does not define, or whose externals holds an entry that is not a bare specifier. The value of descriptorVersion is 1. A host that finds any other integer there MUST refuse the descriptor as an unsupported version, report only that, and judge nothing else in it.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1052
+      "line": 1051
     }
   },
   {
@@ -4806,7 +4845,7 @@
     "text": "Every path in a descriptor MUST be relative and /-separated, and each of its segments MUST match ^[A-Za-z0-9][A-Za-z0-9._-]*$. The module and migrations paths MUST end in .js; the other paths MUST end in .json. Each key of catalogs MUST be a language tag matching ^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$. A host MUST refuse a descriptor that breaks any of this.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1068
+      "line": 1067
     }
   },
   {
@@ -4819,7 +4858,7 @@
     "text": "A descriptor's name MUST be a valid npm package name: it matches ^(@[a-z0-9-~][a-z0-9-._~]*/)?[a-z0-9-~][a-z0-9-._~]*$ and is at most 214 characters. Its title MUST be a non-empty string of at most 200 characters, with no control characters (Unicode general category Cc: U+0000–U+001F and U+007F–U+009F). A host MUST refuse a descriptor that breaks either.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1083
+      "line": 1082
     }
   },
   {
@@ -4832,7 +4871,7 @@
     "text": "The file named by module MUST be the whole widget module: it MUST NOT import anything by relative specifier.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1098
+      "line": 1097
     }
   },
   {
@@ -4845,7 +4884,7 @@
     "text": "Installing a distribution whose name is already installed MUST replace that widget. A host MUST refuse a distribution whose module file name (the last segment of module) is held by a widget of a different name, and the refusal MUST say which widget holds it.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1110
+      "line": 1109
     }
   },
   {
@@ -4858,20 +4897,7 @@
     "text": "A host MUST refuse to install a module, and MUST refuse to activate a runtime, when a specifier the module declares in externals is not one the runtime's import map supplies. The refusal MUST name the module and the specifier.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1122
-    }
-  },
-  {
-    "id": "MODULE-040",
-    "section": "MODULE",
-    "ordinal": 40,
-    "keyword": "MUST",
-    "normative": true,
-    "target": "host",
-    "text": "Where a descriptor carries slotTiming, its value MUST be the string \"timeline\", which declares that the module presents its slots on a timeline, at each slot's at (ENVELOPE-044), and a host MUST refuse a descriptor whose slotTiming is any other value. A host MUST refuse content in which an entry whose module declares \"timeline\" has a slot without at, or an entry whose module does not declare it has a slot with at, and MUST do so when the content is authored or published rather than when a learner opens it.",
-    "source": {
-      "file": "spec/protocol/03-module-topology.md",
-      "line": 1139
+      "line": 1121
     }
   },
   {

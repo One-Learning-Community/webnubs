@@ -1,0 +1,885 @@
+[
+  {
+    "description": "a container's config and its slots name the same slots in the same order",
+    "slotFields": {
+      "https://cdn.example.test/stepper.js": [
+        {
+          "pattern": "/steps/*/slot",
+          "containers": true
+        }
+      ],
+      "https://cdn.example.test/video.js": [
+        {
+          "pattern": "/intermissions/*/slot",
+          "containers": true
+        }
+      ],
+      "https://cdn.example.test/leaf.js": []
+    },
+    "tests": [
+      {
+        "description": "a stepper whose steps and slots agree",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "s1"
+                  },
+                  {
+                    "slot": "s2"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "s2",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a stepper with no steps and no slots",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": []
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "an empty slot value is skipped",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "s1"
+                  },
+                  {
+                    "slot": ""
+                  },
+                  {
+                    "slot": "s2"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "s2",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a video whose times are out of order but whose slots follow config order",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "v",
+              "configVersion": 2,
+              "config": {
+                "provider": "youtube",
+                "videoId": "abc",
+                "intermissions": [
+                  {
+                    "at": 90,
+                    "slot": "s1"
+                  },
+                  {
+                    "at": 30,
+                    "slot": "s2"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/video.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Check"
+                },
+                {
+                  "slotId": "s2",
+                  "childWidgetId": "q2",
+                  "label": "Check"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a stepper holding a video holding a stepper, all agreeing",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "outer",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "o1"
+                  },
+                  {
+                    "slot": "o2"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "o1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "o2",
+                  "childWidgetId": "v",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "v",
+              "configVersion": 2,
+              "config": {
+                "provider": "youtube",
+                "videoId": "abc",
+                "intermissions": [
+                  {
+                    "at": 30,
+                    "slot": "v1"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/video.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "v1",
+                  "childWidgetId": "inner",
+                  "label": "Check"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "inner",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "i1"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "i1",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a slot config lacks",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "s1"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "s2",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/1",
+            "code": "config-slot-missing"
+          }
+        ]
+      },
+      {
+        "description": "a config value naming no slot",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "s1"
+                  },
+                  {
+                    "slot": "s2"
+                  },
+                  {
+                    "slot": "s9"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "s2",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/config/steps/2/slot",
+            "code": "config-slot-unknown"
+          }
+        ]
+      },
+      {
+        "description": "a config value repeating an earlier one",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "s1"
+                  },
+                  {
+                    "slot": "s2"
+                  },
+                  {
+                    "slot": "s1"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "s2",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/config/steps/2/slot",
+            "code": "config-slot-repeated"
+          }
+        ]
+      },
+      {
+        "description": "the same slots in another order",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "s2"
+                  },
+                  {
+                    "slot": "s1"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "s2",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots",
+            "code": "slot-order"
+          }
+        ]
+      },
+      {
+        "description": "another order reports only the missing slot when one is also missing",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "s2"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "s2",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/0",
+            "code": "config-slot-missing"
+          }
+        ]
+      },
+      {
+        "description": "slots on a module with no slot field",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "x",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots",
+            "code": "slots-without-slot-field"
+          }
+        ]
+      },
+      {
+        "description": "faults on two entries are reported in entry order",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "a",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "a1"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "a1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                },
+                {
+                  "slotId": "a2",
+                  "childWidgetId": "q2",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "q2",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            },
+            {
+              "widgetId": "b",
+              "configVersion": 2,
+              "config": {
+                "steps": [
+                  {
+                    "slot": "b1"
+                  },
+                  {
+                    "slot": "zz"
+                  }
+                ]
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "b1",
+                  "childWidgetId": "q3",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q3",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/1",
+            "code": "config-slot-missing"
+          },
+          {
+            "pointer": "/widgets/3/config/steps/1/slot",
+            "code": "config-slot-unknown"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "an entry whose module the check does not know is not judged",
+    "slotFields": {
+      "https://cdn.example.test/stepper.js": [
+        {
+          "pattern": "/steps/*/slot",
+          "containers": true
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "an unknown module's slots and config are left alone",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "x",
+              "configVersion": 1,
+              "config": {
+                "anything": ["s9"]
+              },
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": true
+      }
+    ]
+  }
+]

@@ -1,7 +1,7 @@
 # 09 — Containers
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.8.0-draft` — **Draft**
+**Version:** `0.9.0-draft` — **Draft**
 **Requirement ID section prefix:** `CONTAINER`
 
 This document specifies containers: widgets that own layout and sequencing over
@@ -49,13 +49,13 @@ next one.
 
 **The second container was not a stepper.** A video that pauses at authored
 moments and presents the child placed there needed one more per-slot fact, the
-moment, and nothing else from this section. It is
-[`02-content-envelope.md`](./02-content-envelope.md) §11.8 (`ENVELOPE-044` to
-`ENVELOPE-046`), with the module's declaration in
-[`03-module-topology.md`](./03-module-topology.md) (`MODULE-040`). Blocking a
-learner at an unanswered child is built from the gates of §6, which kept the
-rule that a container is never shown a child's state: a timed container stops at
-the first slot it is told is unavailable, and learns nothing else.
+moment. It first sat on the slot itself; since `0.9.0-draft` a container places
+its children with slot fields ([`11-form-schema.md`](./11-form-schema.md) §17)
+and keeps any per-slot fact, a time or a position, in its own config beside the
+slot field. Blocking a learner at an unanswered child is built from the gates of
+§6, which kept the rule that a container is never shown a child's state: a timed
+container stops at the first slot it is told is unavailable, and learns nothing
+else.
 
 Three specific holes were identified before this section was written, and each
 is closed here rather than left implicit: the timing of aggregation, what a
@@ -121,6 +121,21 @@ intermediate policies that an author is unlikely to be able to predict it, which
 is a content-design problem worth flagging to the author and never worth
 inflicting on the learner. The diagnostic is addressed to whoever is authoring;
 rendering is unaffected.
+
+#### CONTAINER-034
+
+> A module whose form schema has at least one slot field
+> ([`11-form-schema.md`](./11-form-schema.md) `FORM-056`) **MUST** be treated as a
+> container: its entries carry `aggregationPolicy` and `unattemptedChildPolicy`, and
+> its children are named by its entry's `slots`. A module with none **MUST NOT**
+> be treated as one.
+
+**Target:** host
+
+Rationale (non-normative): before slot fields a host learned a module held
+children only from the content that used it. Now the module says so itself, in
+the one file an editor already reads to build its form, so an editor can offer
+"a container here" before any content exists.
 
 ## 3. Children and slots
 

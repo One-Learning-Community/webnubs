@@ -384,7 +384,9 @@ describe('the coverage join', () => {
     // 443 with a slot's time (`ENVELOPE-044`..`-046`) and `MODULE-040`, from the video branch;
     // 444 with FORM-055, the host's settings check on acceptance.
     // 446 with CONTAINER-032 and CONTAINER-033, nesting (ENVELOPE-047 replaced the withdrawn ENVELOPE-041).
-    expect(run.stdout).toContain('446 normative');
+    // 448 in 0.9.0-draft: slot times (`ENVELOPE-044`..`-046`, `MODULE-040`) withdrawn, and
+    // the slot field (`FORM-056`..`-059`), `ENVELOPE-048` and `CONTAINER-034` added.
+    expect(run.stdout).toContain('448 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

@@ -3,7 +3,7 @@
     "description": "the x-grout annotation has the shape the vocabulary gives it",
     "tests": [
       {
-        "description": "all twelve field types",
+        "description": "all thirteen field types",
         "requirement": ["FORM-013"],
         "schema": {
           "configVersion": 4,
@@ -128,6 +128,14 @@
                     }
                   }
                 }
+              }
+            },
+            "feature": {
+              "type": "string",
+              "x-grout": {
+                "label": "flashcard.feature.label",
+                "field": "slot",
+                "order": 200
               }
             }
           }

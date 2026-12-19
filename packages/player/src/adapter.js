@@ -55,15 +55,20 @@ const PASSED_THROUGH = new Set(['budget', 'payload']);
  * key and its colon, and a comma between adjacent entries. Mirrors measureStateFraming in
  * packages/telemetry-scorm12/src/suspend.js and AttemptRecord::framingBytes on the server.
  *
+ * The viewer's own record, when the attempt holds one, is counted as one more entry keyed `host`,
+ * exactly as AttemptRecord::attemptBytes counts it. The key is for measuring only; the record is
+ * stored on its own, so a widget that is itself called `host` cannot collide with it.
+ *
  * @param {Iterable<string>} widgetIds
+ * @param {{hostRecord?: boolean}} [options]
  * @returns {number} encoded UTF-8 bytes, never fewer than 2
  */
-export function measureRecordFraming(widgetIds) {
+export function measureRecordFraming(widgetIds, { hostRecord = false } = {}) {
   const encoder = new TextEncoder();
   let total = 2;
   let count = 0;
 
-  for (const widgetId of widgetIds) {
+  for (const widgetId of hostRecord ? [...widgetIds, 'host'] : widgetIds) {
     total += encoder.encode(JSON.stringify(String(widgetId))).length + 1;
     count += 1;
   }
@@ -77,6 +82,11 @@ export function measureRecordFraming(widgetIds) {
  * @param {object} options
  * @param {string} options.stateUrl Base of GET/PUT {stateUrl}/{content}/{widget}.
  * @param {string} options.eventsUrl POST target for telemetry events.
+ * @param {string} [options.hostRecordUrl] Base of GET/PUT {hostRecordUrl}/{content}: the viewer's
+ *   own record of what it observed. Without it the adapter offers the viewer no record members,
+ *   and the viewer keeps nothing between page loads.
+ * @param {string} [options.resultUrl] Base of PUT {resultUrl}/{content}: each placed entry's
+ *   result, as the viewer's onResult reports it. Without it `recordResult` is absent.
  * @param {string} [options.incidentsUrl] POST target for discard reports.
  * @param {string} options.token Sent as `Authorization: Bearer` on every request. Scoped by the
  *   server to one learner and one content instance. No cookie authenticates anything: the
@@ -95,6 +105,8 @@ export function createGroutHostAdapter({
   stateUrl,
   eventsUrl,
   incidentsUrl,
+  hostRecordUrl,
+  resultUrl,
   token,
   onAuthExpired,
   contentInstanceId,
@@ -201,12 +213,12 @@ export function createGroutHostAdapter({
   }
 
   /** Fire and forget: never throws, never returns anything, logs what went wrong. */
-  function send(url, payload, what) {
+  function send(url, payload, what, method = 'POST') {
     try {
       const body = JSON.stringify(payload);
       Promise.resolve(
         authorizedFetch(url, {
-          method: 'POST',
+          method,
           keepalive: true,
           headers: writeHeaders(),
           body,
@@ -233,13 +245,69 @@ export function createGroutHostAdapter({
     send(eventsUrl, envelope, 'a telemetry event');
   }
 
+  /** GET a stored value on readState's terms: never throws, every failure is transport. */
+  async function readAt(url) {
+    try {
+      const body = await exchange(url, { method: 'GET', headers: jsonHeaders() });
+      if (body !== null && typeof body === 'object' && body.ok === true && typeof body.found === 'boolean') {
+        if (body.found === false) return { ok: true, found: false };
+        if (Object.hasOwn(body, 'value')) return { ok: true, found: true, value: body.value };
+      }
+      return TRANSPORT;
+    } catch {
+      return TRANSPORT;
+    }
+  }
+
+  /** PUT a value on writeState's terms: a budget or payload refusal passes, all else is transport. */
+  async function writeAt(url, value) {
+    try {
+      const body = await exchange(url, { method: 'PUT', headers: writeHeaders(), body: JSON.stringify({ value }) });
+      if (body !== null && typeof body === 'object') {
+        if (body.ok === true) return { ok: true };
+        if (body.ok === false && PASSED_THROUGH.has(body.code)) return { ok: false, code: body.code };
+      }
+      return TRANSPORT;
+    } catch {
+      return TRANSPORT;
+    }
+  }
+
+  const contentPath = `/${encodeURIComponent(contentInstanceId)}`;
+
+  // The viewer's own record of what it observed, so a container's running score and open gates
+  // survive a reload. Both members or neither: the viewer uses them only as a pair.
+  const recordMembers =
+    typeof hostRecordUrl === 'string' && hostRecordUrl !== ''
+      ? {
+          readHostRecord: () => readAt(`${hostRecordUrl}${contentPath}`),
+          writeHostRecord: (value) => writeAt(`${hostRecordUrl}${contentPath}`, value),
+        }
+      : {};
+
+  // What the viewer's onResult reported for a placed entry: the host's copy of the grade.
+  const resultMembers =
+    typeof resultUrl === 'string' && resultUrl !== ''
+      ? {
+          recordResult(result) {
+            send(`${resultUrl}${contentPath}`, result, 'a placement result', 'PUT');
+          },
+        }
+      : {};
+
   return {
     capacityBytes,
     capacityProvenance,
 
-    hostBookkeepingBytes(entries) {
-      return measureRecordFraming(entries.map((entry) => entry.widgetId));
+    hostBookkeepingBytes(entries, options) {
+      return measureRecordFraming(
+        entries.map((entry) => entry.widgetId),
+        options,
+      );
     },
+
+    ...recordMembers,
+    ...resultMembers,
 
     async readState(scope) {
       try {

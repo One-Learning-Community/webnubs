@@ -94,10 +94,12 @@ final class PlayerPageTest extends DeliveryTestCase
         $persistence = $this->page()->render(['a'], $this->request(session: true))->placements()[0]->block['persistence'];
 
         $this->assertSame(
-            ['stateUrl', 'eventsUrl', 'incidentsUrl', 'token', 'tokenRefreshUrl', 'csrfToken', 'capacityBytes', 'capacityProvenance'],
+            ['stateUrl', 'eventsUrl', 'incidentsUrl', 'hostRecordUrl', 'resultUrl', 'token', 'tokenRefreshUrl', 'csrfToken', 'capacityBytes', 'capacityProvenance'],
             array_keys($persistence),
         );
         $this->assertSame(url('/webnubs/state'), $persistence['stateUrl']);
+        $this->assertSame(url('/webnubs/host-record'), $persistence['hostRecordUrl']);
+        $this->assertSame(url('/webnubs/result'), $persistence['resultUrl']);
         $this->assertSame(url('/webnubs/events'), $persistence['eventsUrl']);
         $this->assertSame(url('/webnubs/incidents'), $persistence['incidentsUrl']);
         $this->assertSame(url('/webnubs/tokens'), $persistence['tokenRefreshUrl']);
@@ -128,12 +130,18 @@ final class PlayerPageTest extends DeliveryTestCase
             public function tokenRefresh(): string { return 'https://h.test/api/token'; }
 
             public function frame(string $contentId): string { return "https://h.test/f/{$contentId}"; }
+
+            public function hostRecord(): string { return 'https://h.test/api/host-record'; }
+
+            public function result(): string { return 'https://h.test/api/result'; }
         });
 
         $persistence = $this->page()->render(['a'], $this->request())->placements()[0]->block['persistence'];
 
         $this->assertSame('https://h.test/api/state', $persistence['stateUrl']);
         $this->assertSame('https://h.test/api/token', $persistence['tokenRefreshUrl']);
+        $this->assertSame('https://h.test/api/host-record', $persistence['hostRecordUrl']);
+        $this->assertSame('https://h.test/api/result', $persistence['resultUrl']);
     }
 
     #[Test]
@@ -323,6 +331,10 @@ final class PlayerPageTest extends DeliveryTestCase
             public function tokenRefresh(): string { return 'https://h.test/api/token'; }
 
             public function frame(string $contentId): string { return "https://h.test/frame/{$contentId}"; }
+
+            public function hostRecord(): string { return 'https://h.test/api/host-record'; }
+
+            public function result(): string { return 'https://h.test/api/result'; }
         });
         $this->app->forgetScopedInstances();
     }
@@ -373,7 +385,7 @@ final class PlayerPageTest extends DeliveryTestCase
         $this->assertSame(1, $frame['block']['dataFormat']);
         $this->assertSame('b', $frame['block']['content']['contentInstanceId']);
         $this->assertSame(
-            ['hostOrigin' => rtrim(url('/'), '/'), 'capacityBytes' => 65536, 'capacityProvenance' => 'webnubs-laravel-database'],
+            ['hostOrigin' => rtrim(url('/'), '/'), 'capacityBytes' => 65536, 'capacityProvenance' => 'webnubs-laravel-database', 'hostRecord' => true],
             $frame['block']['frame'],
         );
         $this->assertSame(self::ASSETS."/player/{$this->build('player')}/frame-boot.js", $frame['bootUrl']);

@@ -32,9 +32,11 @@ class StateFramingPinTest extends TestCase
           fetchImpl: () => { throw new Error('the pin makes no requests'); },
         });
         const sets = JSON.parse(process.argv[2]);
-        process.stdout.write(JSON.stringify(
-          sets.map((ids) => adapter.hostBookkeepingBytes(ids.map((id) => ({ widgetId: id, bytes: 7 })))),
-        ));
+        const entries = (ids) => ids.map((id) => ({ widgetId: id, bytes: 7 }));
+        process.stdout.write(JSON.stringify({
+          plain: sets.map((ids) => adapter.hostBookkeepingBytes(entries(ids))),
+          withRecord: sets.map((ids) => adapter.hostBookkeepingBytes(entries(ids), { hostRecord: true })),
+        }));
         JS;
 
     #[Test]
@@ -67,7 +69,13 @@ class StateFramingPinTest extends TestCase
         $client = json_decode($result->output(), true, flags: JSON_THROW_ON_ERROR);
         $server = array_map(fn (array $ids) => AttemptRecord::framingBytes($ids), $sets);
 
-        $this->assertSame($server, $client);
+        $this->assertSame($server, $client['plain']);
+
+        // The viewer's own record, counted as the server counts it when it admits a write: values
+        // of no bytes leave attemptBytes as nothing but its framing.
+        $serverWithRecord = array_map(fn (array $ids) => AttemptRecord::attemptBytes(array_fill_keys($ids, ''), ''), $sets);
+        $this->assertSame($serverWithRecord, $client['withRecord']);
+        $this->assertGreaterThan($server[1], $serverWithRecord[1]);
         // Sanity on the hostile set: the pin would be vacuous if both sides said 2.
         $this->assertGreaterThan(80, $server[3]);
     }

@@ -439,3 +439,64 @@ test('reportRefusal POSTs a budget write_refused with keepalive and CSRF, and ne
   await settle();
   assert.equal(logger.errors.length, 1);
 });
+
+// ── THE VIEWER'S OWN RECORD, AND THE RESULT IT REPORTS (the container-result design) ──
+
+test('without a hostRecordUrl the adapter offers no record members', () => {
+  const plain = adapter(fakeFetch(() => jsonResponse({})));
+  assert.equal(plain.readHostRecord, undefined);
+  assert.equal(plain.writeHostRecord, undefined);
+});
+
+test('the record round-trips against {hostRecordUrl}/{content}', async () => {
+  const fetchImpl = fakeFetch((url, init) =>
+    init.method === 'GET' ? jsonResponse({ ok: true, found: true, value: { recordVersion: 1 } }) : jsonResponse({ ok: true }),
+  );
+  const withRecord = adapter(fetchImpl, { hostRecordUrl: 'https://host.test/grout/host-record' });
+
+  assert.deepEqual(await withRecord.writeHostRecord({ recordVersion: 1 }), { ok: true });
+  assert.deepEqual(await withRecord.readHostRecord(), { ok: true, found: true, value: { recordVersion: 1 } });
+  assert.equal(fetchImpl.calls[0].url, 'https://host.test/grout/host-record/estimation-demo');
+  assert.equal(fetchImpl.calls[0].init.method, 'PUT');
+  assert.deepEqual(JSON.parse(fetchImpl.calls[0].init.body), { value: { recordVersion: 1 } });
+  assert.equal(fetchImpl.calls[1].init.method, 'GET');
+});
+
+test('a record refusal passes through, and anything else is transport', async () => {
+  for (const [body, expected] of [
+    [{ ok: false, code: 'budget' }, { ok: false, code: 'budget' }],
+    [{ ok: false, code: 'weird' }, { ok: false, code: 'transport' }],
+  ]) {
+    const withRecord = adapter(fakeFetch(() => jsonResponse(body)), { hostRecordUrl: 'https://host.test/r' });
+    assert.deepEqual(await withRecord.writeHostRecord({}), expected);
+  }
+  const broken = adapter(fakeFetch(() => jsonResponse({}, 500)), { hostRecordUrl: 'https://host.test/r' });
+  assert.deepEqual(await broken.readHostRecord(), { ok: false, code: 'transport' });
+});
+
+test('recordResult PUTs the exact result to {resultUrl}/{content}, fire and forget', async () => {
+  const fetchImpl = fakeFetch(() => jsonResponse({ ok: true }));
+  const withResult = adapter(fetchImpl, { resultUrl: 'https://host.test/grout/result' });
+  const result = {
+    widgetId: 'steps-1',
+    score: { state: 'scored', value: 0.75 },
+    ungradable: false,
+    aspects: { attempted: true, responded: true, complete: false },
+  };
+  assert.equal(withResult.recordResult(result), undefined);
+  await settle();
+  assert.equal(fetchImpl.calls[0].url, 'https://host.test/grout/result/estimation-demo');
+  assert.equal(fetchImpl.calls[0].init.method, 'PUT');
+  assert.equal(fetchImpl.calls[0].init.keepalive, true);
+  assert.deepEqual(JSON.parse(fetchImpl.calls[0].init.body), result);
+});
+
+test('measureRecordFraming counts the record as one more entry keyed host', () => {
+  assert.equal(measureRecordFraming(['a'], { hostRecord: true }), measureRecordFraming(['a', 'host']));
+  assert.equal(measureRecordFraming(['a'], { hostRecord: false }), measureRecordFraming(['a']));
+  const withRecord = adapter(fakeFetch(() => jsonResponse({})), { hostRecordUrl: 'https://host.test/r' });
+  assert.equal(
+    withRecord.hostBookkeepingBytes([{ widgetId: 'a', bytes: 1 }], { hostRecord: true }),
+    measureRecordFraming(['a', 'host']),
+  );
+});

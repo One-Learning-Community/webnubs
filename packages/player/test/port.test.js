@@ -159,3 +159,41 @@ test('an event JSON cannot hold is dropped with one warning that names its verb'
   assert.match(warnings[0], /verb "answered"/);
   assert.doesNotMatch(warnings[1], /verb/);
 });
+
+test('the record and the result cross the port when the frame is told the host keeps a record', async () => {
+  const results = [];
+  const channel = new MessageChannel();
+  const served = servePort({
+    transport: createPortTransport(channel.port1),
+    adapter: {
+      readHostRecord: async () => ({ ok: true, found: true, value: { n: 1 } }),
+      writeHostRecord: async (value) => ({ ok: value.n === 2 }),
+      recordResult: (result) => results.push(result),
+    },
+    onAnnounce() {},
+    onHeight() {},
+    logger: { warn() {} },
+  });
+  const link = createPortAdapter({
+    transport: createPortTransport(channel.port2),
+    contentInstanceId: 'c',
+    capacityBytes: 4096,
+    capacityProvenance: 't',
+    hostBookkeepingBytes: () => 2,
+    hostRecord: true,
+  });
+  assert.deepEqual(await link.adapter.readHostRecord(), { ok: true, found: true, value: { n: 1 } });
+  assert.deepEqual(await link.adapter.writeHostRecord({ n: 2 }), { ok: true });
+  link.adapter.recordResult({ widgetId: 'w', score: { state: 'absent' } });
+  await tick();
+  assert.deepEqual(results, [{ widgetId: 'w', score: { state: 'absent' } }]);
+  link.close();
+  served.close();
+});
+
+test('without hostRecord the frame offers the viewer no record members', () => {
+  const { link, close } = pair({ host: {} });
+  assert.equal(link.adapter.readHostRecord, undefined);
+  assert.equal(link.adapter.writeHostRecord, undefined);
+  close();
+});

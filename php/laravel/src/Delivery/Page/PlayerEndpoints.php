@@ -20,4 +20,10 @@ interface PlayerEndpoints
 
     /** The frame document for one content id (frame mode). */
     public function frame(string $contentId): string;
+
+    /** Base of GET/PUT {hostRecord}/{content}: the viewer's own record of what it observed. */
+    public function hostRecord(): string;
+
+    /** Base of PUT {result}/{content}: each placed entry's result, as the viewer reports it. */
+    public function result(): string;
 }

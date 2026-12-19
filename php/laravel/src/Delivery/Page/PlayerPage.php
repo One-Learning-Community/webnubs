@@ -110,6 +110,8 @@ final class PlayerPage
                     'hostOrigin' => PlayerPolicy::hostOrigin(),
                     'capacityBytes' => $this->store->capacityBytes(),
                     'capacityProvenance' => $this->store->capacityProvenance(),
+                    // The embedding page's adapter keeps the viewer's record, so the frame offers it.
+                    'hostRecord' => true,
                 ],
             ],
             'importMap' => $importMap,
@@ -180,6 +182,8 @@ final class PlayerPage
             'stateUrl' => $this->endpoints->state(),
             'eventsUrl' => $this->endpoints->events(),
             'incidentsUrl' => $this->endpoints->incidents(),
+            'hostRecordUrl' => $this->endpoints->hostRecord(),
+            'resultUrl' => $this->endpoints->result(),
             'token' => $this->tokens->mint($learner, $content->id),
             'tokenRefreshUrl' => $this->endpoints->tokenRefresh(),
             ...($request->hasSession() ? ['csrfToken' => $request->session()->token()] : []),

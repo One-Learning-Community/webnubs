@@ -32,7 +32,17 @@ final class RouteEndpoints implements PlayerEndpoints
         return route($this->name('frame'), ['content' => $contentId]);
     }
 
-    private function name(string $route): string
+    public function hostRecord(): string
+    {
+        return str_replace('/__content__', '', route($this->name('host-record.show'), ['content' => '__content__']));
+    }
+
+    public function result(): string
+    {
+        return str_replace('/__content__', '', route($this->name('result.update'), ['content' => '__content__']));
+    }
+
+        private function name(string $route): string
     {
         return trim((string) config('webnubs.delivery.prefix'), '/').'.'.$route;
     }

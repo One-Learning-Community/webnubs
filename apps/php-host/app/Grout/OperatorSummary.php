@@ -4,8 +4,10 @@ namespace App\Grout;
 
 use Illuminate\Support\Collection;
 use WebNubs\Laravel\Delivery\Incidents\IncidentLog;
+use WebNubs\Laravel\Delivery\Models\HostRecord;
 use WebNubs\Laravel\Delivery\Models\LearnerState;
 use WebNubs\Laravel\Delivery\Models\LearningEvent;
+use WebNubs\Laravel\Delivery\Models\PlacementResult;
 use WebNubs\Laravel\Delivery\Models\StateIncident;
 use WebNubs\Laravel\Delivery\State\AttemptRecord;
 use WebNubs\Laravel\Delivery\State\StateStore;
@@ -56,9 +58,23 @@ final readonly class OperatorSummary
             ];
         }
 
+        // The viewer's own record of what it observed: counted in the same attempt, never a row.
+        $hostValue = HostRecord::query()
+            ->where('learner_key', $learnerKey)
+            ->where('content_id', $contentId)
+            ->value('value');
+        $host = $hostValue === null ? null : AttemptRecord::encodeValue(AttemptRecord::decodeValue($hostValue));
+
         return [
             'rows' => $rows,
-            'totalBytes' => AttemptRecord::recordBytes($record),
+            'hostRecordBytes' => $host === null ? null : strlen($host),
+            'totalBytes' => AttemptRecord::attemptBytes($record, $host),
+            // What the viewer's onResult reported for each placed entry, keyed by widget id.
+            'results' => PlacementResult::query()
+                ->where('learner_key', $learnerKey)
+                ->where('content_id', $contentId)
+                ->get()
+                ->keyBy('widget_id'),
             'capacityBytes' => $this->store->capacityBytes(),
             'capacityProvenance' => $this->store->capacityProvenance(),
             'events' => LearningEvent::query()

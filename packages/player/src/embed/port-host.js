@@ -9,11 +9,14 @@ export function servePort({ transport, adapter, onAnnounce, onHeight, logger = c
   const calls = new Map([
     ['readState', (scope) => adapter.readState(scope)],
     ['writeState', (scope, value) => adapter.writeState(scope, value)],
+    ['readHostRecord', () => adapter.readHostRecord()],
+    ['writeHostRecord', (value) => adapter.writeHostRecord(value)],
   ]);
   const notifies = new Map([
     ['postEvent', (envelope) => adapter.postEvent(envelope)],
     ['reportDiscard', (widgetId, reason) => adapter.reportDiscard(widgetId, reason)],
     ['reportRefusal', (widgetId, detail) => adapter.reportRefusal(widgetId, detail)],
+    ['recordResult', (result) => adapter.recordResult?.(result)],
     ['announce', (text) => typeof text === 'string' && onAnnounce(text)],
     ['height', (px) => typeof px === 'number' && Number.isFinite(px) && px >= 0 && onHeight(px)],
   ]);

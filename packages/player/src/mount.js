@@ -90,6 +90,9 @@ async function mountInline(placement, block, { createViewer, createAdapter, crea
     origins, manifest, tokens, root, content, adapter, logger,
     sink: adapter.attributeEvent,
     liveRegion: region.forViewer(),
+    // Each placed entry's result, a container's included, as the viewer computes it. Present
+    // only when the server named a result endpoint.
+    onResult: adapter.recordResult,
   });
 
   // A widget reports stored state it had to discard with a composed, bubbling

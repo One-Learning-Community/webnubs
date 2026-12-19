@@ -41,7 +41,7 @@ function narrow(value) {
   }
 }
 
-export function createPortAdapter({ transport, contentInstanceId, capacityBytes, capacityProvenance, hostBookkeepingBytes, timeoutMs = FRAME_TIMEOUT_MS }) {
+export function createPortAdapter({ transport, contentInstanceId, capacityBytes, capacityProvenance, hostBookkeepingBytes, hostRecord = false, timeoutMs = FRAME_TIMEOUT_MS }) {
   /** @type {Map<number, (response: unknown) => void>} */
   const pending = new Map();
   const attributions = new WeakMap();
@@ -90,6 +90,18 @@ export function createPortAdapter({ transport, contentInstanceId, capacityBytes,
     hostBookkeepingBytes,
     readState: (scope) => call('readState', [scope]),
     writeState: (scope, value) => call('writeState', [scope, value]),
+    // The viewer's own record crosses only when the embedder said its host keeps one: offered to
+    // a host that does not, every change would end in a refused write.
+    ...(hostRecord === true
+      ? {
+          readHostRecord: () => call('readHostRecord', []),
+          writeHostRecord: (value) => call('writeHostRecord', [value]),
+        }
+      : {}),
+    recordResult(result) {
+      const narrowed = narrow(result);
+      if (narrowed !== undefined) notify('recordResult', [narrowed]);
+    },
     attributeEvent(event, context) {
       try {
         if (event === null || typeof event !== 'object' || context === null || typeof context !== 'object') return;

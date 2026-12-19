@@ -49,7 +49,9 @@ async function start(port) {
     contentInstanceId: content.contentInstanceId,
     capacityBytes: frame.capacityBytes,
     capacityProvenance: frame.capacityProvenance,
-    hostBookkeepingBytes: (entries) => measureRecordFraming(entries.map((entry) => entry.widgetId)),
+    hostBookkeepingBytes: (entries, options) => measureRecordFraming(entries.map((entry) => entry.widgetId), options),
+    // The server says whether the embedding page keeps the viewer's record (frame.hostRecord).
+    hostRecord: frame.hostRecord === true,
   });
 
   // The page's one live region is in the outer document. Every write crosses, the blank one too.
@@ -77,7 +79,7 @@ async function start(port) {
   }).observe(document.documentElement);
 
   const logger = createOperatorLogger({ forward: console, reportRefusal: link.adapter.reportRefusal });
-  const viewer = createViewer({ origins, manifest, tokens, root, content, adapter: link.adapter, logger, sink: link.adapter.attributeEvent, liveRegion });
+  const viewer = createViewer({ origins, manifest, tokens, root, content, adapter: link.adapter, logger, sink: link.adapter.attributeEvent, liveRegion, onResult: link.adapter.recordResult });
 
   // The same discard wiring boot.js has, over the port.
   root.addEventListener('webnubs-state-discarded', (event) => {

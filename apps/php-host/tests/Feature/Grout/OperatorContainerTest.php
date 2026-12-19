@@ -78,7 +78,8 @@ class OperatorContainerTest extends TestCase
         $this->assertStringContainsString('count-as-zero', $containers);
         $response->assertSee('[{"slotId":"reflect","observedSlotId":"estimate","aspect":"responded","equals":true}]');
         $response->assertSeeText('The container stores no learner state of its own (CONTAINER-022).');
-        $response->assertSeeText('nothing reports it to this host, so it is not shown here.');
+        $response->assertSeeText('The viewer computes the container\'s aggregate in the learner\'s browser and reports it to this host');
+        $response->assertSeeText('Reported result: nothing reported yet.');
 
         $this->assertStringContainsString('unit-review-hours-per-week', $this->section($html, 'Events (last 50, newest first)'));
     }
@@ -149,6 +150,38 @@ class OperatorContainerTest extends TestCase
             ->assertSee('<h2>Containers</h2>', escape: false);
     }
 
+    #[Test]
+    public function the_containers_reported_result_is_shown(): void
+    {
+        $this->putResult(['state' => 'scored', 'value' => 0.75], false, ['attempted' => true, 'responded' => true, 'complete' => false]);
+
+        $containers = $this->section($this->get(self::PAGE)->assertOk()->getContent(), 'Containers');
+        $this->assertStringContainsString('data-reported-score="0.75"', $containers);
+        $this->assertStringContainsString('Reported result: 75%', $containers);
+        $this->assertStringContainsString('attempted yes, responded yes, complete no', $containers);
+    }
+
+    #[Test]
+    public function an_absent_reported_score_says_absent_and_never_zero(): void
+    {
+        $this->putResult(['state' => 'absent'], true, ['attempted' => true, 'responded' => false, 'complete' => true]);
+
+        $containers = $this->section($this->get(self::PAGE)->assertOk()->getContent(), 'Containers');
+        $this->assertStringContainsString('Reported result: absent, ungradable', $containers);
+        $this->assertStringNotContainsString('0%', $containers);
+    }
+
+    #[Test]
+    public function the_viewers_record_is_counted_in_the_learner_state_section(): void
+    {
+        $record = '{"recordVersion":1,"observed":{}}';
+        $this->call('PUT', '/grout/host-record/unit-review', [], [], [], $this->jsonServer(), '{"value":'.$record.'}')
+            ->assertExactJson(['ok' => true]);
+
+        $state = $this->section($this->get(self::PAGE)->assertOk()->getContent(), 'Learner state');
+        $this->assertStringContainsString('data-host-record-bytes="'.strlen($record).'"', $state);
+    }
+
     /** The HTML between `<h2>{$heading}</h2>` and the next `<h2>`. */
     private function section(string $html, string $heading): string
     {
@@ -169,7 +202,18 @@ class OperatorContainerTest extends TestCase
         $content->update(['widgets' => $widgets]);
     }
 
-    private function putState(string $widgetId, string $raw): void
+    /** @param array<string, mixed> $score @param array<string, bool> $aspects */
+    private function putResult(array $score, bool $ungradable, array $aspects): void
+    {
+        $this->call('PUT', '/grout/result/unit-review', [], [], [], $this->jsonServer(), json_encode([
+            'widgetId' => self::CONTAINER,
+            'score' => $score,
+            'ungradable' => $ungradable,
+            'aspects' => $aspects,
+        ]))->assertExactJson(['ok' => true]);
+    }
+
+        private function putState(string $widgetId, string $raw): void
     {
         $this->call('PUT', '/grout/state/unit-review/'.$widgetId, [], [], [], $this->jsonServer(), $raw)
             ->assertExactJson(['ok' => true]);

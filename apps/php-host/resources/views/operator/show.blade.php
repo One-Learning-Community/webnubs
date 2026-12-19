@@ -40,6 +40,9 @@
 
 <h2>Learner state</h2>
 <p>Whole attempt: <strong>{{ $summary['totalBytes'] }}</strong> of {{ $summary['capacityBytes'] }} bytes ({{ $summary['capacityProvenance'] }})</p>
+@if ($summary['hostRecordBytes'] !== null)
+<p>The viewer's own record of what it observed, so a container's score and gates survive a reload: <span data-host-record-bytes="{{ $summary['hostRecordBytes'] }}">{{ $summary['hostRecordBytes'] }}</span> bytes, counted in the whole attempt above.</p>
+@endif
 @if ($summary['rows'] === [])
 <p>Nothing stored for this session's learner.</p>
 @else
@@ -73,10 +76,17 @@
 --}}
 @php($storedBytes = array_column($summary['rows'], 'valueBytes', 'widgetId'))
 @php($show = fn (array $c, string $key) => ! array_key_exists($key, $c) ? 'absent' : (is_string($c[$key]) ? $c[$key] : json_encode($c[$key], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR)))
-<p>The container stores no learner state of its own (CONTAINER-022). Each child's state is stored under the child's own widget id, and is listed above. The viewer computes the container's aggregate in the learner's browser and hands it only to the container element; nothing reports it to this host, so it is not shown here.</p>
+<p>The container stores no learner state of its own (CONTAINER-022). Each child's state is stored under the child's own widget id, and is listed above. The viewer computes the container's aggregate in the learner's browser and reports it to this host through its onResult, after saving its own record; the latest report is shown under each container.</p>
 @foreach ($containers as $container)
 <h3>{{ $container['widgetId'] ?? '—' }}</h3>
 <p>Aggregation policy: <code>{{ $show($container, 'aggregationPolicy') }}</code>. Unattempted-child policy: <code>{{ $show($container, 'unattemptedChildPolicy') }}</code>.</p>
+@php($reported = $summary['results'][$container['widgetId'] ?? ''] ?? null)
+@if ($reported === null)
+<p>Reported result: nothing reported yet.</p>
+@else
+{{-- Absent is a real value and is never shown as 0% (CONTAINER-015). --}}
+<p @if ($reported->score_state === 'scored') data-reported-score="{{ rtrim(rtrim((string) $reported->score_value, '0'), '.') }}" @endif>Reported result: {{ $reported->score_state === 'scored' ? round(((float) $reported->score_value) * 100, 1).'%' : 'absent' }}{{ $reported->ungradable ? ', ungradable' : '' }} (attempted {{ $reported->attempted ? 'yes' : 'no' }}, responded {{ $reported->responded ? 'yes' : 'no' }}, complete {{ $reported->complete ? 'yes' : 'no' }}).</p>
+@endif
 <table>
   <thead><tr><th>Slot</th><th>Label</th><th>Child widget</th><th>Child's stored state</th></tr></thead>
   <tbody>

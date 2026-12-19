@@ -1,6 +1,6 @@
 {
   "name": "@webnubs/player",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "type": "module",
   "description": "The learner page's glue, prebuilt: boot.js mounts every placement on a page from inert JSON blocks, frame-boot.js does the same inside a sandboxed frame, the fetch and port adapters carry state, and grout-embed.js hosts a frame. player.json names every file and its integrity so a host in any language can write its import map without building anything.",
   "license": "Apache-2.0",

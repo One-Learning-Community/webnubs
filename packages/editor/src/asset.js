@@ -92,7 +92,8 @@ export function removeTree(content, widgetId) {
 }
 
 /**
- * Remove one slot of a container and the widget tree it holds.
+ * Remove one slot of a container and the widget tree it holds. A "Require answers" chain is
+ * rewritten for the slots left; any other gates are kept as they are.
  *
  * @param {Content} content
  * @param {string} parentId
@@ -102,8 +103,12 @@ export function removeTree(content, widgetId) {
 export function clearSlot(content, parentId, slotId) {
   const parent = content.widgets.find((entry) => entry.widgetId === parentId);
   const slot = parent?.slots?.find((s) => s.slotId === slotId);
+  const before = (parent?.slots ?? []).map((s) => s.slotId);
+  // Read before the slot goes: a chain over the old order is still the author's "Require answers".
+  const mode = gatesMode(parent?.gates, before);
   const without = withEntry(content, parentId, (entry) => {
     entry.slots = (entry.slots ?? []).filter((s) => s.slotId !== slotId);
+    if (mode === 'require-answers') entry.gates = requireAnswersGates(entry.slots.map((s) => s.slotId));
     return entry;
   });
   return slot ? removeTree(without, slot.childWidgetId) : without;

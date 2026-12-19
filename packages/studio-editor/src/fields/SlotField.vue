@@ -17,7 +17,7 @@
 import { computed, defineComponent, nextTick, ref } from 'vue';
 import FieldChrome from '../FieldChrome.vue';
 import { fill } from '../i18n/fill.js';
-import { useSlotHost } from '../slot-host.js';
+import { useSlotHost, useSortHold } from '../slot-host.js';
 import { FIELD_PROPS, useField } from './use-field.js';
 
 export default defineComponent({
@@ -40,15 +40,21 @@ export default defineComponent({
     );
     const child = computed(() => (host === null || slotId.value === '' ? null : host.describe(slotId.value)));
 
+    // A sorted repeat must not re-sort while the child is made: the new slot id is written at
+    // this field's position, which a re-sort in between would hand to another item.
+    const holdSort = useSortHold();
+
     async function add() {
       if (host === null || chosen.value === '' || busy.value) return;
       busy.value = true;
+      const release = holdSort();
       try {
         const made = await host.create(field.pointer.value, chosen.value);
         if (typeof made === 'string' && made !== '') field.onInput(made);
       } finally {
         busy.value = false;
         chosen.value = '';
+        release();
       }
     }
 

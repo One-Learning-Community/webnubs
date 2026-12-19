@@ -82,6 +82,45 @@ export function createPreview({ viewer: viewerModule, root, preview, widgetId, f
   };
 }
 
+/** Digest length in bytes, and its base64 length, per algorithm (INTEGRITY-014). */
+const SRI = { sha256: [32, 44], sha384: [48, 64], sha512: [64, 88] };
+
+/**
+ * An integrity in the hex spelling the viewer verifies. Content carries the SRI base64 spelling
+ * INTEGRITY-014 requires; the viewer accepts one spelling, hex, and leaves the conversion to
+ * whoever hands it the document, which here is this preview. Anything that is not a well-formed
+ * base64 digest is passed on unchanged, for the viewer to refuse in its own words.
+ *
+ * @param {unknown} value
+ * @returns {unknown}
+ */
+export function hexIntegrity(value) {
+  const match = typeof value === 'string' ? /^(sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})$/.exec(value) : null;
+  if (!match) return value;
+  const [bytes, length] = SRI[match[1]];
+  if (match[2].length !== length) return value;
+  let raw;
+  try {
+    raw = atob(match[2]);
+  } catch {
+    return value;
+  }
+  if (raw.length !== bytes) return value;
+  return `${match[1]}-${[...raw].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** The document as the viewer gets it: the same, with each module integrity in hex. */
+function forViewer(content) {
+  return {
+    ...content,
+    widgets: (content.widgets ?? []).map((entry) =>
+      entry?.module && typeof entry.module === 'object'
+        ? { ...entry, module: { ...entry.module, integrity: hexIntegrity(entry.module.integrity) } }
+        : entry,
+    ),
+  };
+}
+
 /**
  * The whole asset through the viewer, as a learner would get it, re-rendered on demand. Each
  * show() replaces the last; a show() overtaken by a newer one reports itself superseded.
@@ -107,7 +146,7 @@ export function createAssetPreview({ viewer: viewerModule, root, preview }) {
         manifest: preview.manifest,
         tokens: preview.tokens,
         root,
-        content: { schemaVersion: 1, contentInstanceId: preview.contentInstanceId ?? 'preview', ...content },
+        content: { schemaVersion: 1, contentInstanceId: preview.contentInstanceId ?? 'preview', ...forViewer(content) },
         strings: viewerModule.VIEWER_AUTHOR_EN,
       });
       viewer = current;

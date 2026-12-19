@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { saveContent } from '../../resources/studio/save.js';
+import { publishContent, saveContent } from '../../resources/studio/save.js';
 import { saveTheme } from '../../resources/studio/theme-save.js';
 
 const TARGET = Object.freeze({ url: '/author/content/c/widgets/w', csrfToken: 'token-123' });
@@ -210,3 +210,39 @@ test("saveTheme passes the server's reason through for a 422, and turns anything
   });
 });
 
+
+// publishContent --------------------------------------------------------------------------
+
+test('publishContent posts {} with the token and answers ok only for a 200 {ok: true}', async () => {
+  const fetchImpl = fakeFetch(() => response(200, { ok: true }));
+  assert.deepEqual(await publishContent(fetchImpl, { url: '/p', csrfToken: 't' }), { ok: true });
+  const [{ url, init }] = fetchImpl.calls;
+  assert.equal(url, '/p');
+  assert.equal(init.method, 'POST');
+  assert.equal(init.body, '{}');
+  assert.equal(init.headers['X-CSRF-TOKEN'], 't');
+  assert.equal(init.credentials, 'same-origin');
+});
+
+test("publishContent passes the host's refusal through, and never throws", async () => {
+  const refusal = { ok: false, rule: 'MIGRATE-044', message: 'Needs attention.', problems: [{ pointer: '/widgets/0/config/stem', message: 'x', rule: 'MIGRATE-044' }] };
+  assert.deepEqual(await publishContent(fakeFetch(() => response(200, refusal)), { url: '/p', csrfToken: 't' }), {
+    ok: false,
+    message: 'Needs attention.',
+    problems: [{ pointer: '/widgets/0/config/stem', message: 'x' }],
+  });
+
+  const rejecting = async () => {
+    throw new TypeError('Failed to fetch');
+  };
+  assert.deepEqual(await publishContent(rejecting, { url: '/p', csrfToken: 't' }), { ok: false, reason: 'transport', status: null });
+  assert.deepEqual(
+    await publishContent(fakeFetch(() => ({ ok: true, status: 200, json: async () => JSON.parse('nope') })), { url: '/p', csrfToken: 't' }),
+    { ok: false, reason: 'transport', status: 200 },
+  );
+  assert.deepEqual(await publishContent(fakeFetch(() => response(503, { ok: false })), { url: '/p', csrfToken: 't' }), {
+    ok: false,
+    reason: 'transport',
+    status: 503,
+  });
+});

@@ -81,7 +81,7 @@ import { useEditor } from '../editor-context.js';
 import { absolutePointer, itemPointer, provideItemScope, useItemScope } from '../item-scope.js';
 import { fill } from '../i18n/fill.js';
 import { IconAdd, IconGrip, IconRemove } from '../icons.js';
-import { useSlotHost } from '../slot-host.js';
+import { provideSortHold, useSlotHost } from '../slot-host.js';
 import { FIELD_PROPS } from './use-field.js';
 
 /**
@@ -517,11 +517,38 @@ export default defineComponent({
       }
     }
 
+    // While a field inside is finishing a change (a slot field making its child), a re-sort
+    // waits: the change is written at the item's current position. Once every hold is released
+    // the list sorts, unless focus is back inside it.
+    let holds = 0;
+    let sortWanted = false;
+    let group = /** @type {HTMLElement | null} */ (null);
+    provideSortHold(() => {
+      holds += 1;
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        holds -= 1;
+        if (holds > 0 || !sortWanted) return;
+        sortWanted = false;
+        nextTick(() => {
+          if (group !== null && group.contains(document.activeElement)) return;
+          sortIfNeeded();
+        });
+      };
+    });
+
     /** @param {FocusEvent} event */
     function onGroupFocusOut(event) {
       const fieldset = /** @type {HTMLElement} */ (event.currentTarget);
+      group = fieldset;
       const next = /** @type {Node | null} */ (event.relatedTarget);
       if (next !== null && fieldset.contains(next)) return;
+      if (holds > 0) {
+        sortWanted = true;
+        return;
+      }
       sortIfNeeded();
     }
 

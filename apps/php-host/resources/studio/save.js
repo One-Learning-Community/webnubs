@@ -95,3 +95,43 @@ function isRefusal(body) {
     )
   );
 }
+
+/**
+ * Publish the saved draft: one POST of `{}`. Never throws, like saveContent.
+ *
+ * @param {typeof fetch} fetchImpl
+ * @param {{url: string, csrfToken: string}} target
+ * @returns {Promise<{ok: true} | {ok: false, message?: string, problems: Array<{pointer: string, message: string}>} | {ok: false, reason: 'transport', status: number | null}>}
+ */
+export async function publishContent(fetchImpl, target) {
+  let response;
+  try {
+    response = await fetchImpl(target.url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': target.csrfToken },
+      body: '{}',
+    });
+  } catch {
+    return transport(null);
+  }
+  const status = typeof response?.status === 'number' ? response.status : null;
+  if (status !== 200) return transport(status);
+  let body;
+  try {
+    body = await response.json();
+  } catch {
+    return transport(status);
+  }
+  if (isPlainObject(body) && body.ok === true) return { ok: true };
+  if (isPlainObject(body) && body.ok === false && Array.isArray(body.problems)) {
+    return {
+      ok: false,
+      ...(typeof body.message === 'string' ? { message: body.message } : {}),
+      problems: body.problems
+        .filter((p) => isPlainObject(p) && typeof p.pointer === 'string' && typeof p.message === 'string')
+        .map(({ pointer, message }) => ({ pointer, message })),
+    };
+  }
+  return transport(status);
+}

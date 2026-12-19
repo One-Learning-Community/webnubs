@@ -353,9 +353,10 @@ Its one module script is `grout/studio/<build>/studio.js`. It carries one inert
 
 - `title`;
 - `content {widgets, metadata?}`, the authoring copy as stored (`{}` stays `{}`). An entry whose
-  module is stored as a bare logical path is pinned to `{url, integrity}` first, in the hex
-  spelling, because that is the only spelling the runtime viewer verifies
-  (`EditorModuleReference`);
+  module is stored as a bare logical path is pinned to `{url, integrity}` first, its integrity
+  in the SRI spelling INTEGRITY-014 requires (`EditorModuleReference`). The editor's preview
+  converts each integrity to the hex spelling the runtime viewer verifies; stored content never
+  changes spelling;
 - `widgetTypes [{module, name, package, container}]`, every installed widget with a form schema
   except the conformance probe, by name. `module` is the module's URL and `container` is true
   when its form schema has a slot field;

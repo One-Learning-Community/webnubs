@@ -158,8 +158,7 @@ class AuthorPageTest extends TestCase
         // The stored entries, each module stored as a bare path pinned to the installed version's {url, integrity}.
         $references = app(ModuleReferences::class);
         $expected = array_map(function (array $entry) use ($references) {
-            $row = InstalledModule::current()->where('path', $entry['module'])->sole();
-            $entry['module'] = ['url' => $references->for($row)['url'], 'integrity' => (string) $row->integrity];
+            $entry['module'] = $references->for(InstalledModule::current()->where('path', $entry['module'])->sole());
 
             return $entry;
         }, ContentInstance::where('public_id', 'unit-review')->sole()->widgets);
@@ -194,20 +193,19 @@ class AuthorPageTest extends TestCase
     }
 
     #[Test]
-    public function a_stored_sri_reference_reaches_the_editor_in_the_hex_spelling_the_viewer_verifies(): void
+    public function a_stored_reference_reaches_the_editor_exactly_as_stored(): void
     {
-        $mcq = $this->modules[self::MCQ];
         $content = ContentInstance::where('public_id', 'photosynthesis-demo')->sole();
         $widgets = $content->widgets;
-        $widgets[0]['module'] = (object) app(ModuleReferences::class)->for($mcq);
-        $this->assertStringStartsNotWith('sha256-'.substr((string) $mcq->integrity, 7, 8), $widgets[0]['module']->integrity, 'stored as SRI base64');
+        $stored = app(ModuleReferences::class)->for($this->modules[self::MCQ]);
+        $widgets[0]['module'] = (object) $stored;
         $content->widgets = $widgets;
         $content->save();
 
         $module = $this->authorData($this->get(self::MCQ_PAGE)->assertOk()->getContent())->content->widgets[0]->module;
 
-        $this->assertSame((string) $mcq->integrity, $module->integrity);
-        $this->assertObjectHasProperty($module->integrity, $this->authorData($this->get(self::MCQ_PAGE)->getContent())->preview->manifest);
+        // INTEGRITY-014's SRI spelling, untouched; the editor's preview converts it for the viewer.
+        $this->assertEquals((object) $stored, $module);
     }
 
     #[Test]
@@ -311,7 +309,7 @@ class AuthorPageTest extends TestCase
 
         $type = $this->widgetTypeOf($reference['url']);
 
-        $this->assertSame((string) $mcq->integrity, $type->module->reference->integrity);
+        $this->assertSame($reference['integrity'], $type->module->reference->integrity);
         $this->assertStringContainsString("/author/files/{$mcq->id}/", $type->files->formSchema, 'the old version\'s own form schema, not the newer one\'s');
     }
 

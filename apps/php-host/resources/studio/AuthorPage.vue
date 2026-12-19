@@ -7,7 +7,7 @@
 import { defineComponent, ref } from 'vue';
 import WebNubsEditor from '@webnubs/editor';
 import '@webnubs/editor/style.css';
-import { saveContent } from './save.js';
+import { publishContent, saveContent } from './save.js';
 
 function hostSentence(outcome) {
   switch (outcome.reason) {
@@ -61,15 +61,15 @@ export default defineComponent({
         }
         problems.value = null;
         if (thenPublish) {
-          const response = await fetch(data.publish.url, {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': data.save.csrfToken },
-            body: '{}',
-          });
-          const answer = response.ok ? await response.json() : { ok: false, message: `The server answered with status ${response.status}.` };
-          if (!answer.ok) {
-            problems.value = { message: answer.message ?? 'The content could not be published.', problems: answer.problems ?? [] };
+          const published = await publishContent(globalThis.fetch.bind(globalThis), { url: data.publish.url, csrfToken: data.save.csrfToken });
+          if (!published.ok) {
+            // The draft is saved either way; say what happened to the publish.
+            const sentence =
+              published.message ??
+              (published.status === null || published.status === undefined
+                ? 'The server could not be reached to publish. The draft was saved; it was not published.'
+                : `Publishing failed: the server answered with status ${published.status}. The draft was saved; it was not published.`);
+            problems.value = { message: sentence, problems: published.problems ?? [] };
             return;
           }
           status.value = 'published';

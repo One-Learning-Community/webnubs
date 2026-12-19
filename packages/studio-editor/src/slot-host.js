@@ -38,3 +38,25 @@ export function provideSlotHost(host) {
 export function useSlotHost() {
   return inject(SLOT_HOST, null);
 }
+
+/** The injection key under which a sorted repeat lets its slot fields hold off a re-sort. */
+export const SORT_HOLD = Symbol('webnubs.repeat-sort-hold');
+
+/**
+ * Let the fields of a sorted repeat hold off its re-sort while they finish a change. `hold()`
+ * answers a release function; the repeat sorts, if it still needs to, once every hold is released.
+ *
+ * @param {() => () => void} hold
+ */
+export function provideSortHold(hold) {
+  provide(SORT_HOLD, hold);
+}
+
+/**
+ * The nearest sorted repeat's hold, or one that holds nothing.
+ *
+ * @returns {() => () => void}
+ */
+export function useSortHold() {
+  return inject(SORT_HOLD, () => () => {});
+}

@@ -229,7 +229,7 @@ class AuthorSaveTest extends TestCase
     public function a_widget_type_answers_the_installed_facts_same_origin_file_urls_and_its_module_reference(): void
     {
         $mcq = $this->modules[self::MCQ];
-        $reference = ['url' => app(ModuleReferences::class)->for($mcq)['url'], 'integrity' => (string) $mcq->integrity];
+        $reference = app(ModuleReferences::class)->for($mcq);
         $row = fn (FileRole $role, string $locale = '') => InstalledModuleFile::where('installed_module_id', $mcq->id)
             ->where('role', $role->value)->where('locale', $locale)->sole();
 

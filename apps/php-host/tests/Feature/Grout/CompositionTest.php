@@ -77,7 +77,7 @@ class CompositionTest extends TestCase
         $this->assertSame(['widgetId', 'module', 'config', 'configVersion'], array_keys(get_object_vars($draft[0])));
         $this->assertMatchesRegularExpression('/^webnubs-estimate-[a-z][a-z0-9]{3}$/', $draft[0]->widgetId);
         // The spec's {url, integrity}: the hash names the module, whatever path it has later.
-        $this->assertSame((string) InstalledModule::current()->where('path', self::ESTIMATE)->sole()->integrity, $draft[0]->module->integrity, 'the hex spelling the viewer verifies');
+        $this->assertSame(InstalledModule::current()->where('path', self::ESTIMATE)->sole()->integrity->toSri(), $draft[0]->module->integrity, 'the SRI spelling INTEGRITY-014 requires');
         $this->assertStringContainsString('"config":{}', $columns['draft_widgets']);
         $this->assertSame(1, $draft[0]->configVersion, 'webnubs-estimate ships no form schema, so the ENVELOPE-029 floor');
     }

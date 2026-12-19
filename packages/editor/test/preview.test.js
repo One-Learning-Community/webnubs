@@ -48,3 +48,27 @@ test('an older runtime without the author catalog leaves strings unset', async (
   assert.equal(seen.length, 1);
   assert.equal(seen[0].strings, undefined);
 });
+
+// The whole-asset preview hands the viewer the document itself. Content carries a module's
+// integrity in the SRI spelling INTEGRITY-014 requires (base64); the viewer verifies one spelling
+// only, hex, and leaves the conversion to whoever emits it. The preview is that emitter.
+test('the asset preview hands the viewer each integrity in hex, and leaves the document untouched', async () => {
+  const { createAssetPreview } = await import('../src/preview.js');
+  const viewer = fakeViewer();
+  const hex = 'a'.repeat(64);
+  const sri = `sha256-${Buffer.from(hex, 'hex').toString('base64')}`;
+  const content = {
+    widgets: [
+      { widgetId: 'w', module: { url: 'https://cdn.test/w.js', integrity: sri }, configVersion: 1, config: {} },
+      { widgetId: 'h', module: { url: 'https://cdn.test/h.js', integrity: `sha256-${hex}` }, configVersion: 1, config: {} },
+      { widgetId: 'odd', module: { url: 'https://cdn.test/o.js', integrity: 'sha256-not-a-digest' }, configVersion: 1, config: {} },
+    ],
+  };
+  const before = JSON.stringify(content);
+
+  await createAssetPreview({ viewer: viewer.module, root: { replaceChildren() {} }, preview: { origins: {}, manifest: {} } }).show(content);
+
+  const shown = viewer.seen[0].content.widgets.map((w) => w.module.integrity);
+  assert.deepEqual(shown, [`sha256-${hex}`, `sha256-${hex}`, 'sha256-not-a-digest']);
+  assert.equal(JSON.stringify(content), before);
+});

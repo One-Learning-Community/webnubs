@@ -84,6 +84,22 @@ describe('the asset model', () => {
     expect(validateEnvelopeStructure(envelope(cleared)).valid).toBe(true);
   });
 
+  it('clearing a slot rewrites the Require answers chain for the slots left, and keeps custom gates', () => {
+    let { content } = addStep({ widgets: [stepper('root')] }, 'root', 'mcq');
+    ({ content } = addStep(content, 'root', 'mcq'));
+    ({ content } = addStep(content, 'root', 'mcq'));
+    const [a, b, c] = content.widgets[0].slots.map((slot) => slot.slotId);
+    const chained = setRequireAnswers(content, 'root', true, [a, b, c]);
+
+    const cleared = clearSlot(chained, 'root', b);
+    expect(cleared.widgets[0].gates).toEqual(requireAnswersGates([a, c]));
+    expect(validateEnvelopeStructure(envelope(cleared)).valid).toBe(true);
+
+    const custom = [{ slotId: c, observedSlotId: a, aspect: 'responded', equals: false }];
+    const withCustom = { ...content, widgets: content.widgets.map((w, i) => (i === 0 ? { ...w, gates: custom } : w)) };
+    expect(clearSlot(withCustom, 'root', b).widgets[0].gates).toEqual(custom);
+  });
+
   it('removing a repeat item drops its slot and its child tree on sync', () => {
     let { content } = addStep({ widgets: [stepper('root')] }, 'root', 'mcq');
     ({ content } = addStep(content, 'root', 'mcq'));

@@ -451,14 +451,12 @@ const ENVELOPE_ROSTER = [
   ['aggregation-policy-optional', 'ENVELOPE-033'],
   ['open-unattempted-policy', 'ENVELOPE-034'],
   ['gate-equals-anything', 'ENVELOPE-035'],
-  ['accepts-negative-slot-time', 'ENVELOPE-044'],
-  ['slot-times-unordered', 'ENVELOPE-045'],
-  ['timed-gate-forward-ok', 'ENVELOPE-046'],
   ['double-claim-ok', 'ENVELOPE-040'],
   // Two arrangements, one identifier: ENVELOPE-047 is graded on its accept half (a container
   // inside a container) and its refuse half (a ring of claims).
   ['nesting-refused', 'ENVELOPE-047'],
   ['claim-cycle-ok', 'ENVELOPE-047'],
+  ['ignores-slot-agreement', 'ENVELOPE-048'],
 ];
 
 describe('the envelope validator assertion against a host that is wrong on purpose', () => {
@@ -538,7 +536,7 @@ describe('the envelope validator assertion against a host that is wrong on purpo
 // control. See the recorded weakness above: this subject is the same fixture with no
 // mutation applied, not an independent validator.
 describe('the same assertion against the fixture with no defect applied', () => {
-  it('passes all twenty-four against --defect=none, over a real subprocess', async () => {
+  it('passes all twenty-two against --defect=none, over a real subprocess', async () => {
     const results = await assertEnvelopeValidation(
       adapter(wrongHost('validate-envelope-adapter.js'), '--defect=none'),
     );
@@ -546,7 +544,7 @@ describe('the same assertion against the fixture with no defect applied', () => 
       .filter((r) => r.outcome !== 'pass')
       .map((r) => `${r.requirementId} came back ${r.outcome}: ${r.detail}`);
     expect(wrong).toEqual([]);
-    expect(results).toHaveLength(24);
+    expect(results).toHaveLength(22);
   });
 });
 

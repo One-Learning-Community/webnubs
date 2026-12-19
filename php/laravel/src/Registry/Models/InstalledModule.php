@@ -34,7 +34,7 @@ use WebNubs\Laravel\Registry\Remote\Origin;
  * @property string $title
  * @property int|null $config_version the installed form schema's `configVersion`; null when the module was installed
  *                                    without a form schema (FORM-001 permits that), and then nothing is compared
- * @property string|null $slot_timing the descriptor's slotTiming (MODULE-040): "timeline", or null
+ * @property list<array{pattern: string, accept?: list<string>, containers: bool}>|null $slot_fields where config keeps slot ids (FORM-058), or null
  * @property list<array{name: string, syntax: string, default: string|null}>|null $tokens the theming tokens its
  *                                                                                        element manifest declares (MODULE-031), from the verified bytes; null when none.
  * @property list<string>|null $custom_field_tags AUTHORING-004's tag set. NULL means no element manifest was installed;
@@ -44,7 +44,7 @@ class InstalledModule extends Model
 {
     protected $table = 'webnubs_installed_modules';
 
-    protected $fillable = ['name', 'disk', 'externals', 'archive_integrity', 'version', 'path', 'source', 'served_path', 'integrity', 'title', 'config_version', 'slot_timing', 'custom_field_tags', 'tokens', 'origin_registry', 'origin_package', 'is_current'];
+    protected $fillable = ['name', 'disk', 'externals', 'archive_integrity', 'version', 'path', 'source', 'served_path', 'integrity', 'title', 'config_version', 'slot_fields', 'custom_field_tags', 'tokens', 'origin_registry', 'origin_package', 'is_current'];
 
     protected function casts(): array
     {
@@ -54,6 +54,7 @@ class InstalledModule extends Model
             'externals' => 'array',
             'config_version' => 'integer',
             'custom_field_tags' => 'array',
+            'slot_fields' => 'array',
             'tokens' => 'array',
             'is_current' => 'boolean',
         ];

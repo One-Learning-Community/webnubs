@@ -19,7 +19,7 @@
       "minLength": 1
     },
     "field": {
-      "$comment": "FORM-010, FORM-013, FORM-014: required, and one of a CLOSED set of twelve. The enum is the same list, in the same order, as FIELD_TYPES in ../src/vocabulary.js — the layout adapter dispatches on these names, so a thirteenth accepted here is a name one host renders and another does not. Adding a member is a specification minor and not an edit to this file.",
+      "$comment": "FORM-010, FORM-013, FORM-014: required, and one of a CLOSED set of thirteen. The enum is the same list, in the same order, as FIELD_TYPES in ../src/vocabulary.js — the layout adapter dispatches on these names, so a fourteenth accepted here is a name one host renders and another does not. Adding a member is a specification minor and not an edit to this file.",
       "enum": [
         "string",
         "text",
@@ -32,7 +32,8 @@
         "asset-ref",
         "group",
         "repeat",
-        "custom"
+        "custom",
+        "slot"
       ]
     },
     "order": {
@@ -40,29 +41,97 @@
       "type": "integer"
     },
     "accept": {
-      "$comment": "FORM-053, FORM-054: the media types a picker should offer for an `asset-ref` field, such as `image/*` or `application/pdf`. A non-empty list of unique lowercase `type/subtype` or `type/*` strings, each name at most 127 characters (RFC 6838). Presentation only: it changes no validity verdict. Allowed only where `field` is `asset-ref`, which the `if`/`then` below enforces.",
+      "$comment": "FORM-053, FORM-054, FORM-057: on an `asset-ref` field, the media types a picker should offer, such as `image/*` or `application/pdf`: lowercase `type/subtype` or `type/*`, each name at most 127 characters (RFC 6838). On a `slot` field, the descriptor names of the widgets an editor may offer. A non-empty list of unique strings either way; the media-type pattern applies only on `asset-ref`, by the `allOf` below.",
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
       "items": {
         "type": "string",
-        "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/([a-z0-9][a-z0-9!#$&^_.+-]{0,126}|\\*)$"
+        "minLength": 1
       }
+    },
+    "containers": {
+      "$comment": "FORM-057: false keeps containers out of a slot field. Only on `slot`, by the `allOf` below.",
+      "type": "boolean"
+    },
+    "sortBy": {
+      "$comment": "FORM-059: the item property a repeat is kept sorted by. Only on `repeat`, by the `allOf` below; that it names an item property is checked by verify.js, which can see the item schema.",
+      "type": "string",
+      "minLength": 1
     }
   },
-  "if": {
-    "not": {
-      "properties": {
-        "field": {
-          "const": "asset-ref"
+  "allOf": [
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "field": {
+              "enum": ["asset-ref", "slot"]
+            }
+          },
+          "required": ["field"]
         }
       },
-      "required": ["field"]
+      "then": {
+        "not": {
+          "required": ["accept"]
+        }
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "field": {
+              "const": "slot"
+            }
+          },
+          "required": ["field"]
+        }
+      },
+      "then": {
+        "not": {
+          "required": ["containers"]
+        }
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "field": {
+              "const": "repeat"
+            }
+          },
+          "required": ["field"]
+        }
+      },
+      "then": {
+        "not": {
+          "required": ["sortBy"]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "field": {
+            "const": "asset-ref"
+          }
+        },
+        "required": ["field"]
+      },
+      "then": {
+        "properties": {
+          "accept": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}/([a-z0-9][a-z0-9!#$&^_.+-]{0,126}|\\*)$",
+              "type": "string"
+            },
+            "type": "array"
+          }
+        }
+      }
     }
-  },
-  "then": {
-    "not": {
-      "required": ["accept"]
-    }
-  }
+  ]
 }

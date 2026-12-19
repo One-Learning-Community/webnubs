@@ -17,7 +17,7 @@ final class NeedsAttention
 {
     public const FIELD_TYPES = [
         'string', 'text', 'markdown', 'markdown-inline', 'number', 'boolean',
-        'enum', 'url', 'asset-ref', 'group', 'repeat', 'custom',
+        'enum', 'url', 'asset-ref', 'group', 'repeat', 'custom', 'slot',
     ];
 
     /** @return list<NeedsAttentionEntry> */

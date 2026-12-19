@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 291,
+  "notYetAssertedCeiling": 295,
   "entries": [
     {
       "id": "A11Y-001",
@@ -1615,11 +1615,6 @@
       "id": "FORM-059",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/repeat-sort.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1184."
-    },
-    {
-      "id": "ENVELOPE-048",
-      "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/envelope/agreement.json and packages/content-validate/test/slot-agreement.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/02-content-envelope.md:939."
     },
     {
       "id": "CONTAINER-034",

@@ -151,7 +151,7 @@ const HOST_EVENT_TYPE = 'webnubs:host';
  * widget's fault. The parity assertion in the boot test is what keeps that from happening
  * quietly.
  */
-const VIEWER_PROTOCOL_REVISION = '0.8.0-draft';
+const VIEWER_PROTOCOL_REVISION = '0.9.0-draft';
 
 /**
  * The four services a widget may declare and therefore may call (CHANNEL-008).
@@ -885,7 +885,6 @@ export function createViewer({
           containerWidgetId,
           slotIds: placed.map((slot) => slot.slotId),
           gates: entry?.gates,
-          timed: placed.length > 0 && placed.every((slot) => Object.hasOwn(slot, 'at')),
         }),
       );
     } catch (error) {
@@ -1343,16 +1342,9 @@ export function createViewer({
     containerElements.set(widgetId, element);
 
     /** @type {any} */ (element).slots = Object.freeze(
-      // `at` travels with its slot when the entry authored one (ENVELOPE-044), and is absent
-      // rather than undefined when it did not: a container tells "untimed" from "no time yet"
-      // by the key, as ENVELOPE-031 tells an ordinary widget from an empty container.
-      placed.map((slot) =>
-        Object.freeze({
-          slotId: slot.slotId,
-          label: slot.label,
-          ...(Object.hasOwn(slot, 'at') ? { at: slot.at } : {}),
-        }),
-      ),
+      // A slot is its id and its label. Any other fact about a placement, such as a video's
+      // time for it, is the container's own setting beside its slot field (FORM-056).
+      placed.map((slot) => Object.freeze({ slotId: slot.slotId, label: slot.label })),
     );
 
     pushContainer(widgetId);

@@ -82,18 +82,34 @@ final class WidgetInstallerTest extends PackageTestCase
     }
 
     #[Test]
-    public function a_timeline_module_records_its_slot_timing_and_others_record_none(): void
+    public function a_container_records_its_slot_fields_and_a_leaf_records_none(): void
     {
         $plain = self::distribution();
         $gz = self::tarball($plain);
         $this->service()->installArchiveBytes($gz, self::pin($gz));
-        $this->assertNull(InstalledModule::firstWhere('name', '@acme/w')->slot_timing);
+        $this->assertNull(InstalledModule::firstWhere('name', '@acme/w')->slot_fields);
 
-        $timed = self::distribution('2.0.0', 'export const w = 2;');
+        $stepper = self::distribution('2.0.0', 'export const w = 2;');
+        $stepper['form-schema.json'] = json_encode(['configVersion' => 2, 'type' => 'object', 'properties' => [
+            'steps' => ['type' => 'array', 'x-grout' => ['label' => 'a.label', 'field' => 'repeat'],
+                'items' => ['type' => 'object', 'properties' => [
+                    'slot' => ['type' => 'string', 'x-grout' => ['label' => 'a.label', 'field' => 'slot']],
+                ]]],
+        ]]);
+        $gz = self::tarball($stepper);
+        $this->service()->installArchiveBytes($gz, self::pin($gz));
+        $this->assertSame([['pattern' => '/steps/*/slot', 'containers' => true]],
+            InstalledModule::where('name', '@acme/w')->where('is_current', true)->first()->slot_fields);
+    }
+
+    #[Test]
+    public function a_descriptor_with_slot_timing_is_refused_as_an_unknown_member(): void
+    {
+        $timed = self::distribution();
         $timed['grout.json'] = json_encode(['slotTiming' => 'timeline'] + json_decode($timed['grout.json'], true));
         $gz = self::tarball($timed);
+        $this->expectException(\Throwable::class);
         $this->service()->installArchiveBytes($gz, self::pin($gz));
-        $this->assertSame('timeline', InstalledModule::where('name', '@acme/w')->where('is_current', true)->first()->slot_timing);
     }
 
     #[Test]

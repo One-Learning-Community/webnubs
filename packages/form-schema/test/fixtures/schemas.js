@@ -12,7 +12,7 @@
 // nothing at this size.
 
 /**
- * A well-formed form schema exercising all twelve field-type names.
+ * A well-formed form schema exercising all thirteen field-type names.
  *
  * The twelve are load-bearing rather than decorative. `test/meta-schema.test.js`
  * asserts the count before it asserts anything else, so a fixture that quietly
@@ -103,6 +103,10 @@ export function baseline() {
             hotspot: {
               type: 'object',
               'x-grout': { label: 'flashcard.hotspot.label', field: 'custom' },
+            },
+            followUp: {
+              type: 'string',
+              'x-grout': { label: 'flashcard.followUp.label', field: 'slot' },
             },
           },
         },

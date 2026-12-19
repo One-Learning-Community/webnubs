@@ -55,7 +55,6 @@ final readonly class Descriptor
         public array $catalogs,
         public ?string $migrations,
         public array $externals,
-        public ?string $slotTiming = null,
     ) {}
 
     /** @throws DescriptorRefused */
@@ -166,7 +165,7 @@ final readonly class Descriptor
                 $add($at($key), 'missing-member', 'MODULE-034', "\"{$key}\" is required.");
             }
         }
-        $known = ['descriptorVersion', 'name', 'title', 'externals', 'catalogs', 'slotTiming', ...array_keys(self::FILE_MEMBERS)];
+        $known = ['descriptorVersion', 'name', 'title', 'externals', 'catalogs', ...array_keys(self::FILE_MEMBERS)];
         foreach (array_keys($members) as $key) {
             if (! in_array((string) $key, $known, true)) {
                 $add($at((string) $key), 'unknown-member', 'MODULE-034', "\"{$key}\" is not a descriptor member.");
@@ -233,18 +232,6 @@ final readonly class Descriptor
             }
         }
 
-        $slotTiming = null;
-        if (array_key_exists('slotTiming', $members)) {
-            $timing = $members['slotTiming'];
-            if (! is_string($timing)) {
-                $add($at('slotTiming'), 'wrong-type', 'MODULE-034', '"slotTiming" must be a string.');
-            } elseif ($timing !== 'timeline') {
-                $add($at('slotTiming'), 'bad-slot-timing', 'MODULE-040', "\"{$timing}\" is not a slot timing; the only one defined is \"timeline\".");
-            } else {
-                $slotTiming = $timing;
-            }
-        }
-
         if (count($faults) !== $before) {
             return null;
         }
@@ -259,7 +246,6 @@ final readonly class Descriptor
             $catalogs,
             $paths['migrations'] ?? null,
             $externals,
-            $slotTiming,
         );
     }
 

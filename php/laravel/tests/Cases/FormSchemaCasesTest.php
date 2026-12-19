@@ -5,6 +5,7 @@ namespace Tests\Cases;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use WebNubs\Laravel\Validation\FormSchema\FormSchemaCheck;
+use WebNubs\Laravel\Validation\SlotFields;
 
 /** Every case under spec/cases/form-schema/, by the rule in spec/cases/README.md. */
 final class FormSchemaCasesTest extends TestCase
@@ -30,6 +31,9 @@ final class FormSchemaCasesTest extends TestCase
         }
 
         $this->assertSame($test->valid, $verdict->ok, json_encode($verdict->problems, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+        if ($test->valid && isset($test->slotFields)) {
+            $this->assertSame(json_decode(json_encode($test->slotFields), true), SlotFields::of($test->schema));
+        }
         if (! $test->valid) {
             $this->assertNull(Agreement::check($actual, Agreement::expected($test->errors)), json_encode($verdict->problems, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
         }

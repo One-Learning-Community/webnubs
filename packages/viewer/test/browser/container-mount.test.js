@@ -571,7 +571,7 @@ describe('container-child-attributed-to-itself', () => {
     expect(byId.get('child-alpha').position).toBe(0);
   });
 
-  it("container receives each slot's at when the entry carries it (ENVELOPE-044)", async () => {
+  it('a container is pushed each slot as its id and label only, even when content carries more', async () => {
     const pushedSlots = async (content) => {
       const { root } = await boot(content);
       const element = [...stackOf(root).querySelectorAll('*')].find((candidate) =>
@@ -580,18 +580,15 @@ describe('container-child-attributed-to-itself', () => {
       return /** @type {any} */ (element).slots;
     };
 
-    const timed = page();
-    timed.widgets[1].slots[0].at = 0;
-    timed.widgets[1].slots[1].at = 90;
-    expect(await pushedSlots(timed)).toEqual([
-      { slotId: 'intro', label: 'Warm up', at: 0 },
-      { slotId: 'finale', label: 'The real question', at: 90 },
+    // A slot time (`at`, withdrawn in 0.9.0-draft) is no longer passed through; a video keeps
+    // its times in its own settings beside its slot fields.
+    const old = page();
+    old.widgets[1].slots[0].at = 0;
+    expect(await pushedSlots(old)).toEqual([
+      { slotId: 'intro', label: 'Warm up' },
+      { slotId: 'finale', label: 'The real question' },
     ]);
-
-    // An untimed slot carries no `at` key at all, rather than one that is undefined.
-    const untimed = await pushedSlots(page());
-    expect(untimed.map((slot) => Object.hasOwn(slot, 'at'))).toEqual([false, false]);
-    expect(Object.isFrozen(untimed[0])).toBe(true);
+    expect(Object.isFrozen((await pushedSlots(page()))[0])).toBe(true);
   });
 
   it('container-child-attributed-to-itself mounts each child in its own box, inside the slot the host assigned', async () => {

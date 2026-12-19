@@ -15,6 +15,7 @@
   "exports": {
     ".": "./src/verify.js",
     "./vocabulary": "./src/vocabulary.js",
+    "./slot-fields": "./src/slot-fields.js",
     "./schemas/form-schema.meta.schema.json": "./schemas/form-schema.meta.schema.json",
     "./schemas/x-grout.schema.json": "./schemas/x-grout.schema.json",
     "./schemas/x-grout-root.schema.json": "./schemas/x-grout-root.schema.json",

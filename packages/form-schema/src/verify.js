@@ -191,6 +191,7 @@ function findKeywordProblems(document) {
     subschemaAt.add(pointer);
     subschemaObjects.set(pointer, schema);
     problems.push(...noEffectProblems(schema, pointer));
+    problems.push(...fieldShapeProblems(schema, pointer));
 
     for (const [key, value] of Object.entries(schema)) {
       const at = `${pointer}/${escapePointerToken(key)}`;
@@ -283,6 +284,49 @@ function findKeywordProblems(document) {
  * @param {unknown} ref
  * @param {Set<string>} subschemaAt RFC 6901 pointers, as the walk wrote them
  */
+/**
+ * FORM-056 and FORM-059: what the annotation says that the meta-schema cannot see, because
+ * it needs the subschema around the annotation. A slot field holds a slot id, so it is a
+ * string; a repeat sorted by a property must have that property on its item.
+ *
+ * @param {Record<string, unknown>} schema
+ * @param {string} pointer
+ * @returns {Array<{instancePath: string, message: string}>}
+ */
+function fieldShapeProblems(schema, pointer) {
+  const annotation = Object.hasOwn(schema, 'x-grout') ? schema['x-grout'] : undefined;
+  if (annotation === null || typeof annotation !== 'object' || Array.isArray(annotation)) return [];
+  /** @type {Array<{instancePath: string, message: string}>} */
+  const problems = [];
+  if (annotation.field === 'slot' && schema.type !== 'string') {
+    problems.push({
+      instancePath: `${pointer}/type`,
+      message:
+        'A slot field holds the id of a slot, so its type must be "string" (FORM-056).',
+    });
+  }
+  if (annotation.field === 'repeat' && typeof annotation.sortBy === 'string') {
+    const items = Object.hasOwn(schema, 'items') ? schema.items : undefined;
+    const properties =
+      items !== null && typeof items === 'object' && Object.hasOwn(items, 'properties')
+        ? items.properties
+        : undefined;
+    const named =
+      properties !== null &&
+      typeof properties === 'object' &&
+      Object.hasOwn(properties, annotation.sortBy);
+    if (!named) {
+      problems.push({
+        instancePath: `${pointer}/x-grout/sortBy`,
+        message:
+          `x-grout.sortBy names ${JSON.stringify(annotation.sortBy)}, which is not a property ` +
+          "of this repeat's item (FORM-059).",
+      });
+    }
+  }
+  return problems;
+}
+
 /**
  * FORM-051: keywords that do nothing where they sit, or that no value can satisfy.
  *
@@ -426,6 +470,12 @@ function acceptFault(document, instancePath) {
   const at = tokens.lastIndexOf('x-grout');
   if (at === -1) return undefined;
 
+  if (tokens[at + 1] === 'accept' && fieldAt(document, tokens.slice(0, at + 1)) === 'slot') {
+    return (
+      'x-grout.accept on a slot field must be a non-empty list of unique widget descriptor ' +
+      'names, such as "@webnubs/widget-mcq" (FORM-057).'
+    );
+  }
   if (tokens[at + 1] === 'accept') {
     return (
       'x-grout.accept must be a non-empty list of unique lowercase media types, each type/subtype ' +
@@ -440,15 +490,28 @@ function acceptFault(document, instancePath) {
       node !== null &&
       typeof node === 'object' &&
       'accept' in node &&
-      node.field !== 'asset-ref'
+      node.field !== 'asset-ref' &&
+      node.field !== 'slot'
     ) {
       return (
-        'x-grout.accept is only allowed on an asset-ref field (FORM-053). Remove it, or make this ' +
-        'field an asset-ref.'
+        'x-grout.accept is only allowed on an asset-ref or slot field (FORM-053). Remove it, or ' +
+        'make this field one of those.'
       );
     }
   }
   return undefined;
+}
+
+/**
+ * The `field` of the annotation at `tokens`, or undefined.
+ *
+ * @param {unknown} document
+ * @param {string[]} tokens
+ */
+function fieldAt(document, tokens) {
+  let node = document;
+  for (const token of tokens) node = node !== null && typeof node === 'object' ? node[token] : undefined;
+  return node !== null && typeof node === 'object' ? node.field : undefined;
 }
 
 /**

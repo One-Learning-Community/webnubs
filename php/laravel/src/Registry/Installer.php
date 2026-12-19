@@ -17,6 +17,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 use WebNubs\Laravel\Registry\Placement\Placement;
 use WebNubs\Laravel\Registry\Placement\PlacementFactory;
+use WebNubs\Laravel\Validation\SlotFields;
 
 /**
  * Install-time, server-side verification and placement of widget modules.
@@ -244,14 +245,19 @@ final class Installer
         }
 
         $configVersions = [];
+        $slotFields = [];
         if ($items !== []) {
             foreach ($this->formSchemaGate->check($items) as $i => $verdict) {
                 $configVersions[$owners[$i]] = $verdict['configVersion'];
+                // FORM-058: where this module's config keeps slot ids, from the schema the gate
+                // just passed, so a save never reparses it.
+                $fields = SlotFields::of(json_decode($items[$i]['text'], true));
+                $slotFields[$owners[$i]] = $fields === [] ? null : $fields;
             }
         }
 
         return array_map(
-            fn (int $m) => $modules[$m]->withChecks($configVersions[$m] ?? null, $tags[$m] ?? null, $tokens[$m] ?? null),
+            fn (int $m) => $modules[$m]->withChecks($configVersions[$m] ?? null, $tags[$m] ?? null, $tokens[$m] ?? null, $slotFields[$m] ?? null),
             array_keys($modules),
         );
     }
@@ -318,7 +324,7 @@ final class Installer
             title: $descriptor->title, bytes: $module->moduleBytes, recordedOnly: $integrity === null,
             servedPath: self::servedPath($path, $sha256), sha256: $sha256, files: $files,
             externals: $descriptor->externals, archiveIntegrity: $module->archiveIntegrity, version: $module->version,
-            sourcePath: $descriptor->module, origin: $module->origin, slotTiming: $descriptor->slotTiming,
+            sourcePath: $descriptor->module, origin: $module->origin,
         );
     }
 
@@ -491,7 +497,7 @@ final class Installer
                         'archive_integrity' => $module->archiveIntegrity,
                         'version' => $module->version,
                         'config_version' => $module->configVersion,
-                        'slot_timing' => $module->slotTiming,
+                        'slot_fields' => $module->slotFields,
                         'custom_field_tags' => $module->customFieldTags,
                         'tokens' => $module->tokens,
                         'origin_registry' => $module->origin?->registry,

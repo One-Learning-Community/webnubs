@@ -40,7 +40,6 @@ const MEMBERS = new Set([
   'title',
   'externals',
   'catalogs',
-  'slotTiming',
   ...Object.keys(FILE_MEMBERS),
 ]);
 const REQUIRED = ['descriptorVersion', 'name', 'title', 'module', 'externals'];
@@ -223,13 +222,6 @@ function checkMembers(faults, base, doc, listed) {
         checkFile(faults, pointer, value, '.json', listed, seen);
       }
     }
-  }
-  if ('slotTiming' in doc) {
-    // MODULE-040: the module presents its slots on a timeline. One defined value, a string so
-    // another presentation can be named later without a second member.
-    const timing = doc.slotTiming;
-    if (typeof timing !== 'string') fault(faults, at('slotTiming'), 'wrong-type', 'MODULE-034');
-    else if (timing !== 'timeline') fault(faults, at('slotTiming'), 'bad-slot-timing', 'MODULE-040');
   }
   if ('externals' in doc) {
     const externals = doc.externals;

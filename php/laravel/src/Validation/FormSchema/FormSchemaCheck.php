@@ -129,6 +129,10 @@ final class FormSchemaCheck
         }
         $last = end($at);
 
+        if (($tokens[$last + 1] ?? null) === 'accept' && self::fieldAt($document, array_slice($tokens, 0, $last + 1)) === 'slot') {
+            return 'x-grout.accept on a slot field must be a non-empty list of unique widget descriptor names, '
+                .'such as "@webnubs/widget-mcq" (FORM-057).';
+        }
         if (($tokens[$last + 1] ?? null) === 'accept') {
             return 'x-grout.accept must be a non-empty list of unique lowercase media types, each type/subtype or type/*, '
                 .'such as "image/*" or "application/pdf" (FORM-053).';
@@ -139,12 +143,23 @@ final class FormSchemaCheck
             foreach ($tokens as $token) {
                 $node = is_object($node) ? ($node->{$token} ?? null) : (is_array($node) ? ($node[$token] ?? null) : null);
             }
-            if (is_object($node) && property_exists($node, 'accept') && ($node->field ?? null) !== 'asset-ref') {
-                return 'x-grout.accept is only allowed on an asset-ref field (FORM-053). Remove it, or make this field an asset-ref.';
+            if (is_object($node) && property_exists($node, 'accept') && ! in_array($node->field ?? null, ['asset-ref', 'slot'], true)) {
+                return 'x-grout.accept is only allowed on an asset-ref or slot field (FORM-053). Remove it, or make this field one of those.';
             }
         }
 
         return null;
+    }
+
+    /** @param  list<string>  $tokens */
+    private static function fieldAt(object $document, array $tokens): mixed
+    {
+        $node = $document;
+        foreach ($tokens as $token) {
+            $node = is_object($node) ? ($node->{$token} ?? null) : (is_array($node) ? ($node[$token] ?? null) : null);
+        }
+
+        return is_object($node) ? ($node->field ?? null) : null;
     }
 
     /** Which requirement a Grout meta-schema failure breaks. */

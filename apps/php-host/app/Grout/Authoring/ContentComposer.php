@@ -14,7 +14,6 @@ use WebNubs\Laravel\Delivery\Content\ModuleResolver;
 use WebNubs\Laravel\Delivery\Models\LearnerState;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
-use WebNubs\Laravel\Validation\Envelope\SlotTimingCheck;
 
 /**
  * Every structural operation on a content instance's widget list (quick task 260928-g4h, L1):
@@ -717,12 +716,6 @@ class ContentComposer
                 }
             }
 
-            // MODULE-040 is webnubs/laravel's check; this page words its two faults for an author.
-            foreach (SlotTimingCheck::slotFaults($timed, $slots, "{$at}/slots") as $fault) {
-                $problems[] = self::problem('MODULE-040', $fault->pointer, $fault->code === 'slot-time-missing'
-                    ? 'This container plays its slots on a timeline, so every slot needs a time. Nothing was saved.'
-                    : 'This container shows its slots as steps, not on a timeline, so a slot can\'t carry a time. Nothing was saved.', $widgetId);
-            }
         }
 
         $aggregation = $entry['aggregationPolicy'] ?? null;

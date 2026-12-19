@@ -187,10 +187,15 @@ describe('4. same bytes, both sides', () => {
     // `@webnubs/protocol-types/tokens` for the studio and the kit; the viewer imports that
     // directly, since it depends on no part of this package.
     //
+    // `./slot-agreement` is the fourth: ENVELOPE-048, a container's config against its slots.
+    // It takes where each module keeps its slot ids from the caller and reads no schema, so it
+    // too has no dialect, no error mode and no subschema. The editor imports it to check a whole
+    // asset before handing it back.
+    //
     // The claim the count used to carry is not left to this list: the case below
     // asserts it directly, over the modules rather than over the map.
     const entries = Object.keys(PACKAGE.exports).filter((key) => key !== './package.json');
-    expect(entries.sort()).toEqual(['.', './envelope-structure', './tokens']);
+    expect(entries.sort()).toEqual(['.', './envelope-structure', './slot-agreement', './tokens']);
   });
 
   it('no entry besides "." is a second door to the config validator', async () => {

@@ -148,12 +148,10 @@ Twenty-one defects plus `none`, nineteen identifiers.
 | `aggregation-policy-optional`       | drops the conditional required        | `ENVELOPE-033`                                                  | `rejects-everything`                               |
 | `open-unattempted-policy`           | opens the policy enum                 | `ENVELOPE-034`                                                  | `rejects-everything`                               |
 | `gate-equals-anything`              | drops the scalar check                | `ENVELOPE-035`                                                  | `rejects-everything`                               |
-| `accepts-negative-slot-time`        | drops the slot-time range check       | `ENVELOPE-044`                                                  | `rejects-everything`                               |
-| `slot-times-unordered`              | drops the all-or-none and order check | `ENVELOPE-045`                                                  | `rejects-everything`                               |
-| `timed-gate-forward-ok`             | lets a timed gate look forward        | `ENVELOPE-046`                                                  | `rejects-everything`                               |
 | `double-claim-ok`                   | drops the one-parent check            | `ENVELOPE-040`                                                  | `rejects-everything`                               |
 | `nesting-refused`                   | refuses a container in a slot         | `ENVELOPE-047`                                                  | `rejects-everything`, `claim-cycle-ok`             |
 | `claim-cycle-ok`                    | drops the cycle check                 | `ENVELOPE-047`                                                  | `rejects-everything`, `nesting-refused`            |
+| `ignores-slot-agreement`            | never checks config against slots     | `ENVELOPE-048`                                                  | `rejects-everything`                               |
 
 `rejects-everything` is the one arrangement here that is not narrow, and that is a property of
 the corpus: the three cases that must be ACCEPTED are supersets of one another, so no

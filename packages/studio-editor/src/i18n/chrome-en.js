@@ -88,6 +88,7 @@ export const CHROME_EN = Object.freeze({
   // A field type this build of the studio does not render yet. It is not an error
   // and it is not the author's problem, so it says what it is.
   'studio.field.unbuilt': 'This field type is not available in this build of the studio yet.',
+  'studio.slot.unavailable': 'A widget placed here is edited where the whole content is open.',
 
   // E2 — a custom field whose element never arrives (AUTHORING-006, AUTHORING-009).
   //

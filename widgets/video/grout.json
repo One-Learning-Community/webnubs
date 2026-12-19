@@ -13,6 +13,5 @@
     "@webnubs/widget-base/lit",
     "@webnubs/widget-base/ui",
     "lit"
-  ],
-  "slotTiming": "timeline"
+  ]
 }

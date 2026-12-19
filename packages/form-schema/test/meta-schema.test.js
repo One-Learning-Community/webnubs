@@ -27,7 +27,7 @@ function fieldNames(node, found = []) {
 }
 
 describe('the baseline is worth verifying', () => {
-  it('exercises all twelve field-type names', () => {
+  it('exercises all thirteen field-type names', () => {
     // First, and not optional. Every assertion below it is a statement about
     // what the gate does to a document covering the closed set; a fixture that
     // quietly shrank would make each of them a statement about something else.

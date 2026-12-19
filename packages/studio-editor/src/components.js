@@ -46,6 +46,7 @@ export { default as AssetRefField } from './fields/AssetRefField.vue';
 export { default as GroupField } from './fields/GroupField.vue';
 export { default as RepeatField } from './fields/RepeatField.vue';
 export { default as MarkdownField } from './fields/MarkdownField.vue';
+export { default as SlotField } from './fields/SlotField.vue';
 export { default as FieldDiagnostic } from './fields/FieldDiagnostic.vue';
 export { default as UnbuiltField } from './fields/UnbuiltField.vue';
 

@@ -397,30 +397,12 @@ describe('gating-aspect-equality-only', () => {
     ).not.toThrow();
   });
 
-  it('a timed container refuses a gate that waits on a later slot (ENVELOPE-046)', () => {
+  it('a gate may wait on a later slot: slot order alone never refuses it', () => {
+    // ENVELOPE-046 refused this on a timed container; it was withdrawn in 0.9.0-draft with slot
+    // times, so the order of slots says nothing about whether a gate can open.
     const backwards = condition({ ...WELL_FORMED, slotId: 'intro', observedSlotId: 'finale' });
-
-    expect(() =>
-      checkGates({
-        containerWidgetId: ASSEMBLY,
-        slotIds: SLOT_IDS,
-        gates: [backwards],
-        timed: true,
-      }),
-    ).toThrow(expect.objectContaining({ code: 'gate-observes-later-slot' }));
-
-    // A stepper lets a learner step over a locked step, so the same gate stands there.
     expect(() =>
       checkGates({ containerWidgetId: ASSEMBLY, slotIds: SLOT_IDS, gates: [backwards] }),
-    ).not.toThrow();
-
-    expect(() =>
-      checkGates({
-        containerWidgetId: ASSEMBLY,
-        slotIds: SLOT_IDS,
-        gates: [WELL_FORMED],
-        timed: true,
-      }),
     ).not.toThrow();
   });
 });

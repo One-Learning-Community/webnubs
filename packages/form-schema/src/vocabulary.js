@@ -56,6 +56,7 @@ export const FIELD_TYPES = Object.freeze([
   'group',
   'repeat',
   'custom',
+  'slot',
 ]);
 
 /**

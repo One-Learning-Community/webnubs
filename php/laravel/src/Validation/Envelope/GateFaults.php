@@ -18,10 +18,8 @@ final class GateFaults
 
     /**
      * @param  list<string>  $slotIds  the container's own slot ids, in slot order
-     * @param  bool  $timed  the container's slots carry times (ENVELOPE-044), so each condition must
-     *                       observe an earlier slot than it governs (ENVELOPE-046)
      */
-    public static function of(string $containerWidgetId, array $slotIds, mixed $gates, string $pointer, bool $timed = false): ?EnvelopeFault
+    public static function of(string $containerWidgetId, array $slotIds, mixed $gates, string $pointer): ?EnvelopeFault
     {
         if ($gates === null) {
             return null;
@@ -63,11 +61,6 @@ final class GateFaults
             }
             if (! is_bool($condition->equals)) {
                 return $fault('gate-value-not-in-the-aspect-domain', 'a gating condition compares against a value that is not a boolean.');
-            }
-            if ($timed && array_search($observed, $slotIds, true) > array_search($slot, $slotIds, true)) {
-                return new EnvelopeFault('gate-observes-later-slot', $pointer,
-                    "The container \"{$containerWidgetId}\": the slot \"{$slot}\" waits on \"{$observed}\", which comes after it, "
-                    .'and a learner cannot pass a locked slot on a timed container. No availability was decided (ENVELOPE-046).');
             }
             if (isset($governed[$slot])) {
                 return $fault('gate-slot-conditioned-twice', "two gating conditions govern the slot \"{$slot}\".");

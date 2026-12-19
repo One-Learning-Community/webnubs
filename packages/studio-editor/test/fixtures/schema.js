@@ -12,7 +12,7 @@
 // them is a display string. The i18n fixtures in `./catalogs.js` translate some of
 // them and deliberately do not translate others.
 
-/** The twelve field types, so a test can assert this fixture covers all of them. */
+/** The thirteen field types, so a test can assert this fixture covers all of them. */
 export const EXERCISED_FIELDS = Object.freeze([
   'string',
   'text',
@@ -26,6 +26,7 @@ export const EXERCISED_FIELDS = Object.freeze([
   'group',
   'repeat',
   'custom',
+  'slot',
 ]);
 
 /**
@@ -127,6 +128,10 @@ export function completeSchema() {
           element: 'wn-hotspot-canvas',
           order: 120,
         },
+      },
+      feature: {
+        type: 'string',
+        'x-grout': { field: 'slot', label: 'deck.feature.label', order: 130 },
       },
       // No `order` at all, declared last of the unannotated pair.
       notes: {

@@ -63,12 +63,12 @@ describe('the fixture exercises the whole vocabulary', () => {
   // fixture document itself rather than from a list beside it, so a field deleted
   // from the schema fails here rather than reducing coverage silently.
 
-  it('declares all twelve field types, collected from the fixture document', () => {
+  it('declares all thirteen field types, collected from the fixture document', () => {
     const declared = declaredFieldTypes(completeSchema());
     expect([...declared].sort()).toEqual([...FIELD_TYPES].sort());
   });
 
-  it('states the same twelve in its own exported list, so vocabulary drift fails here', () => {
+  it('states the same thirteen in its own exported list, so vocabulary drift fails here', () => {
     expect([...EXERCISED_FIELDS].sort()).toEqual([...FIELD_TYPES].sort());
   });
 });

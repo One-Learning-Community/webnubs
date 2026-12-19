@@ -86,7 +86,7 @@ final class FormSchemaCheckTest extends TestCase
         $this->assertCount(1, $problems);
         $this->assertSame('FORM-053', $problems[0]->rule);
         $this->assertSame('/properties/image/x-grout', $problems[0]->pointer);
-        $this->assertStringContainsString('only allowed on an asset-ref field', $problems[0]->message);
+        $this->assertStringContainsString('only allowed on an asset-ref or slot field', $problems[0]->message);
     }
 
     public function test_a_good_accept_is_accepted_and_other_x_grout_faults_keep_form_006(): void

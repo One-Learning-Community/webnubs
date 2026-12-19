@@ -22,7 +22,9 @@ final class EnvelopeCasesTest extends TestCase
     #[DataProvider('cases')]
     public function test_the_case(object $group, object $test): void
     {
-        $verdict = (new EnvelopeCheck)->check($test->envelope);
+        $slotFields = isset($group->slotFields) ? json_decode(json_encode($group->slotFields), true) : null;
+        $verdict = (new EnvelopeCheck)->check($test->envelope, $slotFields === null ? null
+            : fn (object $entry) => $slotFields[$entry->module->url ?? ''] ?? null);
 
         $actual = [];
         foreach ($verdict->faults as $fault) {

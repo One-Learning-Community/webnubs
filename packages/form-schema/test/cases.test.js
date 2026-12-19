@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { agree, readCaseFiles, toExpectedMap } from '../../content-validate/test/cases/harness.js';
+import { slotFieldsOf } from '../src/slot-fields.js';
 import { verifyFormSchema } from '../src/verify.js';
 
 /** @param {ReadonlyArray<{instancePath: string}>} problems */
@@ -21,6 +22,7 @@ for (const { file, groups } of readCaseFiles('form-schema')) {
             const verdict = verifyFormSchema(test.schema);
             const problems = verdict.ok ? [] : verdict.problems;
             expect(verdict.ok, JSON.stringify(problems)).toBe(test.valid);
+            if (test.valid && test.slotFields) expect(slotFieldsOf(test.schema)).toEqual(test.slotFields);
             if (!test.valid) {
               const result = agree(actualMap(problems), toExpectedMap(test.errors));
               expect(result.ok, `${result.detail} — ${JSON.stringify(problems)}`).toBe(true);

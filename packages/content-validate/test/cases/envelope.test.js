@@ -32,7 +32,7 @@ for (const { file, groups } of readCaseFiles('envelope')) {
       describe(group.description, () => {
         for (const test of group.tests) {
           it(test.description, () => {
-            const faults = envelopeFaults(test.envelope);
+            const faults = envelopeFaults(test.envelope, group.slotFields);
             expect(faults.length === 0, JSON.stringify(faults)).toBe(test.valid);
             if (!test.valid) {
               const result = agree(actualMap(faults), toExpectedMap(test.faults));

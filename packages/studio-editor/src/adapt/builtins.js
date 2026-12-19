@@ -166,6 +166,7 @@ export const BUILTIN_COMPONENTS = Object.freeze(
     group: 'WnGroup',
     repeat: 'WnRepeatGroup',
     custom: CUSTOM_FIELD_COMPONENT,
+    slot: 'WnSlotField',
   }),
 );
 
@@ -230,7 +231,7 @@ export function assertTotalOverVocabulary(map, vocabulary) {
       missing.length > 0 ? `Field types with no component: ${missing.join(', ')}. ` : ''
     }${
       unknown.length > 0 ? `Components for no field type: ${unknown.join(', ')}. ` : ''
-    }The twelve names are FORM-013, imported out of @webnubs/form-schema/vocabulary; adding one is a specification minor (FORM-014) rather than an edit to either file.`,
+    }The thirteen names are FORM-013, imported out of @webnubs/form-schema/vocabulary; adding one is a specification minor (FORM-014) rather than an edit to either file.`,
   );
 }
 

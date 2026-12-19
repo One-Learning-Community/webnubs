@@ -28,6 +28,6 @@ describe('x-grout.accept refusals', () => {
     expect(verdict.ok).toBe(false);
     expect(verdict.problems).toHaveLength(1);
     expect(verdict.problems[0].instancePath).toBe('/properties/image/x-grout');
-    expect(verdict.problems[0].message).toContain('only allowed on an asset-ref field');
+    expect(verdict.problems[0].message).toContain('only allowed on an asset-ref or slot field');
   });
 });

@@ -39,8 +39,8 @@ final readonly class VerifiedModule
         /** the theming tokens the element manifest declares (MODULE-031); null when none */
         public ?array $tokens = null,
         public ?Origin $origin = null,
-        /** the descriptor's `slotTiming` (MODULE-040); null when it declares none */
-        public ?string $slotTiming = null,
+        /** the form schema's slot fields (FORM-058); null when it has none */
+        public ?array $slotFields = null,
     ) {}
 
     /**
@@ -48,13 +48,13 @@ final readonly class VerifiedModule
      *
      * @param  list<string>|null  $customFieldTags
      */
-    public function withChecks(?int $configVersion, ?array $customFieldTags, ?array $tokens = null): self
+    public function withChecks(?int $configVersion, ?array $customFieldTags, ?array $tokens = null, ?array $slotFields = null): self
     {
         return new self(
             $this->name, $this->path, $this->integrity, $this->title, $this->bytes, $this->recordedOnly,
             $this->servedPath, $this->sha256, $this->files, $this->externals, $this->archiveIntegrity,
             $this->version, $configVersion, $this->sourcePath, $customFieldTags, $tokens, $this->origin,
-            $this->slotTiming,
+            $slotFields,
         );
     }
 }

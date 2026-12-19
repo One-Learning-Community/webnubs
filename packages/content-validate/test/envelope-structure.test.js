@@ -90,20 +90,6 @@ const containerWithRepeatedSlotId = (widgetId, childWidgetIds, slotId = 'shared'
   return entry;
 };
 
-/**
- * One container whose slots carry the given times; `undefined` leaves a slot without `at`.
- *
- * @param {string} widgetId
- * @param {string[]} childWidgetIds
- * @param {Array<number | undefined>} times
- */
-const containerWithTimes = (widgetId, childWidgetIds, times) => {
-  const entry = container(widgetId, childWidgetIds);
-  entry.slots = entry.slots.map((slot, index) =>
-    times[index] === undefined ? slot : { ...slot, at: times[index] },
-  );
-  return entry;
-};
 
 /**
  * @param {Array<object>} widgets
@@ -550,8 +536,6 @@ describe('envelope-structure', () => {
         'duplicate-slot-id',
         'duplicate-widget-id',
         'self-claim',
-        'slot-time-incomplete',
-        'slot-time-out-of-order',
       ]);
 
       // ENUMERATION IS ONLY WORTH HAVING IF IT IS COMPLETE IN BOTH DIRECTIONS. Every code
@@ -569,12 +553,6 @@ describe('envelope-structure', () => {
           validateEnvelopeStructure(envelope([leaf('t'), leaf('t')])),
           validateEnvelopeStructure(
             envelope([containerWithRepeatedSlotId('a', ['x', 'y']), leaf('x'), leaf('y')]),
-          ),
-          validateEnvelopeStructure(
-            envelope([containerWithTimes('a', ['x', 'y'], [30, undefined]), leaf('x'), leaf('y')]),
-          ),
-          validateEnvelopeStructure(
-            envelope([containerWithTimes('a', ['x', 'y'], [90, 30]), leaf('x'), leaf('y')]),
           ),
         ].flatMap((verdict) => codesOf(verdict)),
       );

@@ -34,6 +34,7 @@ final class KeywordWalk
             $subschemaAt[$pointer] = true;
             $objects[$pointer] = $schema;
             array_push($problems, ...self::noEffect($schema, $pointer));
+            array_push($problems, ...self::fieldShape($schema, $pointer));
 
             foreach (get_object_vars($schema) as $key => $value) {
                 $key = (string) $key;
@@ -158,6 +159,37 @@ final class KeywordWalk
         }
 
         return $fragment === '' || isset($subschemaAt[$fragment]);
+    }
+
+    /**
+     * FORM-056 and FORM-059: what the annotation says that the meta-schema cannot see, because it
+     * needs the subschema around the annotation. A slot field holds a slot id, so it is a string; a
+     * repeat sorted by a property must have that property on its item.
+     *
+     * @return list<FormSchemaProblem>
+     */
+    private static function fieldShape(object $schema, string $pointer): array
+    {
+        $annotation = $schema->{'x-grout'} ?? null;
+        if (! is_object($annotation)) {
+            return [];
+        }
+        $out = [];
+        $field = $annotation->field ?? null;
+        if ($field === 'slot' && ($schema->type ?? null) !== 'string') {
+            $out[] = new FormSchemaProblem('FORM-056', Pointer::append($pointer, 'type'),
+                'A slot field holds the id of a slot, so its type must be "string" (FORM-056).');
+        }
+        $sortBy = $annotation->sortBy ?? null;
+        if ($field === 'repeat' && is_string($sortBy)) {
+            $properties = is_object($schema->items ?? null) ? ($schema->items->properties ?? null) : null;
+            if (! is_object($properties) || ! property_exists($properties, $sortBy)) {
+                $out[] = new FormSchemaProblem('FORM-059', Pointer::append(Pointer::append($pointer, 'x-grout'), 'sortBy'),
+                    'x-grout.sortBy names '.json_encode($sortBy).", which is not a property of this repeat's item (FORM-059).");
+            }
+        }
+
+        return $out;
     }
 
     /** @return list<FormSchemaProblem> FORM-051 */

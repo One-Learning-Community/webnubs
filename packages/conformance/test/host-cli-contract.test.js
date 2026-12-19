@@ -59,10 +59,10 @@ const commandsDocumentedIn = (readme) =>
   new Set([...readme.matchAll(/^\|\s*`([A-Za-z]+)`\s*\|/gm)].map(([, name]) => name));
 
 describe('webnubs-host-conformance', () => {
-  it('emits exactly 78 identifiers across all its assertions, with no duplicates', () => {
+  it('emits exactly 76 identifiers across all its assertions, with no duplicates', () => {
     const all = Object.values(HOST_EMITTABLE_REQUIREMENTS).flat();
-    expect(all).toHaveLength(78);
-    expect(new Set(all).size).toBe(78);
+    expect(all).toHaveLength(76);
+    expect(new Set(all).size).toBe(76);
     // The declared count and the map must agree. HOST_RESULT_COUNT is a literal, so this
     // is a real comparison rather than a tautology — see its own doc comment.
     expect(HOST_RESULT_COUNT).toBe(all.length);

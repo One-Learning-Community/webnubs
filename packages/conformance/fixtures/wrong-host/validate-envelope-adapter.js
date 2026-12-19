@@ -168,12 +168,10 @@ const DEFECTS = [
   'aggregation-policy-optional',
   'open-unattempted-policy',
   'gate-equals-anything',
-  'accepts-negative-slot-time',
-  'slot-times-unordered',
-  'timed-gate-forward-ok',
   'double-claim-ok',
   'nesting-refused',
   'claim-cycle-ok',
+  'ignores-slot-agreement',
 ];
 
 const FLAG = '--defect=';
@@ -222,7 +220,7 @@ const ENTRY_PROPERTIES = [
   'unattemptedChildPolicy',
   'gates',
 ];
-const SLOT_PROPERTIES = ['slotId', 'childWidgetId', 'label', 'at'];
+const SLOT_PROPERTIES = ['slotId', 'childWidgetId', 'label'];
 const GATE_PROPERTIES = ['slotId', 'observedSlotId', 'aspect', 'equals'];
 const METADATA_PROPERTIES = ['title', 'license', 'author', 'source', 'assets'];
 const ASSET_PROPERTIES = ['title', 'license', 'author', 'source'];
@@ -258,7 +256,7 @@ const isPinnedDigest = (value) => {
   return hyphen > 0 && hyphen < value.length - 1;
 };
 
-const validate = (envelope) => {
+const validate = (envelope, slotFields) => {
   const faults = [];
   const note = (message) => faults.push(message);
 
@@ -434,26 +432,6 @@ const validate = (envelope) => {
           if (defect !== 'label-optional' && !isText(slot.label)) {
             note('a slot carries no non-empty plain-text label');
           }
-          // ENVELOPE-044: a time is a finite number of seconds, zero or more.
-          if ('at' in slot) {
-            const time = slot.at;
-            const usable = typeof time === 'number' && Number.isFinite(time) && time >= 0;
-            if (!usable && defect !== 'accepts-negative-slot-time') {
-              note('a slot time is not a number of seconds, zero or more');
-            }
-          }
-        }
-
-        // ENVELOPE-045: times on every slot or none, never running backwards.
-        const times = entry.slots.map((slot) => (isPlainObject(slot) ? slot.at : undefined));
-        const timedCount = times.filter((time) => time !== undefined).length;
-        if (timedCount > 0 && defect !== 'slot-times-unordered') {
-          if (timedCount !== times.length) note('some slots carry a time and some do not');
-          for (let at = 1; at < times.length; at += 1) {
-            if (typeof times[at] === 'number' && typeof times[at - 1] === 'number') {
-              if (times[at] < times[at - 1]) note('a slot time is earlier than the one before it');
-            }
-          }
         }
 
         const policyKeys =
@@ -493,18 +471,6 @@ const validate = (envelope) => {
           }
           for (const key of ['slotId', 'observedSlotId', 'aspect']) {
             if (!isText(gate[key])) note(`a gating condition has no non-empty ${key}`);
-          }
-          // ENVELOPE-046: on a timed container a gate looks back, never forward.
-          if (
-            defect !== 'timed-gate-forward-ok' &&
-            Array.isArray(entry.slots) &&
-            entry.slots.length > 0 &&
-            entry.slots.every((slot) => isPlainObject(slot) && 'at' in slot)
-          ) {
-            const order = entry.slots.map((slot) => slot.slotId);
-            if (order.indexOf(gate.observedSlotId) > order.indexOf(gate.slotId)) {
-              note('a timed container has a gate waiting on a later slot');
-            }
           }
           if (!('equals' in gate)) {
             note('a gating condition carries no equals');
@@ -595,6 +561,27 @@ const validate = (envelope) => {
     }
   }
 
+  if (defect !== 'ignores-slot-agreement' && isPlainObject(slotFields)) {
+    // ENVELOPE-048: the slot ids a container's config holds at its slot fields, in order, are
+    // its entry's slot ids, in order. Patterns walk `*` as every array index.
+    const idsAt = (value, tokens) => {
+      if (tokens.length === 0) return typeof value === 'string' && value !== '' ? [value] : [];
+      const [head, ...rest] = tokens;
+      if (head === '*') return Array.isArray(value) ? value.flatMap((item) => idsAt(item, rest)) : [];
+      return isPlainObject(value) && head in value ? idsAt(value[head], rest) : [];
+    };
+    for (const entry of envelope.widgets) {
+      if (!isPlainObject(entry) || !isPlainObject(entry.module)) continue;
+      const fields = slotFields[entry.module.url];
+      if (!Array.isArray(fields) || fields.length === 0) continue;
+      const inConfig = fields.flatMap((field) => idsAt(entry.config, field.pattern.split('/').slice(1)));
+      const listed = Array.isArray(entry.slots) ? entry.slots.map((slot) => slot?.slotId) : [];
+      if (inConfig.length !== listed.length || inConfig.some((id, at) => id !== listed[at])) {
+        note(`the settings of "${entry.widgetId}" do not place its slots in its entry's order`);
+      }
+    }
+  }
+
   if (defect === 'rejects-everything' && faults.length === 0) {
     // ENVELOPE-004. A validator that refuses everything cannot be distinguished from one
     // that validates, by any planted case — and it fails content every other host renders.
@@ -624,7 +611,7 @@ process.stdin.on('end', () => {
     process.exit(2);
   }
 
-  const faults = validate(request.envelope);
+  const faults = validate(request.envelope, request.slotFields);
 
   // THE EXIT WAITS FOR THE DELIVERY: a piped stdout is asynchronous and `process.exit()`
   // discards the pending write queue, so an answer over the pipe buffer left here truncated

@@ -358,6 +358,12 @@ const withSecondChild = (envelope, container, slotId) => {
   return container;
 };
 
+/** Where each case module keeps its slot ids (FORM-058), for the ENVELOPE-048 cases. */
+const SLOT_FIELDS = Object.freeze({
+  'https://example.invalid/w.js': [{ pattern: '/steps/*/slot', containers: true }],
+  'https://example.invalid/child.js': [],
+});
+
 export const ENVELOPE_CASES = deepFreeze([
   Object.freeze({
     name: 'well-formed',
@@ -747,80 +753,51 @@ export const ENVELOPE_CASES = deepFreeze([
       'code carrier.',
   }),
 
-  // ── A SLOT'S TIME: ENVELOPE-044 TO ENVELOPE-046 ──
+  // ── CONFIG AND SLOTS AGREE: ENVELOPE-048 ──
   //
-  // The accepted case comes first: a host that refused every timed container would pass the
-  // three rejections below by refusing everything with an `at` in it.
+  // A host knows where a module keeps its slot ids from its install record (FORM-058). The
+  // adapter is told that as `slotFields`, keyed by module URL, on these three cases only; a
+  // host that ignores it accepts the two rejections and fails ENVELOPE-048, which is the
+  // verdict it has earned. The accepted case comes first, so a host that refused every
+  // container with settings would not pass the rejections by refusing everything.
   Object.freeze({
-    name: 'timed-container',
+    name: 'slots-agree',
     mustReject: false,
-    evidenceFor: 'ENVELOPE-044',
+    evidenceFor: 'ENVELOPE-048',
+    slotFields: SLOT_FIELDS,
     envelope: withChange((e) => {
       const container = withSecondChild(e, containerise(e), 'second');
-      container.slots[0].at = 0;
-      container.slots[1].at = 90.5;
-      container.gates = [
-        { slotId: 'second', observedSlotId: 'first', aspect: 'complete', equals: true },
-      ];
+      container.config = { steps: [{ slot: 'first' }, { slot: 'second' }] };
     }),
     why:
-      'A container whose slots carry times, in order, with a gate that looks back. A host ' +
-      'that refuses it cannot hold a video with intermissions at all.',
+      'A container whose settings place both of its slots, in the order its entry lists them. ' +
+      'A host that refuses it cannot store a stepper at all.',
   }),
   Object.freeze({
-    name: 'slot-time-negative',
+    name: 'config-slot-missing',
     mustReject: true,
-    evidenceFor: 'ENVELOPE-044',
-    envelope: withChange((e) => {
-      containerise(e).slots[0].at = -1;
-    }),
-    why:
-      'A slot placed one second before its video starts. A host that accepts it has a ' +
-      'moment no learner can reach, and a container that presents it does so at a time ' +
-      'nobody authored.',
-  }),
-  Object.freeze({
-    name: 'slot-time-incomplete',
-    mustReject: true,
-    evidenceFor: 'ENVELOPE-045',
-    envelope: withChange((e) => {
-      withSecondChild(e, containerise(e), 'second').slots[0].at = 30;
-    }),
-    why:
-      'One slot with a time and one without. A timed presentation has no moment at which to ' +
-      'show the second child, so a host that accepts this leaves it to the container to ' +
-      'guess, and two containers guess differently.',
-  }),
-  Object.freeze({
-    name: 'slot-time-out-of-order',
-    mustReject: true,
-    evidenceFor: 'ENVELOPE-045',
+    evidenceFor: 'ENVELOPE-048',
+    slotFields: SLOT_FIELDS,
     envelope: withChange((e) => {
       const container = withSecondChild(e, containerise(e), 'second');
-      container.slots[0].at = 90;
-      container.slots[1].at = 30;
+      container.config = { steps: [{ slot: 'first' }] };
     }),
     why:
-      'The second slot placed before the first. Slot order and time order each claim to be ' +
-      'the order a learner meets the children in, and a host that accepts them disagreeing ' +
-      'lets a host and a container each pick one.',
+      'The entry lists a second slot the settings never place. Its child would load and never ' +
+      'be shown, and nobody would be told.',
   }),
   Object.freeze({
-    name: 'timed-gate-looks-forward',
+    name: 'slot-order',
     mustReject: true,
-    evidenceFor: 'ENVELOPE-046',
+    evidenceFor: 'ENVELOPE-048',
+    slotFields: SLOT_FIELDS,
     envelope: withChange((e) => {
       const container = withSecondChild(e, containerise(e), 'second');
-      container.slots[0].at = 30;
-      container.slots[1].at = 90;
-      container.gates = [
-        { slotId: 'first', observedSlotId: 'second', aspect: 'complete', equals: true },
-      ];
+      container.config = { steps: [{ slot: 'second' }, { slot: 'first' }] };
     }),
     why:
-      'On a timed container, the first slot waits on the second. A timed container cannot ' +
-      'let a learner past a locked slot, so this gate never opens and the video stops for ' +
-      'good at its first intermission.',
+      'The settings place the two slots in the opposite order to the entry. Each child would ' +
+      'be told the wrong position among its siblings.',
   }),
 ]);
 

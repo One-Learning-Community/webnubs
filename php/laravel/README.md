@@ -21,14 +21,14 @@ player: see "Installing the runtime and the player".
 
 ## What it checks
 
-There are four checks. Each is a plain class with no state, so you can construct it with `new`
+There are five checks. Each is a plain class with no state, so you can construct it with `new`
 or take it from Laravel's container (the service provider binds each one as a singleton).
 
 | Check | What it decides | Call |
 | --- | --- | --- |
 | `SettingsCheck` | Whether one widget's settings satisfy the widget's form schema. | `check(mixed $value, object $schema, ?object $metadata = null): SettingsVerdict` |
-| `EnvelopeCheck` | Whether a content document's containers hold together: each slot names exactly one other widget, no widget is claimed twice, no container sits inside a container, and each gate names its own container's slots. | `check(mixed $envelope): EnvelopeVerdict` |
-| `SlotTimingCheck` | Whether each container's slots match its installed module: a module that plays its slots on a timeline needs a time on every slot, and any other module can't take one. It needs the installed modules, which is why `EnvelopeCheck` can't make it. Run it before saving or publishing. | `check(mixed $envelope): list<EnvelopeFault>` |
+| `EnvelopeCheck` | Whether a content document's containers hold together: each slot names exactly one other widget, no widget is claimed twice, no ring of containers holds one another, and each gate names its own container's slots. Pass `$slotFieldsFor` and it also checks that each container's settings place the same slots as its entry lists, in the same order (ENVELOPE-048). Give it the installed module's `slot_fields` for each entry, or null for a module you don't know. | `check(mixed $envelope, ?callable $slotFieldsFor = null): EnvelopeVerdict` |
+| `SlotFields` | Where a form schema keeps slot ids, and which slot ids a config holds there. The installer records `of()` as the module's `slot_fields`, so you rarely call it yourself. | `of(mixed $formSchema): array`, `idsIn(mixed $config, array $slotFields): array` |
 | `FormSchemaCheck` | Whether you may install a widget's `form-schema.json`. | `check(string $bytes): FormSchemaVerdict` |
 | `NeedsAttention` | Which required fields have no value and no default. You refuse to publish content while any remain. | `derive(mixed $config, mixed $formSchema): list<NeedsAttentionEntry>` |
 

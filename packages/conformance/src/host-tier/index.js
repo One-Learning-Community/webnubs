@@ -3,7 +3,7 @@
 // same reason: a command line that can check something the library cannot is a command line
 // that will drift from it.
 //
-// -- THE RUN ALWAYS PRODUCES 78 RESULTS --
+// -- THE RUN ALWAYS PRODUCES 76 RESULTS --
 //
 // Every assertion returns its full identifier list from every branch, including the branches
 // where nothing could be observed. A consumer can therefore tell "not evaluated" from "not
@@ -114,7 +114,7 @@ export const HOST_EMITTABLE_REQUIREMENTS = Object.freeze({
  * moves without anybody deciding that it should. The count used to live only in a comment,
  * where it drifted from 28 to 29 to 43 with nothing to notice.
  */
-export const HOST_RESULT_COUNT = 78;
+export const HOST_RESULT_COUNT = 76;
 
 /** The empty record every unopened page is graded against, so a fault is never a verdict. */
 const UNREACHED = Object.freeze({ done: false, observations: [] });
@@ -127,7 +127,7 @@ const UNREACHED = Object.freeze({ done: false, observations: [] });
  *
  * @param {import('playwright').BrowserContext} context
  * @param {object} descriptor A descriptor from `loadDescriptor`.
- * @returns {Promise<object[]>} 78 results.
+ * @returns {Promise<object[]>} 76 results.
  */
 export async function runHostSuite(context, descriptor) {
   const results = [];

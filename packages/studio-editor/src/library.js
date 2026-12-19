@@ -37,6 +37,7 @@ import GroupField from './fields/GroupField.vue';
 import RepeatField from './fields/RepeatField.vue';
 import MarkdownField from './fields/MarkdownField.vue';
 import FieldDiagnostic from './fields/FieldDiagnostic.vue';
+import SlotField from './fields/SlotField.vue';
 import UnbuiltField from './fields/UnbuiltField.vue';
 
 /**
@@ -72,6 +73,7 @@ const IMPLEMENTED = Object.freeze([
   // exception it stops being covered by the totality check that makes this file worth
   // having.
   ['custom', CustomFieldSlot],
+  ['slot', SlotField],
 ]);
 
 /**

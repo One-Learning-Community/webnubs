@@ -3,14 +3,19 @@
 namespace WebNubs\Laravel\Validation\Envelope;
 
 /**
- * Whether a content document's containers hold together: the six structure faults of
- * ENVELOPE-042, then each container's gate fault (ENVELOPE-043), in entry order. The verdict
+ * Whether a content document's containers hold together: the structure faults of ENVELOPE-042,
+ * then each container's gate fault (ENVELOPE-043), in entry order, then, when the caller says
+ * where each module keeps its slot ids, the agreement faults of ENVELOPE-048. The verdict
  * `spec/cases/envelope/` defines. The document's shape is not checked here; a value with no
  * `widgets` list carries no relations and is valid. Never throws.
  */
 final class EnvelopeCheck
 {
-    public function check(mixed $envelope): EnvelopeVerdict
+    /**
+     * @param  (callable(object): (list<array{pattern: string, containers: bool}>|null))|null  $slotFieldsFor
+     *                                                                                               the slot fields of an entry's module (FORM-058), null when unknown
+     */
+    public function check(mixed $envelope, ?callable $slotFieldsFor = null): EnvelopeVerdict
     {
         $faults = StructureFaults::of($envelope);
 
@@ -21,21 +26,23 @@ final class EnvelopeCheck
                 if (! is_array($slots) || ! array_is_list($slots)) {
                     continue;
                 }
-                $timed = $slots !== [];
                 $slotIds = [];
                 foreach ($slots as $slot) {
-                    $timed = $timed && is_object($slot) && property_exists($slot, 'at');
                     if (is_object($slot) && property_exists($slot, 'slotId') && is_string($slot->slotId)) {
                         $slotIds[] = $slot->slotId;
                     }
                 }
                 $widgetId = property_exists($entry, 'widgetId') && is_string($entry->widgetId) ? $entry->widgetId : '';
                 $gates = property_exists($entry, 'gates') ? $entry->gates : null;
-                $fault = GateFaults::of($widgetId, $slotIds, $gates, "/widgets/{$index}/gates", $timed);
+                $fault = GateFaults::of($widgetId, $slotIds, $gates, "/widgets/{$index}/gates");
                 if ($fault !== null) {
                     $faults[] = $fault;
                 }
             }
+        }
+
+        if ($slotFieldsFor !== null) {
+            array_push($faults, ...SlotAgreement::faults($envelope, $slotFieldsFor));
         }
 
         return new EnvelopeVerdict($faults === [], $faults);

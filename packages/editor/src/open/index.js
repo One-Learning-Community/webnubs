@@ -8,3 +8,4 @@
 export { loadInputs, openEntry } from './open.js';
 export { recordsFrom } from './records.js';
 export { BUNDLE_STATE, PROBLEM_REASONS, resolveBundle } from './bundle.js';
+export { openContent, typeKey } from './content.js';

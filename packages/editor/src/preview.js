@@ -81,3 +81,46 @@ export function createPreview({ viewer: viewerModule, root, preview, widgetId, f
     },
   };
 }
+
+/**
+ * The whole asset through the viewer, as a learner would get it, re-rendered on demand. Each
+ * show() replaces the last; a show() overtaken by a newer one reports itself superseded.
+ *
+ * @param {{viewer: any, root: HTMLElement, preview: {origins: object, manifest: object, tokens?: object, contentInstanceId?: string}}} options
+ */
+export function createAssetPreview({ viewer: viewerModule, root, preview }) {
+  let viewer = null;
+  let generation = 0;
+  const release = () => {
+    viewer?.destroy();
+    viewer = null;
+    root.replaceChildren();
+  };
+  return {
+    /** @param {{widgets: any[], metadata?: any}} content */
+    async show(content) {
+      generation += 1;
+      const mine = generation;
+      release();
+      const current = viewerModule.createViewer({
+        origins: preview.origins,
+        manifest: preview.manifest,
+        tokens: preview.tokens,
+        root,
+        content: { schemaVersion: 1, contentInstanceId: preview.contentInstanceId ?? 'preview', ...content },
+        strings: viewerModule.VIEWER_AUTHOR_EN,
+      });
+      viewer = current;
+      try {
+        await current.boot();
+      } catch (error) {
+        return mine === generation ? { renderable: false, error } : { renderable: false, superseded: true };
+      }
+      return mine === generation ? { renderable: true } : { renderable: false, superseded: true };
+    },
+    destroy() {
+      generation += 1;
+      release();
+    },
+  };
+}

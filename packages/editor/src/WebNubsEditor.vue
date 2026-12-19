@@ -1,84 +1,486 @@
 <script>
-// The WebNubs editor: one widget instance, opened, edited, previewed and checked. The host owns
-// saving. See README.md for the props, the `content` event, `check()`, `announce()` and the
-// `actions` slot; the work itself is EditorInstance.vue.
+// The WebNubs editor: a whole content asset, opened, edited, previewed and checked in one place.
+// The host owns saving. See README.md for the props, the `content` event, `check()`,
+// `announce()` and the `actions` slot.
 //
-// A NEW INSTANCE FOR NEW INPUTS. Opening reads the widget's files, runs its upgrade steps and
-// boots a preview, once. A host that reuses this component for another asset (a single-page
-// app moving from asset A to asset B) changes the props under it, and an editor that kept A's
-// opened settings would hand A's settings to a save meant for B. So any change to the inputs
-// other than `problems` mounts a fresh EditorInstance, which opens what it is given. `problems`
-// is the one prop read live: it is the host's answer to the current editor's last save.
+// THE DOCUMENT. `content` ({widgets, metadata}) is read once, when the editor opens; from then
+// on the editor owns it and hands back each new version as a `content` event. A host that opens
+// another asset in the same place gives the component a new `key`, which opens it fresh: an
+// editor that kept A's document would hand A's to a save meant for B.
 //
-// COMPARED BY VALUE, NOT BY OBJECT. The inputs are plain JSON, and a host template that writes
-// them as inline objects makes new ones on every render; comparing objects would reopen the
-// editor on every keystroke. The functions (`pickAsset`, and `loadViewer` for tests) never
-// reopen it: `pickAsset` is handed down live, and `loadViewer` is only read when opening.
+// LEVELS. The editor shows one widget's settings at a time, with every single child of it shown
+// in place under its slot field. A child that is itself a container opens a level down, with a
+// breadcrumb back up. A document with several top-level widgets opens on a list of them.
 
-import { defineComponent, h, ref, watch } from 'vue';
-import EditorInstance from './EditorInstance.vue';
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { CHROME_EN, createResolver, focusField, validateField } from '@webnubs/studio-editor';
+import { slotFieldsOf } from '@webnubs/form-schema/slot-fields';
+import * as ops from './asset.js';
+import { provideAssetEditor } from './asset-context.js';
+import { checkContent, typeKey } from './check.js';
+import ChildrenSettings from './ChildrenSettings.vue';
+import InlineChild from './InlineChild.vue';
+import { loadInputs } from './open/index.js';
+import { openContent } from './open/content.js';
+import { createAssetPreview } from './preview.js';
+import { createSeam } from './seam.js';
+import { EDITOR_REASONS, editorSentence, namedProblems } from './refusal.js';
 import { loadViewer as loadPageViewer } from './viewer.js';
+import WidgetForm from './WidgetForm.vue';
+
+/** A plain JSON copy: the document is JSON, and Vue's reactive proxies cannot be structured-cloned. */
+const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+
+const PREVIEW_SETTLE_MS = 300;
 
 export default defineComponent({
   name: 'WebNubsEditor',
   inheritAttrs: false,
   props: {
-    widget: { type: Object, required: true },
-    module: { type: Object, required: true },
-    files: { type: Object, required: true },
+    /** The asset's envelope body, `{widgets, metadata?}`. Read once, when the editor opens. */
+    content: { type: Object, required: true },
+    /** Types an author may add: `[{module, name, package, container}]`. */
+    widgetTypes: { type: Array, required: true },
+    /** `(module) => Promise<{module: {path, configVersion, customFieldTags, reference}, files, tokens}>`. */
+    loadWidget: { type: Function, required: true },
     locale: { type: String, required: true },
+    /** `{origins, manifest, tokens?, contentInstanceId?}`: what the viewer needs to render. */
     preview: { type: Object, required: true },
-    tokens: { type: Object, default: null },
     pickAsset: { type: Function, default: null },
-    /**
-     * The content envelope's `metadata` block, or null. Read live and NOT part of what reopens
-     * the editor: a host adds an entry to `metadata.assets` when an author picks an image, and
-     * that must not throw away the form. See EditorInstance.vue.
-     */
-    metadata: { type: Object, default: null },
     problems: { type: Object, default: null },
-    /** FOR TESTS ONLY: how the page's viewer is loaded. See EditorInstance.vue. */
+    /** FOR TESTS ONLY: how the page's viewer is loaded. */
     loadViewer: { type: Function, default: loadPageViewer },
   },
   emits: ['content'],
   setup(props, { emit, expose, slots }) {
-    const instance = ref(null);
-    const opening = ref(0);
+    const doc = shallowRef(plain(props.content));
+    const bundles = ref(new Map());
+    const opened = ref(false);
+    const level = ref(null);
+    let notUpgraded = new Set();
+    const local = shallowRef(null);
+    const root = ref(null);
+    const refusalHeading = ref(null);
+    const previewRoot = ref(null);
+    const previewStatus = ref('');
+    let preview = null;
+    let viewerModule = null;
+    let settle = null;
+    let unmounted = false;
+    /** @type {Map<string, Promise<void>>} */
+    const loading = new Map();
+
+    const say = (key) => CHROME_EN[key] ?? key;
+    const spoken = ref('');
+    const entry = (widgetId) => doc.value.widgets.find((w) => w.widgetId === widgetId) ?? null;
+    const bundleFor = (key) => bundles.value.get(key) ?? null;
+    const isContainer = (widgetId) => {
+      const b = bundleFor(typeKey(entry(widgetId)));
+      return Boolean(b?.formSchema) && slotFieldsOf(b.formSchema).length > 0;
+    };
+    const typeName = (key) => props.widgetTypes.find((t) => t.module === key)?.name ?? key;
+
+    function emitContent() {
+      emit('content', plain(doc.value));
+      clearTimeout(settle);
+      settle = setTimeout(showPreview, PREVIEW_SETTLE_MS);
+    }
+
+    function update(change) {
+      doc.value = change(doc.value);
+      local.value = null;
+      emitContent();
+    }
+
+    async function loadType(key) {
+      if (loading.has(key)) return loading.get(key);
+      const job = (async () => {
+        let loaded;
+        try {
+          const given = await props.loadWidget(key);
+          const inputs = await loadInputs(given.files);
+          loaded = { ...inputs, module: given.module, tokens: given.tokens ?? null };
+        } catch (error) {
+          loaded = { failed: error instanceof Error ? error.message : String(error) };
+        }
+        const next = new Map(bundles.value);
+        next.set(key, loaded);
+        bundles.value = next;
+      })();
+      loading.set(key, job);
+      return job;
+    }
+
+    function slotHostFor(parentId) {
+      return {
+        typesFor: ({ accept, containers }) =>
+          props.widgetTypes.filter(
+            (t) => (accept.length === 0 || accept.includes(t.package)) && (containers || !t.container),
+          ),
+        describe: (slotId) => {
+          const slot = entry(parentId)?.slots?.find((s) => s.slotId === slotId);
+          const child = slot ? entry(slot.childWidgetId) : null;
+          if (!slot || !child) return null;
+          const key = typeKey(child);
+          return {
+            label: slot.label,
+            name: typeName(key),
+            container: isContainer(child.widgetId) || Boolean(props.widgetTypes.find((t) => t.module === key)?.container),
+            failed: Boolean(bundleFor(key)?.failed),
+          };
+        },
+        create: async (pointer, key) => {
+          await loadType(key);
+          const b = bundleFor(key);
+          const type = props.widgetTypes.find((t) => t.module === key);
+          if (!b?.formSchema || !type) return '';
+          let made = '';
+          update((current) => {
+            const result = ops.addChild(current, {
+              parentId,
+              pointer,
+              module: b.module?.reference ?? { url: key },
+              packageName: type.package,
+              name: type.name,
+              defaults: { config: {}, configVersion: b.formSchema.configVersion },
+              isContainer: slotFieldsOf(b.formSchema).length > 0,
+            });
+            made = result.slotId;
+            return result.content;
+          });
+          return made;
+        },
+        clear: (slotId) => update((current) => ops.clearSlot(current, parentId, slotId)),
+        open: (slotId) => {
+          const slot = entry(parentId)?.slots?.find((s) => s.slotId === slotId);
+          if (slot) level.value = slot.childWidgetId;
+        },
+        component: InlineChild,
+      };
+    }
+
+    provideAssetEditor({
+      entry,
+      bundleFor,
+      slotHostFor,
+      update,
+      ops,
+      chrome: say,
+      locale: () => props.locale,
+      metadata: () => doc.value.metadata,
+      slot: (slotId) => {
+        for (const w of doc.value.widgets) {
+          const slot = (w.slots ?? []).find((s) => s.slotId === slotId);
+          if (slot) return { parentId: w.widgetId, slot };
+        }
+        return null;
+      },
+      pickAsset: async (request) => {
+        if (props.pickAsset === null) return { outcome: 'cancelled' };
+        const answer = await props.pickAsset(request);
+        if (answer?.outcome === 'chosen' && answer.asset && typeof answer.asset.source === 'string') {
+          update((current) => ops.setAsset(current, answer.asset));
+        }
+        return answer;
+      },
+    });
+
+    async function showPreview() {
+      if (preview === null || unmounted) return;
+      const outcome = await preview.show(doc.value);
+      if (outcome.superseded || unmounted) return;
+      previewStatus.value = outcome.renderable
+        ? ''
+        : `The preview could not be rendered: ${outcome.error instanceof Error ? outcome.error.message : String(outcome.error ?? '')}`;
+    }
+
+    onMounted(async () => {
+      const keys = [...new Set(doc.value.widgets.map(typeKey))];
+      await Promise.all(keys.map(loadType));
+      if (unmounted) return;
+      const ready = new Map([...bundles.value].filter(([, b]) => b.formSchema));
+      const result = await openContent(doc.value, ready);
+      doc.value = result.content;
+      notUpgraded = result.notUpgraded;
+      const tops = doc.value.widgets.filter((w) => ops.parentOf(doc.value, w.widgetId) === null);
+      level.value = tops.length === 1 ? tops[0].widgetId : null;
+      opened.value = true;
+      emit('content', plain(doc.value));
+      try {
+        viewerModule = await props.loadViewer();
+        if (unmounted || previewRoot.value === null) return;
+        preview = createAssetPreview({ viewer: viewerModule, root: previewRoot.value, preview: props.preview });
+        showPreview();
+      } catch (error) {
+        previewStatus.value = `The preview could not be rendered: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    });
+
+    onBeforeUnmount(() => {
+      unmounted = true;
+      clearTimeout(settle);
+      preview?.destroy();
+    });
+
+    async function widgetChecks() {
+      const checks = new Map();
+      if (viewerModule === null) return checks;
+      let loaded;
+      try {
+        loaded = await viewerModule.loadWidgetClasses({
+          origins: props.preview.origins,
+          manifest: props.preview.manifest,
+          content: { schemaVersion: 1, contentInstanceId: 'check', ...doc.value },
+        });
+      } catch {
+        return checks;
+      }
+      for (const [widgetId, found] of loaded) {
+        if (found?.ok) checks.set(widgetId, (config) => viewerModule.checkConfigWith(found.WidgetClass, config, { locale: props.locale }));
+      }
+      return checks;
+    }
+
+    /** The level that shows a widget: its own if it is a container, else its parent's. */
+    function levelFor(widgetId) {
+      if (isContainer(widgetId)) return widgetId;
+      return ops.parentOf(doc.value, widgetId)?.parentId ?? widgetId;
+    }
+
+    async function check() {
+      if (!opened.value) {
+        local.value = { reason: EDITOR_REASONS.notOpen, problems: [] };
+        return { ok: false, reason: EDITOR_REASONS.notOpen };
+      }
+      const verdict = await checkContent(doc.value, {
+        bundles: bundles.value,
+        validateConfig: validateField,
+        notUpgraded,
+        widgetChecks: await widgetChecks(),
+        // Each field's own sentence, as its form shows it (FORM-034).
+        messageFor: (widgetId, pointer, value) => {
+          const bundle = bundleFor(typeKey(entry(widgetId)));
+          if (!bundle?.formSchema) return null;
+          const resolve = createResolver(undefined, bundle.catalog ?? {}, props.locale);
+          return createSeam(bundle.formSchema, resolve, doc.value.metadata)(pointer, value);
+        },
+      });
+      if (verdict.ok) {
+        local.value = null;
+        return { ok: true, content: plain(doc.value) };
+      }
+      local.value = verdict;
+      if (verdict.widgetId) level.value = levelFor(verdict.widgetId);
+      await nextTick();
+      if (verdict.pointer && verdict.widgetId) focusProblem(verdict.pointer);
+      else refusalHeading.value?.focus();
+      return verdict;
+    }
+
+    /** Focus a whole-document pointer: `/widgets/i/config/...` inside that widget's form. */
+    function focusProblem(pointer) {
+      const match = /^\/widgets\/(\d+)(\/config(\/.*)?)?/.exec(pointer);
+      const widget = match ? doc.value.widgets[Number(match[1])] : null;
+      if (!widget) return;
+      if (level.value !== levelFor(widget.widgetId)) level.value = levelFor(widget.widgetId);
+      nextTick(() => {
+        const form = root.value?.querySelector(`[data-wn-widget="${CSS.escape(widget.widgetId)}"]`);
+        const result = match[2] ? focusField(match[3] ?? '', { root: form ?? undefined }) : null;
+        if (!result || result.element === null) refusalHeading.value?.focus();
+      });
+    }
 
     watch(
-      () => JSON.stringify([props.widget, props.module, props.files, props.locale, props.preview, props.tokens]),
-      (next, previous) => {
-        if (next !== previous) opening.value += 1;
+      () => props.problems,
+      async (next) => {
+        if (next === null || next === undefined) return;
+        local.value = null;
+        await nextTick();
+        refusalHeading.value?.focus();
       },
     );
 
-    expose({
-      /** The publish checks of the editor as it is now. See EditorInstance.vue. */
-      check: () => instance.value.check(),
-      /** Speak through the form's one live region. */
-      announce: (text) => instance.value?.announce(text),
+    const shown = computed(() => {
+      if (local.value !== null) return { sentence: editorSentence(local.value.reason), problems: local.value.problems ?? [] };
+      if (props.problems) return { sentence: String(props.problems.message ?? ''), problems: props.problems.problems ?? [] };
+      return null;
     });
 
-    return () =>
-      h(
-        EditorInstance,
-        {
-          key: opening.value,
-          ref: instance,
-          widget: props.widget,
-          module: props.module,
-          files: props.files,
-          locale: props.locale,
-          preview: props.preview,
-          tokens: props.tokens,
-          pickAsset: props.pickAsset,
-          metadata: props.metadata,
-          problems: props.problems,
-          loadViewer: props.loadViewer,
-          onContent: (detail) => emit('content', detail),
-        },
-        slots,
-      );
+    /**
+     * Each listed problem as a person reads it: the field by its catalog label (FORM-034), and,
+     * when the document holds more than one widget, which widget, by its name. A pointer
+     * outside any widget's settings is listed as it came.
+     */
+    const listed = computed(() => {
+      if (shown.value === null) return [];
+      const several = doc.value.widgets.length > 1;
+      return shown.value.problems.map((problem, index) => {
+        const pointer = typeof problem?.pointer === 'string' ? problem.pointer : '';
+        const message = typeof problem?.message === 'string' ? problem.message : '';
+        const match = /^\/widgets\/(\d+)\/config(\/.*)?$/.exec(pointer);
+        const widget = match ? doc.value.widgets[Number(match[1])] : null;
+        if (!widget) return { index, pointer, text: message || pointer };
+        const bundle = bundleFor(typeKey(widget));
+        const resolve = createResolver(undefined, bundle?.catalog ?? {}, props.locale);
+        const [named] = namedProblems([{ pointer: match[2] ?? '', message }], bundle?.formSchema ?? null, resolve);
+        const text = named.pointer === '' ? message : named.text;
+        return { index, pointer, text: several ? `${nameOf(widget.widgetId)} › ${text}` : text };
+      });
+    });
+
+    const path = computed(() => (level.value === null ? [] : ops.pathTo(doc.value, level.value)));
+    const nameOf = (widgetId) => {
+      const up = ops.parentOf(doc.value, widgetId);
+      const label = up ? entry(up.parentId)?.slots?.find((s) => s.slotId === up.slotId)?.label : '';
+      return label || typeName(typeKey(entry(widgetId)));
+    };
+
+    expose({
+      check,
+      /** Speak through the editor's polite live region, e.g. to say the host saved. */
+      announce: (text) => {
+        spoken.value = '';
+        nextTick(() => (spoken.value = String(text ?? '')));
+      },
+    });
+
+    return () => {
+      const tops = doc.value.widgets.filter((w) => ops.parentOf(doc.value, w.widgetId) === null);
+      const containersOnPath = path.value.filter((id) => isContainer(id)).length;
+      return h('div', { ref: root, class: 'wn-studio wn-editor-root wn-asset' }, [
+        !opened.value
+          ? h('p', { class: 'wn-asset__loading' }, say('studio.asset.loading'))
+          : level.value === null
+            ? h('section', { class: 'wn-asset__top' }, [
+                h('h2', say('studio.asset.top')),
+                h(
+                  'ul',
+                  tops.map((w) =>
+                    h('li', [
+                      h('span', typeName(typeKey(w))),
+                      ' ',
+                      h('button', { type: 'button', class: 'wn-button', onClick: () => (level.value = w.widgetId) }, say('studio.asset.open')),
+                    ]),
+                  ),
+                ),
+              ])
+            : h('div', { class: 'wn-asset__level', key: level.value }, [
+                h('nav', { class: 'wn-asset__crumbs', 'aria-label': say('studio.asset.breadcrumb') }, [
+                  h(
+                    'ol',
+                    [
+                      ...(tops.length > 1 ? [null] : []),
+                      ...path.value,
+                    ].map((id, at, all) =>
+                      h(
+                        'li',
+                        at === all.length - 1
+                          ? h('span', { 'aria-current': 'page' }, nameOf(id))
+                          : h('button', { type: 'button', class: 'wn-asset__crumb', onClick: () => (level.value = id) }, id === null ? say('studio.asset.top') : nameOf(id)),
+                      ),
+                    ),
+                  ),
+                  containersOnPath > 3 ? h('p', { class: 'wn-asset__deep', role: 'note' }, say('studio.asset.tooDeep')) : null,
+                ]),
+                h(WidgetForm, { widgetId: level.value, key: `form-${level.value}` }),
+                isContainer(level.value) ? h(ChildrenSettings, { widgetId: level.value, key: `children-${level.value}` }) : null,
+              ]),
+        shown.value === null
+          ? null
+          : h('section', { class: 'wn-editor-refusal', 'aria-labelledby': 'wn-editor-refusal-heading' }, [
+              h('h2', { id: 'wn-editor-refusal-heading', ref: refusalHeading, tabindex: -1 }, 'Not saved'),
+              h('p', shown.value.sentence),
+              shown.value.problems.length === 0
+                ? null
+                : h(
+                    'ul',
+                    listed.value.map((item) =>
+                      h('li', { key: item.index }, [
+                        h('button', { type: 'button', class: 'wn-editor-refusal__problem', onClick: () => focusProblem(item.pointer) }, item.text),
+                      ]),
+                    ),
+                  ),
+            ]),
+        slots.actions?.(),
+        h('p', { class: 'wn-asset__spoken', 'aria-live': 'polite' }, spoken.value),
+        h('section', { class: 'wn-editor-preview', 'aria-labelledby': 'wn-editor-preview-heading' }, [
+          h('h2', { id: 'wn-editor-preview-heading' }, 'Preview'),
+          h('p', 'This is the same viewer learners use, except that nothing you do here is saved.'),
+          h('div', { ref: previewRoot, class: 'wn-preview__stage wn-editor-preview__root' }),
+          h('p', { class: 'wn-editor-preview__status' }, previewStatus.value),
+        ]),
+      ]);
+    };
   },
 });
 </script>
+
+<style>
+.wn-asset__crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-sm, 0.5rem);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--wn-space-md, 1rem);
+}
+
+.wn-asset__crumbs li + li::before {
+  content: '›';
+  margin-inline-end: var(--wn-space-sm, 0.5rem);
+}
+
+.wn-asset__crumb {
+  font: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wn-editor-refusal,
+.wn-editor-preview,
+.wn-asset__level,
+.wn-asset__top {
+  max-inline-size: var(--wn-form-max-inline-size, none);
+  margin-inline: auto;
+  padding-inline: var(--wn-space-md, 1rem);
+}
+
+.wn-editor-refusal {
+  border-inline-start: 4px solid #b3261e;
+}
+
+.wn-editor-refusal__problem {
+  font: inherit;
+  text-align: start;
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.wn-children {
+  display: grid;
+  gap: var(--wn-space-sm, 0.5rem);
+  margin-block-start: var(--wn-space-md, 1rem);
+}
+
+.wn-asset__spoken {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.wn-asset__child {
+  display: grid;
+  gap: var(--wn-space-sm, 0.5rem);
+}
+</style>

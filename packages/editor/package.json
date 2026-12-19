@@ -2,7 +2,7 @@
   "name": "@webnubs/editor",
   "version": "0.2.1",
   "type": "module",
-  "description": "The WebNubs editor, prebuilt: a Vue component that configures one widget instance (its settings form, upgrades on open, the live preview and the publish checks) for a host that owns saving. Also the Vue-free opening path and validation seam, for hosts and tools that need them alone.",
+  "description": "The WebNubs editor, prebuilt: a Vue component that edits a whole content asset, nested widgets included, with a live preview and the checks a save needs.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -35,6 +35,8 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",
     "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/content-validate": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
     "@webnubs/migrate": "workspace:*",
     "@webnubs/studio-editor": "workspace:*",
     "@webnubs/viewer": "workspace:*",

@@ -17,6 +17,10 @@ export const EDITOR_REASONS = Object.freeze({
   notUpgraded: 'not-upgraded',
   themeInvalid: 'theme-invalid',
   invalidHere: 'invalid-here',
+  typeFailed: 'type-failed',
+  policies: 'policies',
+  structure: 'structure',
+  agreement: 'agreement',
 });
 
 /**
@@ -35,6 +39,13 @@ export function editorSentence(reason) {
       return 'A theme value is marked as not valid. Nothing was saved. Fix or reset it in the Theme section, then try again.';
     case EDITOR_REASONS.invalidHere:
       return 'Some fields are not valid. Nothing was saved. Fix the fields listed here, then try again.';
+    case EDITOR_REASONS.typeFailed:
+      return 'One of the widgets in this content could not be loaded, so its settings cannot be checked. Nothing was saved.';
+    case EDITOR_REASONS.policies:
+      return 'A container needs a Scoring and a Skipped choice under Children. Nothing was saved.';
+    case EDITOR_REASONS.structure:
+    case EDITOR_REASONS.agreement:
+      return 'The widgets in this content do not fit together as they are. Nothing was saved. The problem is listed here.';
     default:
       return `The editor refused to save this (${reason}). Nothing was saved.`;
   }

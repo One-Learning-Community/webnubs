@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "configVersion": 2,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["steps"],
+  "properties": {
+    "steps": {
+      "type": "array",
+      "x-grout": { "field": "repeat", "label": "steps.label" },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slot"],
+        "properties": {
+          "slot": { "type": "string", "minLength": 1, "x-grout": { "field": "slot", "label": "step.label" } }
+        }
+      }
+    }
+  }
+}

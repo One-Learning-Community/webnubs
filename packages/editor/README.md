@@ -1,9 +1,11 @@
 # @webnubs/editor
 
-The WebNubs editor, prebuilt: a Vue component that configures one widget instance. It loads the
-widget's settings form, brings older settings up to the installed version, shows a live preview
+The WebNubs editor, prebuilt: a Vue component that edits a whole content asset, every widget in
+it, nested to any depth. A container places its children with slot fields, and the editor makes
+each child in place: choose a widget, set it up right there, or open a container a level down.
+It brings older settings up to the installed version, shows a live preview of the whole asset
 through the same viewer learners get, and runs the checks a save needs. Your app keeps saving,
-drafts, versions and permissions.
+drafts, versions and permissions; it stores the one JSON document the editor hands back.
 
 It is not a widget registry. Installing, listing and removing widgets is your host's install step
 (see `@webnubs/installer` and the spec). The editor only reads the files of a widget that is
@@ -40,7 +42,7 @@ const problems = ref(null);
 async function save() {
   const verdict = await editor.value.check();
   if (!verdict.ok) return; // the editor is already showing why, focused
-  const answer = await yourSaveRequest(verdict.config, verdict.configVersion, verdict.tokens);
+  const answer = await yourSaveRequest(verdict.content); // {widgets, metadata}
   if (answer.ok) {
     problems.value = null;
     editor.value.announce('Saved.');
@@ -53,9 +55,10 @@ async function save() {
 <template>
   <WebNubsEditor
     ref="editor"
-    :widget="asset.widget"
-    :module="asset.module"
-    :files="asset.files"
+    :key="asset.id"
+    :content="asset.content"
+    :widget-types="asset.widgetTypes"
+    :load-widget="loadWidget"
     :locale="asset.locale"
     :preview="asset.preview"
     :problems="problems"
@@ -71,40 +74,26 @@ async function save() {
 
 | Prop | What it is |
 | --- | --- |
-| `widget` | The instance being edited: `{widgetId, module, config, configVersion}`, as you stored it. |
-| `module` | The installed widget: `{path, configVersion, customFieldTags}`, from its install record. `customFieldTags` is the set of custom-field element names fixed at install; an empty list allows none. |
-| `files` | URLs of the installed widget's authoring files: `{formSchema, catalog, migrations}`. `catalog` (the field labels for `locale`) and `migrations` (its upgrade steps) may be `null`. **These must be on your page's own origin.** The upgrade steps are loaded as code, and the editor refuses them from anywhere else. |
-| `locale` | The language to label the form in. |
-| `preview` | What the preview hands the viewer: `{origins, manifest, tokens?, content}`, the same inputs a learner page's viewer gets, with `content` holding this one instance. |
-| `tokens` | Optional. Turns on the Theme section: `{declarations, values, host, authorTheming, group}`. Leave it out and there is no Theme section and no tokens are handed back. |
-| `pickAsset` | Optional. Your media library's picker, so authors can choose images and files. It is called with one object, `{accept, kind, pointer}`, and returns a promise of `{outcome: 'chosen', source}` or `{outcome: 'cancelled'}`. `accept` is the media types the field declares in `x-grout.accept` (`['image/*', 'application/pdf']`, or `[]` when it declares none); `kind` is `image`, `audio` or `video` when every type shares that major type, `document` when every type is `application/*` or `text/*`, and `null` otherwise; `pointer` is the field's place in the config. Filter your picker by them. They are a hint: the editor doesn't check a picked file's type. A picker that ignores its argument works as before. Without it, the "Choose an asset" button stays disabled. |
-| `metadata` | Optional. The content's `metadata` block, `{assets: [...]}`. A picked image is valid only when `metadata.assets` has an entry whose `source` equals its URL, and the editor checks that in the field, in the preview and in `check()`. Without this prop it sees no entries and refuses every image. Add the entry before your `pickAsset` promise resolves, so the editor's next check sees it. The editor reads the prop live and never reopens the form when it changes. |
-| `problems` | Optional. Your server's last refusal: `{message, problems: [{pointer, message}]}`. `message` is your own sentence. The editor lists each problem under a "Not saved" heading, named the way the form names that field, and activating one moves focus to it. The next `check()` hides it, since it was about the attempt before; set a new value to show a new refusal. |
-
-The editor opens what these props describe. If you point it at different inputs (another asset,
-say, in a single-page app), it opens them afresh: it compares them by value, so writing them as
-inline objects in your template is fine. `problems` is the one prop it reads live.
+| `content` | The asset's envelope body: `{widgets, metadata?}`, as you stored it. A single-widget asset is a list of one. Read once, when the editor opens; it owns the document after that. Give the component a new `key` to open another asset in the same place. |
+| `widgetTypes` | The installed widgets an author may add: `[{module, name, package, container}]`. `module` is the key you load a type by (its module URL, the same `url` your entries' `module` carries); `name` is its display name; `package` is its descriptor `name`, which a slot field's `accept` lists; `container` says whether it holds other widgets. |
+| `loadWidget` | `(module) => Promise<{module: {path, configVersion, customFieldTags, reference}, files: {formSchema, catalog, migrations}, tokens}>`. Called once for each type in `content` and each type an author adds. `reference` is the `{url, integrity}` a new entry's `module` gets. `files` must be on your page's own origin: upgrade steps are loaded as code. `tokens` (or `null`) turns on that widget's Theme section. A rejected promise shows on that widget's slot; the rest stays editable. |
+| `locale` | The language to label the forms in. |
+| `preview` | What the viewer needs to render the asset: `{origins, manifest, tokens?, contentInstanceId?}`. The manifest must cover every type an author may add. |
+| `pickAsset` | Optional. Your media library's picker: called with `{accept, kind, pointer}`, returning a promise of `{outcome: 'chosen', source, asset}` or `{outcome: 'cancelled'}`. `asset` is the `metadata.assets` entry for the file (`{source, title, creator, license, …}`); the editor writes it into the document, replacing one with the same `source`. |
+| `problems` | Optional. Your server's last refusal: `{message, problems: [{pointer, message}]}`, with pointers into the whole document (`/widgets/3/config/title`). Activating one opens that widget and focuses the field. |
 
 ### What it gives back
 
-- **`content`**, an event, once when the settings open and after every edit after that:
-  `{config, configVersion}`, the whole document. With theming on it also carries `tokens` and
-  `themeInvalid`. If the settings could not be updated to the installed version (one of the
-  widget's upgrade steps failed), the editor shows that it could not open them, and sends no
-  `content` at all: those settings are at no version the widget describes.
-- **`check()`**, through a template ref. Call it before you save. It runs, in order:
-  1. the settings are open, and every upgrade step applied (a step that failed leaves settings
-     no version of the widget describes, so they are never handed back as valid);
-  2. no theme value is marked not valid;
-  3. no required field is empty;
-  4. no field holds an invalid value;
-  5. the widget's own check of its settings.
-
-  It resolves to `{ok: true, config, configVersion, tokens?}` or `{ok: false, reason}`. On a
-  refusal the editor shows why and moves focus there. It never saves anything.
-- **`announce(text)`**, through the same ref: says `text` through the editor's one live region,
-  for "saved" and the like.
-- **The `actions` slot**, after the form and before the preview, for your Save button.
+- **`content`**, an event, once when the asset opens and after every edit: the whole
+  `{widgets, metadata}` document.
+- **`check()`**, through a template ref. Call it before you save. For every widget, in document
+  order: its type loaded, its settings upgraded, its fields valid, and its own check; then each
+  container has its Scoring and Skipped choices; then the structure (`ENVELOPE-042`) and each
+  container's settings agreeing with its slots (`ENVELOPE-048`). It resolves to
+  `{ok: true, content}` or `{ok: false, reason, widgetId, pointer, problems}`. On a refusal the
+  editor opens that widget, shows why and moves focus there. It never saves anything.
+- **`announce(text)`**: says `text` through the editor's polite live region.
+- **The `actions` slot**, after the forms and before the preview, for your Save button.
 
 ## What your page needs
 
@@ -133,8 +122,9 @@ element is overridden. The preview moves beside the form once the editor is 1152
 
 ## The other entries
 
-- **`@webnubs/editor/open`**, with no Vue: `loadInputs`, `resolveBundle`, `openEntry` and
-  `recordsFrom`, the editor's own path for opening a widget's settings. A host that also upgrades
+- **`@webnubs/editor/open`**, with no Vue: `loadInputs`, `resolveBundle`, `openEntry`,
+  `openContent` (every entry of a whole asset) and `recordsFrom`, the editor's own path for opening
+  settings. A host that also upgrades
   settings on a Node server can import `dist/open.js` with read access to `dist/` and nothing
   else, so the server and the editor can never upgrade differently.
 - **`@webnubs/editor/seam`**: `createSeam(formSchema, resolveLabel, metadata)`, which names a

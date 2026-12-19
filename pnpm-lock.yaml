@@ -339,6 +339,12 @@ importers:
       '@vitest/browser-playwright':
         specifier: 4.1.10
         version: 4.1.10(playwright@1.62.1)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vitest@4.1.10)
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../content-validate
+      '@webnubs/form-schema':
+        specifier: workspace:*
+        version: link:../form-schema
       '@webnubs/migrate':
         specifier: workspace:*
         version: link:../migrate

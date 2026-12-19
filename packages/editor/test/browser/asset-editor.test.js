@@ -295,8 +295,9 @@ describe('the whole-asset editor', () => {
     select.dispatchEvent(new Event('change'));
     await wait();
     button('Add', select.closest('.wn-slot__choose')).click();
-    await wait(60);
-    expect(document.querySelector('.wn-slot--filled .wn-slot__holds').textContent.trim()).toBe('Holds: Card');
+    // The second fetch and the form's mount take as long as the machine takes: wait for the slot.
+    const holds = await until(() => document.querySelector('.wn-slot--filled .wn-slot__holds'));
+    expect(holds.textContent.trim()).toBe('Holds: Card');
     expect(emitted.at(-1).widgets).toHaveLength(2);
   });
 

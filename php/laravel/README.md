@@ -426,6 +426,12 @@ reuse their row and record the fields), an `EnvelopeCheck` given its recorded `s
 refuses content that uses it with `slots-without-slot-field`. Reinstall each container after
 upgrading. A version you don't reinstall keeps no slot fields.
 
+**Upgrading to 0.5.0.** Run the migrations: they add `webnubs_host_records` and
+`webnubs_placement_results`. Two interfaces grew. `StateStore` has `readHostRecord()` and
+`writeHostRecord()`, and `PlayerEndpoints` has `hostRecord()` and `result()`. A host that binds its
+own implementation of either must add them. The player needs `@webnubs/player` 0.2.0 to use the
+record and result endpoints; an older player simply doesn't call them.
+
 ## Learner delivery
 
 Learner delivery puts published content on a page and keeps what the learner does there. It has
@@ -512,10 +518,19 @@ With `routes` set to `true`, the package registers these. Each name is prefixed 
 | `GET`, `PUT /{prefix}/state/{content}/{widget}` | `state.show`, `state.update` | Bearer |
 | `POST /{prefix}/events` | `events.store` | Bearer |
 | `POST /{prefix}/incidents` | `incidents.store` | Bearer |
+| `GET`, `PUT /{prefix}/host-record/{content}` | `host-record.show`, `host-record.update` | Bearer |
+| `PUT /{prefix}/result/{content}` | `result.update` | Bearer |
 | `POST /{prefix}/tokens` | `tokens.store` | `refresh_middleware` |
 | `GET /{prefix}/frame/{content}` | `frame` | `frame_middleware`, `FramePolicyHeader` |
 
 The frame route answers 404 unless `isolation` is `frame`.
+
+`host-record` keeps the viewer's own record of what it observed, so a container's running score
+and open gates survive a reload. It is one value per learner and content, written and read back
+unchanged, and it counts toward the same whole-attempt capacity as the widgets' state. `result`
+stores the latest result the viewer reported for each placed entry, a container's included, so a
+host can grade from it. The score is computed in the learner's browser, as SCORM's is, so treat
+it as the learner's claim.
 
 The bearer routes run without a session, without CSRF and without the session's error sharing. The
 token is their only credential, and it is good for one learner and one content id. `{content}` is
@@ -549,8 +564,8 @@ The services are `StateEndpoint`, `EventIntake`, `IncidentIntake` and `TokenRefr
 no handling for it.
 
 Pages still need to tell the browser where the endpoints are. They get that from
-`PlayerEndpoints`, which has `state()`, `events()`, `incidents()`, `tokenRefresh()` and
-`frame($contentId)`. The default implementation finds the package's routes by name. A host that
+`PlayerEndpoints`, which has `state()`, `events()`, `incidents()`, `tokenRefresh()`,
+`hostRecord()`, `result()` and `frame($contentId)`. The default implementation finds the package's routes by name. A host that
 routes the services itself binds its own:
 
 ```php
@@ -747,7 +762,9 @@ Schedule::call(fn () => app(AccessTokens::class)->prune())->daily();
 | --- | --- |
 | `webnubs_learner_states` | One row per learner, content id and widget: that widget's saved state. |
 | `webnubs_learning_events` | The events the page reports. |
-| `webnubs_state_incidents` | Failed or refused state writes, such as a budget refusal or a transport failure. |
+| `webnubs_state_incidents` | Failed or refused state writes, such as a budget refusal or a transport failure. A refused write of the viewer's record has an empty widget id. |
+| `webnubs_host_records` | One row per learner and content id: the viewer's record of what it observed. |
+| `webnubs_placement_results` | One row per learner, content id and placed entry: the latest result the viewer reported. An absent score has no value, never 0. |
 | `webnubs_access_tokens` | Bearer tokens, stored hashed, each for one learner and one content id. |
 | `webnubs_prebuilt_sets` | The installed runtime and player builds, and which of each is active. |
 

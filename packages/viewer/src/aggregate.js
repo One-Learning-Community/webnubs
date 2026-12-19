@@ -739,5 +739,20 @@ export function createAggregateLedger() {
     return true;
   }
 
-  return Object.freeze({ declare, record, recordAggregate, aggregate, resultOf, knows });
+  /**
+   * How many of a container's children the ledger holds as ungradable (CONTAINER-031).
+   *
+   * Read by the viewer's report to the page, which says a container is ungradable only when its
+   * aggregate is absent and this is non-zero. The set itself stays private: a caller learns how
+   * many, never which, because nothing outside the arithmetic has a use for which.
+   *
+   * @param {unknown} containerWidgetId
+   * @returns {number}
+   */
+  function ungradableCount(containerWidgetId) {
+    if (typeof containerWidgetId !== 'string') return 0;
+    return containers.get(containerWidgetId)?.ungradable.size ?? 0;
+  }
+
+  return Object.freeze({ declare, record, recordAggregate, aggregate, resultOf, knows, ungradableCount });
 }

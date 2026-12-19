@@ -583,6 +583,22 @@ decided. Deriving from the event stream also means a widget needs to know
 nothing about containers, gating, or observation to be observable, which is what
 lets a widget written before this section existed be gated by one written after.
 
+"Learner state it already holds" includes a host's own record of what it observed
+in an earlier session (non-normative). Restoring a widget's state emits no event,
+so a host that derives only from the current session's event stream loses every
+aspect, and every aggregate under CONTAINER-013, on a reload: a gated step locks
+again beside an answer the learner can still see, and a container's displayed
+score disappears. A host may keep its observations — each widget's latest result
+and the aspects it reached — and replay them when the content is next opened. The
+arithmetic does not move: aggregates and aspects derived from a restored record
+are the ones the live events would have produced, which is why such a record
+holds observations and not derived scores. A record of derived scores would be a
+second place the policies of CONTAINER-008 and CONTAINER-012 are applied, and an
+author who changed a container's policy between two visits would see the old
+policy's number. Nothing here asks anything of a widget; the record is the host's
+bookkeeping and is counted in the whole-attempt budget `STATE-012` already
+describes.
+
 #### CONTAINER-030
 
 > Where a host has no basis on which to derive an aspect's value for a widget,

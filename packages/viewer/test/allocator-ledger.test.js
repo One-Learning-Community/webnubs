@@ -754,3 +754,73 @@ describe('allocator-ledger', () => {
     });
   });
 });
+
+// ── THE HOST'S OWN RECORD (the container-result design) ──
+//
+// The viewer keeps what it observed in one record per content instance, written through the
+// adapter's optional record members. STATE-012 already counts "the host's own bookkeeping" in
+// the whole-attempt total, so the record is admitted against the same capacity as every
+// widget's state — and it is never handed to the adapter's framing callable as an entry,
+// because it has no widgetId and must not be confused with one.
+describe('allocator host record', () => {
+  it('counts a committed host record in every later admission', () => {
+    const a = createAllocator({ capacityBytes: 100, capacityProvenance: 'test', hostBookkeepingBytes: 0 });
+    a.commitHostRecord(a.admitHostRecord('x'.repeat(60)));
+    expect(a.admit('w', 'y'.repeat(41)).admitted).toBe(false);
+    expect(a.admit('w', 'y'.repeat(40)).admitted).toBe(true);
+  });
+
+  it('tells the bookkeeping callable whether a record is present, never as an entry', () => {
+    /** @type {Array<[string[], object]>} */
+    const seen = [];
+    const a = createAllocator({
+      capacityBytes: 4096,
+      capacityProvenance: 'test',
+      hostBookkeepingBytes: (entries, opts) => {
+        seen.push([entries.map((e) => e.widgetId), opts]);
+        return 0;
+      },
+    });
+    a.admit('w', '1');
+    a.commitHostRecord(a.admitHostRecord('{}'));
+    a.admit('w', '1');
+    expect(seen[0]).toEqual([['w'], { hostRecord: false }]);
+    expect(seen.at(-1)).toEqual([['w'], { hostRecord: true }]);
+  });
+
+  it('measures a candidate record with the record flag set', () => {
+    /** @type {object[]} */
+    const seen = [];
+    const a = createAllocator({
+      capacityBytes: 4096,
+      capacityProvenance: 'test',
+      hostBookkeepingBytes: (_entries, opts) => {
+        seen.push(opts);
+        return 0;
+      },
+    });
+    a.admitHostRecord('{}');
+    expect(seen.at(-1)).toEqual({ hostRecord: true });
+  });
+
+  it('refuses a host record that does not fit, and keeps the previous one counted', () => {
+    const a = createAllocator({ capacityBytes: 50, capacityProvenance: 'test', hostBookkeepingBytes: 0 });
+    a.commitHostRecord(a.admitHostRecord('x'.repeat(20)));
+    expect(a.admitHostRecord('x'.repeat(51)).admitted).toBe(false);
+    expect(a.committedBytes()).toBe(20);
+  });
+
+  it('replaces the record rather than accumulating it', () => {
+    const a = createAllocator({ capacityBytes: 100, capacityProvenance: 'test', hostBookkeepingBytes: 0 });
+    a.commitHostRecord(a.admitHostRecord('x'.repeat(60)));
+    expect(a.admitHostRecord('x'.repeat(90)).admitted).toBe(true);
+    a.commitHostRecord(a.admitHostRecord('x'.repeat(30)));
+    expect(a.committedBytes()).toBe(30);
+  });
+
+  it('keeps the record out of the per-widget ledger', () => {
+    const a = createAllocator({ capacityBytes: 100, capacityProvenance: 'test', hostBookkeepingBytes: 0 });
+    a.commitHostRecord(a.admitHostRecord('x'.repeat(10)));
+    expect(a.ledger()).toEqual([]);
+  });
+});

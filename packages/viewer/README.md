@@ -265,6 +265,58 @@ No import-map entry is published for this package. `spec/protocol/03-module-topo
 defines a host-provided runtime module as one a *widget* imports by bare specifier, and no
 widget imports the viewer — so `MODULE-023`'s obligation does not reach it.
 
+## The adapter, and what the page is told
+
+`createViewer({adapter})` takes the platform's store and telemetry sink as one object. Every
+member is optional except where a sentence below says otherwise; the viewer reads what is
+present and never asks.
+
+| Member | Shape | What the viewer does with it |
+|---|---|---|
+| `readState(scope)` | → `{ok: true, found: false}` \| `{ok: true, found: true, value}` \| `{ok: false, code}` | A widget's `readState`, against the scope the viewer derived (`{contentInstanceId, widgetId}`), never the one the widget passed. |
+| `writeState(scope, value)` | → `{ok: true}` \| `{ok: false, code: 'budget' \| 'payload' \| 'transport'}` | A widget's `writeState`, after the allocator admits it. |
+| `recordEvent(event)` | → nothing | Every telemetry event, fire and forget. Attribution arrives through the `sink` option, called just before with `(event, context)`. |
+| `capacityBytes`, `capacityProvenance` | number, string | The whole-attempt budget (STATE-010) and where it came from (STATE-018). |
+| `hostBookkeepingBytes(entries, {hostRecord})` | → whole bytes | The store's own framing for a record holding those widget entries, plus the host record when `hostRecord` is `true`. The record is never one of `entries`. |
+| `readHostRecord()` | → as `readState` | The viewer's own record of what it observed. Read once at boot. |
+| `writeHostRecord(value)` | → as `writeState` | Written whenever an observation changes, one write at a time. |
+
+### The host record
+
+Restoring a widget's state emits no event, so a viewer that knew only this page load's events
+lost every container's running score, and every open gate, on a reload. With both
+`readHostRecord` and `writeHostRecord` present, the viewer keeps one record per content
+instance: each leaf's latest result and the aspects it reached. At boot it replays the record
+before anything mounts, through the same arithmetic live events use, so aggregates, gates and
+results come back. It is counted in the attempt budget like a widget's state; a refused write
+is an operator diagnostic, and the learner is told nothing. An adapter with neither member
+behaves exactly as before. Store the value as given and hand it back unchanged.
+
+### `onResult`
+
+`createViewer({onResult})` reports each **top-level** entry's result, a single widget or a
+container at any depth:
+
+```js
+onResult({
+  widgetId: 'steps-1',
+  score: {state: 'scored', value: 0.75}, // or {state: 'absent'}, never a 0 standing in for it
+  ungradable: false, // true only when the score is absent because a widget below sent result.unscored
+  aspects: {attempted: true, responded: true, complete: false},
+});
+```
+
+- It fires when an entry's result changes, and not before anything has been observed.
+- **With the host record members, a result is reported only after the record holding it is
+  stored.** A page that records what it is told therefore never holds a result the record
+  lacks, and the result reported at boot, replayed from the record, is safe to store.
+- Without them, it fires as soon as the result changes, and nothing fires at boot.
+- `aspects.complete` for a container is CONTAINER-033's: at least one slot, every slot complete.
+- A throw from it is logged and contained; it never reaches a widget or costs any event.
+
+The page grades what it placed from this, rather than from `result.*` events: a container's
+score is the host's arithmetic (CONTAINER-009) and no widget emits it.
+
 ## Related specification sections
 
 - `spec/protocol/03-module-topology.md` §8 — the `INTEGRITY` requirements quoted

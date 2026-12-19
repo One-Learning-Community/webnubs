@@ -399,22 +399,22 @@
     {
       "id": "CONTAINER-020",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:667 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:683 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-021",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:679 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:695 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-023",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:734 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:750 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-025",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:757 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:773 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "CONTAINER-028",
@@ -429,7 +429,7 @@
     {
       "id": "CONTAINER-030",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:586 — the absent-rather-than-defaulted rule for an aspect, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the seventeen host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/09-container.md:602 — the absent-rather-than-defaulted rule for an aspect, published with no host tier in the suite to grade it. The assertion owed is host-side, and the conformance suite grades widgets: the same is true of the seventeen host-target CONTAINER entries already in this register, and this entry joins them rather than claiming anything they do not."
     },
     {
       "id": "CONTAINER-031",
@@ -444,7 +444,7 @@
     {
       "id": "CONTAINER-033",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/gating.test.js and packages/viewer/test/browser/gating-delivery.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/09-container.md:693."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/gating.test.js and packages/viewer/test/browser/gating-delivery.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/09-container.md:709."
     },
     {
       "id": "ENVELOPE-001",

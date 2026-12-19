@@ -167,12 +167,15 @@ export function createAllocator({ capacityBytes, capacityProvenance, hostBookkee
    * @param {ReadonlyArray<{widgetId: string, bytes: number}>} entries
    * @returns {number}
    */
-  function bookkeepingFor(entries) {
+  function bookkeepingFor(entries, hostRecord) {
     if (!bookkeepingIsCallable) return hostBookkeepingBytes;
 
     // CARRIED, NEVER INTERPRETED. What the number is made of is the adapter's business; this
     // file only checks that it is a number of bytes at all.
-    const declared = hostBookkeepingBytes(entries);
+    //
+    // THE HOST RECORD IS A FLAG AND NEVER AN ENTRY. It has no widgetId, and an adapter that
+    // framed it as one would key it in the store under a name some widget could also carry.
+    const declared = hostBookkeepingBytes(entries, Object.freeze({ hostRecord }));
     if (!Number.isInteger(declared) || declared < 0) {
       throw new TypeError(
         `The adapter declared its host bookkeeping as ${String(declared)}, which is not a ` +
@@ -200,6 +203,17 @@ export function createAllocator({ capacityBytes, capacityProvenance, hostBookkee
   const committed = new Map();
 
   /**
+   * The host's own record (the container-result design): what the viewer observed, kept so a
+   * reload rebuilds aggregates and gates. Measured against the same whole-attempt total as
+   * every widget's state (STATE-012 counts "the host's own bookkeeping"), held apart from
+   * `committed` because it belongs to no widget and must never appear in the per-widget
+   * ledger an operator reads. `null` while the store holds none.
+   *
+   * @type {number | null}
+   */
+  let hostRecordBytes = null;
+
+  /**
    * What every widget except one is currently storing.
    *
    * The exclusion is the replace-not-accumulate rule made arithmetic. A widget writing a
@@ -215,7 +229,7 @@ export function createAllocator({ capacityBytes, capacityProvenance, hostBookkee
     for (const [widgetId, entry] of committed) {
       if (widgetId !== exceptWidgetId) total += entry.bytes;
     }
-    return total;
+    return total + (hostRecordBytes ?? 0);
   }
 
   /**
@@ -262,7 +276,7 @@ export function createAllocator({ capacityBytes, capacityProvenance, hostBookkee
         .map(([otherId, entry]) => Object.freeze({ widgetId: otherId, bytes: entry.bytes })),
       Object.freeze({ widgetId, bytes: measurement.bytes }),
     ];
-    const declaredBookkeepingBytes = bookkeepingFor(Object.freeze(wouldHold));
+    const declaredBookkeepingBytes = bookkeepingFor(Object.freeze(wouldHold), hostRecordBytes !== null);
 
     const attemptTotalBytes = measurement.bytes + otherCommittedBytes + declaredBookkeepingBytes;
     const admitted = attemptTotalBytes <= capacityBytes;
@@ -359,11 +373,61 @@ export function createAllocator({ capacityBytes, capacityProvenance, hostBookkee
     return Object.freeze(rows);
   }
 
-  /** @returns {number} Everything the widgets have committed, excluding host bookkeeping. */
+  /**
+   * Admit the host's own record, on {@link admit}'s terms: the candidate replaces any record
+   * already committed, so the previous one is not counted beside it.
+   *
+   * @param {string} serialised The record exactly as it will reach the store.
+   * @returns {Readonly<object>} A decision of `admit`'s shape whose `widgetId` is `null`.
+   */
+  function admitHostRecord(serialised) {
+    if (typeof serialised !== 'string') {
+      throw new TypeError('The host record is measured as the string that reaches the store (STATE-008).');
+    }
+    const measurement = measureStateBytes(serialised, capacityBytes);
+    let otherCommittedBytes = 0;
+    for (const entry of committed.values()) otherCommittedBytes += entry.bytes;
+    const entries = [...committed].map(([widgetId, entry]) =>
+      Object.freeze({ widgetId, bytes: entry.bytes }),
+    );
+    const declaredBookkeepingBytes = bookkeepingFor(Object.freeze(entries), true);
+    const attemptTotalBytes = measurement.bytes + otherCommittedBytes + declaredBookkeepingBytes;
+    const admitted = attemptTotalBytes <= capacityBytes;
+    return Object.freeze({
+      admitted,
+      widgetId: null,
+      hostRecord: true,
+      bytes: measurement.bytes,
+      otherCommittedBytes,
+      hostBookkeepingBytes: declaredBookkeepingBytes,
+      attemptTotalBytes,
+      capacityBytes,
+      capacityProvenance,
+      shortfallBytes: admitted ? 0 : attemptTotalBytes - capacityBytes,
+    });
+  }
+
+  /**
+   * Record that the store accepted the host record a decision admitted.
+   *
+   * @param {Readonly<object>} decision From {@link admitHostRecord}.
+   * @returns {void}
+   */
+  function commitHostRecord(decision) {
+    if (decision?.admitted !== true || decision.hostRecord !== true) {
+      throw new Error(
+        'The host record was committed without an admission made for it. A ledger that ' +
+          'recorded it would report storage the store does not hold (STATE-017).',
+      );
+    }
+    hostRecordBytes = decision.bytes;
+  }
+
+  /** @returns {number} Everything committed (every widget's state and the host's record), excluding framing. */
   function committedBytes() {
     let total = 0;
     for (const entry of committed.values()) total += entry.bytes;
-    return total;
+    return total + (hostRecordBytes ?? 0);
   }
 
   /**
@@ -396,14 +460,17 @@ export function createAllocator({ capacityBytes, capacityProvenance, hostBookkee
             Object.freeze({ widgetId, bytes: entry.bytes }),
           ),
         ),
+        hostRecordBytes !== null,
       ),
       committedBytes: committedBytes(),
+      hostRecordBytes,
       ledger: ledger(),
       rejectedWrite:
         rejection === undefined
           ? null
           : Object.freeze({
               widgetId: rejection.widgetId,
+              ...(rejection.hostRecord === true ? { hostRecord: true } : {}),
               bytes: rejection.bytes,
               attemptTotalBytes: rejection.attemptTotalBytes,
               shortfallBytes: rejection.shortfallBytes,
@@ -411,5 +478,14 @@ export function createAllocator({ capacityBytes, capacityProvenance, hostBookkee
     });
   }
 
-  return Object.freeze({ admit, commit, release, ledger, committedBytes, report });
+  return Object.freeze({
+    admit,
+    commit,
+    release,
+    ledger,
+    committedBytes,
+    report,
+    admitHostRecord,
+    commitHostRecord,
+  });
 }

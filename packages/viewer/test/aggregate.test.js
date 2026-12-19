@@ -1124,3 +1124,15 @@ describe('a container in a slot (CONTAINER-032)', () => {
     expect(ledger.aggregate('top')).toEqual({ state: 'scored', value: 1 });
   });
 });
+
+describe('ungradableCount', () => {
+  it('counts the children latched ungradable, and nothing else', () => {
+    const ledger = createAggregateLedger();
+    ledger.declare({ containerWidgetId: 'box', childWidgetIds: ['a', 'b', 'c'], aggregationPolicy: 'mean', unattemptedChildPolicy: 'count-as-zero' });
+    expect(ledger.ungradableCount('box')).toBe(0);
+    ledger.record({ containerWidgetId: 'box', childWidgetId: 'a', event: { verb: 'result.unscored', payload: {} } });
+    ledger.record({ containerWidgetId: 'box', childWidgetId: 'b', event: { verb: 'result.scored', payload: { score: 1 } } });
+    expect(ledger.ungradableCount('box')).toBe(1);
+    expect(ledger.ungradableCount('nobody')).toBe(0);
+  });
+});

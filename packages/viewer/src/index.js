@@ -107,6 +107,16 @@ import {
 import { createMountPoint, createStackHost, createWidgetStack } from './chrome/mount.js';
 import { createOverBudgetNotice } from './chrome/notice.js';
 import {
+  containerResult,
+  decodeRecord,
+  encodeRecord,
+  leafResult,
+  observationAfter,
+  replayEvents,
+  sameResult,
+} from './host-record.js';
+import { createRecordWriter } from './record-writer.js';
+import {
   applyPreferences,
   embedderPreferences,
   observePreferences,
@@ -405,6 +415,7 @@ export function createViewer({
   strings = VIEWER_EN,
   liveRegion,
   preferences,
+  onResult,
 }) {
   const fromEmbedder = embedderPreferences(preferences);
   if (root === null || typeof root !== 'object') {
@@ -924,6 +935,186 @@ export function createViewer({
    * @type {Map<string, Readonly<{attempted: boolean, responded: boolean, complete: boolean}>>}
    */
   const observedAspects = new Map();
+
+  // ── WHAT THE PAGE IS TOLD, AND WHAT SURVIVES A RELOAD (the container-result design) ──
+  //
+  // A page grades what it placed, and what it placed is often a container whose score is this
+  // host's arithmetic (CONTAINER-009). `onResult` tells the page each TOP-LEVEL entry's result —
+  // leaf or container — whenever it changes. And because restoring a widget's state emits no
+  // event, the viewer keeps what it observed in a record of its own, through the adapter's
+  // optional `readHostRecord`/`writeHostRecord`, and replays it at boot: the running score, the
+  // open gates and the report all come back after a reload. `host-record.js` says what the
+  // record holds and why it holds observations rather than results.
+
+  /** The empty observation, by identity, so an event that changes nothing writes nothing. */
+  const NOTHING_OBSERVED = Object.freeze({ unscored: false, aspects: NO_ASPECTS_OBSERVED });
+
+  /**
+   * Each LEAF's observation: its latest scored payload, the unscored latch, its aspects.
+   *
+   * @type {Map<string, Readonly<object>>}
+   */
+  const observed = new Map();
+
+  /** Whether `widgetId` is a leaf this content holds, which is what a record may name. */
+  const isLeaf = (widgetId) =>
+    !plan.slotsOf.has(widgetId) && entries.some((candidate) => candidate?.widgetId === widgetId);
+
+  /** The entries a page placed: the ones no slot claims. */
+  const topLevelIds = plan.topLevel
+    .map((topEntry) => /** @type {any} */ (topEntry)?.widgetId)
+    .filter((widgetId) => typeof widgetId === 'string');
+
+  /**
+   * What one entry reports now.
+   *
+   * @param {string} widgetId
+   * @returns {import('./host-record.js').Result}
+   */
+  function currentResult(widgetId) {
+    const { score, ungradable } = plan.slotsOf.has(widgetId)
+      ? containerResult(ledger.aggregate(widgetId), ledger.ungradableCount(widgetId))
+      : leafResult(observed.get(widgetId));
+    return Object.freeze({
+      widgetId,
+      score,
+      ungradable,
+      aspects: aspectsOf(widgetId) ?? NO_ASPECTS_OBSERVED,
+    });
+  }
+
+  /**
+   * The last result each top-level entry was reported with. Seeded with what an entry reports
+   * when nothing has been observed, so a page is never told "absent" for an entry nobody has
+   * touched — on a host without the record members, nothing fires at boot.
+   */
+  const lastReported = new Map(topLevelIds.map((widgetId) => [widgetId, currentResult(widgetId)]));
+
+  /**
+   * Tell the page about every result that differs from what it was last told.
+   *
+   * FIRE AND FORGET, AND CONTAINED. A throw from the page's code must not reach a widget, which
+   * called `recordEvent` expecting nothing back (CHANNEL-017), nor cost another widget its
+   * telemetry. And nothing is reported for a page this viewer has given up.
+   *
+   * @param {ReadonlyArray<import('./host-record.js').Result>} results
+   */
+  function deliverResults(results) {
+    for (const result of results) {
+      if (destroyed || typeof onResult !== 'function') return;
+      if (sameResult(lastReported.get(result.widgetId), result)) continue;
+      lastReported.set(result.widgetId, result);
+      try {
+        onResult(result);
+      } catch (error) {
+        logger.error(
+          `[webnubs] The page's onResult threw, and was contained. ${/** @type {any} */ (error)?.message ?? String(error)}`,
+        );
+      }
+    }
+  }
+
+  /** Record support is all or nothing: both members, or the viewer neither reads nor writes. */
+  const recordSupport =
+    typeof adapter?.readHostRecord === 'function' && typeof adapter?.writeHostRecord === 'function';
+
+  /**
+   * THE REPORT FOLLOWS THE SAVE. With the record members present, the results are captured
+   * beside the record that carries them and delivered only once that write is stored, so the
+   * page can never hold a result the record lacks. See `record-writer.js`.
+   */
+  const recordWriter = recordSupport
+    ? createRecordWriter({ adapter, allocator, logger, onSaved: deliverResults })
+    : null;
+
+  /** An observation changed: save it, and report what it changed once it is saved. */
+  function observationsChanged() {
+    const results = topLevelIds.map(currentResult);
+    if (recordWriter === null) deliverResults(results);
+    else recordWriter.write({ record: encodeRecord(observed), results });
+  }
+
+  /**
+   * Read the record, and replay it through the same functions live events use.
+   *
+   * Before anything mounts, so a gate evaluated at mount sees the restored aspects and a
+   * container's first push carries the restored aggregate. Nothing here reaches `recordEvent`
+   * or the sink: these are observations from an earlier session, not events anyone said now.
+   *
+   * @returns {Promise<void>}
+   */
+  async function restoreRecord() {
+    /** @type {any} */
+    let read;
+    try {
+      read = await adapter.readHostRecord();
+    } catch (error) {
+      logger.error(
+        `[webnubs] The viewer's record of what it observed could not be read, so this page ` +
+          `starts from nothing observed. ${/** @type {any} */ (error)?.message ?? String(error)}`,
+      );
+      return;
+    }
+    if (read?.ok !== true) {
+      logger.error(
+        "[webnubs] The viewer's record of what it observed could not be read " +
+          `(${JSON.stringify(read?.code ?? null)}), so this page starts from nothing observed.`,
+      );
+      return;
+    }
+    if (read.found !== true) return;
+
+    const decoded = decodeRecord(read.value, isLeaf);
+    if (!decoded.ok) {
+      logger.error(
+        "[webnubs] The viewer's record of what it observed was discarded whole " +
+          `(${decoded.reason}): nothing in it was repaired or partly adopted, and this page ` +
+          'starts from nothing observed.',
+      );
+      return;
+    }
+
+    /** @type {Set<string>} */
+    const parents = new Set();
+    for (const [widgetId, observation] of decoded.observed) {
+      observed.set(widgetId, observation);
+      observedAspects.set(widgetId, observation.aspects);
+      const parent = plan.claimedBy.get(widgetId);
+      if (parent === undefined) continue;
+      for (const event of replayEvents(observation)) {
+        try {
+          ledger.record({ containerWidgetId: parent, childWidgetId: widgetId, event });
+        } catch (error) {
+          logger.error(
+            `[webnubs] A restored result was not replayed. ${/** @type {any} */ (error)?.message ?? String(error)}`,
+          );
+        }
+      }
+      parents.add(parent);
+    }
+    for (const parent of parents) liftAggregate(parent);
+    reevaluateGates();
+
+    // The store holds this record already, so its bytes are counted from here on. A record that
+    // no longer fits beside what the store reports is the operator's to see; nothing is evicted.
+    try {
+      const decision = allocator.admitHostRecord(JSON.stringify(read.value));
+      if (decision.admitted) allocator.commitHostRecord(decision);
+      else
+        logger.error(
+          "[webnubs] The viewer's stored record exceeds the store's declared capacity beside " +
+            'the widgets’ state.',
+          allocator.report(decision),
+        );
+    } catch (error) {
+      logger.error(`[webnubs] The viewer's stored record could not be measured. ${/** @type {any} */ (error)?.message ?? String(error)}`);
+    }
+
+    // THE BOOT REPORT, NOW AND NOT AFTER MOUNTING. These values are already saved, so the page
+    // may take them as true; reporting them before any widget can emit means a later, saved
+    // change can never be overtaken by this older one.
+    deliverResults(topLevelIds.map(currentResult));
+  }
 
   /**
    * Every container's per-slot availability, as this host currently evaluates it.
@@ -1458,6 +1649,21 @@ export function createViewer({
     }
 
     recomputeAggregate(event, context);
+
+    // AFTER THE AGGREGATE, so a container's report reads the number this event produced. Only
+    // a leaf's observation is kept; a container's derives from its slots.
+    if (typeof widgetId === 'string' && isLeaf(widgetId)) {
+      const before = observed.get(widgetId) ?? NOTHING_OBSERVED;
+      const after = observationAfter(
+        before,
+        event,
+        observedAspects.get(widgetId) ?? NO_ASPECTS_OBSERVED,
+      );
+      if (after !== before) {
+        observed.set(widgetId, after);
+        observationsChanged();
+      }
+    }
   }
 
   /**
@@ -1792,6 +1998,12 @@ export function createViewer({
         return this.stats();
       }
 
+      // THE RECORD IS REPLAYED BEFORE ANYTHING MOUNTS. See `restoreRecord`.
+      if (recordSupport) {
+        await restoreRecord();
+        if (destroyed) return this.stats();
+      }
+
       await stack.mountAll();
       // A viewer torn down while its widgets loaded stops here: its boxes are gone, and the
       // children and the announcer's gate belong to a page it no longer hosts.
@@ -1822,6 +2034,8 @@ export function createViewer({
     destroy() {
       themed.clear();
       destroyed = true;
+      // A save in flight may land; nothing is reported for it and nothing pending is written.
+      recordWriter?.stop();
       stackHost.shadowRoot.removeEventListener(HOST_EVENT_TYPE, answerDiscovery);
 
       // The media-feature subscription is a resource on the same terms the discovery

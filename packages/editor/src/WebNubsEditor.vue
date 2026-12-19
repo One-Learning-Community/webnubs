@@ -59,6 +59,7 @@ export default defineComponent({
     const level = ref(null);
     let notUpgraded = new Set();
     const local = shallowRef(null);
+    const formRevision = ref(0);
     const root = ref(null);
     const refusalHeading = ref(null);
     const previewRoot = ref(null);
@@ -78,7 +79,10 @@ export default defineComponent({
       const b = bundleFor(typeKey(entry(widgetId)));
       return Boolean(b?.formSchema) && slotFieldsOf(b.formSchema).length > 0;
     };
-    const typeName = (key) => props.widgetTypes.find((t) => t.module === key)?.name ?? key;
+    // A type an author may add is named by the host's list; an older version an entry is pinned
+    // to is not on it, so its loaded answer's name stands in, and the key only as a last resort.
+    const typeName = (key) =>
+      props.widgetTypes.find((t) => t.module === key)?.name ?? bundleFor(key)?.module?.name ?? key;
 
     function emitContent() {
       emit('content', plain(doc.value));
@@ -106,6 +110,8 @@ export default defineComponent({
         const next = new Map(bundles.value);
         next.set(key, loaded);
         bundles.value = next;
+        // A failure is not kept as the answer: the next ask (the author's Add again) fetches anew.
+        if ('failed' in loaded) loading.delete(key);
       })();
       loading.set(key, job);
       return job;
@@ -161,6 +167,11 @@ export default defineComponent({
 
     provideAssetEditor({
       entry,
+      // A change to a container's settings made outside its form (placing a child) remounts the
+      // form, which reads its settings once.
+      refreshForm: () => {
+        formRevision.value += 1;
+      },
       bundleFor,
       slotHostFor,
       update,
@@ -301,7 +312,10 @@ export default defineComponent({
     );
 
     const shown = computed(() => {
-      if (local.value !== null) return { sentence: editorSentence(local.value.reason), problems: local.value.problems ?? [] };
+      if (local.value !== null) {
+        const about = local.value.widgetId && entry(local.value.widgetId) ? { widget: nameOf(local.value.widgetId) } : {};
+        return { sentence: editorSentence(local.value.reason, about), problems: local.value.problems ?? [] };
+      }
       if (props.problems) return { sentence: String(props.problems.message ?? ''), problems: props.problems.problems ?? [] };
       return null;
     });
@@ -382,7 +396,7 @@ export default defineComponent({
                   ),
                   containersOnPath > 3 ? h('p', { class: 'wn-asset__deep', role: 'note' }, say('studio.asset.tooDeep')) : null,
                 ]),
-                h(WidgetForm, { widgetId: level.value, key: `form-${level.value}` }),
+                h(WidgetForm, { widgetId: level.value, key: `form-${level.value}-${formRevision.value}` }),
                 isContainer(level.value) ? h(ChildrenSettings, { widgetId: level.value, key: `children-${level.value}` }) : null,
               ]),
         shown.value === null
@@ -468,6 +482,26 @@ export default defineComponent({
   display: grid;
   gap: var(--wn-space-sm, 0.5rem);
   margin-block-start: var(--wn-space-md, 1rem);
+}
+
+.wn-children__unplaced ul {
+  display: grid;
+  gap: var(--wn-space-sm, 0.5rem);
+  margin: 0;
+  padding-inline-start: var(--wn-space-md, 1rem);
+}
+
+.wn-children__unplaced li,
+.wn-children__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wn-space-sm, 0.5rem);
+}
+
+.wn-children__unplaced-name {
+  margin-inline-end: auto;
+  overflow-wrap: anywhere;
 }
 
 .wn-asset__spoken {

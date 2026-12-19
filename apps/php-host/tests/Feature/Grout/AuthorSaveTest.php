@@ -65,6 +65,26 @@ class AuthorSaveTest extends TestCase
     }
 
     #[Test]
+    public function an_attributed_asset_saves_and_publishes_and_an_unattributed_one_is_refused(): void
+    {
+        $this->attachDistribution($this->modules['widgets/webnubs-widget-flashcard.js'], 'flashcard');
+        $card = [
+            'widgetId' => 'cards',
+            'module' => 'widgets/webnubs-widget-flashcard.js',
+            'configVersion' => 1,
+            'config' => (object) ['cards' => [(object) ['id' => 'c1', 'front' => 'Leaf', 'back' => 'A leaf.', 'image' => 'https://example.test/leaf.png', 'alt' => 'A green leaf']]],
+        ];
+        $metadata = (object) ['assets' => [(object) ['source' => 'https://example.test/leaf.png', 'title' => 'A leaf']]];
+
+        $this->save([$card], $metadata)->assertOk()->assertExactJson(['ok' => true]);
+        $this->op('/author/content/photosynthesis-demo/publish')->assertOk()->assertExactJson(['ok' => true]);
+
+        $refused = self::answer($this->save([$card])->assertOk());
+        $this->assertFalse($refused->ok);
+        $this->assertSame('/widgets/0/config/cards/0/image', $refused->problems[0]->pointer);
+    }
+
+    #[Test]
     public function a_document_without_metadata_stores_none(): void
     {
         $this->save(self::nested())->assertOk()->assertExactJson(['ok' => true]);
@@ -241,6 +261,8 @@ class AuthorSaveTest extends TestCase
                 'configVersion' => 1,
                 'customFieldTags' => [],
                 'reference' => (object) $reference,
+                // An entry pinned to a version the page's widgetTypes does not list is named by this.
+                'name' => 'Multiple choice',
             ], $type->module);
             $this->assertSame(url("/author/files/{$mcq->id}/form-schema/-/".substr($row(FileRole::FormSchema)->stored_path, 0, 16)), $type->files->formSchema);
             $this->assertSame(url("/author/files/{$mcq->id}/catalog/en/".substr($row(FileRole::Catalog, 'en')->stored_path, 0, 16)), $type->files->catalog);

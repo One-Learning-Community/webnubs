@@ -414,10 +414,17 @@ The package loads its migrations itself. To copy them into your app instead, run
 
 | Table | Holds |
 | --- | --- |
-| `webnubs_installed_modules` | One row per installed version of a widget: `name` and `integrity` (together unique), `is_current`, `path` (shared by a current row and its superseded versions), `served_path`, `disk`, `archive_integrity` (set for an archive install), `version`, `title`, `externals`, `config_version`, `custom_field_tags`, `tokens`. |
+| `webnubs_installed_modules` | One row per installed version of a widget: `name` and `integrity` (together unique), `is_current`, `path` (shared by a current row and its superseded versions), `served_path`, `disk`, `archive_integrity` (set for an archive install), `version`, `title`, `externals`, `config_version`, `custom_field_tags`, `tokens`, `slot_fields` (where a container's settings place its children, recorded from its form schema at install). |
 | `webnubs_installed_module_files` | One row per authoring file of a module: `role` (element manifest, form schema, catalog or migrations), `locale` (empty unless a catalog), `integrity`, `stored_path`, `source_path`. At most one per module, role and locale. Deleted with its module. |
 
 The models are `WebNubs\Laravel\Registry\Models\InstalledModule` and `InstalledModuleFile`.
+
+**Upgrading to 0.4.0.** The migration adds `slot_fields` and drops `slot_timing`, but it can't
+read form schemas, so every module installed before the upgrade has no slot fields recorded.
+Until a container widget is reinstalled (`php artisan webnubs:install` again; the same bytes
+reuse their row and record the fields), an `EnvelopeCheck` given its recorded `slot_fields`
+refuses content that uses it with `slots-without-slot-field`. Reinstall each container after
+upgrading. A version you don't reinstall keeps no slot fields.
 
 ## Learner delivery
 

@@ -156,6 +156,22 @@ export function readAt(config, pointer) {
 }
 
 /**
+ * Where an error belongs in the form. A missing required property is reported at its object,
+ * with the name only in the message (the validator writes it unescaped between the outer
+ * quotes); it belongs at the property itself, so the list names that field by its label and
+ * the editor focuses it.
+ *
+ * @param {{instancePath?: unknown, keyword?: unknown, message?: unknown}} error
+ */
+function problemPointer(error) {
+  const at = typeof error?.instancePath === 'string' ? error.instancePath : '';
+  if (error?.keyword !== 'required' || typeof error.message !== 'string') return at;
+  const missing = /required property "(.*)"\.?$/s.exec(error.message);
+  if (missing === null) return at;
+  return `${at}/${missing[1].replaceAll('~', '~0').replaceAll('/', '~1')}`;
+}
+
+/**
  * The problems to list when the FORM refuses a publish over values that are present but not
  * valid. FormRoot's own gate stops that publish and, by design, renders no summary and moves no
  * focus (the field's chrome is its whole answer), so the page lists the problems itself.
@@ -175,7 +191,7 @@ export function readAt(config, pointer) {
  */
 export function localProblems(verdict, config, messageFor) {
   const errors = verdict?.errors ?? [];
-  const pointers = errors.map((error) => (typeof error?.instancePath === 'string' ? error.instancePath : ''));
+  const pointers = errors.map(problemPointer);
   const hasDescendant = (pointer) => pointers.some((other) => other !== pointer && other.startsWith(`${pointer}/`));
   const seen = new Set();
   const problems = [];

@@ -25,6 +25,16 @@ final class SlotFieldsTest extends TestCase
         $this->assertSame([['pattern' => '/steps/*/slot', 'containers' => true]], SlotFields::of(json_decode(json_encode($schema))));
     }
 
+    public function test_an_order_written_as_a_whole_number_float_counts_as_that_integer_however_the_schema_was_decoded(): void
+    {
+        // The installer decodes in array mode, where `10.0` stays a float; JavaScript reads it as 10.
+        $text = '{"type":"object","properties":{"later":{"type":"string","x-grout":{"label":"w.l","field":"slot","order":20}},'
+            .'"sooner":{"type":"string","x-grout":{"label":"w.s","field":"slot","order":10.0}}}}';
+        $expected = [['pattern' => '/sooner', 'containers' => true], ['pattern' => '/later', 'containers' => true]];
+        $this->assertSame($expected, SlotFields::of(json_decode($text, true)));
+        $this->assertSame($expected, SlotFields::of(json_decode($text)));
+    }
+
     public function test_form_order_accept_and_containers(): void
     {
         $intro = self::slot();

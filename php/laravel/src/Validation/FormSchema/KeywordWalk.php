@@ -78,7 +78,28 @@ final class KeywordWalk
         };
         $walk($document, '');
 
+        // FORM-058: slot fields are recorded where properties and items reach them, so a $ref that
+        // lands on one, or on a subschema holding one, would show a slot field no host records.
+        $slotsAt = [];
+        foreach ($objects as $pointer => $schema) {
+            $annotation = $schema->{'x-grout'} ?? null;
+            if (is_object($annotation) && ($annotation->field ?? null) === 'slot') {
+                $slotsAt[] = (string) $pointer;
+            }
+        }
         foreach ($refs as [$at, $ref, $holder]) {
+            if (self::landsOnSubschema($ref, $subschemaAt)) {
+                $target = rawurldecode(substr($ref, 1));
+                foreach ($slotsAt as $slot) {
+                    if ($target === '' || $slot === $target || str_starts_with($slot, $target.'/')) {
+                        $problems[] = new FormSchemaProblem('FORM-058', $at, 'This $ref ('.json_encode($ref, JSON_UNESCAPED_SLASHES).') reaches a '
+                            .'slot field (FORM-058). A slot field is recorded at install only where properties and items reach it, so one '
+                            .'reached through a $ref would never be recorded, and content using it could not be saved. Write the slot '
+                            .'field out where it is used.');
+                        break;
+                    }
+                }
+            }
             if (self::landsOnSubschema($ref, $subschemaAt)) {
                 if (self::loopsBack($holder, $objects)) {
                     $problems[] = new FormSchemaProblem('FORM-048', $at, 'This $ref ('.json_encode($ref, JSON_UNESCAPED_SLASHES).'), followed '
@@ -176,6 +197,13 @@ final class KeywordWalk
         }
         $out = [];
         $field = $annotation->field ?? null;
+        if ($field === 'slot' && ! self::recordedAt($pointer)) {
+            $out[] = new FormSchemaProblem('FORM-058', Pointer::append(Pointer::append($pointer, 'x-grout'), 'field'),
+                'A slot field must be reached from the root through properties and items alone, under property names that are '
+                .'not array indexes like "0", where a host records it at install (FORM-058). One inside $defs, an allOf or any '
+                .'other applicator is never recorded, so content using it could not be saved. Move it into properties or items, '
+                .'and rename any numeric property on the way.');
+        }
         if ($field === 'slot' && ($schema->type ?? null) !== 'string') {
             $out[] = new FormSchemaProblem('FORM-056', Pointer::append($pointer, 'type'),
                 'A slot field holds the id of a slot, so its type must be "string" (FORM-056).');
@@ -190,6 +218,28 @@ final class KeywordWalk
         }
 
         return $out;
+    }
+
+    /**
+     * Whether a subschema pointer is one SlotFields walks to: `properties/<key>` and `items` steps
+     * from the root, nothing else (FORM-058). A key named like an array index is refused too:
+     * JavaScript lists it before every other key, this host in the order written, so the two would
+     * read slot ids in different orders.
+     */
+    private static function recordedAt(string $pointer): bool
+    {
+        $tokens = array_slice(explode('/', $pointer), 1);
+        for ($i = 0; $i < count($tokens);) {
+            if ($tokens[$i] === 'properties' && $i + 1 < count($tokens) && preg_match('/\A(0|[1-9][0-9]*)\z/', $tokens[$i + 1]) !== 1) {
+                $i += 2;
+            } elseif ($tokens[$i] === 'items') {
+                $i += 1;
+            } else {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @return list<FormSchemaProblem> FORM-051 */

@@ -113,7 +113,7 @@ class AuthoringAdapterTest extends TestCase
     {
         $this->app->bind(ContentCheck::class, fn () => new readonly class(new SettingsCheck, new NeedsAttention) extends ContentCheck
         {
-            public function check(mixed $config, string $schemaText): array
+            public function check(mixed $config, string $schemaText, ?object $metadata = null): array
             {
                 return ['needsAttention' => [['pointer' => '/stand-in-sentinel']], 'valid' => true, 'errors' => []];
             }

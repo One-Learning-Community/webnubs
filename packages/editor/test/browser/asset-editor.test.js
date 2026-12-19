@@ -22,11 +22,21 @@ const fakeViewer = async () => ({
   loadWidgetClasses: async () => new Map(),
   checkConfigWith: () => [],
 });
+// An older version of the card, which an entry may still be pinned to: not one of the types an
+// author may add, but its host still loads it and names it.
+const OLD_CARD = 'https://cdn.test/card-1.0.0.js';
 const loadWidget = (failing = []) => async (key) => {
   if (failing.includes(key)) throw new Error('HTTP 500');
+  const schemaKey = key === OLD_CARD ? CARD : key;
   return {
-    module: { path: key, configVersion: key === STEPPER ? 2 : 2, customFieldTags: [], reference: { url: key, integrity: 'sha256-x' } },
-    files: { formSchema: fixture(SCHEMAS[key]), catalog: key === CARD ? fixture('catalog.json') : null, migrations: null },
+    module: {
+      path: key,
+      configVersion: 2,
+      customFieldTags: [],
+      reference: { url: key, integrity: 'sha256-x' },
+      ...(key === OLD_CARD ? { name: 'Card' } : {}),
+    },
+    files: { formSchema: fixture(SCHEMAS[schemaKey]), catalog: schemaKey === CARD ? fixture('catalog.json') : null, migrations: null },
     tokens: null,
   };
 };
@@ -170,6 +180,88 @@ describe('the whole-asset editor', () => {
     expect(emitted.at(-1).widgets[0].gates[0].aspect).toBe('complete');
   });
 
+  it('an edit keeps the children of a container migrated from v1, whose config places none of them', async () => {
+    const card = (widgetId) => ({ widgetId, module: { url: CARD, integrity: 'x' }, configVersion: 2, config: { title: 'x', audience: 'learner' } });
+    const content = {
+      widgets: [
+        stepper('root', {
+          config: { steps: [] },
+          slots: [
+            { slotId: 'a', childWidgetId: 'c1', label: 'One' },
+            { slotId: 'b', childWidgetId: 'c2', label: 'Two' },
+          ],
+        }),
+        card('c1'),
+        card('c2'),
+      ],
+    };
+    const { emitted } = mount(content);
+    await addStepHolding('Card');
+    const doc = emitted.at(-1);
+    expect(doc.widgets.map((w) => w.widgetId)).toEqual(expect.arrayContaining(['root', 'c1', 'c2']));
+    expect(doc.widgets[0].slots.map((s) => s.slotId)).toEqual(expect.arrayContaining(['a', 'b']));
+
+    // A step the config did place still goes, with its child, when its item is removed.
+    const placed = doc.widgets[0].slots.find((s) => !['a', 'b'].includes(s.slotId));
+    (await until(() => document.querySelector('.wn-repeat__remove'))).click();
+    await wait();
+    const confirm = document.querySelector('.wn-repeat__confirm button');
+    if (confirm) {
+      confirm.click();
+      await wait();
+    }
+    const after = emitted.at(-1);
+    expect(after.widgets.some((w) => w.widgetId === placed.childWidgetId)).toBe(false);
+    expect(after.widgets[0].slots.map((s) => s.slotId)).toEqual(['a', 'b']);
+  });
+
+  it('a migrated container lists its unplaced children, and Place and Remove settle them so the document checks', async () => {
+    const card = (widgetId) => ({ widgetId, module: { url: CARD, integrity: 'x' }, configVersion: 2, config: { title: 'x', audience: 'learner' } });
+    const content = {
+      widgets: [
+        stepper('root', {
+          config: { steps: [] },
+          slots: [
+            { slotId: 'a', childWidgetId: 'c1', label: 'One' },
+            { slotId: 'b', childWidgetId: 'c2', label: 'Two' },
+          ],
+          aggregationPolicy: 'mean',
+          unattemptedChildPolicy: 'count-as-zero',
+        }),
+        card('c1'),
+        card('c2'),
+      ],
+    };
+    const { emitted, editor } = mount(content);
+    const list = await until(() => document.querySelector('.wn-children__unplaced'));
+    expect([...list.querySelectorAll('li')].map((li) => li.querySelector('.wn-children__unplaced-name').textContent)).toEqual(['One', 'Two']);
+
+    button('Place', list.querySelectorAll('li')[0]).click();
+    await wait(60);
+    expect(emitted.at(-1).widgets[0].config.steps).toEqual([{ slot: 'a' }]);
+    // The form shows the placed child as a step holding it.
+    expect((await until(() => document.querySelector('.wn-slot--filled .wn-slot__holds'))).textContent.trim()).toBe('Holds: Card');
+
+    const left = document.querySelector('.wn-children__unplaced li');
+    button('Remove', left).click();
+    await wait();
+    expect(document.activeElement.textContent.trim()).toBe('Remove it');
+    button('Cancel', document.querySelector('.wn-children__unplaced li')).click();
+    await wait();
+    expect(document.activeElement).toBe(button('Remove', document.querySelector('.wn-children__unplaced li')));
+    button('Remove', document.querySelector('.wn-children__unplaced li')).click();
+    await wait();
+    button('Remove it', document.querySelector('.wn-children__unplaced li')).click();
+    await wait(60);
+    expect(document.querySelector('.wn-children__unplaced')).toBeNull();
+    const doc = emitted.at(-1);
+    expect(doc.widgets.map((w) => w.widgetId)).toEqual(['root', 'c1']);
+
+    const verdict = await editor.value.check();
+    expect(verdict.ok, JSON.stringify(verdict)).toBe(true);
+    expect(validateSlotAgreement(envelope(verdict.content), fieldsFor).valid).toBe(true);
+  });
+
   it('a type that fails to load shows on its slot and check() refuses naming that widget', async () => {
     const content = {
       widgets: [
@@ -188,6 +280,32 @@ describe('the whole-asset editor', () => {
     expect(document.querySelector('.wn-slot--filled').textContent).toContain('could not be loaded');
     const verdict = await editor.value.check();
     expect(verdict).toMatchObject({ ok: false, reason: 'type-failed', widgetId: 'c1' });
+    await wait();
+    expect(document.querySelector('.wn-editor-refusal').textContent).toContain('The widget “One” could not be loaded');
+  });
+
+  it('a widget that failed to load is fetched again when the author tries again', async () => {
+    const failing = [CARD];
+    const { emitted } = mount({ widgets: [stepper('root')] }, { failing });
+    await addStepHolding('Card');
+    await until(() => document.querySelector('.wn-slot__failed'));
+    failing.length = 0;
+    const select = document.querySelector('.wn-slot__select');
+    select.value = CARD;
+    select.dispatchEvent(new Event('change'));
+    await wait();
+    button('Add', select.closest('.wn-slot__choose')).click();
+    await wait(60);
+    expect(document.querySelector('.wn-slot--filled .wn-slot__holds').textContent.trim()).toBe('Holds: Card');
+    expect(emitted.at(-1).widgets).toHaveLength(2);
+  });
+
+  it('adding a widget whose type fails to load says so on that slot', async () => {
+    const { emitted } = mount({ widgets: [stepper('root')] }, { failing: [CARD] });
+    await addStepHolding('Card');
+    const note = await until(() => document.querySelector('.wn-slot__failed'));
+    expect(note.textContent).toContain('Card could not be loaded');
+    expect((emitted.at(-1) ?? { widgets: [1] }).widgets).toHaveLength(1);
   });
 
   it("a host's refusal names each field by its label, and the widget too when there are several", async () => {
@@ -204,6 +322,31 @@ describe('the whole-asset editor', () => {
     await until(() => document.querySelector('.wn-asset__top'));
     const named = await until(() => document.querySelector('.wn-editor-refusal__problem')?.textContent.includes('Title') && document.querySelector('.wn-editor-refusal__problem'));
     expect(named.textContent.trim()).toBe('Card › Title: needs a value');
+  });
+
+  it('an entry pinned to an older version is named by its installed module, not its URL', async () => {
+    const content = {
+      widgets: [
+        stepper('root', { config: { steps: [{ slot: 'a' }] }, slots: [{ slotId: 'a', childWidgetId: 'c1', label: 'One' }] }),
+        { widgetId: 'c1', module: { url: OLD_CARD, integrity: 'x' }, configVersion: 2, config: { title: 'x', audience: 'learner' } },
+      ],
+    };
+    mount(content);
+    const filled = await until(() => document.querySelector('.wn-slot--filled .wn-slot__holds'));
+    await wait(60);
+    expect(filled.textContent.trim()).toBe('Holds: Card');
+  });
+
+  it('a missing required field is listed by its own label and focused', async () => {
+    const { editor } = mount({ widgets: [{ widgetId: 'only', module: { url: CARD, integrity: 'x' }, configVersion: 2, config: { title: 'T' } }] });
+    await until(() => document.querySelector('[data-wn-pointer="/audience"] .wn-control'));
+    const verdict = await editor.value.check();
+    expect(verdict).toMatchObject({ ok: false, reason: 'invalid-here', pointer: '/widgets/0/config/audience' });
+    await wait(60);
+    const listed = [...document.querySelectorAll('.wn-editor-refusal__problem')].map((b) => b.textContent.trim());
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toBe('Audience: Audience is required.');
+    expect(document.activeElement).toBe(document.querySelector('[data-wn-pointer="/audience"] .wn-control'));
   });
 
   it('a document with two top-level widgets opens on a list of them', async () => {

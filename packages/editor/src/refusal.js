@@ -27,9 +27,10 @@ export const EDITOR_REASONS = Object.freeze({
  * One sentence per reason the editor refuses for itself. Each says that nothing was saved.
  *
  * @param {string} reason
+ * @param {{widget?: string}} [about] the widget the refusal is about, by the name the author sees
  * @returns {string}
  */
-export function editorSentence(reason) {
+export function editorSentence(reason, about = {}) {
   switch (reason) {
     case EDITOR_REASONS.notOpen:
       return 'The settings are not open yet, so there is nothing to save. Nothing was saved.';
@@ -40,6 +41,7 @@ export function editorSentence(reason) {
     case EDITOR_REASONS.invalidHere:
       return 'Some fields are not valid. Nothing was saved. Fix the fields listed here, then try again.';
     case EDITOR_REASONS.typeFailed:
+      if (about.widget) return `The widget “${about.widget}” could not be loaded, so its settings cannot be checked. Nothing was saved.`;
       return 'One of the widgets in this content could not be loaded, so its settings cannot be checked. Nothing was saved.';
     case EDITOR_REASONS.policies:
       return 'A container needs a Scoring and a Skipped choice under Children. Nothing was saved.';

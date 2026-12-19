@@ -104,6 +104,10 @@ export const CHROME_EN = Object.freeze({
   'studio.children.aspect.attempted': 'attempted',
   'studio.children.aspect.responded': 'responded to',
   'studio.children.aspect.complete': 'complete',
+  'studio.children.unplaced': 'Not placed yet',
+  'studio.children.unplaced.note':
+    'These widgets belong to this container, but its settings do not place them, so learners never see them. This happens after an update to the container. Place each one, or remove it.',
+  'studio.children.unplaced.place': 'Place',
   'studio.asset.label': 'Label',
   'studio.asset.top': 'Widgets in this content',
   'studio.asset.open': 'Open',
@@ -116,6 +120,7 @@ export const CHROME_EN = Object.freeze({
   'studio.slot.holds': 'Holds: {name}',
   'studio.slot.missing': 'This place points at a widget that is not in this content.',
   'studio.slot.failed': 'This widget could not be loaded, so its settings cannot be shown.',
+  'studio.slot.addFailed': '{name} could not be loaded, so it was not added. Try again, or choose another widget.',
   'studio.slot.open': 'Open {name}',
   'studio.slot.remove': 'Remove',
   'studio.slot.confirm.question': 'Remove this widget and everything in it?',

@@ -411,5 +411,213 @@
         ]
       }
     ]
+  },
+  {
+    "description": "a slot field is recorded only where properties and items reach it from the root",
+    "tests": [
+      {
+        "description": "a slot field in $defs, reached through $ref",
+        "requirement": ["FORM-058"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "$defs": {
+            "place": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.feature",
+                "field": "slot"
+              }
+            }
+          },
+          "properties": {
+            "feature": {
+              "$ref": "#/$defs/place"
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/$defs/place/x-grout/field"
+          },
+          {
+            "pointer": "/properties/feature/$ref"
+          }
+        ]
+      },
+      {
+        "description": "a slot field inside an allOf branch",
+        "requirement": ["FORM-058"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "feature": {
+              "allOf": [
+                {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.feature",
+                    "field": "slot"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/feature/allOf/0/x-grout/field"
+          }
+        ]
+      },
+      {
+        "description": "a slot field under a property named like an array index",
+        "requirement": ["FORM-058"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "1": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.place",
+                "field": "slot"
+              }
+            },
+            "0": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.place",
+                "field": "slot"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/1/x-grout/field"
+          },
+          {
+            "pointer": "/properties/0/x-grout/field"
+          }
+        ]
+      },
+      {
+        "description": "a $ref from another property to a slot field",
+        "requirement": ["FORM-058"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "$ref": "#/properties/b"
+            },
+            "b": {
+              "type": "string",
+              "minLength": 1,
+              "x-grout": {
+                "label": "w.b",
+                "field": "slot"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/$ref"
+          }
+        ]
+      },
+      {
+        "description": "a $ref to an object holding a slot field",
+        "requirement": ["FORM-058"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "copy": {
+              "$ref": "#/properties/main"
+            },
+            "main": {
+              "type": "object",
+              "x-grout": {
+                "label": "w.main",
+                "field": "group"
+              },
+              "additionalProperties": false,
+              "properties": {
+                "place": {
+                  "type": "string",
+                  "minLength": 1,
+                  "x-grout": {
+                    "label": "w.b",
+                    "field": "slot"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/copy/$ref"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "slot fields come in form order however the order value is written",
+    "tests": [
+      {
+        "description": "an order written as a whole-number float counts as that integer",
+        "requirement": ["FORM-058", "FORM-012"],
+        "schema": {
+          "configVersion": 2,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "later": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.later",
+                "field": "slot",
+                "order": 20
+              }
+            },
+            "sooner": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.sooner",
+                "field": "slot",
+                "order": 10.0
+              }
+            }
+          }
+        },
+        "valid": true,
+        "slotFields": [
+          {
+            "pattern": "/sooner",
+            "containers": true
+          },
+          {
+            "pattern": "/later",
+            "containers": true
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -199,6 +199,12 @@ class ContentComposer
     {
         return DB::transaction(function () use ($content) {
             $fresh = ContentInstance::whereKey($content->getKey())->firstOrFail();
+            // Discarding goes back to the published copy. Content never published has none, and
+            // discarding its draft would leave it with no widgets and nothing to add one with.
+            if ($fresh->hasDraft() && $fresh->widgets === []) {
+                return self::refused([self::problem('host:never-published', '',
+                    'This content has never been published, so there is no published copy to go back to. The draft was kept.')]);
+            }
             if ($fresh->hasDraft()) {
                 $fresh->discardDraft();
                 $fresh->save();
@@ -231,7 +237,7 @@ class ContentComposer
             $widgets = $fresh->authoringWidgets();
             $problems = $this->problems($widgets);
             if ($problems === []) {
-                $problems = $this->settingsProblems($widgets, true);
+                $problems = $this->settingsProblems($widgets, true, $fresh->authoringMetadata());
             }
             if ($problems !== []) {
                 return self::refused($problems);
@@ -268,7 +274,7 @@ class ContentComposer
         return DB::transaction(function () use ($content, $widgets, $metadata) {
             $fresh = ContentInstance::whereKey($content->getKey())->firstOrFail();
 
-            $problems = $this->check($widgets);
+            $problems = $this->check($widgets, $metadata);
             if ($problems !== []) {
                 return self::refused($problems);
             }
@@ -285,16 +291,17 @@ class ContentComposer
      * entry's settings. Empty when a save would be accepted.
      *
      * @param  list<array<string, mixed>>  $widgets
+     * @param  stdClass|null  $metadata  the document's metadata, which asset-ref fields check against
      * @return list<array<string, mixed>>
      *
      * @throws ContentCheckFailed the structure check could not run
      * @throws PublishUnavailable a settings check could not run
      */
-    public function check(array $widgets): array
+    public function check(array $widgets, ?stdClass $metadata = null): array
     {
         $problems = $this->problems($widgets);
 
-        return $problems !== [] ? $problems : $this->settingsProblems($widgets, false);
+        return $problems !== [] ? $problems : $this->settingsProblems($widgets, false, $metadata);
     }
 
     /**
@@ -486,11 +493,12 @@ class ContentComposer
      * a publish gate only.
      *
      * @param  list<array<string, mixed>>  $widgets
+     * @param  stdClass|null  $metadata  the document's metadata, which asset-ref fields check against
      * @return list<array<string, mixed>>
      *
      * @throws PublishUnavailable
      */
-    private function settingsProblems(array $widgets, bool $publishing): array
+    private function settingsProblems(array $widgets, bool $publishing, ?stdClass $metadata): array
     {
         $resolver = app(ModuleResolver::class);
         $problems = [];
@@ -522,7 +530,7 @@ class ContentComposer
             }
 
             try {
-                $verdict = $this->check->check($entry['config'], $this->files->verifiedBytes($formSchema));
+                $verdict = $this->check->check($entry['config'], $this->files->verifiedBytes($formSchema), $metadata);
             } catch (RuntimeException $e) { // a ContentCheckFailed, or bytes that no longer match their install record
                 throw new PublishUnavailable($e->getMessage(), previous: $e);
             }

@@ -4,8 +4,8 @@
 //
 // THE ONE INVARIANT IT KEEPS: a container entry's `slots` follow its config (ENVELOPE-048).
 // After any config change the editor calls `syncSlots`, which reorders the slots to the order
-// the config places them in, drops slots the config no longer places together with every widget
-// under them, and rewrites "Require answers to continue" gates for the new order. Custom gates
+// the config places them in, drops slots the config placed before the change and no longer places
+// together with every widget under them, and rewrites "Require answers to continue" gates for the new order. Custom gates
 // are left exactly as they were.
 
 import { slotIdsIn } from '@webnubs/form-schema/slot-fields';
@@ -115,20 +115,30 @@ export function clearSlot(content, parentId, slotId) {
 }
 
 /**
- * Bring a container's slots in line with its config (ENVELOPE-048).
+ * Bring a container's slots in line with its config (ENVELOPE-048). Only a slot the previous
+ * config placed and the new one does not is dropped, with its widget tree. A slot no config ever
+ * placed (a container migrated from a revision that kept its children only in `slots`) is kept,
+ * after the placed ones, so an edit never deletes children the author has not seen; the host's
+ * check names it until it is placed.
  *
  * @param {Content} content
  * @param {string} parentId
  * @param {ReadonlyArray<SlotField>} slotFields
+ * @param {object} [previousConfig] the config before this change; without it nothing is dropped
  * @returns {Content}
  */
-export function syncSlots(content, parentId, slotFields) {
+export function syncSlots(content, parentId, slotFields, previousConfig) {
   const parent = content.widgets.find((entry) => entry.widgetId === parentId);
   if (!parent || slotFields.length === 0) return content;
   const existing = Array.isArray(parent.slots) ? parent.slots : [];
-  const placed = [...new Set(slotIdsIn(parent.config, slotFields).map((found) => found.slotId))];
-  const kept = placed.map((id) => existing.find((slot) => slot.slotId === id)).filter(Boolean);
-  const dropped = existing.filter((slot) => !placed.includes(slot.slotId));
+  const idsIn = (config) => [...new Set(slotIdsIn(config, slotFields).map((found) => found.slotId))];
+  const placed = idsIn(parent.config);
+  const wasPlaced = new Set(previousConfig === undefined ? [] : idsIn(previousConfig));
+  const kept = [
+    ...placed.map((id) => existing.find((slot) => slot.slotId === id)).filter(Boolean),
+    ...existing.filter((slot) => !placed.includes(slot.slotId) && !wasPlaced.has(slot.slotId)),
+  ];
+  const dropped = existing.filter((slot) => !placed.includes(slot.slotId) && wasPlaced.has(slot.slotId));
   const before = existing.map((slot) => slot.slotId);
   const after = kept.map((slot) => slot.slotId);
   if (dropped.length === 0 && JSON.stringify(before) === JSON.stringify(after)) return content;
@@ -141,6 +151,71 @@ export function syncSlots(content, parentId, slotFields) {
   });
   for (const slot of dropped) next = removeTree(next, slot.childWidgetId);
   return next;
+}
+
+/**
+ * The slots of a container that its config does not place: after a migration from a revision
+ * that kept children only in `slots`, every one. The author places or removes each.
+ *
+ * @param {Content} content
+ * @param {string} parentId
+ * @param {ReadonlyArray<SlotField>} slotFields
+ * @returns {any[]}
+ */
+export function unplacedSlots(content, parentId, slotFields) {
+  const parent = content.widgets.find((entry) => entry.widgetId === parentId);
+  if (!parent || slotFields.length === 0) return [];
+  const placed = new Set(slotIdsIn(parent.config, slotFields).map((found) => found.slotId));
+  return (Array.isArray(parent.slots) ? parent.slots : []).filter((slot) => !placed.has(slot.slotId));
+}
+
+/**
+ * Place a slot the config does not place yet: in the first slot field that can take it, either
+ * a single field that is empty (`/feature`) or a new last item of a repeat whose items hold the
+ * slot field directly (`/steps/<each>/slot`; the item gets only that key, and the form asks for
+ * the rest). The slots are then put in config order. Null when no field can take it, as for a
+ * slot field nested two repeats deep.
+ *
+ * @param {Content} content
+ * @param {string} parentId
+ * @param {ReadonlyArray<SlotField>} slotFields
+ * @param {string} slotId
+ * @returns {Content | null}
+ */
+export function placeSlot(content, parentId, slotFields, slotId) {
+  const parent = content.widgets.find((entry) => entry.widgetId === parentId);
+  if (!parent) return null;
+  const config = clone(parent.config ?? {});
+  const unescape = (token) => token.replaceAll('~1', '/').replaceAll('~0', '~');
+  const objectAt = (tokens) => {
+    let node = config;
+    for (const token of tokens) {
+      if (node === null || typeof node !== 'object' || Array.isArray(node)) return null;
+      if (!Object.hasOwn(node, token)) node[token] = {};
+      node = node[token];
+    }
+    return node !== null && typeof node === 'object' && !Array.isArray(node) ? node : null;
+  };
+  for (const field of slotFields) {
+    const tokens = field.pattern.split('/').slice(1).map(unescape);
+    const stars = tokens.filter((token) => token === '*').length;
+    if (stars === 0) {
+      const holder = objectAt(tokens.slice(0, -1));
+      const key = tokens.at(-1);
+      if (holder !== null && (holder[key] === undefined || holder[key] === '')) {
+        holder[key] = slotId;
+        return syncSlots(setConfig(content, parentId, config, parent.configVersion), parentId, slotFields, parent.config);
+      }
+    } else if (stars === 1 && tokens.at(-2) === '*') {
+      const holder = objectAt(tokens.slice(0, -3));
+      const listKey = tokens.at(-3);
+      if (holder !== null && listKey !== undefined && (holder[listKey] === undefined || Array.isArray(holder[listKey]))) {
+        holder[listKey] = [...(holder[listKey] ?? []), { [tokens.at(-1)]: slotId }];
+        return syncSlots(setConfig(content, parentId, config, parent.configVersion), parentId, slotFields, parent.config);
+      }
+    }
+  }
+  return null;
 }
 
 /** @param {Content} content @param {string} parentId @param {string} slotId @param {string} label */

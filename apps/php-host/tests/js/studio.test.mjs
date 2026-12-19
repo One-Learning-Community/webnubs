@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-import { publishContent, saveContent } from '../../resources/studio/save.js';
+import { discardContent, publishContent, saveContent } from '../../resources/studio/save.js';
 import { saveTheme } from '../../resources/studio/theme-save.js';
 
 const TARGET = Object.freeze({ url: '/author/content/c/widgets/w', csrfToken: 'token-123' });
@@ -245,4 +245,21 @@ test("publishContent passes the host's refusal through, and never throws", async
     reason: 'transport',
     status: 503,
   });
+});
+
+// discardContent --------------------------------------------------------------------------
+
+test('discardContent posts {} with the token, answers ok for a 200 {ok: true}, and never throws', async () => {
+  const fetchImpl = fakeFetch(() => response(200, { ok: true }));
+  assert.deepEqual(await discardContent(fetchImpl, { url: '/d', csrfToken: 't' }), { ok: true });
+  const [{ url, init }] = fetchImpl.calls;
+  assert.equal(url, '/d');
+  assert.equal(init.method, 'POST');
+  assert.equal(init.body, '{}');
+  assert.equal(init.headers['X-CSRF-TOKEN'], 't');
+
+  const rejecting = async () => {
+    throw new TypeError('Failed to fetch');
+  };
+  assert.deepEqual(await discardContent(rejecting, { url: '/d', csrfToken: 't' }), { ok: false, reason: 'transport', status: null });
 });

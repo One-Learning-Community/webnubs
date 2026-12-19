@@ -27,11 +27,13 @@ readonly class ContentCheck
     /**
      * @param  mixed  $config  the edited config, as decoded in object mode (so `{}` stays `{}`)
      * @param  string  $schemaText  the form schema's bytes, verified against the install record
+     * @param  object|null  $metadata  the document's metadata, where an asset-ref field finds its
+     *                                 attribution (FORM-025); without it every asset is unattributed
      * @return array{needsAttention: list<array{pointer: string}>, valid: bool, errors: list<array{pointer: string, keyword: string, message: string}>}
      *
      * @throws ContentCheckFailed
      */
-    public function check(mixed $config, string $schemaText): array
+    public function check(mixed $config, string $schemaText, ?object $metadata = null): array
     {
         try {
             $schema = json_decode($schemaText, false, 512, JSON_THROW_ON_ERROR);
@@ -42,7 +44,7 @@ readonly class ContentCheck
             throw new ContentCheckFailed("The server's content check could not run, so nothing was saved: the form schema is not a JSON object.");
         }
 
-        $verdict = $this->settings->check($config, $schema);
+        $verdict = $this->settings->check($config, $schema, $metadata);
 
         return [
             'needsAttention' => array_map(fn (NeedsAttentionEntry $e) => ['pointer' => $e->pointer], $this->needsAttention->derive($config, $schema)),

@@ -374,6 +374,42 @@ describe('the author page', () => {
     }
   });
 
+  it('G: Discard draft asks first, then drops the saved draft and reopens on the published content', async () => {
+    const t = await open();
+    try {
+      const marker = `Discard me ${Date.now()}`;
+      const published = (await storedEntry()).config.stem;
+      const stem = await openAuthorPage(t);
+      await stem.fill(marker);
+      await stem.blur();
+      await Promise.all([
+        t.page.waitForResponse((r) => r.request().method() === 'PUT' && new URL(r.url()).pathname === AUTHOR_PATH),
+        t.page.getByRole('button', { name: 'Save draft' }).click(),
+      ]);
+
+      await t.page.getByRole('button', { name: 'Discard draft' }).click();
+      // Asks first: nothing is sent until the author confirms.
+      const keep = t.page.getByRole('button', { name: 'Keep the draft' });
+      await keep.waitFor({ timeout: 5000 });
+      await keep.click();
+      await t.page.getByRole('button', { name: 'Discard draft' }).click();
+      // The page reloads itself after a discard; wait for that load rather than racing it.
+      const [post] = await Promise.all([
+        t.page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === `${AUTHOR_PATH}/discard`),
+        t.page.waitForEvent('load'),
+        t.page.getByRole('button', { name: 'Discard it' }).click(),
+      ]);
+      assert.equal(post.status(), 200);
+      const reopened = t.page.getByRole('textbox', { name: MCQ_CATALOG['mcq.stem.label'], exact: true });
+      await reopened.waitFor({ state: 'visible', timeout: 15000 });
+      assert.equal(await reopened.inputValue(), published, 'the page reopens on the published content');
+      assert.equal(await t.page.getByRole('button', { name: 'Discard draft' }).count(), 0, 'no draft, no Discard');
+      assert.deepEqual(t.errors, [], 'console errors');
+    } finally {
+      await t.close();
+    }
+  });
+
   it('E: the author page is exactly as CSP-strict as the content page, and nothing violated it', async () => {
     const t = await open();
     try {

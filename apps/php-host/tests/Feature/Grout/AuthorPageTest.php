@@ -152,7 +152,7 @@ class AuthorPageTest extends TestCase
     {
         $data = $this->authorData($this->get('/author/content/unit-review')->assertOk()->getContent());
 
-        $this->assertSame(['title', 'content', 'widgetTypes', 'locale', 'preview', 'save', 'publish', 'widgetTypeUrl', 'contentUrl'], array_keys(get_object_vars($data)));
+        $this->assertSame(['title', 'content', 'widgetTypes', 'locale', 'preview', 'save', 'publish', 'discard', 'hasDraft', 'widgetTypeUrl', 'contentUrl'], array_keys(get_object_vars($data)));
         $this->assertSame('Unit review', $data->title);
         $this->assertSame(['widgets'], array_keys(get_object_vars($data->content)));
         // The stored entries, each module stored as a bare path pinned to the installed version's {url, integrity}.
@@ -169,6 +169,8 @@ class AuthorPageTest extends TestCase
         $this->assertSame('en', $data->locale);
         $this->assertEquals((object) ['url' => url('/author/content/unit-review'), 'csrfToken' => session()->token()], $data->save);
         $this->assertEquals((object) ['url' => url('/author/content/unit-review/publish')], $data->publish);
+        $this->assertEquals((object) ['url' => url('/author/content/unit-review/discard')], $data->discard);
+        $this->assertFalse($data->hasDraft);
         $this->assertSame(url('/author/widget-type'), $data->widgetTypeUrl);
         $this->assertSame(url('/content/unit-review'), $data->contentUrl);
     }
@@ -238,6 +240,22 @@ class AuthorPageTest extends TestCase
         $this->assertSame('in-the-draft', $data->content->widgets[0]->widgetId);
         $this->assertEquals((object) ['assets' => []], $data->content->metadata);
         $this->assertStringContainsString('unpublished changes', $this->get(self::MCQ_PAGE)->getContent());
+        $this->assertTrue($data->hasDraft);
+        $this->assertEquals((object) ['url' => url('/author/content/photosynthesis-demo/discard')], $data->discard);
+    }
+
+    #[Test]
+    public function content_never_published_offers_no_discard_since_there_is_nothing_to_go_back_to(): void
+    {
+        // Discarding its draft would leave content with no widgets and nothing on the page to add one.
+        $content = ContentInstance::create(['public_id' => 'never-published', 'title' => 'New', 'schema_version' => 1, 'widgets' => []]);
+        $content->writeDraft(ContentInstance::where('public_id', 'photosynthesis-demo')->sole()->widgets);
+        $content->save();
+
+        $data = $this->authorData($this->get('/author/content/never-published')->assertOk()->getContent());
+
+        $this->assertTrue($data->hasDraft);
+        $this->assertNull($data->discard);
     }
 
     #[Test]

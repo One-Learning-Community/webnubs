@@ -45,9 +45,11 @@ export default defineComponent({
 
     function commit() {
       const formSchema = bundle.value.formSchema;
+      // Read before the change: only a slot this config placed may be dropped by the sync.
+      const previous = plain(entry()?.config ?? {});
       asset.update((doc) => asset.ops.setConfig(doc, props.widgetId, current, formSchema.configVersion, themed ? tokens : undefined));
       const fields = slotFieldsOf(formSchema);
-      if (fields.length > 0) asset.update((doc) => asset.ops.syncSlots(doc, props.widgetId, fields));
+      if (fields.length > 0) asset.update((doc) => asset.ops.syncSlots(doc, props.widgetId, fields, previous));
     }
 
     return () => {

@@ -72,7 +72,7 @@ final class SlotFields
                     return;
                 }
             }
-            if (is_array($value) && array_is_list($value)) {
+            if (is_array($value)) {
                 $next = array_values(array_filter($live, fn (array $path) => $path[$depth] === '*'));
                 if ($next !== []) {
                     foreach ($value as $index => $item) {
@@ -82,7 +82,7 @@ final class SlotFields
 
                 return;
             }
-            if (! is_array($value)) {
+            if (! is_object($value)) {
                 return;
             }
             $keys = [];
@@ -92,14 +92,16 @@ final class SlotFields
                 }
             }
             foreach ($keys as $key) {
-                if (! array_key_exists($key, $value)) {
+                if (! property_exists($value, $key)) {
                     continue;
                 }
-                $walk($value[$key], $depth + 1, $pointer.'/'.self::escape($key),
+                $walk($value->{$key}, $depth + 1, $pointer.'/'.self::escape($key),
                     array_values(array_filter($live, fn (array $path) => $path[$depth] === $key)));
             }
         };
-        $walk(self::plain($config), 0, '', $paths);
+        // Object mode, so a JSON object keyed "0", "1"… stays an object and `*` matches arrays only,
+        // as in JavaScript. An array-mode decoded config cannot tell those apart; it is re-read.
+        $walk(self::objects($config), 0, '', $paths);
 
         return $ids;
     }
@@ -115,11 +117,33 @@ final class SlotFields
         $index = 0;
         foreach ($properties as $key => $sub) {
             $order = is_array($sub) && is_array($sub['x-grout'] ?? null) ? ($sub['x-grout']['order'] ?? null) : null;
-            $decorated[] = ['key' => (string) $key, 'index' => $index++, 'order' => is_int($order) ? $order : PHP_INT_MAX];
+            $decorated[] = ['key' => (string) $key, 'index' => $index++, 'order' => self::orderOf($order)];
         }
         usort($decorated, fn ($a, $b) => $a['order'] === $b['order'] ? $a['index'] <=> $b['index'] : $a['order'] <=> $b['order']);
 
         return array_column($decorated, 'key');
+    }
+
+    /**
+     * An `x-grout.order` as JavaScript reads it: an integer, including one written `10.0` (which
+     * array-mode decoding keeps as a float); anything else sorts after every ordered field.
+     */
+    private static function orderOf(mixed $order): int
+    {
+        if (is_int($order)) {
+            return $order;
+        }
+        if (is_float($order) && is_finite($order) && floor($order) === $order && abs($order) < PHP_INT_MAX) {
+            return (int) $order;
+        }
+
+        return PHP_INT_MAX;
+    }
+
+    /** A decoded JSON value in object mode: JSON objects as stdClass, arrays as lists. */
+    private static function objects(mixed $value): mixed
+    {
+        return is_array($value) ? json_decode(json_encode($value)) : $value;
     }
 
     /** Decoded JSON objects become arrays, so both decodings of one document walk the same. */

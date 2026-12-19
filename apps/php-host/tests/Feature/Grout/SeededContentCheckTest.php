@@ -61,7 +61,7 @@ class SeededContentCheckTest extends TestCase
 
         $checked = 0;
         foreach (ContentInstance::orderBy('id')->get() as $content) {
-            $problems = app(ContentComposer::class)->check($content->widgets);
+            $problems = app(ContentComposer::class)->check($content->widgets, $content->metadata);
             $this->assertSame([], $problems, "{$content->public_id}: ".json_encode($problems, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
             $checked++;
         }

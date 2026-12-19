@@ -252,7 +252,29 @@ function findKeywordProblems(document) {
   // carries, and none of them was checked. So a reference must land where the walk went:
   // the root or a subschema position, named by a JSON Pointer. Anything else is refused at
   // the `$ref` (FORM-048).
+  // FORM-058: slot fields are recorded where properties and items reach them, so a `$ref` that
+  // lands on one, or on a subschema holding one, would show a slot field no host records.
+  const slotsAt = [...subschemaObjects]
+    .filter(([, schema]) => {
+      const annotation = Object.hasOwn(schema, 'x-grout') ? schema['x-grout'] : undefined;
+      return annotation !== null && typeof annotation === 'object' && annotation.field === 'slot';
+    })
+    .map(([pointer]) => pointer);
   for (const { at, ref, holder } of refs) {
+    const target = refTarget(ref);
+    if (
+      landsOnSubschema(ref, subschemaAt) &&
+      slotsAt.some((slot) => target === '' || slot === target || slot.startsWith(`${target}/`))
+    ) {
+      problems.push({
+        instancePath: at,
+        message:
+          `This $ref (${JSON.stringify(ref)}) reaches a slot field (FORM-058). A slot field is ` +
+          'recorded at install only where properties and items reach it, so one reached ' +
+          'through a $ref would never be recorded, and content using it could not be saved. ' +
+          'Write the slot field out where it is used.',
+      });
+    }
     if (landsOnSubschema(ref, subschemaAt)) {
       if (refLoopsBack(holder, subschemaObjects)) {
         problems.push({
@@ -284,6 +306,27 @@ function findKeywordProblems(document) {
  * @param {unknown} ref
  * @param {Set<string>} subschemaAt RFC 6901 pointers, as the walk wrote them
  */
+/** A property name JavaScript iterates by number, ahead of the rest, whatever its place. */
+const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
+
+/**
+ * Whether a subschema pointer is one slot-fields.js walks to: `properties/<key>` and `items`
+ * steps from the root, nothing else (FORM-058). A key named like an array index is refused
+ * too: JavaScript would list it before every other key, and a host in another language in
+ * the order written, so the two would read slot ids in different orders.
+ *
+ * @param {string} pointer
+ */
+function recordedAt(pointer) {
+  const tokens = pointer.split('/').slice(1);
+  for (let i = 0; i < tokens.length; ) {
+    if (tokens[i] === 'properties' && i + 1 < tokens.length && !ARRAY_INDEX.test(tokens[i + 1])) i += 2;
+    else if (tokens[i] === 'items') i += 1;
+    else return false;
+  }
+  return true;
+}
+
 /**
  * FORM-056 and FORM-059: what the annotation says that the meta-schema cannot see, because
  * it needs the subschema around the annotation. A slot field holds a slot id, so it is a
@@ -298,6 +341,17 @@ function fieldShapeProblems(schema, pointer) {
   if (annotation === null || typeof annotation !== 'object' || Array.isArray(annotation)) return [];
   /** @type {Array<{instancePath: string, message: string}>} */
   const problems = [];
+  if (annotation.field === 'slot' && !recordedAt(pointer)) {
+    problems.push({
+      instancePath: `${pointer}/x-grout/field`,
+      message:
+        'A slot field must be reached from the root through properties and items alone, under ' +
+        'property names that are not array indexes like "0", where a host records it at install ' +
+        '(FORM-058). One inside $defs, an allOf or any other applicator is never recorded, so ' +
+        'content using it could not be saved. Move it into properties or items, and rename ' +
+        'any numeric property on the way.',
+    });
+  }
   if (annotation.field === 'slot' && schema.type !== 'string') {
     problems.push({
       instancePath: `${pointer}/type`,
@@ -411,14 +465,8 @@ function refLoopsBack(holder, subschemas) {
 }
 
 function landsOnSubschema(ref, subschemaAt) {
-  if (typeof ref !== 'string' || !ref.startsWith('#')) return false;
-  let fragment;
-  try {
-    fragment = decodeURIComponent(ref.slice(1));
-  } catch {
-    return false;
-  }
-  return fragment === '' || subschemaAt.has(fragment);
+  const fragment = refTarget(ref);
+  return fragment !== undefined && (fragment === '' || subschemaAt.has(fragment));
 }
 
 /**

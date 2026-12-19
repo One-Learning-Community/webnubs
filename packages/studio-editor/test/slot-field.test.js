@@ -89,6 +89,23 @@ describe('the slot field', () => {
     expect(document.querySelector('.inline-child').textContent).toBe('settings of s-mcq');
   });
 
+  it('Add of a widget that cannot be loaded says so on the slot, naming the widget, and writes nothing', async () => {
+    const host = fakeHost();
+    host.create = vi.fn(async () => '');
+    const { changes } = mount({}, host);
+    await settle();
+    const select = document.querySelector('.wn-slot__select');
+    select.value = 'mcq';
+    select.dispatchEvent(new Event('change'));
+    await settle();
+    document.querySelector('.wn-slot__choose button').click();
+    await settle();
+    expect(changes.some((c) => c.pointer === '/feature' && c.value !== '')).toBe(false);
+    const note = document.querySelector('.wn-slot__failed');
+    expect(note.getAttribute('role')).toBe('alert');
+    expect(note.textContent).toBe('Multiple choice could not be loaded, so it was not added. Try again, or choose another widget.');
+  });
+
   it('Remove asks first, then clears the child and empties the field', async () => {
     const host = fakeHost({ 's-1': { label: 'Quiz', name: 'Multiple choice', container: false } });
     const { changes } = mount({ feature: 's-1' }, host);

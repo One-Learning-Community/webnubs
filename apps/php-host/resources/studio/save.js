@@ -97,6 +97,17 @@ function isRefusal(body) {
 }
 
 /**
+ * Discard the saved draft, so the content is its published copy again: one POST of `{}`, read
+ * as a publish is. Never throws.
+ *
+ * @param {typeof fetch} fetchImpl
+ * @param {{url: string, csrfToken: string}} target
+ */
+export function discardContent(fetchImpl, target) {
+  return publishContent(fetchImpl, target);
+}
+
+/**
  * Publish the saved draft: one POST of `{}`. Never throws, like saveContent.
  *
  * @param {typeof fetch} fetchImpl

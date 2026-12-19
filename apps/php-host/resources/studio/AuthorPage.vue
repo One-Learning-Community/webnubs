@@ -1,13 +1,14 @@
 <script>
 // The author page: one WebNubs editor on the whole content instance. Save keeps the draft;
-// Publish saves, then publishes the draft. The editor checks the document first; the server
+// Publish saves, then publishes the draft; Discard draft (once there is one, and after asking)
+// drops it and reopens the page on the published content. The editor checks the document first; the server
 // checks it again (structure, each container's agreement with its slots, every widget's
 // settings) and its refusals come back as `problems` the editor can open.
 
-import { defineComponent, ref } from 'vue';
+import { defineComponent, nextTick, ref } from 'vue';
 import WebNubsEditor from '@webnubs/editor';
 import '@webnubs/editor/style.css';
-import { publishContent, saveContent } from './save.js';
+import { discardContent, publishContent, saveContent } from './save.js';
 
 function hostSentence(outcome) {
   switch (outcome.reason) {
@@ -36,6 +37,11 @@ export default defineComponent({
     const editor = ref(null);
     const problems = ref(null);
     const status = ref('');
+    // Discard goes back to the published copy, so it is offered only when there is one.
+    const canDiscard = ref(data.hasDraft === true && data.discard !== null);
+    const confirming = ref(false);
+    const discardControl = ref(null);
+    const confirmControl = ref(null);
     let busy = false;
 
     const loadWidget = async (module) => {
@@ -60,6 +66,7 @@ export default defineComponent({
           return;
         }
         problems.value = null;
+        canDiscard.value = data.discard !== null;
         if (thenPublish) {
           const published = await publishContent(globalThis.fetch.bind(globalThis), { url: data.publish.url, csrfToken: data.save.csrfToken });
           if (!published.ok) {
@@ -72,6 +79,7 @@ export default defineComponent({
             problems.value = { message: sentence, problems: published.problems ?? [] };
             return;
           }
+          canDiscard.value = false;
           status.value = 'published';
           editor.value.announce('Content published.');
         } else {
@@ -83,7 +91,54 @@ export default defineComponent({
       }
     }
 
-    return { data, editor, problems, status, loadWidget, save };
+    async function askDiscard() {
+      confirming.value = true;
+      await nextTick();
+      confirmControl.value?.focus();
+    }
+
+    async function keepDraft() {
+      confirming.value = false;
+      await nextTick();
+      discardControl.value?.focus();
+    }
+
+    async function discard() {
+      if (busy) return;
+      busy = true;
+      try {
+        const outcome = await discardContent(globalThis.fetch.bind(globalThis), { url: data.discard.url, csrfToken: data.save.csrfToken });
+        if (!outcome.ok) {
+          confirming.value = false;
+          const sentence =
+            outcome.status === null || outcome.status === undefined
+              ? 'The server could not be reached. The draft was not discarded.'
+              : `Discarding failed: the server answered with status ${outcome.status}. The draft was not discarded.`;
+          problems.value = { message: outcome.message ?? sentence, problems: outcome.problems ?? [] };
+          return;
+        }
+        // The editor reads its content once; a fresh page opens it on the published copy.
+        location.reload();
+      } finally {
+        busy = false;
+      }
+    }
+
+    return {
+      data,
+      editor,
+      problems,
+      status,
+      canDiscard,
+      confirming,
+      discardControl,
+      confirmControl,
+      loadWidget,
+      save,
+      askDiscard,
+      keepDraft,
+      discard,
+    };
   },
 });
 </script>
@@ -103,6 +158,14 @@ export default defineComponent({
         <div class="grout-author__publish">
           <button type="button" class="wn-button" @click="save(false)">Save draft</button>
           <button type="button" class="wn-button wn-button--publish" @click="save(true)">Publish content</button>
+          <button v-if="canDiscard && !confirming" ref="discardControl" type="button" class="wn-button" @click="askDiscard">
+            Discard draft
+          </button>
+          <span v-if="canDiscard && confirming" class="grout-author__confirm" @keydown.esc.stop="keepDraft">
+            <span>Discard the draft? Every change since the last publish is lost.</span>
+            <button ref="confirmControl" type="button" class="wn-button wn-button--danger" @click="discard">Discard it</button>
+            <button type="button" class="wn-button" @click="keepDraft">Keep the draft</button>
+          </span>
           <p v-if="status === 'saved'" class="grout-author__published">Draft saved.</p>
           <p v-if="status === 'published'" class="grout-author__published">
             Published. <a :href="data.contentUrl">View {{ data.title }}</a>
@@ -114,6 +177,14 @@ export default defineComponent({
 </template>
 
 <style>
+.grout-author__confirm {
+  display: flex;
+  margin-block-start: var(--wn-space-sm, 0.5rem);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wn-space-sm, 0.5rem);
+}
+
 .grout-author__publish {
   max-inline-size: var(--wn-form-max-inline-size, 40rem);
   margin-inline: auto;

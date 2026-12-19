@@ -6,6 +6,7 @@ use App\Grout\Authoring\AuthoringFiles;
 use App\Grout\Authoring\AuthoringViewerInputs;
 use App\Grout\Authoring\ContentComposer;
 use App\Grout\Authoring\EditorModuleReference;
+use App\Grout\Authoring\WidgetName;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
  * carries (the same value the page's `widgetTypes` lists) or, for an entry still stored as a
  * bare logical path, that path. The module travels as a query value because it is a URL.
  *
- * Answers `{module: {path, configVersion, customFieldTags, reference}, files: {formSchema,
+ * Answers `{module: {path, configVersion, customFieldTags, reference, name}, files: {formSchema,
  * catalog, migrations}, tokens}`: the installed facts, same-origin digest-bearing URLs for the
  * authoring files (upgrade steps are loaded as code, so never another origin), and the Theme
  * section's inputs, or null when the widget declares no tokens. 404 for a module that is not
@@ -58,6 +59,8 @@ class WidgetTypeController extends Controller
                 // AUTHORING-004: no element manifest installed is an empty set, never a permissive one.
                 'customFieldTags' => $module->custom_field_tags ?? [],
                 'reference' => $editorReference->for($module),
+                // Names an entry pinned to a version the page's widgetTypes does not list.
+                'name' => app(WidgetName::class)->of($module, app()->getLocale()),
             ],
             'files' => [
                 'formSchema' => $files->url($formSchema),

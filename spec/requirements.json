@@ -3048,7 +3048,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host installing a module MUST record its slot fields as pointer patterns into config, one per slot field in document order, with * standing for each array index on the way (for example /intermissions/*/slot), together with each field's accept and containers.",
+    "text": "A host installing a module MUST record its slot fields as pointer patterns into config, one per slot field in document order, with * standing for each array index on the way (for example /intermissions/*/slot), together with each field's accept and containers. A slot field counts only where the steps from the root to it are properties and items alone, and no property name on the way is an array index (0, or digits not starting with 0); a host MUST refuse to install a form schema with a slot field anywhere else, such as under $defs behind a $ref, in an allOf branch, or under a property named \"0\", and to install one with a $ref that lands on a slot field or on a subschema holding one.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
       "line": 1168
@@ -3064,7 +3064,7 @@
     "text": "A repeat's x-grout.sortBy, wherever present, MUST name a property of the repeat's item schema. An editor MUST keep the repeat's items in ascending order of that property, items without it last and ties in their existing order, and MUST NOT offer to reorder them by hand.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1184
+      "line": 1190
     }
   },
   {

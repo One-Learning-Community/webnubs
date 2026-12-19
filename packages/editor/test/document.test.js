@@ -211,6 +211,28 @@ test('localProblems drops a wrapper error on an ancestor of a listed pointer', (
   );
 });
 
+test('localProblems names a missing required property at its own pointer, not its object\'s', () => {
+  const verdict = {
+    valid: false,
+    errors: [
+      { instancePath: '', keyword: 'required', message: 'Instance does not have required property "stem".' },
+      { instancePath: '/options/0', keyword: 'required', message: 'Instance does not have required property "a/b".' },
+      { instancePath: '/options', message: 'Items did not match schema.' },
+    ],
+  };
+  const asked = [];
+  const messageFor = (pointer, value) => {
+    asked.push([pointer, value]);
+    return pointer === '/stem' ? 'Question needs a value.' : null;
+  };
+
+  assert.deepEqual(localProblems(verdict, { options: [{}] }, messageFor), [
+    { pointer: '/stem', message: 'Question needs a value.' },
+    { pointer: '/options/0/a~1b', message: 'Instance does not have required property "a/b".' },
+  ]);
+  assert.deepEqual(asked[0], ['/stem', undefined]);
+});
+
 test("withEntryConfig sets the entry's tokens when given, removes them for {}, and leaves them otherwise", () => {
   const content = { widgets: [{ widgetId: 'a', config: {}, configVersion: 1, tokens: { '--old': '1px' } }, { widgetId: 'b' }] };
 

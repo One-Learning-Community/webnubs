@@ -30,6 +30,8 @@ export default defineComponent({
     const chrome = field.editor.chrome;
     const chosen = ref('');
     const busy = ref(false);
+    // The name of a widget the host could not make, said on this slot until the next Add.
+    const failedName = ref('');
     const confirming = ref(false);
     const removeControl = ref(null);
     const confirmControl = ref(null);
@@ -47,10 +49,13 @@ export default defineComponent({
     async function add() {
       if (host === null || chosen.value === '' || busy.value) return;
       busy.value = true;
+      failedName.value = '';
       const release = holdSort();
+      const key = chosen.value;
       try {
-        const made = await host.create(field.pointer.value, chosen.value);
+        const made = await host.create(field.pointer.value, key);
         if (typeof made === 'string' && made !== '') field.onInput(made);
+        else failedName.value = types.value.find((t) => t.module === key)?.name ?? key;
       } finally {
         busy.value = false;
         chosen.value = '';
@@ -83,6 +88,7 @@ export default defineComponent({
       chrome,
       chosen,
       busy,
+      failedName,
       types,
       child,
       slotId,
@@ -137,6 +143,9 @@ export default defineComponent({
           {{ chrome('studio.slot.add') }}
         </button>
       </span>
+      <p v-if="failedName !== ''" class="wn-slot__note wn-slot__failed" role="alert">
+        {{ fill(chrome('studio.slot.addFailed'), { name: failedName }) }}
+      </p>
     </template>
   </FieldChrome>
 

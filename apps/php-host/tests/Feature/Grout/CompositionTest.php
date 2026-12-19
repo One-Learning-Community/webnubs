@@ -208,6 +208,19 @@ class CompositionTest extends TestCase
     }
 
     #[Test]
+    public function discard_refuses_content_never_published_and_keeps_its_draft(): void
+    {
+        $publicId = $this->createContent('Never published', self::MCQ);
+        $before = self::columns($publicId);
+
+        $answer = self::answer($this->op("/author/content/{$publicId}/discard")->assertOk());
+
+        $this->assertFalse($answer->ok);
+        $this->assertSame('host:never-published', $answer->rule);
+        $this->assertSame($before, self::columns($publicId), 'the draft is all there is, and it stays');
+    }
+
+    #[Test]
     public function a_new_mcq_needs_attention_and_publish_is_refused_naming_its_fields(): void
     {
         $publicId = $this->createContent('Pick the gas', self::MCQ);

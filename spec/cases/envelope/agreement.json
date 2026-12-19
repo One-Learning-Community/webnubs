@@ -826,6 +826,56 @@
             "code": "config-slot-unknown"
           }
         ]
+      },
+      {
+        "description": "a * in a slot-field pattern matches array items only, not an object keyed \"0\"",
+        "requirement": ["ENVELOPE-048"],
+        "envelope": {
+          "schemaVersion": 1,
+          "contentInstanceId": "instance-1",
+          "widgets": [
+            {
+              "widgetId": "st",
+              "configVersion": 2,
+              "config": {
+                "steps": {
+                  "0": {
+                    "slot": "s1"
+                  }
+                }
+              },
+              "module": {
+                "url": "https://cdn.example.test/stepper.js",
+                "integrity": "sha256-x"
+              },
+              "slots": [
+                {
+                  "slotId": "s1",
+                  "childWidgetId": "q1",
+                  "label": "Step"
+                }
+              ],
+              "aggregationPolicy": "mean",
+              "unattemptedChildPolicy": "exclude-from-denominator"
+            },
+            {
+              "widgetId": "q1",
+              "configVersion": 1,
+              "config": {},
+              "module": {
+                "url": "https://cdn.example.test/leaf.js",
+                "integrity": "sha256-x"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/widgets/0/slots/0",
+            "code": "config-slot-missing"
+          }
+        ]
       }
     ]
   },

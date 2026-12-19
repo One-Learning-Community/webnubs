@@ -13,8 +13,10 @@ import {
   setConfig,
   setLabel,
   setPolicies,
+  placeSlot,
   setRequireAnswers,
   syncSlots,
+  unplacedSlots,
 } from '../src/asset.js';
 import { requireAnswersGates } from '../src/gates.js';
 
@@ -105,9 +107,62 @@ describe('the asset model', () => {
     ({ content } = addStep(content, 'root', 'mcq'));
     const [first, second] = content.widgets[0].slots;
     const without = setConfig(content, 'root', { steps: [{ slot: second.slotId }] }, 2);
-    const synced = syncSlots(without, 'root', STEPS);
+    const synced = syncSlots(without, 'root', STEPS, content.widgets[0].config);
     expect(synced.widgets[0].slots.map((s) => s.slotId)).toEqual([second.slotId]);
     expect(synced.widgets.some((w) => w.widgetId === first.childWidgetId)).toBe(false);
+  });
+
+  it('a slot the config never placed survives a sync with its child (a container migrated from v1)', () => {
+    // Migration writes `steps: []` and cannot read the entry's slots, so after an upgrade every
+    // slot is unplaced. The first edit must not delete the author's children.
+    let { content } = addStep({ widgets: [stepper('root')] }, 'root', 'mcq');
+    ({ content } = addStep(content, 'root', 'mcq'));
+    const [first, second] = content.widgets[0].slots;
+    const migrated = setConfig(content, 'root', { steps: [] }, 2);
+    const edited = setConfig(migrated, 'root', { steps: [{ slot: '' }] }, 2);
+    const synced = syncSlots(edited, 'root', STEPS, migrated.widgets[0].config);
+    expect(synced.widgets[0].slots.map((s) => s.slotId)).toEqual([first.slotId, second.slotId]);
+    expect(synced.widgets.map((w) => w.widgetId)).toEqual(content.widgets.map((w) => w.widgetId));
+  });
+
+  it('names the slots no config places, and places one at the end of a repeat of slot fields', () => {
+    let { content } = addStep({ widgets: [stepper('root')] }, 'root', 'mcq');
+    ({ content } = addStep(content, 'root', 'mcq'));
+    const [a, b] = content.widgets[0].slots;
+    const migrated = setConfig(content, 'root', { steps: [{ slot: b.slotId }] }, 2);
+    expect(unplacedSlots(migrated, 'root', STEPS).map((slot) => slot.slotId)).toEqual([a.slotId]);
+
+    const placed = placeSlot(migrated, 'root', STEPS, a.slotId);
+    expect(placed.widgets[0].config.steps).toEqual([{ slot: b.slotId }, { slot: a.slotId }]);
+    expect(placed.widgets[0].slots.map((slot) => slot.slotId)).toEqual([b.slotId, a.slotId]);
+    expect(unplacedSlots(placed, 'root', STEPS)).toEqual([]);
+    expect(validateSlotAgreement(envelope(placed), fieldsFor).valid).toBe(true);
+  });
+
+  it('places a slot in an empty single slot field, and answers null where it cannot place one', () => {
+    const single = [{ pattern: '/feature', containers: true }];
+    const entry = { ...stepper('root'), config: {}, slots: [{ slotId: 's', childWidgetId: 'c', label: 'C' }] };
+    const content = { widgets: [entry, { widgetId: 'c', module: REF('mcq'), configVersion: 1, config: {} }] };
+    expect(placeSlot(content, 'root', single, 's').widgets[0].config).toEqual({ feature: 's' });
+
+    const taken = { widgets: [{ ...entry, config: { feature: 'other' } }, content.widgets[1]] };
+    expect(placeSlot(taken, 'root', single, 's')).toBeNull();
+    const deep = [{ pattern: '/sections/*/parts/*/slot', containers: true }];
+    expect(placeSlot(content, 'root', deep, 's')).toBeNull();
+  });
+
+  it('a sync drops only slots that were placed before the change, keeping unplaced ones after the placed', () => {
+    let { content } = addStep({ widgets: [stepper('root')] }, 'root', 'mcq');
+    ({ content } = addStep(content, 'root', 'mcq'));
+    ({ content } = addStep(content, 'root', 'mcq'));
+    const [a, b, c] = content.widgets[0].slots;
+    // `a` was never placed (as after a migration); `b` and `c` are placed, then `b` is removed.
+    const before = setConfig(content, 'root', { steps: [{ slot: b.slotId }, { slot: c.slotId }] }, 2);
+    const after = setConfig(before, 'root', { steps: [{ slot: c.slotId }] }, 2);
+    const synced = syncSlots(after, 'root', STEPS, before.widgets[0].config);
+    expect(synced.widgets[0].slots.map((s) => s.slotId)).toEqual([c.slotId, a.slotId]);
+    expect(synced.widgets.some((w) => w.widgetId === b.childWidgetId)).toBe(false);
+    expect(synced.widgets.some((w) => w.widgetId === a.childWidgetId)).toBe(true);
   });
 
   it('reordering items reorders the slots and rewrites require-answers gates', () => {

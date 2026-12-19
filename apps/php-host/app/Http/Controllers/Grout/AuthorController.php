@@ -100,6 +100,10 @@ class AuthorController extends Controller
                 'preview' => self::preview($content, $widgets, $inputs),
                 'save' => ['url' => route('author.content.save', $content), 'csrfToken' => csrf_token()],
                 'publish' => ['url' => route('author.compose.publish', $content)],
+                // Discard goes back to the published copy; content never published has none, and
+                // discarding its draft would leave it empty with nothing on the page to add a widget.
+                'discard' => $content->widgets === [] ? null : ['url' => route('author.compose.discard', $content)],
+                'hasDraft' => $content->hasDraft(),
                 'widgetTypeUrl' => route('author.widget-type'),
                 'contentUrl' => route('content.show', $content),
             ],

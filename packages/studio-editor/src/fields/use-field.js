@@ -45,10 +45,16 @@ export const FIELD_PROPS = Object.freeze({
   descriptionKey: { type: String, default: null },
   description: { type: String, default: '' },
   accept: { type: Array, default: () => [] },
+  // A slot field's: whether a container may be placed in it (FORM-057).
+  containers: { type: Boolean, default: true },
   // A repeat's, chosen by the adapter from its item schema: see `adapt/layout.js`.
   itemLayout: { type: String, default: 'compact' },
   titlePointer: { type: String, default: '' },
   titleMarkdown: { type: Boolean, default: false },
+  // A repeat's: the item's first slot field, whose child's label titles the row.
+  titleSlotPointer: { type: String, default: '' },
+  // A repeat's: the item property it is kept sorted by (FORM-059), or ''.
+  sortBy: { type: String, default: '' },
 });
 
 /**

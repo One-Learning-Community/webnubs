@@ -81,6 +81,7 @@ import { useEditor } from '../editor-context.js';
 import { absolutePointer, itemPointer, provideItemScope, useItemScope } from '../item-scope.js';
 import { fill } from '../i18n/fill.js';
 import { IconAdd, IconGrip, IconRemove } from '../icons.js';
+import { useSlotHost } from '../slot-host.js';
 import { FIELD_PROPS } from './use-field.js';
 
 /**
@@ -155,6 +156,7 @@ export default defineComponent({
     const editor = useEditor();
     const scope = useItemScope();
     const chrome = editor.chrome;
+    const slotHost = useSlotHost();
 
     /** This group's own absolute pointer — the item template's is relative to it. */
     const pointer = computed(() => absolutePointer(scope.base, props.pointer));
@@ -229,8 +231,24 @@ export default defineComponent({
         .reduce((at, key) => (at !== null && typeof at === 'object' ? at[key] : undefined), item);
     }
 
+    /**
+     * The label of the child an item's slot field holds, from the slot host; '' when there is
+     * no slot field, no host, or no child yet.
+     *
+     * @param {number} index @returns {string}
+     */
+    function slotTitle(index) {
+      if (props.titleSlotPointer === '' || slotHost === null) return '';
+      const id = editor.read(itemPointer(pointer.value, index) + props.titleSlotPointer);
+      if (typeof id !== 'string' || id === '') return '';
+      const child = slotHost.describe(id);
+      return child === null ? '' : String(child.label || child.name || '').trim();
+    }
+
     /** @param {number} index @returns {string} */
     function rowTitle(index) {
+      const fromSlot = slotTitle(index);
+      if (fromSlot !== '') return fromSlot;
       if (props.titlePointer === '') return chrome('studio.repeat.untitled');
       const text = titleText(editor.read(itemPointer(pointer.value, index) + props.titlePointer));
       return text === '' ? chrome('studio.repeat.untitled') : text;
@@ -458,6 +476,57 @@ export default defineComponent({
       reorderTo(event.oldIndex, event.newIndex);
     }
 
+    /**
+     * Keep a sorted repeat in order (FORM-059): ascending by the `sortBy` property, items
+     * without a number or string there last, ties in their existing order. Run when the
+     * list opens and when focus leaves it, so an item never moves under the author's cursor.
+     * Errors and the selection move with their items, and the moved item's new position is
+     * announced.
+     */
+    function sortIfNeeded() {
+      if (props.sortBy === '') return;
+      const list = current();
+      const keyOf = (item) => {
+        const value = item !== null && typeof item === 'object' ? item[props.sortBy] : undefined;
+        return typeof value === 'number' || typeof value === 'string' ? value : undefined;
+      };
+      const order = list
+        .map((item, at) => ({ at, key: keyOf(item) }))
+        .sort((a, b) => {
+          if (a.key === undefined || b.key === undefined) {
+            return a.key === undefined ? (b.key === undefined ? a.at - b.at : 1) : -1;
+          }
+          if (a.key < b.key) return -1;
+          if (a.key > b.key) return 1;
+          return a.at - b.at;
+        })
+        .map((entry) => entry.at);
+      if (order.every((from, to) => from === to)) return;
+      commit(order.map((from) => list[from]));
+      const map = (at) => order.indexOf(at);
+      editor.reindexErrors(pointer.value, map);
+      const before = selected.value;
+      selected.value = map(before);
+      if (listed.value && selected.value !== before) {
+        editor.announce(
+          fill(chrome('studio.repeat.sorted'), {
+            label: props.label,
+            position: numbers.format(selected.value + 1),
+          }),
+        );
+      }
+    }
+
+    /** @param {FocusEvent} event */
+    function onGroupFocusOut(event) {
+      const fieldset = /** @type {HTMLElement} */ (event.currentTarget);
+      const next = /** @type {Node | null} */ (event.relatedTarget);
+      if (next !== null && fieldset.contains(next)) return;
+      sortIfNeeded();
+    }
+
+    onMounted(sortIfNeeded);
+
     /** @param {number} index */
     async function removeAt(index) {
       const next = current();
@@ -531,6 +600,7 @@ export default defineComponent({
       onGripClick,
       onGripKey,
       onRevealEvent,
+      onGroupFocusOut,
       announcements,
       instructions: computed(() => chrome('studio.repeat.instructions')),
       /*
@@ -596,6 +666,7 @@ export default defineComponent({
     :data-wn-field="field"
     :data-wn-pointer="pointer"
     @wn-reveal="onRevealEvent"
+    @focusout="onGroupFocusOut"
   >
     <legend class="wn-repeat__legend">
       <span class="wn-repeat__legend-label">{{ label }}</span>
@@ -629,6 +700,7 @@ export default defineComponent({
           :data-wn-item="index"
         >
           <button
+            v-if="sortBy === ''"
             type="button"
             class="wn-repeat__grip"
             :class="gripClass"
@@ -702,6 +774,7 @@ export default defineComponent({
           <template #default="{ index, instructionsId }">
             <div class="wn-repeat__index-row">
               <button
+                v-if="sortBy === ''"
                 type="button"
                 class="wn-repeat__grip"
                 :class="gripClass"

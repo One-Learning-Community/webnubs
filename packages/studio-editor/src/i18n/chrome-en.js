@@ -89,6 +89,16 @@ export const CHROME_EN = Object.freeze({
   // and it is not the author's problem, so it says what it is.
   'studio.field.unbuilt': 'This field type is not available in this build of the studio yet.',
   'studio.slot.unavailable': 'A widget placed here is edited where the whole content is open.',
+  'studio.slot.choose': 'Choose a widget',
+  'studio.slot.add': 'Add',
+  'studio.slot.holds': 'Holds: {name}',
+  'studio.slot.missing': 'This place points at a widget that is not in this content.',
+  'studio.slot.failed': 'This widget could not be loaded, so its settings cannot be shown.',
+  'studio.slot.open': 'Open {name}',
+  'studio.slot.remove': 'Remove',
+  'studio.slot.confirm.question': 'Remove this widget and everything in it?',
+  'studio.slot.confirm.confirm': 'Remove it',
+  'studio.repeat.sorted': '{label} kept in order: this item moved to position {position}.',
 
   // E2 — a custom field whose element never arrives (AUTHORING-006, AUTHORING-009).
   //

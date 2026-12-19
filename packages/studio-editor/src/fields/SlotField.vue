@@ -1,34 +1,193 @@
 <script>
 // `slot` — the field a container places a child widget with (FORM-056). Its value is a slot
-// id; what fills the slot lives on the content entry, which only a whole-asset editor holds.
+// id; what fills the slot lives on the content entry, which only a whole-asset editor holds,
+// so the field works through a slot host (`../slot-host.js`) that editor provides.
 //
-// WITHOUT A SLOT HOST it shows the field's label and says, in the studio's words, that
-// children are edited where the whole asset is open. That is the case in the gallery, the
-// workbench and the harness, which edit one widget's settings: a plain paragraph, no control,
-// so nobody is shown an input that looks real and stores nothing.
+// EMPTY, it offers the widgets the field accepts (FORM-057) and an Add button. FILLED with a
+// single widget, it names the widget, offers Remove, and renders the host's component for the
+// child in place: its label and its own settings. FILLED with a container, it offers Open,
+// which goes a level down, because a container's own form is too big to nest inline. Remove
+// asks first, as a repeat item holding a value does: it removes the child and everything under
+// it.
+//
+// WITHOUT A SLOT HOST it shows the field's label and says, in the studio's words, that children
+// are edited where the whole content is open: the gallery, the workbench and the harness edit
+// one widget's settings and have no content to place a child in.
 
-import { defineComponent } from 'vue';
-import { useChrome } from '../editor-context.js';
-import { FIELD_PROPS } from './use-field.js';
+import { computed, defineComponent, nextTick, ref } from 'vue';
+import FieldChrome from '../FieldChrome.vue';
+import { fill } from '../i18n/fill.js';
+import { useSlotHost } from '../slot-host.js';
+import { FIELD_PROPS, useField } from './use-field.js';
 
 export default defineComponent({
   name: 'WnSlotField',
+  components: { FieldChrome },
   props: { ...FIELD_PROPS },
-  setup: () => ({ chrome: useChrome() }),
+  setup(props) {
+    const field = useField(props);
+    const host = useSlotHost();
+    const chrome = field.editor.chrome;
+    const chosen = ref('');
+    const busy = ref(false);
+    const confirming = ref(false);
+    const removeControl = ref(null);
+    const confirmControl = ref(null);
+
+    const slotId = computed(() => (typeof field.value.value === 'string' ? field.value.value : ''));
+    const types = computed(() =>
+      host === null ? [] : host.typesFor({ accept: props.accept, containers: props.containers }),
+    );
+    const child = computed(() => (host === null || slotId.value === '' ? null : host.describe(slotId.value)));
+
+    async function add() {
+      if (host === null || chosen.value === '' || busy.value) return;
+      busy.value = true;
+      try {
+        const made = await host.create(field.pointer.value, chosen.value);
+        if (typeof made === 'string' && made !== '') field.onInput(made);
+      } finally {
+        busy.value = false;
+        chosen.value = '';
+      }
+    }
+
+    async function askRemove() {
+      confirming.value = true;
+      await nextTick();
+      confirmControl.value?.focus();
+    }
+
+    async function cancelRemove() {
+      confirming.value = false;
+      await nextTick();
+      removeControl.value?.focus();
+    }
+
+    function remove() {
+      confirming.value = false;
+      if (host !== null && slotId.value !== '') host.clear(slotId.value);
+      field.onInput('');
+    }
+
+    return {
+      ...field,
+      fill,
+      host,
+      chrome,
+      chosen,
+      busy,
+      types,
+      child,
+      slotId,
+      confirming,
+      removeControl,
+      confirmControl,
+      add,
+      askRemove,
+      cancelRemove,
+      remove,
+      open: () => host?.open(slotId.value),
+      holdsLine: computed(() =>
+        child.value === null ? '' : fill(chrome('studio.slot.holds'), { name: child.value.name }),
+      ),
+    };
+  },
 });
 </script>
 
 <template>
-  <section class="wn-field wn-slot" :data-wn-field="field">
+  <section v-if="host === null" class="wn-field wn-slot" :data-wn-field="field">
     <p class="wn-slot__label">{{ label }}</p>
     <p class="wn-slot__note">{{ chrome('studio.slot.unavailable') }}</p>
   </section>
+
+  <FieldChrome
+    v-else-if="slotId === ''"
+    :data-wn-field="field"
+    :data-wn-pointer="pointer"
+    :control-id="controlId"
+    :label="label"
+    :description="description"
+    :required="required"
+    :error="error"
+    @validate="onValidate"
+  >
+    <template #default="wrap">
+      <span class="wn-slot__choose">
+        <select
+          :id="wrap.controlId"
+          v-model="chosen"
+          class="wn-control wn-slot__select"
+          :aria-required="wrap.required ? 'true' : undefined"
+          :aria-describedby="wrap.describedBy"
+          :aria-invalid="wrap.invalid ? 'true' : undefined"
+          @blur="wrap.onBlur()"
+        >
+          <option value="">{{ chrome('studio.slot.choose') }}</option>
+          <option v-for="type in types" :key="type.module" :value="type.module">{{ type.name }}</option>
+        </select>
+        <button type="button" class="wn-button" :disabled="chosen === '' || busy" @click="add">
+          {{ chrome('studio.slot.add') }}
+        </button>
+      </span>
+    </template>
+  </FieldChrome>
+
+  <fieldset v-else class="wn-field wn-slot wn-slot--filled" :data-wn-field="field" :data-wn-pointer="pointer">
+    <legend class="wn-slot__label">{{ label }}</legend>
+    <div class="wn-slot__bar">
+      <p class="wn-slot__holds">
+        <template v-if="child !== null">{{ holdsLine }}</template>
+        <template v-else>{{ chrome('studio.slot.missing') }}</template>
+      </p>
+      <button
+        v-if="child !== null && child.container"
+        type="button"
+        class="wn-button"
+        @click="open"
+      >
+        {{ fill(chrome('studio.slot.open'), { name: child.label || child.name }) }}
+      </button>
+      <button
+        v-if="!confirming"
+        ref="removeControl"
+        type="button"
+        class="wn-button"
+        @click="askRemove"
+      >
+        {{ chrome('studio.slot.remove') }}
+      </button>
+      <span v-else class="wn-slot__confirm" @keydown.esc.stop="cancelRemove">
+        <span>{{ chrome('studio.slot.confirm.question') }}</span>
+        <button ref="confirmControl" type="button" class="wn-button wn-button--danger" @click="remove">
+          {{ chrome('studio.slot.confirm.confirm') }}
+        </button>
+        <button type="button" class="wn-button" @click="cancelRemove">
+          {{ chrome('studio.repeat.confirm.cancel') }}
+        </button>
+      </span>
+    </div>
+    <p v-if="child !== null && child.failed" class="wn-slot__note">{{ chrome('studio.slot.failed') }}</p>
+    <component
+      :is="host.component"
+      v-else-if="child !== null && !child.container && host.component"
+      :slot-id="slotId"
+    />
+  </fieldset>
 </template>
 
 <style>
 .wn-slot {
   background-color: var(--wn-surface-panel);
   padding: var(--wn-space-md);
+}
+
+.wn-slot--filled {
+  border: var(--wn-border-width) solid var(--wn-border-subtle);
+  margin: 0;
+  display: grid;
+  gap: var(--wn-space-sm);
 }
 
 .wn-slot__label {
@@ -39,11 +198,24 @@ export default defineComponent({
   overflow-wrap: anywhere;
 }
 
-.wn-slot__note {
+.wn-slot__note,
+.wn-slot__holds {
   margin: 0;
   font-size: var(--wn-font-size-label);
   line-height: var(--wn-line-height-label);
-  color: var(--wn-fg-muted);
   overflow-wrap: anywhere;
+}
+
+.wn-slot__note {
+  color: var(--wn-fg-muted);
+}
+
+.wn-slot__bar,
+.wn-slot__choose,
+.wn-slot__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--wn-space-sm);
 }
 </style>

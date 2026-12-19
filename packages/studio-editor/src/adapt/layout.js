@@ -308,6 +308,7 @@ function fieldNode(subschema, root, pointer, propertyKey, required, state) {
       props[`${RAW}itemLayout`] = shape.itemLayout;
       props[`${RAW}titlePointer`] = shape.titlePointer;
       props[`${RAW}titleMarkdown`] = shape.titleMarkdown;
+      if (shape.titleSlotPointer !== '') props[`${RAW}titleSlotPointer`] = shape.titleSlotPointer;
     }
     return { $cmp: component, props, children };
   }
@@ -362,12 +363,19 @@ function fieldProps(schema, annotation, field, pointer, propertyKey, required, s
   // options are; anything else is off-gate content and is left out rather than guessed at.
   const accept = readOwn(annotation, 'accept');
   if (
-    field === 'asset-ref' &&
+    (field === 'asset-ref' || field === 'slot') &&
     Array.isArray(accept) &&
     accept.every((entry) => typeof entry === 'string')
   ) {
     props[`${RAW}accept`] = [...accept];
   }
+
+  // Whether a slot field admits a container (FORM-057). Only an explicit `false` keeps one out.
+  if (field === 'slot') props[`${RAW}containers`] = readOwn(annotation, 'containers') !== false;
+
+  // The item property a repeat is kept in order of (FORM-059), carried when it is a string.
+  const sortBy = readOwn(annotation, 'sortBy');
+  if (field === 'repeat' && typeof sortBy === 'string' && sortBy !== '') props[`${RAW}sortBy`] = sortBy;
 
   // The legal values of an `enum` field, carried verbatim.
   //
@@ -403,7 +411,7 @@ function fieldProps(schema, annotation, field, pointer, propertyKey, required, s
 }
 
 /** Field types whose presence alone makes an item too big to edit inline. */
-const BIG_FIELDS = new Set(['markdown', 'asset-ref', 'repeat']);
+const BIG_FIELDS = new Set(['markdown', 'asset-ref', 'repeat', 'slot']);
 
 /** More fields than this and an item gets the list layout. */
 const COMPACT_LIMIT = 3;
@@ -424,7 +432,7 @@ const COMPACT_LIMIT = 3;
  *
  * @param {object} itemSchema The resolved item object schema.
  * @param {unknown} root The form schema, for `$ref` resolution.
- * @returns {{itemLayout: 'list' | 'compact', titlePointer: string, titleMarkdown: boolean}}
+ * @returns {{itemLayout: 'list' | 'compact', titlePointer: string, titleMarkdown: boolean, titleSlotPointer: string}}
  */
 function itemShape(itemSchema, root) {
   let count = 0;
@@ -451,18 +459,22 @@ function itemShape(itemSchema, root) {
 
   let markdownTitle = '';
   let stringTitle = '';
+  let slotTitle = '';
   for (const { key, subschema } of orderedFields(itemSchema)) {
     const verdict = resolveRef(subschema, root);
     if (verdict === undefined || verdict.kind !== 'schema') continue;
     const field = readOwn(readOwn(verdict.schema, 'x-grout'), 'field');
     if (field === 'markdown-inline' && markdownTitle === '') markdownTitle = joinPointer('', key);
     if (field === 'string' && stringTitle === '') stringTitle = joinPointer('', key);
+    if (field === 'slot' && slotTitle === '') slotTitle = joinPointer('', key);
   }
 
   return {
     itemLayout: big || count > COMPACT_LIMIT ? 'list' : 'compact',
     titlePointer: markdownTitle !== '' ? markdownTitle : stringTitle,
     titleMarkdown: markdownTitle !== '',
+    // An item that places a child is named by that child's label, which the entry holds.
+    titleSlotPointer: slotTitle,
   };
 }
 

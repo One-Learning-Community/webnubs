@@ -197,6 +197,8 @@ const BROWSER_INCLUDE = [
   'packages/studio-editor/test/preview.test.js',
   'packages/studio-editor/test/theme-section.test.js',
   'packages/studio-editor/test/exposed-check.test.js',
+  'packages/studio-editor/test/slot-field.test.js',
+  'packages/studio-editor/test/repeat-sort.test.js',
   'packages/editor/test/browser/**/*.test.js',
 ];
 

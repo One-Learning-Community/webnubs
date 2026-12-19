@@ -47,6 +47,8 @@ export default defineConfig({
       'test/preview.test.js',
       'test/theme-section.test.js',
       'test/exposed-check.test.js',
+      'test/slot-field.test.js',
+      'test/repeat-sort.test.js',
     ],
     browser: {
       enabled: true,

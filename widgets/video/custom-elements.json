@@ -10,7 +10,7 @@
           "kind": "class",
           "name": "WidgetClass",
           "tagName": "webnubs-video",
-          "description": "A container that plays an embedded YouTube video and pauses at each slot's authored time (ENVELOPE-044) to present the nub the host placed there. It draws its own play, seek and captions controls over a controls-hidden frame, stops playback at the first slot the host says is unavailable, and lists every intermission as a button. It is never shown a child's state, stores nothing and records nothing. Extends @webnubs/widget-base's WebNubsElement.",
+          "description": "A container that plays an embedded YouTube video and pauses at each intermission's time, from its own settings (config.intermissions) to present the nub the host placed there. It draws its own play, seek and captions controls over a controls-hidden frame, stops playback at the first slot the host says is unavailable, and lists every intermission as a button. It is never shown a child's state, stores nothing and records nothing. Extends @webnubs/widget-base's WebNubsElement.",
           "superclass": {
             "name": "WebNubsElement",
             "package": "@webnubs/widget-base"
@@ -83,7 +83,7 @@
               "type": {
                 "text": "ReadonlyArray<{slotId: string, label: string, at: number}> | null"
               },
-              "description": "The intermissions, in authored order, pushed by the host: each slot's id, plain-text label and authored time in seconds (ENVELOPE-044). Every slot must carry a time and the times must not run backwards (ENVELOPE-045); otherwise the element shows its error notice."
+              "description": "The intermissions, pushed by the host: each slot's id and plain-text label. Each slot's time is in the settings (config.intermissions); a slot with none makes the element show its error notice."
             },
             {
               "kind": "field",

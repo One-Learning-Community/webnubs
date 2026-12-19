@@ -1,16 +1,16 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:webnubs:widgets:video",
-  "title": "Video with intermissions — config schema, revision 1",
-  "description": "The embedded video this container plays. The intermissions themselves (which nub, its label, its time, any gates) are authored on the container's envelope entry, not here: a slot's time is ENVELOPE-044, beside its slotId and label.",
+  "title": "Video with intermissions — config schema, revision 2",
+  "description": "The embedded video this container plays, and its intermissions: each pauses the video at a time, in seconds, and shows the widget placed in its slot field (FORM-056). What fills each slot and what it is called are on the container's envelope entry (02-content-envelope.md §11), and the two name the same slots in the same order (ENVELOPE-048). Intermissions are kept in time order (x-grout.sortBy, FORM-059).",
   "x-grout": {
     "name": "video.name"
   },
-  "configVersion": 1,
+  "configVersion": 2,
   "$comment": "Content names a provider and a video id, never a URL, so content cannot make this widget frame an arbitrary page. `provider` is a closed set of one; a second provider is a new revision of this schema and a new adapter in src/providers/. The id is exactly eleven characters here; that they are YouTube's alphabet (letters, digits, `-` and `_`) is checked in the widget's own code (`extraChecks`), because FORM-041 forbids `pattern` in a form schema. So a URL, a path or a query string is refused at authoring time either way, and never spliced into a frame address.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["provider", "videoId", "title"],
+  "required": ["provider", "videoId", "title", "intermissions"],
   "properties": {
     "provider": {
       "type": "string",
@@ -42,6 +42,42 @@
         "description": "video.title.description",
         "field": "string",
         "order": 30
+      }
+    },
+    "intermissions": {
+      "type": "array",
+      "x-grout": {
+        "label": "video.intermissions.label",
+        "description": "video.intermissions.description",
+        "field": "repeat",
+        "sortBy": "at",
+        "order": 40
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "slot"],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 0,
+            "x-grout": {
+              "label": "video.intermission.at.label",
+              "description": "video.intermission.at.description",
+              "field": "number",
+              "order": 10
+            }
+          },
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "video.intermission.slot.label",
+              "field": "slot",
+              "order": 20
+            }
+          }
+        }
       }
     }
   }

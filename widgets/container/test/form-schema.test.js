@@ -1,41 +1,13 @@
 // The container's form schema, checked against the install gate, against its own author catalog,
-// and — because this document is EMPTY — against the argument that says why.
+// and against the rule that keeps each fact in one place.
 //
-// ── WHAT IS UNUSUAL HERE, STATED FIRST ──
+// ── WHAT IS ASSERTED, STATED FIRST ──
 //
-// This is the only form schema in the widget line that declares NO PROPERTIES. Everything an author
-// writes about a container — the ordered slot list, each slot's plain-text label, the aggregation
-// policy, the unattempted-child policy and the gating conditions — is authored on the container's
-// ENVELOPE ENTRY under `02-content-envelope.md` §11 (`ENVELOPE-031` through `ENVELOPE-035`, all four
-// Target: host). That is where the design puts it.
-//
-// SO THE CENTRAL ASSERTION OF EVERY SIBLING'S COPY OF THIS FILE — that each declared field carries
-// its `x-grout` annotation, its catalog key and its constraint — HAS NO SUBJECT HERE, AND COPYING
-// IT WOULD PRODUCE A FILE THAT LOOPS OVER AN EMPTY ARRAY AND PASSES. That is the vacuity this
-// repository has caught four times in this phase, and it would arrive here as a faithful
-// transcription. What is asserted instead is the emptiness itself, in the three ways it can be
-// wrong:
-//
-//   THE DOCUMENT MUST STILL PASS THE INSTALL GATE. An empty schema is not exempt from
-//   `form-schema.meta.schema.json`; it must carry `configVersion` (FORM-004) and satisfy every
-//   structural rule. A document that failed the gate would block install regardless of how few
-//   fields it has.
-//
-//   `additionalProperties: false` IS LOAD-BEARING AND ITS ABSENCE WOULD BE ACCEPTED BY THE GATE. An
-//   open object branch is a legal form schema — the meta-schema does not require the keyword, which
-//   is MEASURED below rather than asserted — so nothing but this file stops an author writing a
-//   `slots` key here that validates clean at install, renders nothing, and disagrees silently with
-//   the slot list the host actually read from the entry. That is D-03's two-places failure arriving
-//   THROUGH the gate that was supposed to stop it.
-//
-//   THE ARGUMENT MUST BE PRESENT. The meta-schema validates the document's SHAPE and nothing in the
-//   repository can check that a decision was argued. On a document with three fields the argument is
-//   a nicety; on a document with NONE it is the entire content — a reader who does not find the
-//   `$comment` has no route at all to why this file looks unfinished, and the first thing a
-//   well-meaning editor does with an empty schema is fill it in. So the `$comment` is asserted
-//   present and asserted substantial. WHAT IS NOT ATTEMPTED IS GRADING ITS CONTENT: a test that
-//   asserted an argument were persuasive would be a test asserting a phrasing, which turns every
-//   honest rewording into a failure and teaches the next author to route around it.
+// Revision 2 places each step with a slot field (FORM-056): the settings say where each step goes,
+// and the envelope entry says what fills it and what it is called (ENVELOPE-031, ENVELOPE-032). So
+// the central assertion here is that the document carries the slot field and NOTHING ELSE an
+// author could write: one repeat, one slot per item, every object closed. A second authored copy of
+// the slot list, a label, a policy or a gate would be the two-places failure D-03 exists to prevent.
 //
 // ── THE INSTALL TIER IS REACHED THROUGH `@webnubs/form-schema` AND NEVER THROUGH AJV DIRECTLY ──
 //
@@ -108,7 +80,11 @@ describe('the inputs are real', () => {
   // read satisfies all of them at once.
   it('read a schema, two catalogs and the meta-schema', () => {
     expect(SCHEMA_TEXT.length).toBeGreaterThan(1000);
-    expect(authorCatalog).toEqual({ 'container.name': 'Container' });
+    expect(authorCatalog).toEqual({
+      'container.name': 'Container',
+      'container.steps.label': 'Steps',
+      'container.step.label': 'Step',
+    });
     expect(Object.keys(learnerCatalog).length).toBeGreaterThan(0);
     expect(typeof metaSchema).toBe('object');
     expect(metaSchema.$id).toBeTruthy();
@@ -146,106 +122,78 @@ describe('the published document passes the install gate', () => {
     // on, and the value `ENVELOPE-029` on a content envelope's widget entry is compared against. It
     // is NOT the envelope's own `schemaVersion`, which is a different fact moving on a different
     // schedule under different authority.
-    expect(schema.configVersion).toBe(1);
+    expect(schema.configVersion).toBe(2);
     expect(Number.isInteger(schema.configVersion)).toBe(true);
   });
 });
 
-describe('the document is EMPTY, and the emptiness is the widget', () => {
-  it('declares no properties at all', () => {
-    expect(schema.type).toBe('object');
-    expect(schema.properties).toEqual({});
-    expect(schema.required ?? []).toEqual([]);
+describe('the document places each step with a slot field, and says nothing else', () => {
+  it('has one property, a repeat of steps, each a single slot field', () => {
+    expect(Object.keys(schema.properties)).toEqual(['steps']);
+    expect(schema.required).toEqual(['steps']);
+    const steps = schema.properties.steps;
+    expect(steps.type).toBe('array');
+    expect(steps['x-grout']).toEqual({ field: 'repeat', label: 'container.steps.label' });
+    expect(Object.keys(steps.items.properties)).toEqual(['slot']);
+    expect(steps.items.required).toEqual(['slot']);
+    expect(steps.items.properties.slot).toEqual({
+      type: 'string',
+      minLength: 1,
+      'x-grout': { field: 'slot', label: 'container.step.label' },
+    });
   });
 
-  it('names no field type, because it declares no field', () => {
-    // The complement of the siblings' central assertion. Their copies check every declared field
-    // carries an `x-grout.field` from the closed set; here the claim is that the only annotation in
-    // the document is the root's, which names the widget (FORM-042) and describes no field. That is
-    // what makes "no properties" mean "no authored surface" rather than "properties declared
-    // without labels".
-    expect(schema['x-grout']).toEqual({ name: 'container.name' });
-    expect(SCHEMA_TEXT.split('"x-grout"').length - 1).toBe(1);
-    for (const type of FIELD_TYPES) {
+  it('closes every object, so no key installs clean and renders nothing', () => {
+    expect(schema.additionalProperties).toBe(false);
+    expect(schema.properties.steps.items.additionalProperties).toBe(false);
+  });
+
+  it('declares no field type but repeat and slot', () => {
+    for (const type of FIELD_TYPES.filter((name) => name !== 'repeat' && name !== 'slot')) {
       expect(SCHEMA_TEXT, `${type} should not be declared`).not.toContain(`"field": "${type}"`);
     }
   });
 
-  it('closes the object, which is the keyword doing all the work in this file', () => {
-    expect(schema.additionalProperties).toBe(false);
-  });
-
   it('carries no answer key, no threshold and no pass mark', () => {
-    // Not "considered and rejected" — structurally unavailable. A container computes no score
-    // (CONTAINER-010) and renders no verdict (UI-SPEC AG-6), so a threshold authored here would be a
-    // number nothing may compare anything against. `CONTAINER-008`'s eventual `weighted` policy is
-    // the one place a per-slot number will be needed, and §11 leaves deliberately open whether it is
-    // authored in content at all — reserving a key for it here would answer that question by
-    // accident, in the wrong document.
+    // A container computes no score (CONTAINER-010) and renders no verdict (UI-SPEC AG-6).
     for (const forbidden of ['answer', 'correct', 'threshold', 'passMark', 'weight', 'weighted']) {
-      expect(Object.keys(schema.properties), forbidden).not.toContain(forbidden);
+      expect(SCHEMA_TEXT, forbidden).not.toContain(`"${forbidden}"`);
     }
   });
 
   it('carries no prose field, which is UI-SPEC LY-6 in the authoring contract', () => {
-    // THE ABSENCE THAT KEEPS THE MARKDOWN TIER AND THE AST-TO-LIT RENDERER OFF THIS PACKAGE'S
-    // DEPENDENCY PATH ENTIRELY (`TEXT-005`, `TEXT-006`). It is asserted here as well as in
-    // `single-chunk.test.js` because the two catch different things: that one proves the parser is
-    // not in the BYTES, and this proves there is no authored field that would need it. A prose field
-    // added here is how the parser would arrive, and it would arrive looking like a kindness — "let
-    // an author write an introduction above the stepper".
-    //
-    // THE HONEST GAP, recorded rather than resolved: no static-content widget exists in the
-    // catalogue today, so an author who wants an introduction above a stepper currently has nowhere
-    // to put it. `form-schema.json`'s own `$comment` states that consequence.
     expect(SCHEMA_TEXT).not.toContain('"markdown"');
     expect(SCHEMA_TEXT).not.toContain('"markdown-inline"');
     expect(SCHEMA_TEXT).toContain('LY-6');
   });
 });
 
-describe('the argument is present, because on an empty document it is the whole content', () => {
-  it('carries a document-level `$comment` of real weight', () => {
-    // PRESENCE AND WEIGHT ARE CHECKABLE; QUALITY IS NOT. The floor is what this case is: a
-    // `$comment` of "empty on purpose" would satisfy a presence check and would leave the next
-    // reader exactly where they started.
-    expect(typeof schema.$comment).toBe('string');
-    expect(schema.$comment.length).toBeGreaterThan(1500);
-  });
-
-  it('names the four things the argument turns on', () => {
-    // Named identifiers rather than phrasings, so an honest rewording survives and a deletion does
-    // not. Each of these is a thing a reader can go and check.
-    for (const named of ['D-03', 'FORM-004', 'additionalProperties', 'ENVELOPE-029']) {
+describe('the argument is present', () => {
+  it('names what the design turns on', () => {
+    for (const named of ['D-03', 'FORM-056', 'ENVELOPE-048', 'FORM-004', 'ENVELOPE-029', 'additionalProperties']) {
       expect(schema.$comment, `the argument does not name ${named}`).toContain(named);
     }
   });
 
-  it('says where the fields ARE authored, not merely that they are not here', () => {
-    // The difference between an argument and a shrug. A document that said only "this is empty"
-    // would leave an author with no idea where to write the slot list.
-    //
-    // THE TWO HALVES LIVE IN DIFFERENT KEYS AND THAT IS ASSERTED AS IT IS RATHER THAN AS IT WOULD BE
-    // TIDIER. `description` carries the destination — `02-content-envelope.md` §11 and the
-    // `ENVELOPE-031`–`035` range — because that is the sentence an authoring tool would surface to
-    // somebody looking at the form; `$comment` carries the argument for the emptiness, and names
-    // `ENVELOPE-029` because the version comparison is the one envelope fact the schema itself is
-    // party to. A first draft of this case asserted both strings in `$comment` and went red on a
-    // correct document, which is how the split was found.
+  it('says where the rest is authored', () => {
     expect(schema.description).toContain('02-content-envelope.md');
     expect(schema.description).toContain('ENVELOPE-031');
-    expect(schema.$comment).toContain('§11');
+    expect(schema.description).toContain('ENVELOPE-048');
   });
 });
 
 describe('the two catalogs, and the disjointness that keeps them apart', () => {
-  it('ships an author catalog beside the schema holding only the widget\'s name', () => {
+  it("ships an author catalog beside the schema: the widget's name and its two field labels", () => {
     // `FORM-028` pairs a field catalog with a form schema and `FORM-029` puts both under the install
     // manifest's hashes. A MISSING FILE IS INDISTINGUISHABLE AT THE GATE FROM A FILE THAT FAILED TO
     // PUBLISH; an empty catalog with a stated reason is an artifact a reader can check, and an
     // absent one is a question. The container has no fields, so the one string an author's tool
     // shows for it is its name (FORM-042).
-    expect(authorCatalog).toEqual({ 'container.name': 'Container' });
+    expect(authorCatalog).toEqual({
+      'container.name': 'Container',
+      'container.steps.label': 'Steps',
+      'container.step.label': 'Step',
+    });
   });
 
   it('shares NO key with the learner catalog', () => {
@@ -353,24 +301,6 @@ describe('what the gate does NOT catch, measured rather than claimed', () => {
     const damaged = copy();
     delete damaged.additionalProperties;
     expect(verifyFormSchema(damaged).ok).toBe(true);
-  });
-
-  it('ACCEPTS a correctly annotated `slots` property, which is D-03’s failure through the gate', () => {
-    // The second half of the same measurement, and the sharper one. The gate cannot know that the
-    // slot list is authored on the envelope entry, so a properly annotated duplicate of it installs
-    // cleanly. On the day an author's two slot lists disagreed, SOMETHING would have to choose which
-    // of them the learner is shown, and nothing in the specification says which — whatever chose
-    // would be an implementation detail deciding what a published activity contains.
-    const damaged = copy();
-    damaged.properties = {
-      slots: {
-        type: 'array',
-        'x-grout': { field: 'text', label: 'container.slots.label', order: 1 },
-      },
-    };
-    expect(verifyFormSchema(damaged).ok).toBe(true);
-    // …and the published document does not do it, which is the assertion that matters.
-    expect(schema.properties).toEqual({});
   });
 
   it('ACCEPTS a document whose `$comment` has been deleted', () => {

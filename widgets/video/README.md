@@ -17,15 +17,18 @@ The video itself is the widget's config, set in `form-schema.json`:
 | `provider` | Where the video is hosted. Only `"youtube"` is supported so far.                   |
 | `videoId`  | The video's eleven-character YouTube ID, such as `dQw4w9WgXcQ`. It's never a URL.  |
 | `title`    | A few words naming the video. Screen readers announce it as the player's name.     |
+| `intermissions` | A list of `{ "at": <seconds>, "slot": "<slotId>" }`, kept in time order.       |
 
-The intermissions are written on the container's entry in the content envelope, the same way the
-stepper's steps are. Each slot has a `slotId`, a `label`, the nub it holds and an `at`. The `at` is
-the number of seconds into the video at which that nub appears. Every slot needs an `at`, and the
-times must not run backwards (spec `02-content-envelope.md` §11.8).
+Each intermission is a time and a slot field (configVersion 2). `at` is how many whole seconds into
+the video it appears; `slot` is the id of a slot on the container's entry in the content envelope,
+which says which nub fills it and what it's called. The settings and the entry name the same slots
+in the same order (spec `ENVELOPE-048`), and an editor keeps the list sorted by time
+(`x-grout.sortBy`, spec `FORM-059`). If a slot has no time in the settings the video says so and
+plays nothing.
 
-`grout.json` declares `"slotTiming": "timeline"`. That tells a host this module needs a time on
-every slot, so the host can refuse content that's missing one while the author is still editing it
-(spec `MODULE-040`).
+Revision 1 kept each time on the entry's slot. Its migration (`migrations.js`, exported as
+`./migrations`) can't read the entry, so it writes an empty list and the host asks the author to
+place each intermission again.
 
 ## Making a learner answer before going on
 
@@ -78,7 +81,8 @@ this visit doesn't pause again.
   it. Each nub reports its own result.
 - **It never looks inside a nub.** It doesn't read anything off a child, and it doesn't reach into
   the light DOM. `test/container-boundary.test.js` checks the source for that.
-- **No nesting.** A video's intermissions are ordinary nubs, never another container.
+- **Nesting.** An intermission may hold another container, such as a stepper of questions. It scores
+  in the video by its own aggregate (`CONTAINER-032`).
 
 ## Two problems you'll meet
 

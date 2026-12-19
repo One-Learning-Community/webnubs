@@ -7,33 +7,50 @@ const places = Object.freeze([
 ]);
 
 describe('readTimedSlots', () => {
-  it('reads a pushed slot list whose every slot carries a time, in order', () => {
+  const pushed = [
+    { slotId: 's1', label: 'Check-in' },
+    { slotId: 's2', label: 'Key terms' },
+  ];
+
+  it('takes each slot\'s time from the settings and its label from the pushed slot', () => {
     expect(
-      readTimedSlots([
-        { slotId: 's1', label: 'Check-in', at: 90 },
-        { slotId: 's2', label: 'Key terms', at: 250 },
+      readTimedSlots(pushed, [
+        { at: 90, slot: 's1' },
+        { at: 250, slot: 's2' },
       ]),
     ).toEqual(places);
   });
 
-  it('answers null for something that is not a slot list', () => {
-    expect(readTimedSlots(undefined)).toBe(null);
-    expect(readTimedSlots([{ label: 'no id', at: 1 }])).toBe(null);
+  it('pauses by time even when the settings list another order', () => {
+    expect(
+      readTimedSlots(pushed, [
+        { at: 250, slot: 's2' },
+        { at: 90, slot: 's1' },
+      ]),
+    ).toEqual(places);
   });
 
-  it('answers untimed when a slot has no time or the times run backwards', () => {
-    expect(
-      readTimedSlots([
-        { slotId: 'a', label: 'A', at: 5 },
-        { slotId: 'b', label: 'B' },
-      ]),
-    ).toBe('untimed');
-    expect(
-      readTimedSlots([
-        { slotId: 'a', label: 'A', at: 90 },
-        { slotId: 'b', label: 'B', at: 30 },
-      ]),
-    ).toBe('untimed');
+  it('keeps slots at one moment in slot order', () => {
+    const read = readTimedSlots(pushed, [
+      { at: 45, slot: 's2' },
+      { at: 45, slot: 's1' },
+    ]);
+    expect(Array.isArray(read) && read.map((place) => place.slotId)).toEqual(['s1', 's2']);
+  });
+
+  it('answers null for something that is not a slot list', () => {
+    expect(readTimedSlots(undefined, [])).toBe(null);
+    expect(readTimedSlots([{ label: 'no id' }], [])).toBe(null);
+  });
+
+  it('answers untimed when a pushed slot has no usable time in the settings', () => {
+    expect(readTimedSlots(pushed, [{ at: 5, slot: 's1' }])).toBe('untimed');
+    expect(readTimedSlots(pushed, [{ at: 5, slot: 's1' }, { at: -1, slot: 's2' }])).toBe('untimed');
+    expect(readTimedSlots(pushed, 'nonsense')).toBe('untimed');
+  });
+
+  it('ignores a time for a slot the host did not push', () => {
+    expect(readTimedSlots([pushed[0]], [{ at: 90, slot: 's1' }, { at: 10, slot: 'gone' }])).toEqual([places[0]]);
   });
 });
 

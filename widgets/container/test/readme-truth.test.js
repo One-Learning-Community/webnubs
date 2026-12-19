@@ -263,12 +263,15 @@ describe('the "what this widget does NOT do" section, which is the load-bearing 
     expect(README).toContain('no executing code');
   });
 
-  it('names D-17’s one-level bound and says what it leaves open', () => {
-    expect(README).toContain('It does not nest');
-    expect(README).toContain('One level only');
-    // The half that is easy to drop and is the point of the bound: §12's second open question is left
-    // OPEN BY CONSTRUCTION rather than answered silently.
-    expect(README).toContain('never arises');
+  it('says it nests, and how a nested container scores', () => {
+    expect(README).toContain('It nests');
+    expect(README).toContain('CONTAINER-032');
+    expect(README).not.toContain('It does not nest');
+  });
+
+  it('says its settings place each step with a slot field', () => {
+    expect(README).toContain('slot field');
+    expect(README).toContain('ENVELOPE-048');
   });
 
   it('names `weighted` as unsupported and says what it waits on', () => {
@@ -365,10 +368,14 @@ describe('the accessibility claim distinguishes the tiers A11Y-021 requires', ()
 });
 
 describe('the two-catalog claim, which is this package’s own departure', () => {
-  it("says the author catalog holds only the widget's name, and it does", () => {
+  it("says what the author catalog holds, and it does", () => {
     const authorCatalog = JSON.parse(readFileSync(join(PACKAGE_ROOT, 'authoring/en.json'), 'utf8'));
-    expect(README).toContain("package's author catalog holds one key, `container.name`");
-    expect(authorCatalog).toEqual({ 'container.name': 'Container' });
+    expect(README).toContain("package's author catalog holds three keys");
+    expect(Object.keys(authorCatalog).sort()).toEqual([
+      'container.name',
+      'container.step.label',
+      'container.steps.label',
+    ]);
   });
 
   it('says no catalog in the repository carries comment keys, and none does', () => {

@@ -5,7 +5,7 @@
 //
 // The host pushes three properties, as it does to the stepper in widgets/container:
 //
-//   `slots`             each slot's id, label and authored time (ENVELOPE-044), in order;
+//   `slots`             each slot's id and label, in order; each slot's time is in `config.intermissions`;
 //   `slotAvailability`  one boolean per slot, from the host's gates (CONTAINER-021);
 //   `aggregate`         the host's score. Accepted and not shown: a running percentage beside
 //                       a video is noise, and the nubs report their own results.
@@ -206,7 +206,7 @@ export class WidgetClass extends WebNubsElement {
 
   /** @returns {ReadonlyArray<import('./timeline.js').TimedPlace>} */
   get #places() {
-    const read = readTimedSlots(this.slots);
+    const read = readTimedSlots(this.slots, /** @type {any} */ (this.config)?.intermissions);
     return Array.isArray(read) ? read : [];
   }
 
@@ -217,7 +217,7 @@ export class WidgetClass extends WebNubsElement {
   // ── Rendering ────────────────────────────────────────────────────────────────────────────
 
   renderActivity() {
-    const read = readTimedSlots(this.slots);
+    const read = readTimedSlots(this.slots, /** @type {any} */ (this.config)?.intermissions);
     if (read === null) return this.#notice('error.body');
     if (read === 'untimed') return this.#notice('refused.untimed');
     if (this.frameFailed) return this.#notice('refused.frame');

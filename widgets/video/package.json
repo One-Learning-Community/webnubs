@@ -15,6 +15,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.js",
+    "./migrations": "./migrations.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -24,7 +25,8 @@
     "form-schema.json",
     "custom-elements.json",
     "grout.json",
-    "README.md"
+    "README.md",
+    "migrations.js"
   ],
   "scripts": {
     "build": "vite build",

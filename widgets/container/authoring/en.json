@@ -1,3 +1,5 @@
 {
-  "container.name": "Container"
+  "container.name": "Container",
+  "container.steps.label": "Steps",
+  "container.step.label": "Step"
 }

@@ -13,5 +13,6 @@
     "@webnubs/widget-base/lit",
     "@webnubs/widget-base/ui",
     "lit"
-  ]
+  ],
+  "migrations": "migrations.js"
 }

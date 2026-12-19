@@ -1,12 +1,38 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:webnubs:widgets:container",
-  "title": "Container — config schema, revision 1",
-  "description": "The sixth reference widget's authoring contract, and the only one in the line that declares no properties. Everything an author writes about a container is written on the container's ENVELOPE ENTRY rather than in its config: the ordered slot list, each slot's plain-text label, the aggregation policy, the unattempted-child policy and the gating conditions are 02-content-envelope.md §11's ENVELOPE-031 through ENVELOPE-035, all four Target: host. What is left for a widget config to carry is nothing, and this document says so rather than inventing fields to look complete.",
-  "x-grout": { "name": "container.name" },
-  "configVersion": 1,
-  "$comment": "── WHY THIS DOCUMENT IS EMPTY, STATED AS THE FAILURE IT AVOIDS RATHER THAN AS A SHRUG ──\n\nA form schema that ALSO offered the slot list, the labels, the two policies or the gates would be a SECOND PLACE THE SAME FACT IS AUTHORED. That is the disagreement D-03 exists to prevent, and it is not a tidiness objection: on the day an author's envelope slot list and their config slot list disagreed, something would have to choose which of the two the learner is shown, and nothing in the specification says which. Whatever chose would be an implementation detail deciding what a published activity contains. The design resolves this by putting the structure on the entry — §11's own note says the ordering is written on the container's own entry, the one entry from which no child can read it — so the correct size of this document is the size it is.\n\n── WHAT IT DOES CARRY, AND WHY EACH IS NOT DECORATION ──\n\n`configVersion` is FORM-004 and is REQUIRED by the meta-schema: it is the revision of this widget's own config schema, the target a migration chain converges on, and the value ENVELOPE-029 on a content envelope's widget entry is compared against. It is not the envelope's own `schemaVersion`, which is a different fact moving on a different schedule under different authority.\n\nThe root's `x-grout.name` is FORM-042: the key in authoring/en.json that names the widget wherever a host lists it. It describes no field, which is why it is the one annotation this document holds.\n\n`type: object` with `properties: {}` and `additionalProperties: false` makes the empty object the ONLY valid config. That is stronger than saying nothing, and the difference is enforcement: an omitted `additionalProperties` would let an author write a `slots` key here that validates clean at install, renders nothing, and disagrees silently with the slot list the host actually read from the entry — which is precisely the two-places failure above, arriving through the gate that was supposed to stop it. Refusing the key at install is where an administrator can act on it.\n\n── NO PROSE FIELD, AND THE ABSENCE IS LOAD-BEARING (UI-SPEC LY-6) ──\n\nThere is no `markdown` field and no `markdown-inline` field, and there must not be one. The container renders no prose of its own — no title, no introduction, no per-step description — which is what keeps the Markdown tier and the AST-to-Lit renderer off this package's dependency path entirely (TEXT-005, TEXT-006). Two reasons compound. A slot label is chrome that also travels into an announcement, and Markdown in an announcement is a string with syntax read aloud. And a container's content is other widgets, so an introduction is a piece of content an author places BESIDE the container rather than inside its chrome.\n\nTHE HONEST GAP: no static-content widget exists in the catalogue today, so an author who wants an introduction above a stepper currently has nowhere to put it. That is a known consequence, recorded here and in the design contract, rather than resolved by giving the container a prose field it would then own forever.\n\n── NO ANSWER KEY, NO THRESHOLD, NO PASS MARK ──\n\nNot considered and rejected — structurally unavailable. A container computes no score (CONTAINER-010) and renders no verdict (UI-SPEC AG-6), so a threshold authored here would be a number nothing may compare anything against. `CONTAINER-008`'s eventual `weighted` policy is the one place a per-slot number will be needed, and §11 leaves deliberately open whether it is authored in content at all; reserving a key for it here would answer that question by accident, in the wrong document.",
+  "title": "Container — config schema, revision 2",
+  "description": "The stepper's settings say where each step goes, and nothing else. Each step is a slot field (FORM-056) whose value is the id of a slot on the container's envelope entry. The entry says what fills that slot and what it is called (02-content-envelope.md §11, ENVELOPE-031 and ENVELOPE-032), and the two name the same slots in the same order (ENVELOPE-048), so the order here is the order a learner meets the steps in.",
+  "x-grout": {
+    "name": "container.name"
+  },
+  "configVersion": 2,
+  "$comment": "── EACH FACT IN ONE PLACE ──\n\nUntil revision 2 this document was empty and argued for its emptiness: a slot list authored here as well as on the entry would be a SECOND PLACE THE SAME FACT IS AUTHORED (D-03), and something would have to choose which of the two a learner is shown. The slot field (FORM-056) resolves that without giving up either side. The entry keeps what it always held — which child fills each slot, the slot's plain-text label, the two policies and the gates (ENVELOPE-031 to ENVELOPE-035). This document keeps the one thing the container decides for itself: where each slot goes. The only fact both sides carry is the set and order of slot ids, and a host checks they agree on every save (ENVELOPE-048), from pointer patterns it recorded at install (FORM-058), so no host has to parse this schema to check it.\n\n── WHAT IT CARRIES ──\n\n`configVersion` is FORM-004: the revision of this widget's own config, the target a migration chain converges on, and the value ENVELOPE-029 compares an entry against. Revision 1 had no properties; its migration to 2 writes an empty `steps` list, because a migration sees only the config and cannot read the entry's slots. A host then reports every slot as `config-slot-missing` until an editor places them, which is the honest answer: nothing published holds a revision-1 container.\n\n`steps` is a repeat whose item is one slot field and nothing else. A step has no per-step setting today; when it needs one (a per-step instruction, a weight for `weighted`), that setting is an ordinary field beside `slot`, which is the point of placing children with a field.\n\n`additionalProperties: false` at both levels keeps an author from writing a key here that installs clean and renders nothing.\n\n── NO PROSE FIELD (UI-SPEC LY-6), NO ANSWER KEY ──\n\nThe container renders no prose of its own, which keeps the Markdown tier off this package's dependency path (TEXT-005, TEXT-006), and computes no score (CONTAINER-010), so a threshold or pass mark here would be a number nothing may compare anything against.",
   "type": "object",
   "additionalProperties": false,
-  "properties": {}
+  "properties": {
+    "steps": {
+      "type": "array",
+      "x-grout": {
+        "field": "repeat",
+        "label": "container.steps.label"
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slot"],
+        "properties": {
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "field": "slot",
+              "label": "container.step.label"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": ["steps"]
 }

@@ -33,12 +33,11 @@ checkable against something other than this file.
   §11's own grounds — a mechanism exercised by a simulation rather than by a real need "would prove
   exactly nothing about it." The cost is recorded honestly: §5 warns that an unnamed mechanism "gets
   built once per implementation, each time slightly differently."
-- **It does not nest.** One level only (decision D-17): a container's children are all leaf widgets,
-  and a container claiming another container refuses. §12's second open question — whether a nested
-  container's aggregate participates in its parent's aggregation as a leaf score, or whether a
-  parent flattens to the leaves beneath it — **therefore never arises, and is left genuinely open by
-  construction rather than answered silently.** The bound is enforced by the refusal rules, not
-  merely documented here.
+- **It nests.** A step may hold another container, to any depth. A nested container takes part
+  in its parent's score exactly as a single widget does, with its own aggregate as its score
+  (`CONTAINER-032`), and a gate can wait on it once every slot under it is complete
+  (`CONTAINER-033`). Past three levels a host tells the author, and still renders it
+  (`CONTAINER-003`).
 - **It does not support `weighted`.** `CONTAINER-008`'s policy needs a per-slot number, and
   `09-container.md` §12 leaves deliberately open whether that number is authored in content at all.
   Answering it here would answer it by accident, in the wrong document. It lands with decision
@@ -91,23 +90,21 @@ Change the **prefix**, not just the noun. `webnubs-` is reserved to this project
 
 ## Content shape
 
-**`form-schema.json` declares no properties at all.** It is the only form schema in the widget line
-that does, and the emptiness is an argument rather than an omission.
+**`form-schema.json` places each step with a slot field, and says nothing else.** Its settings are
+`{ "steps": [{ "slot": "<slotId>" }, …] }` (configVersion 2): one repeat, each item a single slot
+field (`FORM-056`) whose value is the id of a slot on the container's envelope entry.
 
-Everything an author writes about a container — the ordered slot list, each slot's plain-text label,
-the aggregation policy, the unattempted-child policy and the gating conditions — is authored on the
-container's **envelope entry** under `spec/protocol/02-content-envelope.md` §11 (`ENVELOPE-031`
-through `ENVELOPE-035`). A form schema that also offered those fields would be **a second place the
-same fact is authored**, and on the day the two disagreed something would have to choose which of
-the author's two slot lists the learner is shown — nothing in the specification says which, so
-whatever chose would be an implementation detail deciding what a published activity contains.
+Everything else an author writes about a container — which child fills each slot, each slot's
+plain-text label, the aggregation policy, the unattempted-child policy and the gating conditions —
+stays on the container's **envelope entry** under `spec/protocol/02-content-envelope.md` §11
+(`ENVELOPE-031` through `ENVELOPE-035`). The one fact both sides carry is which slots there are, in
+what order, and a host checks they agree on every save (`ENVELOPE-048`), so the order of `steps` is
+the order a learner meets the steps in.
 
-The document therefore carries `configVersion` (`FORM-004`, required by the meta-schema), `type:
-object` with empty `properties`, and `additionalProperties: false`. **That last keyword is doing all
-the work**: an open object branch is a legal form schema, so without it an author could write a
-`slots` key that validates clean at install, renders nothing, and disagrees silently with the list
-the host actually read. `test/form-schema.test.js` measures that — it manufactures the document with
-the keyword removed and records that the gate accepts it.
+Revision 1 had no settings. Its migration (`migrations.js`, exported as `./migrations`) writes an
+empty `steps` list, because a migration cannot read the entry; a host reports each slot as not
+placed until an editor places it. Every object is closed (`additionalProperties: false`), so an
+author cannot write a key that installs clean and renders nothing.
 
 ## What the host pushes
 
@@ -224,5 +221,5 @@ author store is the single most likely mistake in a two-catalog widget and it is
 every individual string is correct and only the _file_ is wrong. No catalog in this repository carries comment
 keys (a host installs every key as an entry, and the kit's checks refuse them), so the check holds
 by construction; the notes that explain a catalog's strings live in a `NOTES.md` beside it. This
-package's author catalog holds one key, `container.name`: the container has no fields, so the only
-string an author's tool shows for it is its name, which the form schema's root points at (FORM-042).
+package's author catalog holds three keys: `container.name`, which the form schema's root points at
+(FORM-042), and the labels of its two fields, `container.steps.label` and `container.step.label`.

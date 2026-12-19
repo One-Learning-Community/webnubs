@@ -4,8 +4,10 @@
 //
 // Every function here reads the list the HOST pushed, in the order the host pushed it, and
 // that list is the container's entry's `slots` array under `02-content-envelope.md` §11
-// (ENVELOPE-031). It is never re-derived from the DOM, never sorted, and never rebuilt from
-// what happened to load. Three specific temptations, each rejected by name:
+// (ENVELOPE-031). Since configVersion 2 the settings' `steps` place the same slots in the same
+// order (ENVELOPE-048, checked by the host on every save), so reading the pushed list IS reading
+// the authored step order; the widget does not need its own settings to number its steps. It is
+// never re-derived from the DOM, never sorted, and never rebuilt from what happened to load. Three specific temptations, each rejected by name:
 //
 //   `assignedElements()` on a slot. One line long, documented by Lit as the ergonomic way to
 //     reach assigned children, and the single most likely CONTAINER-017 violation in this

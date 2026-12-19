@@ -16,6 +16,7 @@ const config = (videoId) => ({
   provider: 'youtube',
   videoId,
   title: 'Photosynthesis in five minutes',
+  intermissions: [],
 });
 
 describe('the published document passes the install gate', () => {
@@ -23,13 +24,16 @@ describe('the published document passes the install gate', () => {
     const verdict = verifyFormSchema(schema);
     expect(verdict.problems ?? []).toEqual([]);
     expect(verdict.ok).toBe(true);
-    expect(schema.configVersion).toBe(1);
+    expect(schema.configVersion).toBe(2);
   });
 
   it('labels every field from the author catalog, and shares no key with the learner catalog', () => {
-    for (const property of Object.values(schema.properties)) {
+    const item = schema.properties.intermissions.items.properties;
+    for (const property of [...Object.values(schema.properties), ...Object.values(item)]) {
       expect(authorCatalog[property['x-grout'].label]).toBeTruthy();
-      expect(authorCatalog[property['x-grout'].description]).toBeTruthy();
+      if (property['x-grout'].description) {
+        expect(authorCatalog[property['x-grout'].description]).toBeTruthy();
+      }
     }
     const shared = Object.keys(authorCatalog).filter((key) => key in learnerCatalog);
     expect(shared).toEqual([]);
@@ -55,5 +59,24 @@ describe('a video is named by provider and id, never by address', () => {
     expect(accepts({ ...config('dQw4w9WgXcQ'), provider: 'vimeo' })).toBe(false);
     expect(accepts({ provider: 'youtube', videoId: 'dQw4w9WgXcQ' })).toBe(false);
     expect(accepts({ ...config('dQw4w9WgXcQ'), url: 'https://example.test' })).toBe(false);
+  });
+});
+
+describe('intermissions: a time and a slot field each, kept in time order', () => {
+  it('places each intermission with a slot field and sorts the list by time (FORM-056, FORM-059)', () => {
+    const intermissions = schema.properties.intermissions;
+    expect(intermissions['x-grout'].field).toBe('repeat');
+    expect(intermissions['x-grout'].sortBy).toBe('at');
+    expect(intermissions.items.properties.slot['x-grout'].field).toBe('slot');
+    expect(intermissions.items.properties.at).toMatchObject({ type: 'integer', minimum: 0 });
+  });
+
+  it('accepts whole seconds from zero and refuses a negative or fractional time', () => {
+    const with_ = (at) => ({ ...config('dQw4w9WgXcQ'), intermissions: [{ at, slot: 's-1' }] });
+    expect(accepts(with_(0))).toBe(true);
+    expect(accepts(with_(130))).toBe(true);
+    expect(accepts(with_(-1))).toBe(false);
+    expect(accepts(with_(1.5))).toBe(false);
+    expect(accepts({ ...config('dQw4w9WgXcQ'), intermissions: [{ at: 5, slot: '' }] })).toBe(false);
   });
 });

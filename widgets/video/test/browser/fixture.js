@@ -100,12 +100,36 @@ export const CONFIG = Object.freeze({
   provider: 'youtube',
   videoId: 'dQw4w9WgXcQ',
   title: 'Photosynthesis in six minutes',
+  intermissions: Object.freeze([
+    Object.freeze({ at: 90, slot: 'check' }),
+    Object.freeze({ at: 250, slot: 'terms' }),
+  ]),
 });
 
 export const SLOTS = Object.freeze([
-  Object.freeze({ slotId: 'check', label: 'Check-in', at: 90 }),
-  Object.freeze({ slotId: 'terms', label: 'Key terms', at: 250 }),
+  Object.freeze({ slotId: 'check', label: 'Check-in' }),
+  Object.freeze({ slotId: 'terms', label: 'Key terms' }),
 ]);
+
+/**
+ * Split a test's slot list, written the readable way with each slot's time beside it, into what
+ * a host pushes (id and label) and what the settings hold (`intermissions`, configVersion 2). A
+ * slot written without `at` gets no intermission, which is how a test plants a missing time.
+ *
+ * @param {ReadonlyArray<{slotId: string, label?: string, at?: number}>} timed
+ * @param {object} [config]
+ */
+export function withTimes(timed, config = CONFIG) {
+  return {
+    slots: timed.map(({ at, ...slot }) => slot),
+    config: {
+      ...config,
+      intermissions: timed
+        .filter((slot) => Object.hasOwn(slot, 'at'))
+        .map((slot) => ({ at: slot.at, slot: slot.slotId })),
+    },
+  };
+}
 
 /**
  * Mount one video with two slotted children, and its fake player.
@@ -133,8 +157,14 @@ export async function mountVideo(pushed = {}) {
 
   const host = recordingHost();
   const element = /** @type {any} */ (document.createElement(tag));
-  element.config = 'config' in pushed ? pushed.config : CONFIG;
-  element.slots = 'slots' in pushed ? pushed.slots : SLOTS;
+  // A slot list written with times is split into pushed slots and settings (`withTimes`), so the
+  // tests read as they did when a slot carried its own time.
+  const timed =
+    Array.isArray(pushed.slots) && pushed.slots.some((slot) => slot !== null && typeof slot === 'object' && 'at' in slot)
+      ? withTimes(pushed.slots, 'config' in pushed ? pushed.config : CONFIG)
+      : null;
+  element.config = timed ? timed.config : 'config' in pushed ? pushed.config : CONFIG;
+  element.slots = timed ? timed.slots : 'slots' in pushed ? pushed.slots : SLOTS;
   element.slotAvailability = pushed.slotAvailability ?? null;
 
   for (const slot of SLOTS) {

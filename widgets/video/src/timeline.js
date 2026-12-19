@@ -2,8 +2,9 @@
 //
 // ── WHAT THIS FILE KNOWS, AND WHAT IT IS NEVER TOLD ──
 //
-// It knows each slot's id, label and authored time (ENVELOPE-044), and which slots the host
-// says are unavailable. It is never told whether a child has been answered: the specification
+// It knows each slot's id and label (pushed by the host), each slot's time (the widget's own
+// settings, `intermissions`, since configVersion 2), and which slots the host says are
+// unavailable. It is never told whether a child has been answered: the specification
 // keeps a child's state off a container's surface (GT-3), and blocking is built from the
 // host's gates instead. So the one question this file can answer about progress is "where is
 // the first slot the host has locked", and that is the fence.
@@ -31,19 +32,35 @@ function readOwn(source, key) {
 }
 
 /**
- * The pushed slot list as timed places.
+ * The pushed slot list as timed places, each slot's time taken from the settings.
  *
- * `null` when the value is not a slot list at all (nothing pushed yet, or malformed). The
- * string `'untimed'` when it is a slot list this container cannot present: a slot without a
- * finite, non-negative time, or times that run backwards. A host is required to refuse both
- * at authoring time (ENVELOPE-045, MODULE-040), so meeting one here means a host did not, and
- * the element shows its error notice rather than guessing an order.
+ * Times live in the widget's own config (`intermissions: [{at, slot}]`), beside the slot field
+ * that places each child (FORM-056); the host pushes each slot's id and label. Places come back
+ * in time order, slots at one moment in the order the host pushed them.
+ *
+ * `null` when `slots` is not a slot list at all (nothing pushed yet, or malformed). The string
+ * `'untimed'` when a pushed slot has no finite, non-negative time in the settings. A host
+ * refuses settings and slots that disagree (ENVELOPE-048), so meeting one here means a host did
+ * not, and the element shows its error notice rather than guessing a moment.
  *
  * @param {unknown} slots
+ * @param {unknown} intermissions
  * @returns {ReadonlyArray<TimedPlace> | 'untimed' | null}
  */
-export function readTimedSlots(slots) {
+export function readTimedSlots(slots, intermissions) {
   if (!Array.isArray(slots)) return null;
+
+  /** @type {Map<string, number>} */
+  const times = new Map();
+  if (Array.isArray(intermissions)) {
+    for (const item of intermissions) {
+      const slot = readOwn(item, 'slot');
+      const at = readOwn(item, 'at');
+      if (typeof slot === 'string' && typeof at === 'number' && Number.isFinite(at) && at >= 0) {
+        if (!times.has(slot)) times.set(slot, at);
+      }
+    }
+  }
 
   /** @type {TimedPlace[]} */
   const places = [];
@@ -51,14 +68,12 @@ export function readTimedSlots(slots) {
   for (const entry of slots) {
     const slotId = readOwn(entry, 'slotId');
     if (typeof slotId !== 'string' || slotId === '') return null;
-
-    const label = readOwn(entry, 'label');
-    const at = readOwn(entry, 'at');
-    const before = places.length > 0 ? places[places.length - 1].at : 0;
-    if (typeof at !== 'number' || !Number.isFinite(at) || at < 0 || at < before) {
+    const at = times.get(slotId);
+    if (at === undefined) {
       untimed = true;
       continue;
     }
+    const label = readOwn(entry, 'label');
     places.push(
       Object.freeze({
         slotId,
@@ -68,7 +83,9 @@ export function readTimedSlots(slots) {
     );
   }
 
-  return untimed ? 'untimed' : Object.freeze(places);
+  if (untimed) return 'untimed';
+  // Array.prototype.sort is stable, so slots at one moment keep the order they were pushed in.
+  return Object.freeze(places.sort((a, b) => a.at - b.at));
 }
 
 /**

@@ -171,7 +171,8 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
     // import in `beforeAll` succeeding is the proof it points at a module that exists.
     expect(MANIFEST.exports['.']).toBe('./src/index.js');
     expect(MANIFEST.exports['./package.json']).toBe('./package.json');
-    expect(Object.keys(MANIFEST.exports).sort()).toEqual(['.', './package.json']);
+    expect(MANIFEST.exports['./migrations']).toBe('./migrations.js');
+    expect(Object.keys(MANIFEST.exports).sort()).toEqual(['.', './migrations', './package.json']);
     expect(typeof widget).toBe('object');
   });
 

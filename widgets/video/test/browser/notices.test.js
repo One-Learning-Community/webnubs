@@ -16,7 +16,7 @@ async function mount(pushed) {
 }
 
 describe('what the video says when it cannot play', () => {
-  it('refuses slots without times, or out of order, and frames nothing', async () => {
+  it('refuses slots without times, and frames nothing', async () => {
     const { root } = await mount({
       slots: [
         { slotId: 'check', label: 'Check-in', at: 90 },
@@ -25,7 +25,7 @@ describe('what the video says when it cannot play', () => {
     });
     expect(root.querySelector('iframe')).toBe(null);
     expect(root.textContent).toContain(
-      'Its intermissions are missing times, or their times are out of order.',
+      'Some of its intermissions have no time.',
     );
   });
 

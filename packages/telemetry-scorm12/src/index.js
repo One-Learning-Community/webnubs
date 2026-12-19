@@ -295,6 +295,21 @@ function stateKey(contentInstanceId, widgetId) {
 }
 
 /**
+ * Where the viewer's own record of what it observed is kept in `cmi.suspend_data`.
+ *
+ * EVERY WIDGET KEY BEGINS WITH A DIGIT — it is {@link stateKey}'s length prefix — and this one
+ * begins with `host:`, so no widgetId, whatever characters ENVELOPE-007 lets it carry, can
+ * produce it. That is what lets the record sit in the same flat map as the widgets' state
+ * without a second layout, a version marker, or a reader for the old one.
+ *
+ * @param {string} contentInstanceId
+ * @returns {string}
+ */
+export function hostRecordKey(contentInstanceId) {
+  return `host:${contentInstanceId.length}:${contentInstanceId}`;
+}
+
+/**
  * Describe the search that was performed, for the operator diagnostic.
  *
  * THIS IS A DESCRIPTION AND NOT A SECOND SEARCH, and the difference is enforced by what it
@@ -626,8 +641,12 @@ export function createScorm12Adapter(options = {}) {
      *   read; `bytes` is the allocator's own business and is deliberately not consulted here.
      * @returns {number} Encoded UTF-8 bytes (`STATE-008`), never characters (`STATE-009`).
      */
-    hostBookkeepingBytes(entries) {
-      return measureStateFraming(entries.map((entry) => stateKey(contentInstanceId, entry.widgetId)));
+    hostBookkeepingBytes(entries, { hostRecord = false } = {}) {
+      const keys = entries.map((entry) => stateKey(contentInstanceId, entry.widgetId));
+      // The viewer's record is never one of `entries`; it arrives as this flag, and its key is
+      // one more entry in the same map.
+      if (hostRecord) keys.push(hostRecordKey(contentInstanceId));
+      return measureStateFraming(keys);
     },
 
     /** Whether a platform API was found. `false` is the third absence state, not an error. */
@@ -998,52 +1017,87 @@ export function createScorm12Adapter(options = {}) {
      * @returns {{ok: true} | {ok: false, code: string}}
      */
     writeState(scope, value) {
+      return commitKey(stateKey(contentInstanceId, scope.widgetId), value, scope.widgetId);
+    },
+
+    /**
+     * Read the viewer's own record of what it observed.
+     *
+     * @returns {{ok: true, found: boolean, value?: unknown}}
+     */
+    readHostRecord() {
       ensureLoaded();
-      const key = stateKey(contentInstanceId, scope.widgetId);
+      const key = hostRecordKey(contentInstanceId);
+      if (!state.has(key)) return { ok: true, found: false };
+      return { ok: true, found: true, value: state.get(key) };
+    },
 
-      const next = new Map(state);
-      next.set(key, value);
-
-      /** @type {string} */
-      let serialised;
-      try {
-        serialised = serialiseState(next);
-      } catch (error) {
-        logger.error(
-          `[scorm12] learner state for ${scope.widgetId} could not be serialised: ` +
-            `${error instanceof Error ? error.message : 'unknown'}`,
-        );
-        return { ok: false, code: 'payload' };
-      }
-
-      const measurement = measureStateBytes(serialised, capacityBytes);
-      if (!measurement.withinBudget) {
-        // STATE-018: the operator gets the numbers AND the provenance. Without the
-        // provenance an administrator cannot tell a conservative default from a verified
-        // capacity, which is the difference between "raise the setting" and "the store is
-        // genuinely full".
-        logger.error(
-          `[scorm12] learner state write refused for ${scope.widgetId}: ` +
-            `${measurement.bytes} encoded bytes against a declared capacity of ` +
-            `${measurement.budgetBytes} (${capacityProvenance}), over by ` +
-            `${measurement.overageBytes}. Nothing was written and nothing was shortened.`,
-        );
-        return { ok: false, code: 'budget' };
-      }
-
-      if (platform !== null) {
-        ensureInitialised();
-        const written = platform.set(SUSPEND_DATA, serialised);
-        if (!written.ok) return { ok: false, code: 'transport' };
-
-        // Commit policy, part one: after every state write. See `finish` for the rest.
-        const committed = platform.commit();
-        if (!committed.ok) return { ok: false, code: 'transport' };
-      }
-
-      state.set(key, value);
-      stateStored = true;
-      return { ok: true };
+    /**
+     * Write the viewer's record, or refuse it whole, on exactly `writeState`'s terms.
+     *
+     * @param {unknown} value
+     * @returns {{ok: true} | {ok: false, code: string}}
+     */
+    writeHostRecord(value) {
+      return commitKey(hostRecordKey(contentInstanceId), value, "the viewer's record");
     },
   };
+
+  /**
+   * Commit one key of the suspend_data map, or refuse.
+   *
+   * @param {string} key
+   * @param {unknown} value
+   * @param {string} label Who the write is for, in an operator diagnostic.
+   * @returns {{ok: true} | {ok: false, code: string}}
+   */
+  function commitKey(key, value, label) {
+    // THE ONE COMMIT PATH, shared by a widget's state and the viewer's record, so the two
+    // can never be measured, refused or committed by different rules.
+    ensureLoaded();
+
+    const next = new Map(state);
+    next.set(key, value);
+
+    /** @type {string} */
+    let serialised;
+    try {
+      serialised = serialiseState(next);
+    } catch (error) {
+      logger.error(
+        `[scorm12] learner state for ${label} could not be serialised: ` +
+          `${error instanceof Error ? error.message : 'unknown'}`,
+      );
+      return { ok: false, code: 'payload' };
+    }
+
+    const measurement = measureStateBytes(serialised, capacityBytes);
+    if (!measurement.withinBudget) {
+      // STATE-018: the operator gets the numbers AND the provenance. Without the
+      // provenance an administrator cannot tell a conservative default from a verified
+      // capacity, which is the difference between "raise the setting" and "the store is
+      // genuinely full".
+      logger.error(
+        `[scorm12] learner state write refused for ${label}: ` +
+          `${measurement.bytes} encoded bytes against a declared capacity of ` +
+          `${measurement.budgetBytes} (${capacityProvenance}), over by ` +
+          `${measurement.overageBytes}. Nothing was written and nothing was shortened.`,
+      );
+      return { ok: false, code: 'budget' };
+    }
+
+    if (platform !== null) {
+      ensureInitialised();
+      const written = platform.set(SUSPEND_DATA, serialised);
+      if (!written.ok) return { ok: false, code: 'transport' };
+
+      // Commit policy, part one: after every state write. See `finish` for the rest.
+      const committed = platform.commit();
+      if (!committed.ok) return { ok: false, code: 'transport' };
+    }
+
+    state.set(key, value);
+    stateStored = true;
+    return { ok: true };
+  }
 }

@@ -305,6 +305,10 @@ describe('nothing is rendered to the learner', () => {
         'recordEvent',
         'sink',
         'writeState',
+        // The viewer's own record of what it observed, kept beside the widgets' state so a
+        // container's score and gates survive a reload. Host bookkeeping, not learner-facing.
+        'readHostRecord',
+        'writeHostRecord',
       ].sort(),
     );
   });

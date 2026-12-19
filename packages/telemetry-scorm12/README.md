@@ -143,6 +143,16 @@ identifiers are. `ENVELOPE-007` bounds no `widgetId` length, so any number decla
 wrong for some conformant attempt, in the direction that admits a write this store will then
 refuse.
 
+### The viewer's own record
+
+The viewer keeps a record of what it observed, so a container's running score and open gates
+survive a reload. This adapter stores it in the same `cmi.suspend_data` object, under
+`host:<len>:<contentInstanceId>`, through `readHostRecord()` and `writeHostRecord(value)`. Those
+answer exactly as `readState` and `writeState` do and are refused by the same rules. Every
+widget's key begins with a digit, so no widgetId can produce that key. When the viewer measures
+an attempt that holds the record, it calls `hostBookkeepingBytes(entries, {hostRecord: true})`,
+and the record's key is counted as one more entry.
+
 Supplying it is what makes the operator report add up: `committedBytes +
 hostBookkeepingBytes` equals what the store actually holds, which is the arithmetic
 `STATE-018` puts in front of an administrator. Without it the report was short by exactly the

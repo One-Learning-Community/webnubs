@@ -41,7 +41,29 @@ final class StateEndpoint
      *
      * @return array{ok: true}|array{ok: false, code: string}
      */
+    /** The viewer's own record, read on read()'s terms. */
+    public function readHostRecord(StateScope $scope): array
+    {
+        $stored = $this->store->readHostRecord($scope);
+
+        return $stored === null
+            ? ['ok' => true, 'found' => false]
+            : ['ok' => true, 'found' => true, 'value' => AttemptRecord::decodeValue($stored)];
+    }
+
+    /** The viewer's own record, written on write()'s terms: the same body, ceiling and refusals. */
+    public function writeHostRecord(StateScope $scope, string $rawBody): array
+    {
+        return $this->writeWith($scope, $rawBody, fn (string $canonical) => $this->store->writeHostRecord($scope, $canonical));
+    }
+
     public function write(StateScope $scope, string $rawBody): array
+    {
+        return $this->writeWith($scope, $rawBody, fn (string $canonical) => $this->store->write($scope, $canonical));
+    }
+
+    /** @param  callable(string): \WebNubs\Laravel\Delivery\State\WriteOutcome  $commit */
+    private function writeWith(StateScope $scope, string $rawBody, callable $commit): array
     {
         // Before decoding: a body this large cannot hold a value that fits, and decoding it would
         // be work done only to refuse it.
@@ -65,7 +87,7 @@ final class StateEndpoint
         }
 
         try {
-            $outcome = $this->store->write($scope, AttemptRecord::encodeValue($body->value));
+            $outcome = $commit(AttemptRecord::encodeValue($body->value));
         } catch (Throwable $e) {
             try {
                 $this->incidents->recordRefusal($scope, 'transport', ['error' => class_basename($e)]);

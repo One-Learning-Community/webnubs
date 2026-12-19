@@ -38,7 +38,20 @@ final class LearnerScope
     }
 
     /** @return array{learnerKey: string, content: PublishedContent} */
-    public function forBody(Request $request): array
+    /**
+     * The scope of the viewer's own record: this learner and this content, with an empty widget
+     * id. ENVELOPE-007 makes every widget id non-empty, so the empty one names no widget, and an
+     * incident recorded against it is the host's own.
+     */
+    public function forHostRecord(Request $request, string $contentId): StateScope
+    {
+        $learner = $this->learner($request, $contentId);
+        $content = $this->content->find($contentId) ?? throw Refusal::notFound();
+
+        return new StateScope($learner, $content->id, '');
+    }
+
+        public function forBody(Request $request): array
     {
         $named = $this->body($request)->contentInstanceId ?? null;
         if (! is_string($named)) {

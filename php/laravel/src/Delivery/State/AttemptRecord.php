@@ -104,4 +104,26 @@ final class AttemptRecord
     {
         return strlen(self::encodeRecord($canonicalByWidgetId));
     }
+
+    /**
+     * The whole attempt's size: the widgets' record plus, when there is one, the viewer's own
+     * record, counted as one more entry keyed `host`. The key is for measuring only, never for
+     * storing, so a widget that is itself called `host` cannot collide with it; it is counted
+     * twice, as two entries are. The browser adapter's measureRecordFraming does the same.
+     *
+     * @param  array<string|int, string>  $canonicalByWidgetId
+     */
+    public static function attemptBytes(array $canonicalByWidgetId, ?string $hostCanonical): int
+    {
+        if ($hostCanonical === null) {
+            return self::recordBytes($canonicalByWidgetId);
+        }
+
+        $values = strlen($hostCanonical);
+        foreach ($canonicalByWidgetId as $canonical) {
+            $values += strlen($canonical);
+        }
+
+        return $values + self::framingBytes([...array_map('strval', array_keys($canonicalByWidgetId)), 'host']);
+    }
 }

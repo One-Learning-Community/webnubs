@@ -16,6 +16,12 @@ interface StateStore
     /** Write one widget's canonical value, or refuse it whole against the attempt's capacity. */
     public function write(StateScope $scope, string $canonicalValue): WriteOutcome;
 
+    /** Read the viewer's own record for the scope's learner and content (its widget id is ignored). */
+    public function readHostRecord(StateScope $scope): ?string;
+
+    /** Write the viewer's own record, or refuse it whole against the attempt's capacity. */
+    public function writeHostRecord(StateScope $scope, string $canonicalValue): WriteOutcome;
+
     public function capacityBytes(): int;
 
     public function capacityProvenance(): string;

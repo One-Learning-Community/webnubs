@@ -960,10 +960,24 @@ export function createViewer({
   const isLeaf = (widgetId) =>
     !plan.slotsOf.has(widgetId) && entries.some((candidate) => candidate?.widgetId === widgetId);
 
-  /** The entries a page placed: the ones no slot claims. */
+  /**
+   * The entries a page placed: the ones no slot claims.
+   *
+   * READ OFF THE ENVELOPE'S OWN CLAIMS, NOT OFF THE PLAN. When a container's structure is
+   * refused the plan falls back to mounting every entry at the top level, so the page still
+   * renders; the children are still the container's all the same. Reporting them would tell a
+   * page about placements it never made, and it would store grades for them.
+   */
+  const claimedByAnySlot = new Set(
+    entries.flatMap((candidate) =>
+      Array.isArray(/** @type {any} */ (candidate)?.slots)
+        ? /** @type {any} */ (candidate).slots.map((slot) => slot?.childWidgetId)
+        : [],
+    ),
+  );
   const topLevelIds = plan.topLevel
     .map((topEntry) => /** @type {any} */ (topEntry)?.widgetId)
-    .filter((widgetId) => typeof widgetId === 'string');
+    .filter((widgetId) => typeof widgetId === 'string' && !claimedByAnySlot.has(widgetId));
 
   /**
    * What one entry reports now.
@@ -1027,8 +1041,24 @@ export function createViewer({
     ? createRecordWriter({ adapter, allocator, logger, onSaved: deliverResults })
     : null;
 
+  /**
+   * Whether this page load may write the record and report from it.
+   *
+   * ── A RECORD THE VIEWER COULD NOT READ IS NEVER OVERWRITTEN ──
+   *
+   * Turned off when the read failed (a network blip, a timeout, a server error) or when the
+   * record was written by a version of the viewer this one does not know. In both cases the
+   * store may hold observations this page cannot see; writing would replace them with only what
+   * this session observed, and the page would then be told a lower grade than it already stored.
+   * So nothing is written and nothing is reported until the next page load reads it. A record
+   * refused for its SHAPE is different: it is corrupt, it can never be read, and replacing it is
+   * the only way back to a working one.
+   */
+  let recordUsable = true;
+
   /** An observation changed: save it, and report what it changed once it is saved. */
   function observationsChanged() {
+    if (recordWriter !== null && !recordUsable) return;
     const results = topLevelIds.map(currentResult);
     if (recordWriter === null) deliverResults(results);
     else recordWriter.write({ record: encodeRecord(observed), results });
@@ -1049,22 +1079,35 @@ export function createViewer({
     try {
       read = await adapter.readHostRecord();
     } catch (error) {
+      recordUsable = false;
       logger.error(
-        `[webnubs] The viewer's record of what it observed could not be read, so this page ` +
-          `starts from nothing observed. ${/** @type {any} */ (error)?.message ?? String(error)}`,
+        "[webnubs] The viewer's record of what it observed could not be read, so this page " +
+          'neither saves nor reports results; the stored record is left as it is. ' +
+          `${/** @type {any} */ (error)?.message ?? String(error)}`,
       );
       return;
     }
     if (read?.ok !== true) {
+      recordUsable = false;
       logger.error(
         "[webnubs] The viewer's record of what it observed could not be read " +
-          `(${JSON.stringify(read?.code ?? null)}), so this page starts from nothing observed.`,
+          `(${JSON.stringify(read?.code ?? null)}), so this page neither saves nor reports ` +
+          'results; the stored record is left as it is.',
       );
       return;
     }
     if (read.found !== true) return;
 
     const decoded = decodeRecord(read.value, isLeaf);
+    if (!decoded.ok && decoded.reason === 'version') {
+      recordUsable = false;
+      logger.error(
+        "[webnubs] The viewer's record of what it observed was written by a version of the " +
+          'viewer this one does not know, so this page neither saves nor reports results and ' +
+          'leaves that record as it is.',
+      );
+      return;
+    }
     if (!decoded.ok) {
       logger.error(
         "[webnubs] The viewer's record of what it observed was discarded whole " +

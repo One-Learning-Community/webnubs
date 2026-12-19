@@ -459,6 +459,8 @@ test('the record round-trips against {hostRecordUrl}/{content}', async () => {
   assert.equal(fetchImpl.calls[0].url, 'https://host.test/grout/host-record/estimation-demo');
   assert.equal(fetchImpl.calls[0].init.method, 'PUT');
   assert.deepEqual(JSON.parse(fetchImpl.calls[0].init.body), { value: { recordVersion: 1 } });
+  // A learner who reloads right after answering must not lose the record's last write.
+  assert.equal(fetchImpl.calls[0].init.keepalive, true);
   assert.equal(fetchImpl.calls[1].init.method, 'GET');
 });
 

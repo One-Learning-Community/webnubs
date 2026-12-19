@@ -34,7 +34,9 @@ export function mountGroutFrame({
     throw new TypeError(`mountGroutFrame: the frame URL ${frameUrl} is not on the host origin ${hostOrigin}.`);
   }
   // The bearer token goes wherever these point, so they must be on the host it was issued by.
-  for (const name of ['stateUrl', 'eventsUrl', 'incidentsUrl']) {
+  for (const name of ['stateUrl', 'eventsUrl', 'incidentsUrl', 'hostRecordUrl', 'resultUrl']) {
+    // The record and result endpoints are optional; when given, they carry the token too.
+    if ((name === 'hostRecordUrl' || name === 'resultUrl') && endpoints?.[name] === undefined) continue;
     let origin;
     try {
       origin = new URL(endpoints?.[name]).origin;

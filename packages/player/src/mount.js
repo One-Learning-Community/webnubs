@@ -140,7 +140,15 @@ async function mountFramed(placement, block, { mountFrame }) {
     title: block.title,
     hostOrigin: block.hostOrigin,
     token: persistence.token,
-    endpoints: { stateUrl: persistence.stateUrl, eventsUrl: persistence.eventsUrl, incidentsUrl: persistence.incidentsUrl },
+    endpoints: {
+      stateUrl: persistence.stateUrl,
+      eventsUrl: persistence.eventsUrl,
+      incidentsUrl: persistence.incidentsUrl,
+      // The viewer's own record and each placement's result. The frame is told the host keeps a
+      // record (frame.hostRecord), so the outer adapter has to be able to answer for it.
+      hostRecordUrl: persistence.hostRecordUrl,
+      resultUrl: persistence.resultUrl,
+    },
     contentInstanceId: block.contentInstanceId,
     onAuthExpired: (rejected) => refreshToken(persistence, block.contentInstanceId, rejected),
   });

@@ -259,10 +259,18 @@ export function createGroutHostAdapter({
     }
   }
 
-  /** PUT a value on writeState's terms: a budget or payload refusal passes, all else is transport. */
-  async function writeAt(url, value) {
+  /**
+   * PUT a value on writeState's terms: a budget or payload refusal passes, all else is transport.
+   * `keepalive` lets the write finish when the learner reloads or leaves right after answering.
+   */
+  async function writeAt(url, value, { keepalive = false } = {}) {
     try {
-      const body = await exchange(url, { method: 'PUT', headers: writeHeaders(), body: JSON.stringify({ value }) });
+      const body = await exchange(url, {
+        method: 'PUT',
+        headers: writeHeaders(),
+        body: JSON.stringify({ value }),
+        ...(keepalive ? { keepalive: true } : {}),
+      });
       if (body !== null && typeof body === 'object') {
         if (body.ok === true) return { ok: true };
         if (body.ok === false && PASSED_THROUGH.has(body.code)) return { ok: false, code: body.code };
@@ -281,7 +289,9 @@ export function createGroutHostAdapter({
     typeof hostRecordUrl === 'string' && hostRecordUrl !== ''
       ? {
           readHostRecord: () => readAt(`${hostRecordUrl}${contentPath}`),
-          writeHostRecord: (value) => writeAt(`${hostRecordUrl}${contentPath}`, value),
+          // KEEPALIVE: the record is written a moment after the answer it records, so a reload
+          // straight after answering would otherwise cut it off and lose that observation.
+          writeHostRecord: (value) => writeAt(`${hostRecordUrl}${contentPath}`, value, { keepalive: true }),
         }
       : {};
 

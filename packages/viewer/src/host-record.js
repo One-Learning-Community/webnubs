@@ -22,6 +22,15 @@
 // a defective widget that sent both would replay differently from how it ran live if only the
 // last event were kept. `host-record.test.js` replays against a live ledger for every policy.
 //
+// ── IT IS COMPACT, BECAUSE IT SHARES THE LEARNERS' BUDGET ──
+//
+// The record is counted in the same whole-attempt budget as every widget's own state, and on
+// SCORM 1.2 that budget is 4096 bytes. A record that spelt out every key for every leaf took
+// three quarters of that for twenty answered questions, and would have pushed learners' answers
+// out of the store. So each leaf is `[score | null, flags]` under a two-letter envelope, a leaf
+// with nothing observed is left out, and the scored payload's own `complete` is not kept: the
+// aspects already say whether the leaf finished, and the arithmetic reads only the score.
+//
 // ── A RECORD THE VIEWER CANNOT READ IS DISCARDED WHOLE ──
 //
 // STATE-003 to STATE-005's reasoning, applied to the host's own record: an unknown version or a
@@ -34,13 +43,16 @@ import { ABSENT, SCORED_VERB, UNSCORED_VERB } from './aggregate.js';
 /** The record's own version, on STATE-001's model: an integer that moves only with this format. */
 export const HOST_RECORD_VERSION = 1;
 
-/** The keys an observation may carry. Anything else is a record this version did not write. */
-const OBSERVATION_KEYS = new Set(['scored', 'unscored', 'aspects']);
-const ASPECT_KEYS = ['attempted', 'responded', 'complete'];
+/** One bit per observed fact, in a leaf's `flags`. */
+const ATTEMPTED = 1;
+const RESPONDED = 2;
+const COMPLETE = 4;
+const UNSCORED = 8;
+const ALL_FLAGS = ATTEMPTED | RESPONDED | COMPLETE | UNSCORED;
 
 /**
  * @typedef {{attempted: boolean, responded: boolean, complete: boolean}} Aspects
- * @typedef {{scored?: {score: number, complete?: boolean}, unscored: boolean, aspects: Aspects}} Observation
+ * @typedef {{scored?: {score: number}, unscored: boolean, aspects: Aspects}} Observation
  * @typedef {{state: 'absent'} | {state: 'scored', value: number}} Score
  * @typedef {{widgetId: string, score: Score, ungradable: boolean, aspects: Aspects}} Result
  */
@@ -67,11 +79,8 @@ export function observationAfter(before, event, aspects) {
     const score = isPlainObject(payload) ? payload.score : undefined;
     // An out-of-range score is the ledger's refusal to make (it throws and is logged); the record
     // does not keep a number the arithmetic would not accept.
-    if (isScore(score)) {
-      const scoredPayload = typeof payload.complete === 'boolean' ? { score, complete: payload.complete } : { score };
-      if (previous.scored?.score !== scoredPayload.score || previous.scored?.complete !== scoredPayload.complete) {
-        next = { ...next, scored: Object.freeze(scoredPayload) };
-      }
+    if (isScore(score) && previous.scored?.score !== score) {
+      next = { ...next, scored: Object.freeze({ score }) };
     }
   } else if (verb === UNSCORED_VERB && previous.unscored !== true) {
     next = { ...next, unscored: true };
@@ -102,25 +111,23 @@ export function replayEvents(observation) {
  * The record to store, as a plain JSON value with its keys sorted.
  *
  * @param {Map<string, Observation>} observed
- * @returns {{recordVersion: number, observed: Record<string, Observation>}}
+ * @returns {{v: number, o: Record<string, [number | null, number]>}}
  */
 export function encodeRecord(observed) {
-  /** @type {Record<string, Observation>} */
+  /** @type {Record<string, [number | null, number]>} */
   const out = {};
   for (const widgetId of [...observed.keys()].sort()) {
     const observation = /** @type {Observation} */ (observed.get(widgetId));
-    /** @type {any} */
-    const entry = {};
-    if (observation.scored !== undefined) entry.scored = { ...observation.scored };
-    entry.unscored = observation.unscored === true;
-    entry.aspects = {
-      attempted: observation.aspects.attempted === true,
-      responded: observation.aspects.responded === true,
-      complete: observation.aspects.complete === true,
-    };
-    out[widgetId] = entry;
+    const flags =
+      (observation.aspects.attempted === true ? ATTEMPTED : 0) |
+      (observation.aspects.responded === true ? RESPONDED : 0) |
+      (observation.aspects.complete === true ? COMPLETE : 0) |
+      (observation.unscored === true ? UNSCORED : 0);
+    const score = observation.scored?.score ?? null;
+    if (score === null && flags === 0) continue;
+    out[widgetId] = [score, flags];
   }
-  return { recordVersion: HOST_RECORD_VERSION, observed: out };
+  return { v: HOST_RECORD_VERSION, o: out };
 }
 
 /**
@@ -133,24 +140,19 @@ export function encodeRecord(observed) {
 export function decodeRecord(value, isLeaf) {
   if (!isPlainObject(value)) return { ok: false, reason: 'shape' };
   const record = /** @type {any} */ (value);
-  if (Number.isInteger(record.recordVersion) && record.recordVersion !== HOST_RECORD_VERSION) {
-    return { ok: false, reason: 'version' };
-  }
-  if (record.recordVersion !== HOST_RECORD_VERSION || !isPlainObject(record.observed)) {
-    return { ok: false, reason: 'shape' };
-  }
+  if (Number.isInteger(record.v) && record.v !== HOST_RECORD_VERSION) return { ok: false, reason: 'version' };
+  if (record.v !== HOST_RECORD_VERSION || !isPlainObject(record.o)) return { ok: false, reason: 'shape' };
+  // `JSON.parse` turns a `"__proto__"` key into an own property; it is never a widget.
+  if (Object.getPrototypeOf(record.o) !== Object.prototype) return { ok: false, reason: 'shape' };
 
   /** @type {Map<string, Observation>} */
   const observed = new Map();
-  for (const widgetId of Object.keys(record.observed)) {
+  for (const widgetId of Object.keys(record.o)) {
     if (widgetId === '__proto__') return { ok: false, reason: 'shape' };
-    const observation = decodeObservation(record.observed[widgetId]);
+    const observation = decodeObservation(record.o[widgetId]);
     if (observation === null) return { ok: false, reason: 'shape' };
     if (isLeaf(widgetId)) observed.set(widgetId, observation);
   }
-  // `JSON.parse` turns a `"__proto__"` key into an own property that `Object.keys` lists, and an
-  // object literal turns it into the prototype, which it does not. Either way it is not a widget.
-  if (Object.getPrototypeOf(record.observed) !== Object.prototype) return { ok: false, reason: 'shape' };
   return { ok: true, observed };
 }
 
@@ -159,31 +161,21 @@ export function decodeRecord(value, isLeaf) {
  * @returns {Observation | null}
  */
 function decodeObservation(entry) {
-  if (!isPlainObject(entry)) return null;
-  const raw = /** @type {any} */ (entry);
-  for (const key of Object.keys(raw)) if (!OBSERVATION_KEYS.has(key)) return null;
-  if (typeof raw.unscored !== 'boolean') return null;
-  if (!isPlainObject(raw.aspects)) return null;
-  if (Object.keys(raw.aspects).length !== ASPECT_KEYS.length) return null;
-  for (const key of ASPECT_KEYS) if (typeof raw.aspects[key] !== 'boolean') return null;
+  if (!Array.isArray(entry) || entry.length !== 2) return null;
+  const [score, flags] = entry;
+  if (score !== null && !isScore(score)) return null;
+  if (!Number.isInteger(flags) || flags < 0 || flags > ALL_FLAGS) return null;
 
   /** @type {any} */
   const observation = {
-    unscored: raw.unscored,
+    unscored: (flags & UNSCORED) !== 0,
     aspects: Object.freeze({
-      attempted: raw.aspects.attempted,
-      responded: raw.aspects.responded,
-      complete: raw.aspects.complete,
+      attempted: (flags & ATTEMPTED) !== 0,
+      responded: (flags & RESPONDED) !== 0,
+      complete: (flags & COMPLETE) !== 0,
     }),
   };
-  if (raw.scored !== undefined) {
-    if (!isPlainObject(raw.scored) || !isScore(raw.scored.score)) return null;
-    for (const key of Object.keys(raw.scored)) if (key !== 'score' && key !== 'complete') return null;
-    if (raw.scored.complete !== undefined && typeof raw.scored.complete !== 'boolean') return null;
-    observation.scored = Object.freeze(
-      raw.scored.complete === undefined ? { score: raw.scored.score } : { score: raw.scored.score, complete: raw.scored.complete },
-    );
-  }
+  if (score !== null) observation.scored = Object.freeze({ score });
   return Object.freeze(observation);
 }
 

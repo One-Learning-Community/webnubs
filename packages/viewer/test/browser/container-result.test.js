@@ -98,9 +98,9 @@ const twoStepPage = (instance, policy, unattempted, extra) =>
 /**
  * A platform store: per-widget state plus the host's record.
  *
- * @param {{record?: boolean, hold?: boolean, refuseRecord?: boolean}} [options]
+ * @param {{record?: boolean, hold?: boolean, refuseRecord?: boolean, readFails?: 'refuse' | 'throw'}} [options]
  */
-function fakeStore({ record = true, hold = false, refuseRecord = false } = {}) {
+function fakeStore({ record = true, hold = false, refuseRecord = false, readFails } = {}) {
   const store = {
     state: new Map(),
     /** @type {unknown} */
@@ -131,8 +131,11 @@ function fakeStore({ record = true, hold = false, refuseRecord = false } = {}) {
     },
   };
   if (record) {
-    store.adapter.readHostRecord = async () =>
-      store.host === undefined ? { ok: true, found: false } : { ok: true, found: true, value: structuredClone(store.host) };
+    store.adapter.readHostRecord = async () => {
+      if (readFails === 'refuse') return { ok: false, code: 'transport' };
+      if (readFails === 'throw') throw new Error('the network went away');
+      return store.host === undefined ? { ok: true, found: false } : { ok: true, found: true, value: structuredClone(store.host) };
+    };
     store.adapter.writeHostRecord = (value) => {
       store.recordWrites += 1;
       if (refuseRecord) return Promise.resolve({ ok: false, code: 'budget' });
@@ -311,6 +314,33 @@ describe('onResult, as AscendLX checks it', () => {
   });
 });
 
+describe('a container whose structure is refused', () => {
+  // The viewer falls back to mounting every entry at the top level so the page still renders, but
+  // the children are still the container's: the page placed the container, not them, and a page
+  // told about them would store grades for widgets it never placed.
+  it('reports none of the children it claimed as placements', async () => {
+    const store = fakeStore();
+    const envelope = content(`i-${fixtureCounter}`, [
+      entry('steps-1', CONTAINER_PATH, {
+        slots: [
+          { slotId: 's1', childWidgetId: 'q1', label: 'One' },
+          { slotId: 's1', childWidgetId: 'q2', label: 'Two' },
+        ],
+        aggregationPolicy: 'mean',
+        unattemptedChildPolicy: 'count-as-zero',
+      }),
+      entry('q1', LEAF_PATH),
+      entry('q2', LEAF_PATH),
+      entry('solo', LEAF_PATH),
+    ]);
+    const { viewer, reports } = await boot(envelope, store);
+    score(viewer, 'q1', 1);
+    score(viewer, 'solo', 0.5);
+    await settle();
+    expect(reports.map((report) => report.widgetId)).toEqual(['solo']);
+  });
+});
+
 describe('the report follows the save', () => {
   it('onResult does not fire until the write resolves ok', async () => {
     const store = fakeStore({ hold: true });
@@ -447,11 +477,53 @@ describe('a reload', () => {
 
   it('an unreadable record is discarded and boot carries on', async () => {
     const store = fakeStore();
-    store.host = { recordVersion: 99, observed: {} };
+    store.host = { v: 1, o: { q1: 'not an entry' } };
     const { viewer, reports, errors } = await boot(twoStepPage(`i-${fixtureCounter}`, 'mean', 'count-as-zero'), store);
     expect(reports).toEqual([]);
     expect(errors).toHaveLength(1);
     expect(elementFor(viewer, 'q1')).toBeDefined();
+  });
+
+  // ── A RECORD THE VIEWER COULD NOT READ IS NOT OVERWRITTEN ──
+  //
+  // If it were, the learner's next answer would save a record holding only that answer, and the
+  // page would be told a lower grade than it stored: the very regression this feature closes.
+  for (const readFails of /** @type {const} */ (['refuse', 'throw'])) {
+    it(`a read that fails (${readFails}) leaves the stored record alone and reports nothing`, async () => {
+      const store = fakeStore({ readFails });
+      const saved = { v: 1, o: { q1: [1, 7] } };
+      store.host = structuredClone(saved);
+      const { viewer, reports, errors } = await boot(twoStepPage(`i-${fixtureCounter}`, 'mean', 'count-as-zero'), store);
+      score(viewer, 'q2', 0.5);
+      await settle();
+      expect(store.recordWrites).toBe(0);
+      expect(store.host).toEqual(saved);
+      expect(reports).toEqual([]);
+      expect(errors.length).toBeGreaterThan(0);
+      // The widgets themselves are untouched by any of this.
+      expect(store.events.map((event) => event.verb)).toEqual(['result.scored']);
+    });
+  }
+
+  it('a record from a newer viewer is not overwritten', async () => {
+    const store = fakeStore();
+    store.host = { v: 2, o: { q1: { whatever: true } } };
+    const { viewer, reports } = await boot(twoStepPage(`i-${fixtureCounter}`, 'mean', 'count-as-zero'), store);
+    score(viewer, 'q2', 0.5);
+    await settle();
+    expect(store.recordWrites).toBe(0);
+    expect(store.host).toEqual({ v: 2, o: { q1: { whatever: true } } });
+    expect(reports).toEqual([]);
+  });
+
+  it('a corrupt record is replaced by what this session observes', async () => {
+    const store = fakeStore();
+    store.host = { v: 1, o: { q1: 'not an entry' } };
+    const { viewer, reports } = await boot(twoStepPage(`i-${fixtureCounter}`, 'mean', 'count-as-zero'), store);
+    score(viewer, 'q1', 1);
+    await settle();
+    expect(store.recordWrites).toBe(1);
+    expect(scoresOf(reports, 'steps-1')).toEqual([{ state: 'scored', value: 0.5 }]);
   });
 
   it('nothing is reported after destroy', async () => {

@@ -7,7 +7,7 @@ import { createSharedLiveRegion } from '../../src/live-region.js';
 import { mountPlacements } from '../../src/mount.js';
 
 const persistence = (token) => ({
-  stateUrl: '/s', eventsUrl: '/e', incidentsUrl: '/i', token,
+  stateUrl: '/s', eventsUrl: '/e', incidentsUrl: '/i', hostRecordUrl: '/r', resultUrl: '/o', token,
   tokenRefreshUrl: '/t', csrfToken: 'csrf', capacityBytes: 65536, capacityProvenance: 'test',
 });
 const inlineBlock = (id, token) => ({
@@ -193,7 +193,7 @@ describe('mountPlacements', () => {
     expect(results[0].ok).toBe(true);
     expect(a.querySelector('[data-grout-status]').textContent).toBe('framed');
     const call = mountFrame.mock.calls[0][0];
-    expect(call).toMatchObject({ frameUrl: 'https://h.test/frame/x', token: 'tok', contentInstanceId: 'x', endpoints: { stateUrl: '/s', eventsUrl: '/e', incidentsUrl: '/i' } });
+    expect(call).toMatchObject({ frameUrl: 'https://h.test/frame/x', token: 'tok', contentInstanceId: 'x', endpoints: { stateUrl: '/s', eventsUrl: '/e', incidentsUrl: '/i', hostRecordUrl: '/r', resultUrl: '/o' } });
     expect(call.container).toBe(a.querySelector('[data-grout-viewer]'));
   });
 });

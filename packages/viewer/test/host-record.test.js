@@ -45,61 +45,55 @@ describe('host record format', () => {
 
   it('writes its own version and sorts its keys', () => {
     const record = encodeRecord(new Map([['z', observe(undefined, scored(1))], ['a', observe(undefined, scored(0))]]));
-    expect(record.recordVersion).toBe(HOST_RECORD_VERSION);
-    expect(Object.keys(record.observed)).toEqual(['a', 'z']);
+    expect(record.v).toBe(HOST_RECORD_VERSION);
+    expect(Object.keys(record.o)).toEqual(['a', 'z']);
+  });
+
+  // SCORM 1.2 gives a whole attempt 4096 bytes, shared with every widget's own state. The record
+  // must leave nearly all of it to the learners' answers.
+  it('stays small: twenty answered leaves take under a fifth of a SCORM 1.2 store', () => {
+    const observed = new Map();
+    for (let index = 0; index < 20; index += 1) {
+      let observation = observe(undefined, { verb: 'attempt.started', payload: {} });
+      observation = observe(observation, { verb: 'item.responded', payload: {} });
+      observation = observe(observation, scored(2 / 3));
+      observed.set(`question-${index}`, observation);
+    }
+    expect(new TextEncoder().encode(JSON.stringify(encodeRecord(observed))).length).toBeLessThan(820);
+  });
+
+  it('leaves out a leaf that has nothing observed', () => {
+    const quiet = observe(undefined, { verb: 'item.progress', payload: {} });
+    expect(encodeRecord(new Map([['q', quiet]])).o).toEqual({});
   });
 
   it('refuses an unknown record version whole', () => {
-    expect(decodeRecord({ recordVersion: 2, observed: {} }, ALL)).toEqual({ ok: false, reason: 'version' });
+    expect(decodeRecord({ v: 2, o: {} }, ALL)).toEqual({ ok: false, reason: 'version' });
   });
 
   it('refuses a score outside the unit interval whole', () => {
-    const value = {
-      recordVersion: 1,
-      observed: {
-        a: { scored: { score: 1.5, complete: true }, unscored: false, aspects: NO_ASPECTS_OBSERVED },
-        b: { unscored: false, aspects: NO_ASPECTS_OBSERVED },
-      },
-    };
-    expect(decodeRecord(value, ALL)).toEqual({ ok: false, reason: 'shape' });
+    expect(decodeRecord({ v: 1, o: { a: [1.5, 7], b: [null, 1] } }, ALL)).toEqual({ ok: false, reason: 'shape' });
   });
 
-  it('refuses a non-boolean aspect whole', () => {
-    const value = {
-      recordVersion: 1,
-      observed: { a: { unscored: false, aspects: { attempted: 'yes', responded: false, complete: false } } },
-    };
-    expect(decodeRecord(value, ALL)).toEqual({ ok: false, reason: 'shape' });
-  });
-
-  it('refuses an entry carrying a key it does not know', () => {
-    const value = { recordVersion: 1, observed: { a: { unscored: false, aspects: NO_ASPECTS_OBSERVED, extra: 1 } } };
-    expect(decodeRecord(value, ALL)).toEqual({ ok: false, reason: 'shape' });
-  });
-
-  it.each([null, 'record', [], 7, { recordVersion: 1 }, { recordVersion: 1, observed: [] }])(
-    'refuses %j as a record',
-    (value) => {
-      expect(decodeRecord(value, ALL)).toEqual({ ok: false, reason: 'shape' });
+  it.each([[[0.5]], [[0.5, 16]], [[0.5, 1.5]], [['0.5', 1]], [{ s: 0.5 }], [[0.5, 1, 'x']]])(
+    'refuses the entry %j whole',
+    (entry) => {
+      expect(decodeRecord({ v: 1, o: { a: entry } }, ALL)).toEqual({ ok: false, reason: 'shape' });
     },
   );
 
+  it.each([null, 'record', [], 7, { v: 1 }, { v: 1, o: [] }])('refuses %j as a record', (value) => {
+    expect(decodeRecord(value, ALL)).toEqual({ ok: false, reason: 'shape' });
+  });
+
   it('decodeRecord ignores unknown widget ids', () => {
-    const value = {
-      recordVersion: 1,
-      observed: {
-        kept: { scored: { score: 1, complete: true }, unscored: false, aspects: NO_ASPECTS_OBSERVED },
-        gone: { scored: { score: 0, complete: true }, unscored: false, aspects: NO_ASPECTS_OBSERVED },
-      },
-    };
-    const decoded = decodeRecord(value, (id) => id === 'kept');
+    const decoded = decodeRecord({ v: 1, o: { kept: [1, 7], gone: [0, 7] } }, (id) => id === 'kept');
     expect(decoded.ok).toBe(true);
     expect([...decoded.observed.keys()]).toEqual(['kept']);
   });
 
   it('never adopts a prototype key as a widget', () => {
-    const value = JSON.parse('{"recordVersion":1,"observed":{"__proto__":{"unscored":false,"aspects":{"attempted":true,"responded":true,"complete":true}}}}');
-    expect(decodeRecord(value, ALL)).toEqual({ ok: false, reason: 'shape' });
+    expect(decodeRecord(JSON.parse('{"v":1,"o":{"__proto__":[null,1]}}'), ALL)).toEqual({ ok: false, reason: 'shape' });
   });
 });
 
@@ -109,15 +103,15 @@ describe('observationAfter', () => {
     expect(observe(before, { verb: 'item.progress', payload: {} })).toBe(before);
   });
 
-  it('keeps the latest scored payload', () => {
+  it('keeps the latest score', () => {
     const after = observe(observe(undefined, scored(0.2, false)), scored(0.8, true));
-    expect(after.scored).toEqual({ score: 0.8, complete: true });
+    expect(after.scored).toEqual({ score: 0.8 });
   });
 
   it('latches result.unscored', () => {
     const after = observe(observe(undefined, unscored()), scored(1));
     expect(after.unscored).toBe(true);
-    expect(after.scored).toEqual({ score: 1, complete: true });
+    expect(after.scored).toEqual({ score: 1 });
   });
 });
 

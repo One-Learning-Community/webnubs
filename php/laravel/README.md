@@ -432,6 +432,15 @@ upgrading. A version you don't reinstall keeps no slot fields.
 own implementation of either must add them. The player needs `@webnubs/player` 0.2.0 to use the
 record and result endpoints; an older player simply doesn't call them.
 
+**Upgrading to 0.6.0.** The install check has one new refusal, FORM-060: a form schema with a
+required field drawn as a checkbox (`x-grout.field` is `boolean`) that has no `default` is
+refused, reported at the property. A checkbox can't show that nothing is chosen, so the author
+sees "no" while the value is unset and the save is refused as required. Nothing already installed
+changes, but reinstalling such a widget now fails. Fix the schema one of two ways: give the field
+a `default` (`false` counts), or, where the author has to decide and no answer is neutral, make it
+an `enum` of two values with no `default`. Widgets that carry migrations then need a record that
+converts the old value. No migration to run.
+
 ## Learner delivery
 
 Learner delivery puts published content on a page and keeps what the learner does there. It has

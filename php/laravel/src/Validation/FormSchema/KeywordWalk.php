@@ -123,9 +123,9 @@ final class KeywordWalk
     public const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
 
     /**
-     * FORM-060: a property that is required, typed boolean and carries no `default` cannot be drawn
-     * honestly, because a checkbox shows "no" for a value that is unset. Reported at the property.
-     * Type and `default` are read through `$ref`, and a `default` of false is a default (the key
+     * FORM-060: a property that is required, drawn as a checkbox (`x-grout.field` is `boolean`) and carries
+     * no `default` cannot be drawn honestly, because a checkbox shows "no" for a value that is unset. Reported at the property.
+     * Field and `default` are read through `$ref`, and a `default` of false is a default (the key
      * being present, never its truthiness). The port of `requiredBooleanProblems` in verify.js.
      *
      * @param  array<string, object>  $objects  every subschema the walk reached, by pointer
@@ -152,19 +152,19 @@ final class KeywordWalk
                     $target = self::target($step->{'$ref'} ?? null);
                     $step = $target === null ? null : ($objects[$target] ?? null);
                 }
-                $isBoolean = false;
+                $isCheckbox = false;
                 $hasDefault = false;
                 foreach ($chain as $link) {
-                    $type = $link->type ?? null;
-                    if ($type === 'boolean' || (is_array($type) && in_array('boolean', $type, true))) {
-                        $isBoolean = true;
+                    $annotation = $link->{'x-grout'} ?? null;
+                    if (is_object($annotation) && ($annotation->field ?? null) === 'boolean') {
+                        $isCheckbox = true;
                     }
                     if (property_exists($link, 'default')) {
                         $hasDefault = true;
                     }
                 }
-                if ($isBoolean && ! $hasDefault) {
-                    $out[] = new FormSchemaProblem('FORM-060', $at, '"'.$name.'" is a required boolean with no default (FORM-060). A checkbox '
+                if ($isCheckbox && ! $hasDefault) {
+                    $out[] = new FormSchemaProblem('FORM-060', $at, '"'.$name.'" is a required checkbox (field "boolean") with no default (FORM-060). A checkbox '
                         .'cannot show that nothing is chosen: an author who leaves it alone sees "no" while the value is unset, and the save '
                         .'is refused as required. Give it a "default", or, if the author must decide and no answer is neutral, make it an '
                         .'"enum" of two values with no default.');

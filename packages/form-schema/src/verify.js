@@ -435,11 +435,11 @@ function noEffectProblems(schema, pointer) {
 }
 
 /**
- * FORM-060: a property that is required, typed boolean and carries no `default` cannot be drawn
- * honestly. A checkbox shows "no" for a value that is unset, so the author sees a box that
+ * FORM-060: a property that is required, drawn as a checkbox (`x-grout.field` is `boolean`) and
+ * carries no `default` cannot be drawn honestly. A checkbox shows "no" for a value that is unset, so the author sees a box that
  * already reads as answered and the save is refused as required. Reported at the property.
  *
- * Type and default are read through `$ref` (a reference may carry siblings of its own), and the
+ * Field and default are read through `$ref` (a reference may carry siblings of its own), and the
  * test for a default is the key being present, never its truthiness: `false` is a default.
  * Only a `required` beside the `properties` it names is read, as FORM-060 states.
  *
@@ -465,16 +465,20 @@ function requiredBooleanProblems(subschemas) {
         const target = refTarget(step.$ref);
         step = target === undefined ? undefined : subschemas.get(target);
       }
-      const isBoolean = chain.some(
-        (link) =>
-          link.type === 'boolean' || (Array.isArray(link.type) && link.type.includes('boolean')),
-      );
+      // The checkbox comes from the annotation, never from `type` (FORM-007): a boolean-valued
+      // enum drawn as a select shows "not set" honestly, and a field with no type is still a box.
+      const isCheckbox = chain.some((link) => {
+        const annotation = Object.hasOwn(link, 'x-grout') ? link['x-grout'] : undefined;
+        return (
+          annotation !== null && typeof annotation === 'object' && annotation.field === 'boolean'
+        );
+      });
       const hasDefault = chain.some((link) => Object.hasOwn(link, 'default'));
-      if (isBoolean && !hasDefault) {
+      if (isCheckbox && !hasDefault) {
         out.push({
           instancePath: at,
           message:
-            `"${name}" is a required boolean with no default (FORM-060). A checkbox cannot show ` +
+            `"${name}" is a required checkbox (field "boolean") with no default (FORM-060). A checkbox cannot show ` +
             'that nothing is chosen: an author who leaves it alone sees "no" while the value is ' +
             'unset, and the save is refused as required. Give it a "default", or, if the author ' +
             'must decide and no answer is neutral, make it an "enum" of two values with no default.',

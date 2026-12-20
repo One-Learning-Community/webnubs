@@ -265,6 +265,51 @@
           }
         },
         "valid": true
+      },
+      {
+        "description": "a required boolean-valued choice drawn as an enum, with no default",
+        "requirement": ["FORM-060", "FORM-007"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "type": "boolean",
+              "enum": [true, false],
+              "x-grout": {
+                "label": "w.a",
+                "field": "enum"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a required field drawn as a checkbox, with no type and no default",
+        "requirement": ["FORM-060", "FORM-007"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "x-grout": {
+                "label": "w.a",
+                "field": "boolean"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a"
+          }
+        ]
       }
     ]
   }

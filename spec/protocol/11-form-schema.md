@@ -1203,13 +1203,11 @@ undo.
 
 #### FORM-060
 
-> A host **MUST** reject at install time a form schema in which a property typed
-> `boolean`, or typed as an array containing `boolean`, is listed in the `required`
-> of the subschema that declares it and carries no `default`, at any depth and
-> whether the type and `default` are written on the property or on a subschema it
-> reaches through `$ref`. A `default` of `false` is a default. A property that
-> needs the author to choose, where no answer is neutral, **MUST** be written as an
-> `enum` of two values with no `default`.
+> A host **MUST** reject at install time a form schema in which a property whose
+> `x-grout.field` is `boolean` is listed in the `required` of the subschema that
+> declares it and carries no `default`, at any depth and whether the field and the
+> `default` are written on the property or on a subschema it reaches through
+> `$ref`. A `default` of `false` is a default.
 
 **Target:** host
 
@@ -1217,7 +1215,11 @@ Rationale (non-normative): a checkbox has two states, and a required boolean wit
 no default has three: true, false, and not yet chosen. An editor cannot draw the
 third, so an author who leaves the box alone sees an answer of "no" while the
 content carries none, and the save is refused as required on a box that looks
-filled in. Naming a default removes the third state. Where there is no sensible
-default, such as the answer key of a true/false statement, where any default would
-publish a guess, the field is a choice rather than a boolean, and an `enum` has a
-visible "not yet chosen" option.
+filled in. Naming a default removes the third state. The rule reads the field and
+not the JSON `type`, because FORM-007 takes presentation only from `x-grout`: a
+property of any type drawn as an `enum` has a visible "not yet chosen" option and
+is not refused. Where there is no sensible default, such as the answer key of a
+true/false statement, where any default would publish a guess, a widget should
+write the field as an `enum` of two values with no `default` and not as a boolean.
+Only the `required` beside the `properties` it names is read, so a `required`
+reached through `allOf` or `if`/`then` is not checked.

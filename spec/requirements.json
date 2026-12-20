@@ -3074,7 +3074,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host MUST reject at install time a form schema in which a property typed boolean, or typed as an array containing boolean, is listed in the required of the subschema that declares it and carries no default, at any depth and whether the type and default are written on the property or on a subschema it reaches through $ref. A default of false is a default. A property that needs the author to choose, where no answer is neutral, MUST be written as an enum of two values with no default.",
+    "text": "A host MUST reject at install time a form schema in which a property whose x-grout.field is boolean is listed in the required of the subschema that declares it and carries no default, at any depth and whether the field and the default are written on the property or on a subschema it reaches through $ref. A default of false is a default.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
       "line": 1204

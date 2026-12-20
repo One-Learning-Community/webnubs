@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:webnubs:widgets:mcq",
   "title": "Single-item scored multiple choice — config schema, revision 1",
-  "description": "The reference widget's authoring contract, and the worked example a third-party implementer reads. Two shape decisions carry most of the weight and both are stated where they are made: feedback bands are thresholds rather than intervals, so a gap between them cannot be written down at all; and single- versus multiple-answer is an explicit flag validated AGAINST the answer key rather than derived from it. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022).",
+  "description": "The reference widget's authoring contract, and the worked example a third-party implementer reads. Two shape decisions carry most of the weight and both are stated where they are made: feedback bands are thresholds rather than intervals, so a gap between them cannot be written down at all; and single- versus multiple-answer is a flag (default single) validated AGAINST the answer key rather than derived from it. `additionalProperties: false` appears in every branch so a name-shaped property fails validation here instead of travelling into telemetry (TELEMETRY-022).",
   "x-grout": { "name": "mcq.name" },
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,
-  "required": ["stem", "options", "multipleAnswer"],
+  "required": ["stem", "options"],
   "properties": {
     "stem": {
       "$comment": "TEXT-005: the block Markdown tier. Raw markup cannot appear in a parsed tree because it is disabled at the tokenizer, so this is a rich field without being an HTML field.",
@@ -33,7 +33,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "label", "correct"],
+        "required": ["id", "label"],
         "properties": {
           "id": {
             "$comment": "Stable across edits and across attempts: it is what learner state stores (habit 2 — identifiers, never content), so renaming an option's text must not orphan a saved answer.",
@@ -56,7 +56,9 @@
             }
           },
           "correct": {
+            "$comment": "Defaults to not correct, which is what an untouched checkbox shows. Absent is read as false everywhere (the `contains` checks below require the key to be present AND true).",
             "type": "boolean",
+            "default": false,
             "x-grout": {
               "label": "mcq.option.correct.label",
               "field": "boolean",
@@ -67,8 +69,9 @@
       }
     },
     "multipleAnswer": {
-      "$comment": "D-11: REQUIRED AND EXPLICIT, NEVER DERIVED FROM THE ANSWER KEY. Deriving it flips the interaction model, the keyboard pattern (UI-SPEC K-6 makes one shared implementation an audit finding) and the partial-credit arithmetic — all invisibly, all at the moment an author adds a second correct answer. The `allOf` at the root validates the key against this flag rather than the other way round.",
+      "$comment": "D-11: NEVER DERIVED FROM THE ANSWER KEY; DEFAULTS TO SINGLE-ANSWER. It was required, but a required boolean with no default cannot be drawn honestly as a checkbox: an untouched box reads as 'no' while the value is unset, so the save is refused as 'required' on a box that looks answered. A default is a value the author can see and change; it is not a derivation from the key. Deriving it would flip the interaction model, the keyboard pattern (UI-SPEC K-6 makes one shared implementation an audit finding) and the partial-credit arithmetic — all invisibly, all at the moment an author adds a second correct answer. The `allOf` at the root validates the key against this flag rather than the other way round.",
       "type": "boolean",
+      "default": false,
       "x-grout": {
         "label": "mcq.multipleAnswer.label",
         "description": "mcq.multipleAnswer.description",
@@ -179,10 +182,12 @@
       }
     },
     {
-      "$comment": "D-11, the single-answer half. EXACTLY ONE — `minContains` and `maxContains` both 1. The lower bound catches a question with no right answer, which is unanswerable; the upper bound catches the case that would otherwise render as radios while the author believed they had authored two correct answers, and silently mark one of them wrong.",
+      "$comment": "D-11, the single-answer half, which runs whenever the flag is not true, absent included. EXACTLY ONE — `minContains` and `maxContains` both 1. The lower bound catches a question with no right answer, which is unanswerable; the upper bound catches the case that would otherwise render as radios while the author believed they had authored two correct answers, and silently mark one of them wrong.",
       "if": {
-        "properties": { "multipleAnswer": { "const": false } },
-        "required": ["multipleAnswer"]
+        "not": {
+          "properties": { "multipleAnswer": { "const": true } },
+          "required": ["multipleAnswer"]
+        }
       },
       "then": {
         "properties": {

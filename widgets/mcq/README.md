@@ -74,10 +74,11 @@ verdict render, band copy does not, diagnostic logged — rather than refusing t
 failure whose consequence is benign, and one residual check is a far smaller surface than a bespoke
 coverage validator.
 
-**Single- versus multiple-answer is an explicit flag, validated against the answer key.** Never
-derived from it. Deriving it flips the interaction model, the keyboard pattern and the partial-credit
-arithmetic — invisibly, at the moment an author adds a second correct answer. `multipleAnswer: true`
-requires at least two correct entries; `false` requires exactly one.
+**Single- versus multiple-answer is a flag, validated against the answer key.** Never derived from
+it. Deriving it flips the interaction model, the keyboard pattern and the partial-credit
+arithmetic — invisibly, at the moment an author adds a second correct answer. The flag defaults to
+single-answer: `multipleAnswer: true` requires at least two correct entries; `false` or absent
+requires exactly one. An option with no `correct` key is not correct.
 
 `maxAttempts` is optional and **its absence means unlimited**. There is no sentinel, because a
 sentinel is a second meaning for a number that already has one and the first person to write

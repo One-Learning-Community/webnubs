@@ -240,7 +240,7 @@ class CompositionTest extends TestCase
             $pointers[] = $problem->pointer;
         }
         sort($pointers);
-        $this->assertSame(['/widgets/0/config/multipleAnswer', '/widgets/0/config/options', '/widgets/0/config/stem'], $pointers);
+        $this->assertSame(['/widgets/0/config/options', '/widgets/0/config/stem'], $pointers);
         $this->assertSame($before, self::columns($publicId));
     }
 

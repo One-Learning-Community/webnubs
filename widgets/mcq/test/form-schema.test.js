@@ -212,9 +212,16 @@ describe('a feedback band has no authored upper bound', () => {
 });
 
 describe('the scoring vocabulary is the one the decisions settled', () => {
-  it('makes the answer mode explicit and required, never derived', () => {
-    expect(schema.required).toContain('multipleAnswer');
+  it('defaults the answer mode to single-answer and never derives it', () => {
+    expect(schema.required).not.toContain('multipleAnswer');
     expect(schema.properties.multipleAnswer.type).toBe('boolean');
+    expect(schema.properties.multipleAnswer.default).toBe(false);
+  });
+
+  it('defaults an option to not correct', () => {
+    const item = schema.properties.options.items;
+    expect(item.required).not.toContain('correct');
+    expect(item.properties.correct.default).toBe(false);
   });
 
   it('leaves passThreshold optional so the platform value stays reachable', () => {
@@ -265,6 +272,16 @@ describe('the render-time validator accepts what it should', () => {
     expect(validate(value, schema).valid).toBe(true);
   });
 
+  it('accepts a configuration with no multipleAnswer and one correct option', () => {
+    const value = { stem: 'Pick one.', options: [option('a', true), option('b', false)] };
+    expect(validate(value, schema).valid).toBe(true);
+  });
+
+  it('accepts an option with no correct key and counts it as not correct', () => {
+    const value = { stem: 'Pick one.', options: [option('a', true), { id: 'b', label: 'B' }] };
+    expect(validate(value, schema).valid).toBe(true);
+  });
+
   it('accepts bands written out of order, because the widget sorts by `from`', () => {
     const value = wellFormed({
       feedbackBands: [
@@ -273,6 +290,22 @@ describe('the render-time validator accepts what it should', () => {
       ],
     });
     expect(validate(value, schema).valid).toBe(true);
+  });
+});
+
+describe('an absent multipleAnswer is checked as single-answer', () => {
+  it('refuses two correct options', () => {
+    const value = { stem: 'Pick one.', options: [option('a', true), option('b', true)] };
+    const result = validate(value, schema);
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((error) => error.keyword)).toContain('maxContains');
+  });
+
+  it('refuses no correct option', () => {
+    const value = { stem: 'Pick one.', options: [option('a', false), { id: 'b', label: 'B' }] };
+    const result = validate(value, schema);
+    expect(result.valid).toBe(false);
+    expect(result.errors.map((error) => error.keyword)).toContain('minContains');
   });
 });
 

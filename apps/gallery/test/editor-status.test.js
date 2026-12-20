@@ -16,7 +16,6 @@ describe('editorStatus', () => {
     expect(status.missing.map((entry) => entry.pointer)).toEqual([
       '/stem',
       '/options',
-      '/multipleAnswer',
     ]);
     expect(status.missing[0].labelKey).toBe('mcq.stem.label');
     expect(status.invalid).toEqual([]);

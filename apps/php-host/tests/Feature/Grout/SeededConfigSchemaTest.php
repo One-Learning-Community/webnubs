@@ -130,7 +130,7 @@ class SeededConfigSchemaTest extends TestCase
         $items[] = [
             'content' => 'negative-control', 'widgetId' => 'true-false-empty-statement',
             'schemaPath' => "{$workspace}/widgets/true-false/form-schema.json",
-            'config' => '{"statement":"","answer":true}', 'configVersion' => 1, 'expectInvalid' => true,
+            'config' => '{"statement":"","answer":"true"}', 'configVersion' => 2, 'expectInvalid' => true,
         ];
 
         foreach ($items as $item) {

@@ -16,7 +16,7 @@ A two-option single-answer MCQ looks like true/false. Configured that way, it fa
 - it carries F-18 (the MCQ's state calls have no deadline) and F-49 (the MCQ accepts an empty
   stem).
 
-So webnubs-true-false is a statement-judgement nub: a statement, a boolean answer key, and a
+So webnubs-true-false is a statement-judgement nub: a statement, a true/false answer key, and a
 True/False radiogroup whose labels are the nub's own chrome.
 
 ## Config
@@ -26,7 +26,7 @@ True/False radiogroup whose labels are the nub's own chrome.
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `statement` | string, `minLength: 1` | yes | Inline Markdown (emphasis, code, https links). A claim, not a question |
-| `answer` | boolean, no default | yes | `true` if the statement is true. It has no default on purpose: a default would publish a guess as the answer key |
+| `answer` | `"true"` or `"false"`, no default | yes | Whether the statement is true. It is a choice and not a boolean, with no default on purpose: a default would publish a guess as the answer key, and a boolean with no default cannot be drawn honestly (FORM-060). Revision 1 stored a boolean; the version 2 migration converts it |
 | `trueFeedback` | string | no | Inline Markdown, shown after a checked answer of True, right or wrong |
 | `falseFeedback` | string | no | Inline Markdown, shown after a checked answer of False, right or wrong |
 | `maxAttempts` | integer, `minimum: 1` | no | Absent means unlimited. The best result is kept |

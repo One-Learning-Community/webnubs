@@ -41,10 +41,10 @@ class NestedDemoSeeder extends Seeder
                 [
                     'widgetId' => 'nested-warm-up',
                     'module' => 'widgets/webnubs-widget-true-false.js',
-                    'configVersion' => 1,
+                    'configVersion' => 2,
                     'config' => [
                         'statement' => 'Plants can grow without sunlight if they get another source of light.',
-                        'answer' => true,
+                        'answer' => 'true',
                         'trueFeedback' => 'Right. Plants need light, and it does not have to come from the Sun.',
                         'falseFeedback' => 'They can. Any light of the right colours will do, which is how plants grow in space.',
                         'maxAttempts' => 2,
@@ -75,10 +75,10 @@ class NestedDemoSeeder extends Seeder
                 [
                     'widgetId' => 'nested-light',
                     'module' => 'widgets/webnubs-widget-true-false.js',
-                    'configVersion' => 1,
+                    'configVersion' => 2,
                     'config' => [
                         'statement' => 'Plants use **light** to make their own food.',
-                        'answer' => true,
+                        'answer' => 'true',
                         'trueFeedback' => 'Right. In photosynthesis, plants use light energy to turn water and carbon dioxide into sugar.',
                         'falseFeedback' => 'It is true. Light is the energy source for photosynthesis.',
                         'maxAttempts' => 2,
@@ -124,10 +124,10 @@ class NestedDemoSeeder extends Seeder
                 [
                     'widgetId' => 'nested-recap',
                     'module' => 'widgets/webnubs-widget-true-false.js',
-                    'configVersion' => 1,
+                    'configVersion' => 2,
                     'config' => [
                         'statement' => 'Astronauts grow plants under LED lights.',
-                        'answer' => true,
+                        'answer' => 'true',
                         'trueFeedback' => 'Right. LEDs give plants the light they need, far from the Sun.',
                         'falseFeedback' => 'They do. The video showed plants growing under LEDs on the space station.',
                         'maxAttempts' => 2,

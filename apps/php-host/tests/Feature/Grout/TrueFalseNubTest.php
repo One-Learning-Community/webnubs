@@ -67,7 +67,7 @@ class TrueFalseNubTest extends TestCase
         $this->assertSame($widgetId, $draft[0]->widgetId);
         $installed = \WebNubs\Laravel\Registry\Models\InstalledModule::current()->where('path', self::NUB)->sole();
         $this->assertSame($installed->integrity->toSri(), $draft[0]->module->integrity);
-        $this->assertSame(1, $draft[0]->configVersion);
+        $this->assertSame(2, $draft[0]->configVersion);
 
         // 2. Publish is refused: `statement` and `answer` are required with no default (MIGRATE-044).
         $answer = self::answer($this->op("/author/content/{$publicId}/publish")->assertOk());
@@ -86,12 +86,12 @@ class TrueFalseNubTest extends TestCase
         // 3. The author page opens, and its widget type serves the nub's own schema and catalog bytes.
         $this->get("/author/content/{$publicId}")->assertOk();
         $data = $this->widgetType(self::NUB);
-        $this->assertSame([self::NUB, 1, []], [$data->module->path, $data->module->configVersion, $data->module->customFieldTags]);
+        $this->assertSame([self::NUB, 2, []], [$data->module->path, $data->module->configVersion, $data->module->customFieldTags]);
         $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/form-schema.json"), $this->get($data->files->formSchema)->assertOk()->getContent());
         $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/authoring/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());
 
         // 4. An empty statement is refused by the schema's minLength (F-49), and writes nothing.
-        $refused = self::answer($this->saveConfig($publicId, $widgetId, ['statement' => '', 'answer' => true])->assertOk());
+        $refused = self::answer($this->saveConfig($publicId, $widgetId, ['statement' => '', 'answer' => 'true'])->assertOk());
         $this->assertFalse($refused->ok);
         $this->assertSame('invalid', $refused->reason);
         $this->assertContains('/widgets/0/config/statement', array_column($refused->problems, 'pointer'));
@@ -111,7 +111,7 @@ class TrueFalseNubTest extends TestCase
         // 7. The content page carries the entry with the saved config.
         $entry = self::contentData($this->get("/content/{$publicId}")->assertOk()->getContent())->content->widgets[0];
         $this->assertSame($widgetId, $entry->widgetId);
-        $this->assertSame(1, $entry->configVersion);
+        $this->assertSame(2, $entry->configVersion);
         $this->assertSame('./'.$this->nub->served_path, $entry->module->path);
         $this->assertSame(json_encode($config, self::JSON_FLAGS), json_encode($entry->config, self::JSON_FLAGS));
     }
@@ -140,7 +140,7 @@ class TrueFalseNubTest extends TestCase
         $this->assertCount(1, $widgets);
         $this->assertSame('boiling-point-statement', $widgets[0]->widgetId);
         $this->assertSame(self::NUB, $widgets[0]->module);
-        $this->assertSame(1, $widgets[0]->configVersion);
+        $this->assertSame(2, $widgets[0]->configVersion);
         $this->assertSame(
             json_encode(self::demoConfig(), self::JSON_FLAGS),
             json_encode($widgets[0]->config, self::JSON_FLAGS),

@@ -53,10 +53,10 @@ class VideoDemoSeeder extends Seeder
                 [
                     'widgetId' => 'video-true-false',
                     'module' => 'widgets/webnubs-widget-true-false.js',
-                    'configVersion' => 1,
+                    'configVersion' => 2,
                     'config' => [
                         'statement' => 'Plants use **light** to make their own food.',
-                        'answer' => true,
+                        'answer' => 'true',
                         'trueFeedback' => 'Right. In photosynthesis, plants use light energy to turn water and carbon dioxide into sugar.',
                         'falseFeedback' => 'It is true. Light is the energy source for photosynthesis.',
                         'maxAttempts' => 2,

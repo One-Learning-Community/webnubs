@@ -3,7 +3,7 @@
   "$id": "urn:webnubs:widgets:true-false",
   "title": "True or false",
   "x-grout": { "name": "webnubs-true-false.name" },
-  "configVersion": 1,
+  "configVersion": 2,
   "type": "object",
   "additionalProperties": false,
   "required": ["statement", "answer"],
@@ -19,12 +19,13 @@
       }
     },
     "answer": {
-      "$comment": "Required and deliberately without a default: the author must decide whether the statement is true. A default would publish a guess as the answer key.",
-      "type": "boolean",
+      "$comment": "Required and deliberately without a default: the author must decide whether the statement is true, and a default would publish a guess as the answer key. It is a two-value choice and not a boolean for that reason: a boolean with no default cannot be drawn honestly (an unticked checkbox reads as 'no' while the value is unset), and FORM-060 refuses it at install. An enum has a real 'not set' option, so the unset state is visible. Revision 1 stored a boolean; the version 2 migration record converts it.",
+      "type": "string",
+      "enum": ["true", "false"],
       "x-grout": {
         "label": "webnubs-true-false.answer.label",
         "description": "webnubs-true-false.answer.description",
-        "field": "boolean",
+        "field": "enum",
         "order": 20
       }
     },

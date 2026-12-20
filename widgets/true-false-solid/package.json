@@ -24,7 +24,8 @@
     "form-schema.json",
     "custom-elements.json",
     "grout.json",
-    "README.md"
+    "README.md",
+    "migrations.js"
   ],
   "scripts": {
     "build": "vite build",

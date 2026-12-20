@@ -1,7 +1,7 @@
 // webnubs-true-false: asks a learner to judge one authored statement as True or False.
 //
 // A STATEMENT-JUDGEMENT LAYOUT, NOT A CONFIGURED MCQ. The statement is the item and the response
-// is a boolean. The answer key is one boolean an author cannot set inconsistently, the two option
+// is a boolean. The answer key is one true/false choice an author cannot set inconsistently, the two option
 // labels are localised chrome that follows `contentLanguage`, each choice can carry its own
 // feedback, and Check emits one judgement of the statement. It keeps the MCQ's attempt lifecycle,
 // retain-highest score, one announcement per action and single-answer keyboard.
@@ -100,7 +100,7 @@ class WebnubsTrueFalse extends WebNubsElement {
   }
 
   get answer() {
-    return readOwn(this.config, 'answer') === true;
+    return readOwn(this.config, 'answer') === 'true';
   }
 
   get maxAttempts() {

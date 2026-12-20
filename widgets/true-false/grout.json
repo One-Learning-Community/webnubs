@@ -5,6 +5,7 @@
   "module": "dist/webnubs-widget-true-false.js",
   "elementManifest": "dist/custom-elements.json",
   "formSchema": "form-schema.json",
+  "migrations": "migrations.js",
   "catalogs": {
     "en": "authoring/en.json"
   },

@@ -1,10 +1,10 @@
 {
-  "webnubs-true-false.name": "True or false (Solid)",
+  "webnubs-true-false.name": "True or false",
 
   "webnubs-true-false.statement.label": "Statement",
   "webnubs-true-false.statement.description": "The statement the learner judges as true or false. Write it as a claim, not a question. Inline Markdown: emphasis, code and https links.",
   "webnubs-true-false.answer.label": "The statement is true",
-  "webnubs-true-false.answer.description": "Turn this on if the statement is true, and leave it off if it is false. This is the answer key.",
+  "webnubs-true-false.answer.description": "Choose true if the statement is true and false if it is not. This is the answer key, so there is no default: pick one before you save.",
   "webnubs-true-false.trueFeedback.label": "Feedback when the learner answers True",
   "webnubs-true-false.trueFeedback.description": "Optional. Shown when the learner checks True as their answer, whether it is right or wrong. Inline Markdown.",
   "webnubs-true-false.falseFeedback.label": "Feedback when the learner answers False",

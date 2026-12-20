@@ -23,7 +23,7 @@ export const DEADLINE_MS = 50;
 /** A valid config with both feedback strings authored and unlimited attempts. */
 export const VALID = Object.freeze({
   statement: 'Water boils at **100 °C** at sea level.',
-  answer: true,
+  answer: 'true',
   trueFeedback: 'Right: that is the boiling point at *standard* pressure.',
   falseFeedback: 'At sea level it is 100 °C; it falls as altitude rises.',
 });

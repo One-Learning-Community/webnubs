@@ -52,8 +52,8 @@ describe('before and without a usable config (LIFECYCLE-010)', () => {
   // missing answer, an undeclared key, a zero attempt limit) are the host's to refuse when it
   // accepts the content (FORM-055), so they are not cases here.
   const invalid = [
-    ['an empty statement', { statement: '', answer: true }],
-    ['a missing statement', { answer: true }],
+    ['an empty statement', { statement: '', answer: 'true' }],
+    ['a missing statement', { answer: 'true' }],
   ];
 
   for (const [label, config] of invalid) {
@@ -144,7 +144,7 @@ describe('rendering', () => {
 
   test('the statement renders Markdown, and an HTML string renders as literal text', async () => {
     recordingHost();
-    const element = await mount({ statement: 'Water is **wet**. <em>not</em>', answer: true });
+    const element = await mount({ statement: 'Water is **wet**. <em>not</em>', answer: 'true' });
 
     expect(one(element, '.statement strong')?.textContent).toBe('wet');
     expect(one(element, '.statement em')).toBeNull();
@@ -260,7 +260,7 @@ describe('Check', () => {
 
   test('a false statement judged False is correct', async () => {
     const host = recordingHost();
-    const element = await mount({ statement: 'Ice is hotter than steam.', answer: false });
+    const element = await mount({ statement: 'Ice is hotter than steam.', answer: 'false' });
     await choose(element, FALSE);
     await check(element);
 
@@ -271,9 +271,21 @@ describe('Check', () => {
     expect(host.announcements).toEqual([text('verdict.correct')]);
   });
 
+  test('a missing answer reads as not "true" and does not crash', async () => {
+    const host = recordingHost();
+    const element = await mount({ statement: 'Ice is hotter than steam.' });
+    await choose(element, FALSE);
+    await check(element);
+
+    expect(host.events.at(-1)).toEqual({
+      verb: 'result.scored',
+      payload: { score: 1, complete: true },
+    });
+  });
+
   test('with no authored feedback only the verdict is shown', async () => {
     recordingHost();
-    const element = await mount({ statement: 'Ice is hotter than steam.', answer: false });
+    const element = await mount({ statement: 'Ice is hotter than steam.', answer: 'false' });
     await choose(element, TRUE);
     await check(element);
 
@@ -563,7 +575,7 @@ describe('accessibility', () => {
       host = recordingHost();
       return mount(config);
     };
-    const states = [await fresh(null), await fresh({ statement: '', answer: true })];
+    const states = [await fresh(null), await fresh({ statement: '', answer: 'true' })];
 
     states.push(await fresh(VALID));
 

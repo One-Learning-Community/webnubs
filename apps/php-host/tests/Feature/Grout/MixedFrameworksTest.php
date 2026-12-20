@@ -44,7 +44,7 @@ class MixedFrameworksTest extends TestCase
                 'served_path' => Installer::servedPath($path, $hex),
                 'integrity' => 'sha256-'.$hex,
                 'title' => $title,
-                'config_version' => 1,
+                'config_version' => 2,
             ]);
         }
         $this->seed(MixedFrameworksDemoSeeder::class);

@@ -26,10 +26,10 @@ class TrueFalseDemoSeeder extends Seeder
                 [
                     'widgetId' => 'boiling-point-statement',
                     'module' => 'widgets/webnubs-widget-true-false.js',
-                    'configVersion' => 1,
+                    'configVersion' => 2,
                     'config' => [
                         'statement' => 'Water boils at **100 °C** at sea level.',
-                        'answer' => true,
+                        'answer' => 'true',
                         'trueFeedback' => 'Right. At sea level, air pressure sets the boiling point of pure water at 100 °C.',
                         'falseFeedback' => 'It is true. At sea level pure water boils at 100 °C; the boiling point falls as altitude rises.',
                         'maxAttempts' => 2,

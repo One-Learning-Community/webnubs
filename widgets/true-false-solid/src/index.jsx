@@ -71,7 +71,7 @@ function TrueFalse(w) {
   const [best, setBest] = createSignal(null);
   const [needsAnswer, setNeedsAnswer] = createSignal(false);
 
-  const answer = () => readOwn(w.config(), 'answer') === true;
+  const answer = () => readOwn(w.config(), 'answer') === 'true';
   const maxAttempts = () => attemptLimit(w.config());
   const remain = () => attemptsRemain(attempt(), maxAttempts());
 

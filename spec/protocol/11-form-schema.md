@@ -1200,3 +1200,24 @@ Rationale (non-normative): some lists have an order that is a fact about their
 items, such as intermissions in a video, which happen at their times. Letting an
 author drag one out of time order would store an order the widget then has to
 undo.
+
+#### FORM-060
+
+> A host **MUST** reject at install time a form schema in which a property typed
+> `boolean`, or typed as an array containing `boolean`, is listed in the `required`
+> of the subschema that declares it and carries no `default`, at any depth and
+> whether the type and `default` are written on the property or on a subschema it
+> reaches through `$ref`. A `default` of `false` is a default. A property that
+> needs the author to choose, where no answer is neutral, **MUST** be written as an
+> `enum` of two values with no `default`.
+
+**Target:** host
+
+Rationale (non-normative): a checkbox has two states, and a required boolean with
+no default has three: true, false, and not yet chosen. An editor cannot draw the
+third, so an author who leaves the box alone sees an answer of "no" while the
+content carries none, and the save is refused as required on a box that looks
+filled in. Naming a default removes the third state. Where there is no sensible
+default, such as the answer key of a true/false statement, where any default would
+publish a guess, the field is a choice rather than a boolean, and an `enum` has a
+visible "not yet chosen" option.

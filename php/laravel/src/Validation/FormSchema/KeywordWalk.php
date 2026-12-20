@@ -77,6 +77,7 @@ final class KeywordWalk
             }
         };
         $walk($document, '');
+        array_push($problems, ...self::requiredBoolean($objects));
 
         // FORM-058: slot fields are recorded where properties and items reach them, so a $ref that
         // lands on one, or on a subschema holding one, would show a slot field no host records.
@@ -120,6 +121,59 @@ final class KeywordWalk
 
     /** The one dialect a form schema is written in (FORM-005, FORM-052). */
     public const DIALECT = 'https://json-schema.org/draft/2020-12/schema';
+
+    /**
+     * FORM-060: a property that is required, typed boolean and carries no `default` cannot be drawn
+     * honestly, because a checkbox shows "no" for a value that is unset. Reported at the property.
+     * Type and `default` are read through `$ref`, and a `default` of false is a default (the key
+     * being present, never its truthiness). The port of `requiredBooleanProblems` in verify.js.
+     *
+     * @param  array<string, object>  $objects  every subschema the walk reached, by pointer
+     * @return list<FormSchemaProblem>
+     */
+    private static function requiredBoolean(array $objects): array
+    {
+        $out = [];
+        foreach ($objects as $pointer => $schema) {
+            $required = $schema->required ?? null;
+            $properties = $schema->properties ?? null;
+            if (! is_array($required) || ! is_object($properties)) {
+                continue;
+            }
+            foreach ($required as $name) {
+                if (! is_string($name) || ! property_exists($properties, $name)) {
+                    continue;
+                }
+                $at = Pointer::append(Pointer::append((string) $pointer, 'properties'), $name);
+                $chain = [];
+                $step = $objects[$at] ?? null;
+                while (is_object($step) && ! in_array($step, $chain, true)) {
+                    $chain[] = $step;
+                    $target = self::target($step->{'$ref'} ?? null);
+                    $step = $target === null ? null : ($objects[$target] ?? null);
+                }
+                $isBoolean = false;
+                $hasDefault = false;
+                foreach ($chain as $link) {
+                    $type = $link->type ?? null;
+                    if ($type === 'boolean' || (is_array($type) && in_array('boolean', $type, true))) {
+                        $isBoolean = true;
+                    }
+                    if (property_exists($link, 'default')) {
+                        $hasDefault = true;
+                    }
+                }
+                if ($isBoolean && ! $hasDefault) {
+                    $out[] = new FormSchemaProblem('FORM-060', $at, '"'.$name.'" is a required boolean with no default (FORM-060). A checkbox '
+                        .'cannot show that nothing is chosen: an author who leaves it alone sees "no" while the value is unset, and the save '
+                        .'is refused as required. Give it a "default", or, if the author must decide and no answer is neutral, make it an '
+                        .'"enum" of two values with no default.');
+                }
+            }
+        }
+
+        return $out;
+    }
 
     /** The pointer a same-document `$ref` names, or null. */
     private static function target(mixed $ref): ?string

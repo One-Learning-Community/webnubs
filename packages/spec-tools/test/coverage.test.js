@@ -386,7 +386,8 @@ describe('the coverage join', () => {
     // 446 with CONTAINER-032 and CONTAINER-033, nesting (ENVELOPE-047 replaced the withdrawn ENVELOPE-041).
     // 448 in 0.9.0-draft: slot times (`ENVELOPE-044`..`-046`, `MODULE-040`) withdrawn, and
     // the slot field (`FORM-056`..`-059`), `ENVELOPE-048` and `CONTAINER-034` added.
-    expect(run.stdout).toContain('448 normative');
+    // 449 with FORM-060, a required boolean needs a default.
+    expect(run.stdout).toContain('449 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

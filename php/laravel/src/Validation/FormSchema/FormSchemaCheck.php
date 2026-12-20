@@ -15,7 +15,7 @@ use WebNubs\Laravel\Support\Pointer;
  * `spec/cases/form-schema/` defines. The stages, in order:
  *
  * 1. the bytes are JSON, and an object (FORM-005);
- * 2. the keyword walk (KeywordWalk: FORM-019, FORM-041, FORM-045, FORM-048, FORM-051);
+ * 2. the keyword walk (KeywordWalk: FORM-019, FORM-041, FORM-045, FORM-048, FORM-051, FORM-060);
  * 3. the Grout meta-schema: the version stamp (FORM-004), the six formats (FORM-020) and the
  *    `x-grout` vocabulary (FORM-006);
  * 4. the JSON Schema 2020-12 meta-schema (FORM-005, FORM-051).

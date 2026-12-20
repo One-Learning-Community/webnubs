@@ -246,6 +246,8 @@ function findKeywordProblems(document) {
 
   walk(document, '');
 
+  problems.push(...requiredBooleanProblems(subschemaObjects));
+
   // A `$ref` is resolved by the validator as a pointer into the document, and a pointer can
   // land anywhere — inside a `default` value, say, which the walk above rightly treats as
   // data. A validator would then compile that data as a schema, with whatever keywords it
@@ -319,8 +321,9 @@ const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
  */
 function recordedAt(pointer) {
   const tokens = pointer.split('/').slice(1);
-  for (let i = 0; i < tokens.length; ) {
-    if (tokens[i] === 'properties' && i + 1 < tokens.length && !ARRAY_INDEX.test(tokens[i + 1])) i += 2;
+  for (let i = 0; i < tokens.length;) {
+    if (tokens[i] === 'properties' && i + 1 < tokens.length && !ARRAY_INDEX.test(tokens[i + 1]))
+      i += 2;
     else if (tokens[i] === 'items') i += 1;
     else return false;
   }
@@ -355,8 +358,7 @@ function fieldShapeProblems(schema, pointer) {
   if (annotation.field === 'slot' && schema.type !== 'string') {
     problems.push({
       instancePath: `${pointer}/type`,
-      message:
-        'A slot field holds the id of a slot, so its type must be "string" (FORM-056).',
+      message: 'A slot field holds the id of a slot, so its type must be "string" (FORM-056).',
     });
   }
   if (annotation.field === 'repeat' && typeof annotation.sortBy === 'string') {
@@ -428,6 +430,57 @@ function noEffectProblems(schema, pointer) {
   }
   if (Array.isArray(schema.enum) && schema.enum.length === 0) {
     refuse('enum', 'An empty "enum" is a rule no value can satisfy');
+  }
+  return out;
+}
+
+/**
+ * FORM-060: a property that is required, typed boolean and carries no `default` cannot be drawn
+ * honestly. A checkbox shows "no" for a value that is unset, so the author sees a box that
+ * already reads as answered and the save is refused as required. Reported at the property.
+ *
+ * Type and default are read through `$ref` (a reference may carry siblings of its own), and the
+ * test for a default is the key being present, never its truthiness: `false` is a default.
+ * Only a `required` beside the `properties` it names is read, as FORM-060 states.
+ *
+ * @param {Map<string, any>} subschemas every subschema the walk reached, by pointer
+ * @returns {Array<{instancePath: string, message: string}>}
+ */
+function requiredBooleanProblems(subschemas) {
+  const out = [];
+  for (const [pointer, schema] of subschemas) {
+    if (!Array.isArray(schema.required)) continue;
+    const properties = schema.properties;
+    if (properties === null || typeof properties !== 'object' || Array.isArray(properties))
+      continue;
+    for (const name of schema.required) {
+      if (typeof name !== 'string' || !Object.hasOwn(properties, name)) continue;
+      const at = `${pointer}/properties/${escapePointerToken(name)}`;
+      const chain = [];
+      const seen = new Set();
+      let step = subschemas.get(at);
+      while (step !== undefined && !seen.has(step)) {
+        seen.add(step);
+        chain.push(step);
+        const target = refTarget(step.$ref);
+        step = target === undefined ? undefined : subschemas.get(target);
+      }
+      const isBoolean = chain.some(
+        (link) =>
+          link.type === 'boolean' || (Array.isArray(link.type) && link.type.includes('boolean')),
+      );
+      const hasDefault = chain.some((link) => Object.hasOwn(link, 'default'));
+      if (isBoolean && !hasDefault) {
+        out.push({
+          instancePath: at,
+          message:
+            `"${name}" is a required boolean with no default (FORM-060). A checkbox cannot show ` +
+            'that nothing is chosen: an author who leaves it alone sees "no" while the value is ' +
+            'unset, and the save is refused as required. Give it a "default", or, if the author ' +
+            'must decide and no answer is neutral, make it an "enum" of two values with no default.',
+        });
+      }
+    }
   }
   return out;
 }
@@ -558,7 +611,8 @@ function acceptFault(document, instancePath) {
  */
 function fieldAt(document, tokens) {
   let node = document;
-  for (const token of tokens) node = node !== null && typeof node === 'object' ? node[token] : undefined;
+  for (const token of tokens)
+    node = node !== null && typeof node === 'object' ? node[token] : undefined;
   return node !== null && typeof node === 'object' ? node.field : undefined;
 }
 

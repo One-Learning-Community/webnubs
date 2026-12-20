@@ -27,6 +27,24 @@ final class FormSchemaCheckTest extends TestCase
         $this->assertSame('FORM-005', (new FormSchemaCheck)->check('[]')->problems[0]->rule);
     }
 
+    public function test_a_required_boolean_with_no_default_is_refused_as_form_060_at_the_property(): void
+    {
+        $verdict = (new FormSchemaCheck)->check('{"configVersion":1,"type":"object","required":["shuffleOptions"],"properties":{"shuffleOptions":{"type":"boolean","x-grout":{"field":"boolean","label":"w.shuffle"}}}}');
+        $this->assertFalse($verdict->ok);
+        $problem = $verdict->problems[0];
+        $this->assertSame('FORM-060', $problem->rule);
+        $this->assertSame('/properties/shuffleOptions', $problem->pointer);
+        $this->assertStringContainsString('shuffleOptions', $problem->message);
+        $this->assertStringContainsString('"default"', $problem->message);
+        $this->assertStringContainsString('"enum"', $problem->message);
+    }
+
+    public function test_a_default_of_false_is_a_default(): void
+    {
+        $verdict = (new FormSchemaCheck)->check('{"configVersion":1,"type":"object","required":["a"],"properties":{"a":{"type":"boolean","default":false,"x-grout":{"field":"boolean","label":"w.a"}}}}');
+        $this->assertTrue($verdict->ok, json_encode($verdict->problems));
+    }
+
     public function test_an_accepted_document_reports_its_config_version(): void
     {
         $verdict = (new FormSchemaCheck)->check(self::GOOD);

@@ -1,0 +1,271 @@
+[
+  {
+    "description": "a required boolean has a default, because a checkbox cannot show that nothing is chosen",
+    "tests": [
+      {
+        "description": "a required boolean with no default, at the root",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "type": "boolean",
+              "x-grout": {
+                "label": "w.a",
+                "field": "boolean"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a"
+          }
+        ]
+      },
+      {
+        "description": "a required boolean with no default, inside a group",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "g": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["a"],
+              "properties": {
+                "a": {
+                  "type": "boolean",
+                  "x-grout": {
+                    "label": "w.a",
+                    "field": "boolean"
+                  }
+                }
+              },
+              "x-grout": {
+                "label": "w.g",
+                "field": "group"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/g/properties/a"
+          }
+        ]
+      },
+      {
+        "description": "a required boolean with no default, inside each item of a repeat",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "list": {
+              "type": "array",
+              "x-grout": {
+                "label": "w.list",
+                "field": "repeat"
+              },
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["a"],
+                "properties": {
+                  "a": {
+                    "type": "boolean",
+                    "x-grout": {
+                      "label": "w.a",
+                      "field": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/list/items/properties/a"
+          }
+        ]
+      },
+      {
+        "description": "a required boolean with no default, reached through a $ref",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/flag",
+              "x-grout": {
+                "label": "w.a",
+                "field": "boolean"
+              }
+            }
+          },
+          "$defs": {
+            "flag": {
+              "type": "boolean"
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a"
+          }
+        ]
+      },
+      {
+        "description": "a required property typed as boolean or null, with no default",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "type": ["boolean", "null"],
+              "x-grout": {
+                "label": "w.a",
+                "field": "boolean"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a"
+          }
+        ]
+      },
+      {
+        "description": "a required boolean whose default is false",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "type": "boolean",
+              "x-grout": {
+                "label": "w.a",
+                "field": "boolean"
+              },
+              "default": false
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a required boolean whose default is true",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "type": "boolean",
+              "x-grout": {
+                "label": "w.a",
+                "field": "boolean"
+              },
+              "default": true
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "an optional boolean with no default",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "a": {
+              "type": "boolean",
+              "x-grout": {
+                "label": "w.a",
+                "field": "boolean"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a required two-value choice with no default",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "type": "string",
+              "enum": ["true", "false"],
+              "x-grout": {
+                "label": "w.a",
+                "field": "enum"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a required boolean reached through a $ref whose target has a default",
+        "requirement": ["FORM-060"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["a"],
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/flag",
+              "x-grout": {
+                "label": "w.a",
+                "field": "boolean"
+              }
+            }
+          },
+          "$defs": {
+            "flag": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        },
+        "valid": true
+      }
+    ]
+  }
+]

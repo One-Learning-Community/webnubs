@@ -12,10 +12,6 @@ The Flashcard's own FIELD catalog (FORM-028): every string an AUTHOR reads in th
 
 UI-SPEC E6. The deck is the repeat group, and its description says what a card IS rather than how many are allowed, because the count is the schema's business and the shape is the author's. Deliberately no upper bound is mentioned: none is declared, and a description hinting at one would be a limit an author obeys and nothing enforces.
 
-## Identity
-
-The stable per-card identifier. It has a label and no description: it is what learner state is keyed by, so renaming a card's text must not orphan the record of having seen it, and that sentence belongs in the schema's $comment where a reviewer reads it rather than in a help text under a box an author should mostly leave alone.
-
 ## Faces
 
 The two Markdown tiers, on the same screen, two rows apart — the first form in this project where an author can watch them behave differently on the same content. THE FRONT'S DESCRIPTION REPORTS WHAT THE INLINE TIER DOES AND NEVER CALLS IT A FAILURE. Phase 3's D-11 made flattening explicitly non-normative and explicitly NOT a verdict: a heading typed here validates, installs, and renders as its own text. So this string does not say 'not allowed', 'invalid' or 'unsupported' — every one of those would contradict the behaviour the author is about to observe, and would send them to fix something that is not broken. Do not tidy it into a prohibition.

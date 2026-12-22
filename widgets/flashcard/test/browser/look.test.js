@@ -59,8 +59,8 @@ describe('the deck', () => {
       await mountWithMotion(
         deckConfig({
           cards: [
-            { id: 'a', front: 'See [the docs](https://example.org/docs).', back: 'Done.' },
-            { id: 'b', front: 'Two', back: 'Second.' },
+            { front: 'See [the docs](https://example.org/docs).', back: 'Done.' },
+            { front: 'Two', back: 'Second.' },
           ],
         }),
         true,

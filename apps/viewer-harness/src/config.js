@@ -111,11 +111,10 @@ export const DECK_IMAGE_PATH = 'media/leaf-cross-section.svg';
  *
  * ── THE DECK'S CONTENT IS WHAT THE FLASHCARD'S PUBLISHED SCHEMA REQUIRES, NOT A SKETCH ──
  *
- * Every card carries the `id` the schema makes required — learner state stores identifiers
- * rather than content, so a card's identity survives an author rewriting its front — and the
- * card that carries an image carries the description `dependentSchemas` makes conditionally
- * required with it. A deck missing either is a deck no author could have published, and this
- * page would be demonstrating the widget's error state rather than the widget.
+ * A card is a front and a back, with no `id` (nothing reads one), and the card that carries an
+ * image carries the description `dependentSchemas` makes conditionally required with it. A deck
+ * missing that is a deck no author could have published, and this page would be demonstrating
+ * the widget's error state rather than the widget.
  *
  * @param {string} href The document's own address. The deck's image is reached through an
  *   address derived from it, for the reason `originsFrom` is: an address written down here
@@ -176,7 +175,6 @@ function activitiesFor(href) {
       config: {
         cards: [
           {
-            id: 'inputs',
             // The INLINE tier on the front and the BLOCK tier on the back (TEXT-005,
             // TEXT-006), which is the difference this deck exists to make visible on one
             // card rather than across two pages. Block syntax on a front is FLATTENED
@@ -191,7 +189,6 @@ function activitiesFor(href) {
             ].join('\n'),
           },
           {
-            id: 'anatomy',
             front: 'Where in the leaf does most of the work happen?',
             back: 'In the *palisade* layer, whose cells are packed with chloroplasts.',
             // The image is the reason this activity is on the page at all: an asset
@@ -208,14 +205,12 @@ function activitiesFor(href) {
               'through one open stoma.',
           },
           {
-            id: 'equation',
             front: 'Write the overall reaction.',
             // A fenced block, which is the one inner scroller this project permits. A tier
             // that quietly flattened it would look correct on every other card here.
             back: ['```', '6 CO2 + 6 H2O + light  ->  C6H12O6 + 6 O2', '```'].join('\n'),
           },
           {
-            id: 'products',
             front: 'What comes out?',
             back: 'Glucose, which the plant keeps, and oxygen, which it releases.',
           },

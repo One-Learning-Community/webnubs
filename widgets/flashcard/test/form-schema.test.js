@@ -57,7 +57,6 @@ const ENVELOPE = Object.freeze({
 
 /** @param {object} [overrides] */
 const card = (overrides = {}) => ({
-  id: 'c1',
   front: 'What is the **stapes**?',
   back: 'The smallest bone in the human body.\n\n- It sits in the middle ear.\n- It is about 3mm long.',
   ...overrides,
@@ -91,8 +90,8 @@ describe('the published deck schema', () => {
     // satisfies all of them at once.
     expect(schema.configVersion).toBe(1);
     expect(Object.keys(schema.properties)).toEqual(['cards', 'frontLabel', 'backLabel']);
-    // Eight: the deck's repeat group, the five fields inside one card, and the two side names.
-    expect(declared).toHaveLength(8);
+    // Seven: the deck's repeat group, the four fields inside one card, and the two side names.
+    expect(declared).toHaveLength(7);
   });
 
   it('passes the meta-schema, the forbidden-keyword walk, and compilation', () => {
@@ -138,7 +137,25 @@ describe('the published deck schema', () => {
     });
     // `alt` is NOT in the unconditional required list; the whole point is that it becomes
     // required only once an image is set.
-    expect(items.required).toEqual(['id', 'front', 'back']);
+    expect(items.required).toEqual(['front', 'back']);
+  });
+
+  it('gives a card no id: nothing reads one, and learner state is a card index', () => {
+    const items = schema.properties.cards.items;
+    expect(items.properties).not.toHaveProperty('id');
+    expect(items.required).not.toContain('id');
+  });
+
+  it('refuses a card that still carries an id, because items are closed', () => {
+    const deck = { cards: [{ id: 'c1', front: 'Front', back: 'Back' }] };
+    expect(validate(deck, schema).valid).toBe(false);
+  });
+
+  it('accepts a deck of cards with only a front and a back', () => {
+    const deck = { cards: [{ front: 'Front', back: 'Back' }] };
+    expect(
+      validate(deck, schema).errors.map((error) => `${error.instancePath} ${error.keyword}`),
+    ).toEqual([]);
   });
 
   it('closes additional properties in every object subschema', () => {
@@ -238,7 +255,7 @@ describe('the install gate refuses a deliberately defective copy', () => {
 
   it('refuses a forbidden dynamic reference keyword, naming FORM-019', () => {
     const tampered = copy();
-    tampered.properties.cards.items.properties.id.$dynamicRef = '#card';
+    tampered.properties.cards.items.properties.front.$dynamicRef = '#card';
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
@@ -250,7 +267,7 @@ describe('the install gate refuses a deliberately defective copy', () => {
     // A regular expression is a program the render-time validator compiles from the
     // widget's own string and runs on every keystroke of a field already in error.
     const tampered = copy();
-    tampered.properties.cards.items.properties.id.pattern = '^(a+)+$';
+    tampered.properties.cards.items.properties.front.pattern = '^(a+)+$';
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
@@ -283,7 +300,7 @@ describe('the install gate refuses a deliberately defective copy', () => {
     // and the value validates clean — so a constraint written here is one that reads as
     // enforced and is enforced nowhere.
     const tampered = copy();
-    tampered.properties.cards.items.properties.id.format = 'card-id';
+    tampered.properties.cards.items.properties.front.format = 'card-id';
     expect(IMPLEMENTED_FORMATS).not.toContain('card-id');
 
     const result = verifyFormSchema(tampered);

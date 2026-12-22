@@ -470,11 +470,10 @@ describe('inert-swap-cancelled', () => {
 const linkedDeck = () => ({
   cards: [
     {
-      id: 'linked-1',
       front: 'What is **bold** here?',
       back: 'Read [the docs](https://example.org/docs) first.',
     },
-    { id: 'linked-2', front: 'Second prompt', back: 'Second answer' },
+    { front: 'Second prompt', back: 'Second answer' },
   ],
 });
 

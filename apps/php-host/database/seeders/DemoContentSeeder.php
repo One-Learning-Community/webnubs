@@ -145,8 +145,8 @@ class DemoContentSeeder extends Seeder
                     'configVersion' => 1,
                     'config' => [
                         'cards' => [
-                            ['id' => 'photosynthesis', 'front' => 'Photosynthesis', 'back' => 'How plants turn light, water and carbon dioxide into sugar'],
-                            ['id' => 'chlorophyll', 'front' => 'Chlorophyll', 'back' => 'The green pigment that absorbs light'],
+                            ['front' => 'Photosynthesis', 'back' => 'How plants turn light, water and carbon dioxide into sugar'],
+                            ['front' => 'Chlorophyll', 'back' => 'The green pigment that absorbs light'],
                         ],
                     ],
                 ],

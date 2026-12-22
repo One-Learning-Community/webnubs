@@ -96,7 +96,7 @@ describe('createDraftStore', () => {
 
   it('discards a draft with an unknown key inside a repeated item', () => {
     const storage = memoryStorage();
-    const config = { cards: [{ id: 'a', front: 'x', back: 'y', colour: 'red' }] };
+    const config = { cards: [{ front: 'x', back: 'y', colour: 'red' }] };
     storage.setItem(
       'webnubs-editor:draft:flashcard',
       JSON.stringify({ v: 1, configVersion: 1, config }),
@@ -108,7 +108,7 @@ describe('createDraftStore', () => {
 
   it('loads a draft that is only incomplete', () => {
     const storage = memoryStorage();
-    const config = { cards: [{ id: 'a', front: 'x', back: '', image: 'https://x.test/a.svg' }] };
+    const config = { cards: [{ front: 'x', back: '', image: 'https://x.test/a.svg' }] };
     storage.setItem(
       'webnubs-editor:draft:flashcard',
       JSON.stringify({ v: 1, configVersion: 1, config }),

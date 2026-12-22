@@ -259,9 +259,8 @@ const DECK_METADATA = Object.freeze({
 const CARD_ITEM = Object.freeze({
   type: 'object',
   additionalProperties: false,
-  required: ['id', 'front', 'back'],
+  required: ['front', 'back'],
   properties: {
-    id: { type: 'string', minLength: 1, 'x-grout': { field: 'string', label: 'k.id' } },
     front: { type: 'string', 'x-grout': { field: 'markdown-inline', label: 'k.front' } },
     back: { type: 'string', 'x-grout': { field: 'markdown', label: 'k.back' } },
     image: { type: 'string', 'x-grout': { field: 'asset-ref', label: 'k.image' } },
@@ -293,7 +292,6 @@ const CARD_ITEM_WITHOUT_CONDITIONAL = Object.freeze(
 
 /** @param {object} [overrides] */
 const card = (overrides = {}) => ({
-  id: 'c1',
   front: 'What is the **stapes**?',
   back: 'The smallest bone in the human body.',
   ...overrides,

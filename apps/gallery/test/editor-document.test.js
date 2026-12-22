@@ -72,7 +72,7 @@ describe('editorDocument', () => {
 
 describe('editorMetadata', () => {
   it('leaves out an image the gallery has no credit for, rather than throwing', () => {
-    const config = { cards: [{ id: 'a', front: 'x', back: 'y', image: 'https://x.test/a.svg' }] };
+    const config = { cards: [{ front: 'x', back: 'y', image: 'https://x.test/a.svg' }] };
     expect(editorMetadata(config, PAGE)).toEqual({});
   });
 });

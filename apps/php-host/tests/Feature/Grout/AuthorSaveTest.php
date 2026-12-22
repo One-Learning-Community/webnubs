@@ -72,7 +72,7 @@ class AuthorSaveTest extends TestCase
             'widgetId' => 'cards',
             'module' => 'widgets/webnubs-widget-flashcard.js',
             'configVersion' => 1,
-            'config' => (object) ['cards' => [(object) ['id' => 'c1', 'front' => 'Leaf', 'back' => 'A leaf.', 'image' => 'https://example.test/leaf.png', 'alt' => 'A green leaf']]],
+            'config' => (object) ['cards' => [(object) ['front' => 'Leaf', 'back' => 'A leaf.', 'image' => 'https://example.test/leaf.png', 'alt' => 'A green leaf']]],
         ];
         $metadata = (object) ['assets' => [(object) ['source' => 'https://example.test/leaf.png', 'title' => 'A leaf']]];
 

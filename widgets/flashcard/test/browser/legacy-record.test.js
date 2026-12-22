@@ -33,7 +33,6 @@ afterEach(() => {
 
 const deck = (count) => ({
   cards: Array.from({ length: count }, (_, index) => ({
-    id: `card-${index + 1}`,
     front: `Prompt ${index + 1}`,
     back: `Answer ${index + 1}`,
   })),

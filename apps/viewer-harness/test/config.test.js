@@ -192,13 +192,9 @@ describe('viewer-harness config', () => {
     // ANTI-VACUITY FIRST: a deck that had lost its cards would satisfy every `every` below.
     expect(deck.config.cards.length).toBeGreaterThan(1);
 
-    // THE PER-CARD `id` IS REQUIRED BY THE SCHEMA AND IS NOT DECORATION — learner state
-    // stores identifiers rather than content — so a deck without one is a deck no author
-    // could have published, and this page would demonstrate the widget's error state.
-    expect(deck.config.cards.every((card) => typeof card.id === 'string' && card.id !== '')).toBe(
-      true,
-    );
-    expect(new Set(deck.config.cards.map((card) => card.id)).size).toBe(deck.config.cards.length);
+    // A card has no `id`: the schema is closed over its properties, so a stray one would make
+    // this page demonstrate the widget's error state, and nothing reads it.
+    expect(deck.config.cards.every((card) => !('id' in card))).toBe(true);
     expect(deck.config.cards.every((card) => 'front' in card && 'back' in card)).toBe(true);
 
     // The card carrying an image carries the description `dependentSchemas` makes

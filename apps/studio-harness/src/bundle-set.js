@@ -192,7 +192,6 @@ export const BUNDLES = Object.freeze({
           config: {
             cards: [
               {
-                id: 'inputs',
                 front: 'What does a leaf take in **from the air**?',
                 back: [
                   'Carbon dioxide, through the **stomata** on the underside.',
@@ -202,14 +201,12 @@ export const BUNDLES = Object.freeze({
                 ].join('\n'),
               },
               {
-                id: 'anatomy',
                 front: 'Where in the leaf does most of the work happen?',
                 back: 'In the *palisade* layer, whose cells are packed with chloroplasts.',
                 image: DECK_IMAGE,
                 alt: 'A cross-section of a leaf, with an arrow entering through one open stoma.',
               },
               {
-                id: 'products',
                 front: 'What comes out?',
                 back: 'Glucose, which the plant keeps, and oxygen, which it releases.',
               },

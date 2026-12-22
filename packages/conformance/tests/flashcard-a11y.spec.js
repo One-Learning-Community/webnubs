@@ -162,14 +162,14 @@ const DISTINCT_SURFACE_FLOOR = 2;
  * dimmed and the undimmed navigation states on ONE screen, which is what makes the composite
  * measurement below non-vacuous: the two are compared against each other.
  *
- * The per-card `id` is required by the published form schema. A fixture without it validates
- * against a schema nobody ships.
+ * A card is a front and a back, with no `id`: the published form schema closes each card over its
+ * properties, so a fixture carrying anything it does not list is a deck nobody could publish.
  */
 const DECK = {
   cards: [
-    { id: 'card-1', front: 'What is the **capital** of France?', back: 'Paris.' },
-    { id: 'card-2', front: 'What is the capital of Japan?', back: 'Tokyo.' },
-    { id: 'card-3', front: 'What is the capital of Peru?', back: 'Lima.' },
+    { front: 'What is the **capital** of France?', back: 'Paris.' },
+    { front: 'What is the capital of Japan?', back: 'Tokyo.' },
+    { front: 'What is the capital of Peru?', back: 'Lima.' },
   ],
 };
 

@@ -24,18 +24,8 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "front", "back"],
+        "required": ["front", "back"],
         "properties": {
-          "id": {
-            "$comment": "Stable across edits and across attempts: it is what learner state stores (identifiers, never content), so rewriting a card's front must not orphan the record of having seen it.",
-            "type": "string",
-            "minLength": 1,
-            "x-grout": {
-              "label": "flashcard.card.id.label",
-              "field": "string",
-              "order": 10
-            }
-          },
           "front": {
             "$comment": "TEXT-006: the inline Markdown tier. A card front is a prompt rather than a document, and the inline tier is what says so structurally instead of by convention. FORM-023 makes block syntax here a FLATTENING rather than a refusal — the value validates, and the heading renders as its own text — which is why the author-facing description reports what the tier does and never calls it a failure.",
             "type": "string",

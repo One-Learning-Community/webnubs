@@ -198,13 +198,11 @@ export const one = (element, selector) => element.renderRoot.querySelector(selec
 export const all = (element, selector) => [...element.renderRoot.querySelectorAll(selector)];
 
 /**
- * A deck with two cards, each with an identifier, a front and a back.
+ * A deck with two cards, each with a front and a back.
  *
- * THE PER-CARD `id` IS REQUIRED BY THE PUBLISHED SCHEMA AND IS NOT DECORATION. Learner state
- * stores identifiers rather than content, so a card's identity has to survive an author
- * rewriting its front. A fixture without it is a fixture that validates against a schema
- * nobody ships, and every assertion built on it is an assertion about a deck no author could
- * have published.
+ * A CARD HAS NO `id`: the published schema closes each card over its properties, so a stray one
+ * would make this a deck no author could have published, and nothing reads it (learner state is
+ * the card index). Keep the fixture to what the schema lists.
  *
  * @param {object} [overrides]
  * @returns {object}
@@ -212,8 +210,8 @@ export const all = (element, selector) => [...element.renderRoot.querySelectorAl
 export function deckConfig(overrides = {}) {
   return {
     cards: [
-      { id: 'card-1', front: 'What is the **capital** of France?', back: 'Paris.' },
-      { id: 'card-2', front: 'What is the capital of Japan?', back: 'Tokyo.' },
+      { front: 'What is the **capital** of France?', back: 'Paris.' },
+      { front: 'What is the capital of Japan?', back: 'Tokyo.' },
     ],
     ...overrides,
   };
@@ -258,9 +256,9 @@ export async function mountWithMotion(config, reducedMotion, properties = {}) {
 export function threeCardDeck(overrides = {}) {
   return {
     cards: [
-      { id: 'card-1', front: 'First prompt', back: 'First answer' },
-      { id: 'card-2', front: 'Second prompt', back: 'Second answer' },
-      { id: 'card-3', front: 'Third prompt', back: 'Third answer' },
+      { front: 'First prompt', back: 'First answer' },
+      { front: 'Second prompt', back: 'Second answer' },
+      { front: 'Third prompt', back: 'Third answer' },
     ],
     ...overrides,
   };
@@ -279,7 +277,7 @@ export function threeCardDeck(overrides = {}) {
  */
 export function oneCardDeck(overrides = {}) {
   return {
-    cards: [{ id: 'only-card', front: 'The only prompt', back: 'The only answer' }],
+    cards: [{ front: 'The only prompt', back: 'The only answer' }],
     ...overrides,
   };
 }
@@ -307,12 +305,10 @@ export function revealedTextDeck(overrides = {}) {
   return {
     cards: [
       {
-        id: 'marked-card',
         front: 'What is the marker?',
         back: `The answer is ${REVEALED_TEXT_MARKER} and nothing else.`,
       },
       {
-        id: 'second-marked-card',
         front: 'And on the second card?',
         back: `Still ${REVEALED_TEXT_MARKER}.`,
       },
@@ -336,7 +332,6 @@ export function blockTierDeck(overrides = {}) {
   return {
     cards: [
       {
-        id: 'block-card',
         front: '# A heading in the inline tier',
         back: [
           'A paragraph of prose.',
@@ -387,7 +382,6 @@ export function imageDeck(overrides = {}) {
   return {
     cards: [
       {
-        id: 'image-card',
         front: 'What is shown here?',
         back: 'A fixture image.',
         image: PERMITTED_IMAGE,
@@ -408,7 +402,6 @@ export function refusedImageDeck(overrides = {}) {
   return imageDeck({
     cards: [
       {
-        id: 'refused-image-card',
         front: 'What is shown here?',
         back: 'Nothing, because the address was refused.',
         image: REFUSED_IMAGE,
@@ -432,7 +425,6 @@ export function failingImageDeck(overrides = {}) {
   return imageDeck({
     cards: [
       {
-        id: 'failing-image-card',
         front: 'What is shown here?',
         back: 'Nothing, because the image did not load.',
         image: 'https://localhost:1/webnubs-fixture-missing.png',

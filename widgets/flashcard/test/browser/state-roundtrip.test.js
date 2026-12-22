@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 /**
- * A deck of any length, every card carrying the identifier the published schema requires.
+ * A deck of any length, every card a front and a back, as the published schema requires.
  *
  * BUILT HERE RATHER THAN ADDED TO THE SHARED FIXTURE. The two decks this file needs are a
  * seven-card one and a five-hundred-card one, and both exist to make ONE argument — that the
@@ -76,13 +76,12 @@ afterEach(() => {
  * than one file has a use for it; these two do not.
  *
  * @param {number} count
- * @returns {{cards: Array<{id: string, front: string, back: string}>}}
+ * @returns {{cards: Array<{front: string, back: string}>}}
  */
 function deckOf(count) {
   const cards = [];
   for (let index = 0; index < count; index += 1) {
     cards.push({
-      id: `card-${index + 1}`,
       front: `Prompt ${index + 1}`,
       back: `Answer ${index + 1}`,
     });

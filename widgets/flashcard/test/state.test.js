@@ -44,11 +44,10 @@ import { STATE_VERSION, decodeState, encodeState, encodeStateValue } from '../sr
  * comparing two integers somebody typed.
  *
  * @param {number} count
- * @returns {Array<{id: string, front: string, back: string}>}
+ * @returns {Array<{front: string, back: string}>}
  */
 const deckOf = (count) =>
   Array.from({ length: count }, (_, index) => ({
-    id: `card-${index + 1}`,
     front: `The prompt on card ${index + 1}`,
     back: `The answer on card ${index + 1}`,
   }));

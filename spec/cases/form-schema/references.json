@@ -131,7 +131,8 @@
                     "type": "object",
                     "x-grout": {
                       "label": "flashcard.hotspot.label",
-                      "field": "custom"
+                      "field": "custom",
+                      "element": "acme-hotspot-field"
                     }
                   }
                 }
@@ -276,7 +277,8 @@
                     "type": "object",
                     "x-grout": {
                       "label": "flashcard.hotspot.label",
-                      "field": "custom"
+                      "field": "custom",
+                      "element": "acme-hotspot-field"
                     }
                   }
                 }
@@ -421,7 +423,8 @@
                     "type": "object",
                     "x-grout": {
                       "label": "flashcard.hotspot.label",
-                      "field": "custom"
+                      "field": "custom",
+                      "element": "acme-hotspot-field"
                     }
                   }
                 }
@@ -575,7 +578,8 @@
                     "type": "object",
                     "x-grout": {
                       "label": "flashcard.hotspot.label",
-                      "field": "custom"
+                      "field": "custom",
+                      "element": "acme-hotspot-field"
                     }
                   }
                 }
@@ -725,7 +729,8 @@
                     "type": "object",
                     "x-grout": {
                       "label": "flashcard.hotspot.label",
-                      "field": "custom"
+                      "field": "custom",
+                      "element": "acme-hotspot-field"
                     }
                   }
                 }
@@ -875,7 +880,8 @@
                     "type": "object",
                     "x-grout": {
                       "label": "flashcard.hotspot.label",
-                      "field": "custom"
+                      "field": "custom",
+                      "element": "acme-hotspot-field"
                     }
                   }
                 }

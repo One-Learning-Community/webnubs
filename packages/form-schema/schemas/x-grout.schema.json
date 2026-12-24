@@ -58,9 +58,44 @@
       "$comment": "FORM-059: the item property a repeat is kept sorted by. Only on `repeat`, by the `allOf` below; that it names an item property is checked by verify.js, which can see the item schema.",
       "type": "string",
       "minLength": 1
+    },
+    "element": {
+      "$comment": "AUTHORING-001: the tag name of the element that renders a custom field. Only on `custom`, and required there, by the `allOf` below. That the tag is one the distribution supplies is checked at install, where the descriptor is in reach (MODULE-043).",
+      "type": "string",
+      "minLength": 1
     }
   },
   "allOf": [
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "field": {
+              "const": "custom"
+            }
+          },
+          "required": ["field"]
+        }
+      },
+      "then": {
+        "not": {
+          "required": ["element"]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "field": {
+            "const": "custom"
+          }
+        },
+        "required": ["field"]
+      },
+      "then": {
+        "required": ["element"]
+      }
+    },
     {
       "if": {
         "not": {

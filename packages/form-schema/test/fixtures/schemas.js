@@ -102,7 +102,11 @@ export function baseline() {
             },
             hotspot: {
               type: 'object',
-              'x-grout': { label: 'flashcard.hotspot.label', field: 'custom' },
+              'x-grout': {
+                label: 'flashcard.hotspot.label',
+                field: 'custom',
+                element: 'acme-hotspot-field',
+              },
             },
             followUp: {
               type: 'string',

@@ -1,0 +1,205 @@
+[
+  {
+    "description": "x-grout.element names the element of a custom field, and only of a custom field",
+    "tests": [
+      {
+        "description": "a custom field that names its element",
+        "requirement": ["AUTHORING-001"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "spot": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.spot",
+                "field": "custom",
+                "element": "acme-spot-field"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a custom field with an object value, inside a repeat item",
+        "requirement": ["AUTHORING-001"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "regions": {
+              "type": "array",
+              "x-grout": {
+                "label": "w.regions",
+                "field": "repeat"
+              },
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "spot": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["x"],
+                    "properties": {
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      }
+                    },
+                    "x-grout": {
+                      "label": "w.spot",
+                      "field": "custom",
+                      "element": "acme-spot-field"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a custom field with no element",
+        "requirement": ["AUTHORING-001"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "spot": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.spot",
+                "field": "custom"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/spot/x-grout"
+          }
+        ]
+      },
+      {
+        "description": "an element on a field that is not custom",
+        "requirement": ["AUTHORING-001"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "spot": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.spot",
+                "field": "string",
+                "element": "acme-spot-field"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/spot/x-grout"
+          }
+        ]
+      },
+      {
+        "description": "an empty element",
+        "requirement": ["AUTHORING-001"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "spot": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.spot",
+                "field": "custom",
+                "element": ""
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/spot/x-grout/element"
+          }
+        ]
+      },
+      {
+        "description": "an element that is not a string",
+        "requirement": ["AUTHORING-001"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "spot": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.spot",
+                "field": "custom",
+                "element": ["acme-spot-field"]
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/spot/x-grout/element"
+          }
+        ]
+      },
+      {
+        "description": "a custom field with no element, inside a repeat item",
+        "requirement": ["AUTHORING-001"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "regions": {
+              "type": "array",
+              "x-grout": {
+                "label": "w.regions",
+                "field": "repeat"
+              },
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "spot": {
+                    "type": "string",
+                    "x-grout": {
+                      "label": "w.spot",
+                      "field": "custom"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/regions/items/properties/spot/x-grout"
+          }
+        ]
+      }
+    ]
+  }
+]

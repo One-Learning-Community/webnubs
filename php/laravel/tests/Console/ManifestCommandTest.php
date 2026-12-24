@@ -34,12 +34,14 @@ final class ManifestCommandTest extends PackageTestCase
         $this->write('grout.json', json_encode(self::descriptor($name, $module, [
             'elementManifest' => 'custom-elements.json', 'formSchema' => 'form-schema.json',
             'catalogs' => ['en' => 'i18n/en.json', 'pt-BR' => 'i18n/pt-BR.json'], 'migrations' => 'migrations.js', 'externals' => ['lit'],
+            'authoring' => ['module' => 'dist/w-authoring.js', 'elements' => ['acme-spot-field']],
         ])));
         $this->write('custom-elements.json', self::elementManifest());
         $this->write('form-schema.json', self::schemaJson(1));
         $this->write('i18n/en.json', '{"a.label":"A"}');
         $this->write('i18n/pt-BR.json', '{"a.label":"B"}');
         $this->write('migrations.js', 'export const migrations = [];');
+        $this->write('dist/w-authoring.js', 'export const customFields = {};');
 
         $this->artisan('webnubs:install', ['from' => $this->source, '--trust-on-first-install' => true])->assertSuccessful();
     }
@@ -85,6 +87,18 @@ final class ManifestCommandTest extends PackageTestCase
     }
 
     #[Test]
+    public function it_prints_the_authoring_module_and_its_elements(): void
+    {
+        $this->trustInstall();
+
+        $entry = json_decode($this->printed(), true)['modules'][0];
+
+        $this->assertSame('dist/w-authoring.js', $entry['authoring']['module']['path']);
+        $this->assertStringStartsWith('sha', $entry['authoring']['module']['integrity']);
+        $this->assertSame(['acme-spot-field'], $entry['authoring']['elements']);
+    }
+
+    #[Test]
     public function the_output_parses_as_a_listed_manifest(): void
     {
         $this->trustInstall();
@@ -101,7 +115,7 @@ final class ManifestCommandTest extends PackageTestCase
 
         $this->artisan('webnubs:install', ['from' => $this->source, '--manifest' => $file])
             ->expectsOutputToContain('verified')
-            ->expectsOutputToContain('1 module(s) and 5 file(s) installed.')
+            ->expectsOutputToContain('1 module(s) and 6 file(s) installed.')
             ->assertSuccessful();
     }
 

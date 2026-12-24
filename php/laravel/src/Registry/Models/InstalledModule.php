@@ -37,8 +37,8 @@ use WebNubs\Laravel\Registry\Remote\Origin;
  * @property list<array{pattern: string, accept?: list<string>, containers: bool}>|null $slot_fields where config keeps slot ids (FORM-058), or null
  * @property list<array{name: string, syntax: string, default: string|null}>|null $tokens the theming tokens its
  *                                                                                        element manifest declares (MODULE-031), from the verified bytes; null when none.
- * @property list<string>|null $custom_field_tags AUTHORING-004's tag set. NULL means no element manifest was installed;
- *                                                `[]` means one was, and it defines no custom-field elements.
+ * @property list<string>|null $custom_field_tags AUTHORING-004's tag set: the descriptor's authoring.elements, sorted;
+ *                                                `[]` when the distribution has no authoring module.
  */
 class InstalledModule extends Model
 {

@@ -138,6 +138,9 @@ trait InstallsDistributions
             foreach ($d['catalogs'] ?? [] as $locale => $path) {
                 $d['catalogs'][$locale] = $pin($path);
             }
+            if (isset($d['authoring']['module'])) {
+                $d['authoring']['module'] = $pin($d['authoring']['module']);
+            }
 
             return $d;
         }, $descriptors);

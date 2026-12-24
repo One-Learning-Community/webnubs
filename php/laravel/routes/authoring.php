@@ -17,7 +17,7 @@ Route::middleware((array) $authoring['middleware'])
     ->get(trim((string) $authoring['prefix'], '/').'/{module}/{role}/{locale}/{digest}', AuthoringFileController::class)
     ->where([
         'module' => '[0-9]+',
-        'role' => 'form-schema|catalog|migrations',
+        'role' => 'form-schema|catalog|migrations|authoring-module',
         'locale' => '-|[a-z]{2,3}(-[A-Za-z0-9]{1,8})*',
         'digest' => '[0-9a-f]{16}',
     ])

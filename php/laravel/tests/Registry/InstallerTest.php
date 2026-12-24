@@ -691,25 +691,92 @@ final class InstallerTest extends PackageTestCase
         $this->assertSame(1, InstalledModuleFile::where(['role' => 'catalog', 'locale' => 'en'])->count());
     }
 
-    #[Test]
-    public function the_custom_field_tag_set_is_the_element_manifests_definitions(): void
+    /** A form schema with one custom field naming $element. */
+    private static function customSchema(string $element): string
     {
-        $this->write('custom-elements.json', self::elementManifest(['acme-hotspot-picker']));
+        return self::schemaJson(1, ['properties' => [
+            'spot' => ['type' => 'string', 'x-grout' => ['label' => 'w.spot', 'field' => 'custom', 'element' => $element]],
+        ]]);
+    }
 
-        $this->installListed([self::descriptor('@acme/w', 'w.js', ['elementManifest' => 'custom-elements.json'])]);
+    private const AUTHORING = ['module' => 'authoring.js', 'elements' => ['acme-spot-field', 'acme-hint-field']];
 
-        $this->assertSame(['acme-hotspot-picker'], InstalledModule::sole()->custom_field_tags);
+    #[Test]
+    public function the_custom_field_tag_set_is_the_descriptors_authoring_elements(): void
+    {
+        $bytes = $this->write('authoring.js', 'export const customFields = {};');
+
+        $this->installListed([self::descriptor('@acme/w', 'w.js', ['authoring' => self::AUTHORING])]);
+
+        $this->assertSame(['acme-hint-field', 'acme-spot-field'], InstalledModule::sole()->custom_field_tags);
+        $file = InstalledModuleFile::where(['role' => 'authoring-module'])->sole();
+        $this->assertSame(self::hex($bytes).'/authoring.js', $file->stored_path);
+        $this->assertSame($bytes, file_get_contents("{$this->privateRoot}/authoring/{$file->stored_path}"));
     }
 
     #[Test]
-    public function an_element_manifest_with_no_definitions_stores_an_empty_set_and_none_stores_null(): void
+    public function a_distribution_with_no_authoring_member_has_an_empty_tag_set(): void
     {
-        $this->write('custom-elements.json', self::elementManifest());
+        $this->write('custom-elements.json', self::elementManifest(['acme-hotspot-picker']));
         $this->installListed([self::descriptor('@acme/w', 'w.js', ['elementManifest' => 'custom-elements.json'])]);
         $this->assertSame([], InstalledModule::sole()->custom_field_tags);
 
         $this->installListed([self::descriptor('@acme/w', 'w.js')]);
-        $this->assertNull(InstalledModule::sole()->custom_field_tags);
+        $this->assertSame([], InstalledModule::sole()->custom_field_tags);
+    }
+
+    #[Test]
+    public function a_schema_naming_an_element_the_distribution_supplies_is_installed(): void
+    {
+        $this->write('authoring.js', 'export const customFields = {};');
+        $this->write('form-schema.json', self::customSchema('acme-spot-field'));
+
+        $this->installListed([self::descriptor('@acme/w', 'w.js', ['formSchema' => 'form-schema.json', 'authoring' => self::AUTHORING])]);
+
+        $this->assertSame(1, InstalledModule::count());
+    }
+
+    #[Test]
+    public function a_schema_naming_an_element_the_distribution_does_not_supply_is_refused(): void
+    {
+        $this->write('authoring.js', 'export const customFields = {};');
+        $this->write('form-schema.json', self::customSchema('acme-other-field'));
+
+        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js', ['formSchema' => 'form-schema.json', 'authoring' => self::AUTHORING])]));
+
+        $this->assertStringContainsString('form-schema.json of widgets/w.js: MODULE-043 at /properties/spot/x-grout/element:', $e->getMessage());
+        $this->assertStringContainsString('acme-other-field', $e->getMessage());
+        $this->assertNothingInstalled();
+    }
+
+    #[Test]
+    public function a_schema_naming_an_element_is_refused_when_the_descriptor_has_no_authoring_member(): void
+    {
+        $this->write('form-schema.json', json_encode(['configVersion' => 1, 'type' => 'object', 'properties' => [
+            'regions' => ['type' => 'array', 'x-grout' => ['label' => 'w.regions', 'field' => 'repeat'], 'items' => ['type' => 'object', 'properties' => [
+                'spot' => ['type' => 'string', 'x-grout' => ['label' => 'w.spot', 'field' => 'custom', 'element' => 'acme-spot-field']],
+            ]]],
+        ]]));
+
+        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js', ['formSchema' => 'form-schema.json'])]));
+
+        $this->assertStringContainsString('MODULE-043 at /properties/regions/items/properties/spot/x-grout/element:', $e->getMessage());
+        $this->assertNothingInstalled();
+    }
+
+    #[Test]
+    public function an_authoring_module_whose_bytes_do_not_match_is_refused(): void
+    {
+        $this->write('authoring.js', 'export const customFields = {};');
+
+        $e = $this->refused(fn () => $this->installListed(
+            [self::descriptor('@acme/w', 'w.js', ['authoring' => self::AUTHORING])],
+            ['authoring.js' => 'sha256-'.base64_encode(hash('sha256', 'other bytes', true))],
+        ));
+
+        $this->assertInstanceOf(IntegrityMismatch::class, $e);
+        $this->assertStringContainsString('AUTHORING-004', $e->getMessage());
+        $this->assertNothingInstalled();
     }
 
     #[Test]
@@ -755,25 +822,6 @@ final class InstallerTest extends PackageTestCase
         $this->assertNull(InstalledModule::sole()->tokens);
     }
 
-    /** @return array<string, array{string}> */
-    public static function badDefinitionNames(): array
-    {
-        return ['no hyphen' => ['picker'], 'reserved' => ['font-face'], 'uppercase' => ['Acme-picker']];
-    }
-
-    #[Test]
-    #[DataProvider('badDefinitionNames')]
-    public function a_definition_that_is_not_a_valid_custom_element_name_is_refused(string $name): void
-    {
-        $this->write('custom-elements.json', self::elementManifest([$name]));
-
-        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js', ['elementManifest' => 'custom-elements.json'])]));
-
-        $this->assertStringContainsString('custom-elements.json of widgets/w.js: AUTHORING-004 at /modules/1/exports/1/name:', $e->getMessage());
-        $this->assertStringContainsString($name, $e->getMessage());
-        $this->assertNothingInstalled();
-    }
-
     #[Test]
     public function an_element_manifest_with_no_modules_array_is_refused(): void
     {
@@ -781,7 +829,7 @@ final class InstallerTest extends PackageTestCase
 
         $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js', ['elementManifest' => 'custom-elements.json'])]));
 
-        $this->assertStringContainsString('custom-elements.json of widgets/w.js: AUTHORING-004 at (document root):', $e->getMessage());
+        $this->assertStringContainsString('custom-elements.json of widgets/w.js: MODULE-032 at (document root):', $e->getMessage());
         $this->assertNothingInstalled();
     }
 

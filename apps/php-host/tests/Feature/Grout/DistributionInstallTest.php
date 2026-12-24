@@ -257,8 +257,10 @@ class DistributionInstallTest extends TestCase
     }
 
     #[Test]
-    public function the_custom_field_tag_set_is_the_element_manifests_definitions(): void
+    public function an_element_manifests_definitions_are_not_the_custom_field_tag_set(): void
     {
+        // AUTHORING-004: the set is the descriptor's authoring.elements. A definition in the
+        // element manifest registers nothing a host would resolve a custom field to.
         $this->write('custom-elements.json', self::elementManifest(['acme-hotspot-picker']));
 
         [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
@@ -266,21 +268,10 @@ class DistributionInstallTest extends TestCase
         ])])]);
 
         $this->assertSame(0, $exit, $output);
-        $this->assertSame(['acme-hotspot-picker'], InstalledModule::first()->custom_field_tags);
-        $this->assertStringContainsString('acme-hotspot-picker', $output);
-    }
-
-    #[Test]
-    public function an_element_manifest_with_no_definitions_stores_an_empty_set_and_none_stores_null(): void
-    {
-        $this->write('custom-elements.json', self::elementManifest());
-        $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('element-manifest', 'custom-elements.json'),
-        ])])]);
         $this->assertSame([], InstalledModule::first()->custom_field_tags);
 
         $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null)])]);
-        $this->assertNull(InstalledModule::first()->custom_field_tags);
+        $this->assertSame([], InstalledModule::first()->custom_field_tags);
     }
 
     #[Test]
@@ -331,28 +322,6 @@ class DistributionInstallTest extends TestCase
         $this->assertNull(InstalledModule::first()->tokens);
     }
 
-    /** @return array<string, array{string}> */
-    public static function badDefinitionNames(): array
-    {
-        return ['no hyphen' => ['picker'], 'reserved' => ['font-face'], 'uppercase' => ['Acme-picker']];
-    }
-
-    #[Test]
-    #[DataProvider('badDefinitionNames')]
-    public function a_definition_that_is_not_a_valid_custom_element_name_is_refused(string $name): void
-    {
-        $this->write('custom-elements.json', self::elementManifest([$name]));
-
-        [$exit, $output] = $this->install(['--manifest' => $this->manifest([$this->module('widgets/w.js', null, [
-            $this->file('element-manifest', 'custom-elements.json'),
-        ])])]);
-
-        $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString('custom-elements.json of widgets/w.js: AUTHORING-004 at /modules/1/exports/1/name:', $output);
-        $this->assertStringContainsString($name, $output);
-        $this->assertNothingInstalled();
-    }
-
     #[Test]
     public function an_element_manifest_with_no_modules_array_is_refused(): void
     {
@@ -363,7 +332,7 @@ class DistributionInstallTest extends TestCase
         ])])]);
 
         $this->assertNotSame(0, $exit);
-        $this->assertStringContainsString('custom-elements.json of widgets/w.js: AUTHORING-004 at (document root):', $output);
+        $this->assertStringContainsString('custom-elements.json of widgets/w.js: MODULE-032 at (document root):', $output);
         $this->assertNothingInstalled();
     }
 
@@ -649,7 +618,7 @@ class DistributionInstallTest extends TestCase
         $this->assertSame('widgets/w.js', $module->path);
         $this->assertSame('dist/w.js', $module->source);
         $this->assertSame(1, $module->config_version);
-        $this->assertSame(['acme-hotspot-picker'], $module->custom_field_tags);
+        $this->assertSame([], $module->custom_field_tags);
         $this->assertEqualsCanonicalizing(
             ['element-manifest ', 'form-schema ', 'catalog en', 'catalog fr', 'migrations '],
             $module->files->map(fn (InstalledModuleFile $f) => "{$f->role->value} {$f->locale}")->all(),

@@ -58,7 +58,7 @@ enum FileRole: string
     public function hashRequirement(): string
     {
         return match ($this) {
-            self::ElementManifest => 'AUTHORING-004',
+            self::ElementManifest => 'MODULE-032',
             self::FormSchema => 'FORM-002',
             self::Catalog => 'FORM-029',
             self::Migrations => 'MIGRATE-010',

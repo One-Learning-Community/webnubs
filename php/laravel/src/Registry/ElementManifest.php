@@ -6,48 +6,31 @@ use JsonException;
 use stdClass;
 
 /**
- * AUTHORING-004: the custom-field tag set is derived from the installed widget bundle's element
- * manifest (`custom-elements.json`), which the install manifest's content hashes cover.
+ * The element manifest (`custom-elements.json`) of an installed widget: checked to be readable,
+ * and read for the theming tokens it declares (MODULE-031, MODULE-032).
  *
- * WHICH ENTRIES FORM THE SET. The spec says only "derived from the installed widget bundle's
- * element manifest" (12-authoring-channel.md §2). This takes the elements the bundle ITSELF
- * registers, which AUTHORING-005 describes as "registered as a consequence of loading the
- * installed widget bundle". In the Custom Elements Manifest schema those are the
- * `custom-element-definition` exports.
- *
- * A declaration's `tagName` is NOT a registration. Every sample widget's own class carries
- * `customElement: true` and a `tagName`, but the host registers that element under a name of its
- * own choosing (MODULE-016), so it is not a name a custom field can resolve to.
- *
- * The name rule mirrors the studio's `isCustomElementName`
- * (packages/studio-editor/src/custom-field/registry.js): `^[a-z][a-z0-9._]*-[a-z0-9._-]*$`,
- * minus the eight reserved hyphenated names. A definition that fails it is REFUSED, not
- * dropped: it is the administrator-legible packaging fault AUTHORING-009 describes. Downstream,
- * the set is joined to the studio as `customFieldTags` (CUSTOM_FIELD_TAGS_KEY).
+ * It is no longer where the custom-field tag set comes from. That set is the descriptor's
+ * `authoring.elements` (AUTHORING-004, MODULE-041), because the host registers a custom field's
+ * class itself and a manifest never held a definition of one.
  */
 final class ElementManifest
 {
-    private const NAME = '/^[a-z][a-z0-9._]*-[a-z0-9._-]*$/D';
-
     /** The token syntaxes the specification knows (MODULE-031). */
     private const TOKEN_SYNTAXES = ['<color>', '<length>', '<time>', '<number>', '<family-name>#'];
 
-    private const RESERVED = [
-        'annotation-xml', 'color-profile', 'font-face', 'font-face-src',
-        'font-face-uri', 'font-face-format', 'font-face-name', 'missing-glyph',
-    ];
-
     /**
+     * Check that the bytes are an element manifest a host can read, and hand them back.
+     *
      * @param  string  $json  the verified bytes
      * @param  string  $file  its source path, for the refusal
      * @param  string  $module  its module's logical path, for the refusal
-     * @return list<string> the tag names, sorted and unique
+     * @return string the same bytes
      *
-     * @throws InstallRefused naming the file, AUTHORING-004 and the JSON pointer
+     * @throws InstallRefused naming the file, MODULE-032 and the JSON pointer
      */
-    public static function customFieldTags(string $json, string $file, string $module): array
+    public static function parse(string $json, string $file, string $module): string
     {
-        $refuse = fn (string $pointer, string $message) => InstallRefused::atPointer($file, $module, 'AUTHORING-004', $pointer, $message);
+        $refuse = fn (string $pointer, string $message) => InstallRefused::atPointer($file, $module, 'MODULE-032', $pointer, $message);
 
         try {
             $root = json_decode($json, false, 64, JSON_THROW_ON_ERROR);
@@ -61,47 +44,20 @@ final class ElementManifest
         if (! isset($root->modules) || ! is_array($root->modules)) {
             throw $refuse('', 'an element manifest must carry a "modules" array');
         }
-
-        $tags = [];
         foreach ($root->modules as $i => $module) {
             if (! $module instanceof stdClass) {
                 throw $refuse(InstallRefused::pointer('modules', $i), 'every module must be a JSON object');
             }
-            if (! isset($module->exports)) {
-                continue;
-            }
-            if (! is_array($module->exports)) {
-                throw $refuse(InstallRefused::pointer('modules', $i, 'exports'), '"exports" must be an array');
-            }
-
-            foreach ($module->exports as $j => $export) {
-                if (! $export instanceof stdClass || ($export->kind ?? null) !== 'custom-element-definition') {
-                    continue;
-                }
-
-                $name = $export->name ?? null;
-                if (! is_string($name) || preg_match(self::NAME, $name) !== 1 || in_array($name, self::RESERVED, true)) {
-                    throw $refuse(
-                        InstallRefused::pointer('modules', $i, 'exports', $j, 'name'),
-                        (is_string($name) ? "\"{$name}\"" : 'the name').' is not a valid custom element name: it needs a '
-                        .'lowercase first letter and a hyphen, and must not be a reserved name such as font-face',
-                    );
-                }
-                $tags[] = $name;
-            }
         }
 
-        $tags = array_values(array_unique($tags));
-        sort($tags);
-
-        return $tags;
+        return $json;
     }
 
     /**
      * The theming tokens the manifest declares: each custom element's `cssProperties`, kept to
      * name, syntax and default, for names beginning `--` with a syntax the specification knows
      * (MODULE-031). Anything else is left out, never refused: a widget with no tokens a host
-     * can use is still a widget. Called on bytes `customFieldTags` has already parsed.
+     * can use is still a widget. Called on bytes `parse` has already read.
      *
      * @param  string  $json  the verified bytes
      * @return list<array{name: string, syntax: string, default: string|null}>|null null when none

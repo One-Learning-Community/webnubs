@@ -10,7 +10,7 @@ final readonly class VerifiedModule
     /**
      * @param  list<VerifiedFile>  $files
      * @param  list<string>  $externals
-     * @param  list<string>|null  $customFieldTags  null when no element manifest was installed
+     * @param  list<string>|null  $customFieldTags  the descriptor's authoring.elements, sorted (AUTHORING-004); null before the checks ran
      */
     public function __construct(
         /** the widget's package name: its identity across versions */
@@ -41,6 +41,7 @@ final readonly class VerifiedModule
         public ?Origin $origin = null,
         /** the form schema's slot fields (FORM-058); null when it has none */
         public ?array $slotFields = null,
+        public array $authoringElements = [],
     ) {}
 
     /**
@@ -54,7 +55,7 @@ final readonly class VerifiedModule
             $this->name, $this->path, $this->integrity, $this->title, $this->bytes, $this->recordedOnly,
             $this->servedPath, $this->sha256, $this->files, $this->externals, $this->archiveIntegrity,
             $this->version, $configVersion, $this->sourcePath, $customFieldTags, $tokens, $this->origin,
-            $slotFields,
+            $slotFields, $this->authoringElements,
         );
     }
 }

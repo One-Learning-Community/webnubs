@@ -37,8 +37,8 @@ use WebNubs\Laravel\Validation\SlotFields;
  *     leaves file 1 half-installed. A reader (FolderReader, or an archive reader) has already
  *     read each file ONCE into a string; that string is what is hashed, checked, staged,
  *     re-hashed and placed.
- *  1b. The verified bytes are checked: an element manifest yields AUTHORING-004's tag set
- *     (ElementManifest), a catalog must be a flat key-to-string object (FORM-028), and every
+ *  1b. The verified bytes are checked: an element manifest must be readable (ElementManifest),
+ *     a form schema names only elements the descriptor supplies (MODULE-043), a catalog must be a flat key-to-string object (FORM-028), and every
  *     form schema across the whole install goes through the install gate (FormSchemaGate) in one
  *     batch, its `configVersion` taken from the gate's verdict. A migrations entry has no content
  *     check: it is code, it is hash-covered, and it is authoring-only.
@@ -228,13 +228,13 @@ final class Installer
         foreach ($modules as $m => $module) {
             foreach ($module->files as $file) {
                 match ($file->role) {
-                    FileRole::ElementManifest => [$tags[$m], $tokens[$m]] = [
-                        ElementManifest::customFieldTags($file->bytes, $file->sourcePath, $module->path),
-                        ElementManifest::tokens($file->bytes),
-                    ],
+                    FileRole::ElementManifest => $tokens[$m] = ElementManifest::tokens(
+                        ElementManifest::parse($file->bytes, $file->sourcePath, $module->path),
+                    ),
                     FileRole::Catalog => self::checkCatalog($file, $module->path),
-                    FileRole::FormSchema => null,
+                    FileRole::FormSchema => self::assertSuppliedElements($file, $module),
                     FileRole::Migrations => null,
+                    FileRole::AuthoringModule => null,
                 };
 
                 if ($file->role === FileRole::FormSchema) {
@@ -256,10 +256,70 @@ final class Installer
             }
         }
 
+        // AUTHORING-004: the tag set is the descriptor's own list, which the install's hashes cover.
+        foreach ($modules as $m => $module) {
+            $tags[$m] = $module->authoringElements;
+            sort($tags[$m]);
+        }
+
         return array_map(
-            fn (int $m) => $modules[$m]->withChecks($configVersions[$m] ?? null, $tags[$m] ?? null, $tokens[$m] ?? null, $slotFields[$m] ?? null),
+            fn (int $m) => $modules[$m]->withChecks($configVersions[$m] ?? null, $tags[$m], $tokens[$m] ?? null, $slotFields[$m] ?? null),
             array_keys($modules),
         );
+    }
+
+    /**
+     * MODULE-043: every element a form schema names for a custom field is one the descriptor's
+     * `authoring.elements` holds. A schema that is not readable here is left to the form schema
+     * gate, which refuses it with its own reasons.
+     *
+     * @throws InstallRefused naming the file, the field's pointer and the tag
+     */
+    private static function assertSuppliedElements(VerifiedFile $file, VerifiedModule $module): void
+    {
+        $schema = json_decode($file->bytes, true, 128);
+        if (! is_array($schema)) {
+            return;
+        }
+        $walk = function (mixed $node, string $pointer, int $depth) use (&$walk, $file, $module): void {
+            if (! is_array($node) || array_is_list($node) || $depth > 64) {
+                return;
+            }
+            $annotation = $node['x-grout'] ?? null;
+            if (is_array($annotation) && array_key_exists('element', $annotation)) {
+                $tag = $annotation['element'];
+                if (! is_string($tag) || ! in_array($tag, $module->authoringElements, true)) {
+                    throw InstallRefused::atPointer(
+                        $file->sourcePath, $module->path, 'MODULE-043', "{$pointer}/x-grout/element",
+                        (is_string($tag) ? "\"{$tag}\"" : 'this element').' is not one the descriptor\'s authoring.elements supplies'
+                        .($module->authoringElements === [] ? ' (the descriptor has no "authoring" member)' : ''),
+                    );
+                }
+            }
+            foreach (['properties', '$defs'] as $map) {
+                if (isset($node[$map]) && is_array($node[$map])) {
+                    foreach ($node[$map] as $key => $child) {
+                        $walk($child, "{$pointer}/{$map}/".str_replace(['~', '/'], ['~0', '~1'], (string) $key), $depth + 1);
+                    }
+                }
+            }
+            if (isset($node['items'])) {
+                $walk($node['items'], "{$pointer}/items", $depth + 1);
+            }
+            foreach (['allOf', 'anyOf', 'oneOf'] as $list) {
+                if (isset($node[$list]) && is_array($node[$list])) {
+                    foreach ($node[$list] as $i => $child) {
+                        $walk($child, "{$pointer}/{$list}/{$i}", $depth + 1);
+                    }
+                }
+            }
+            foreach (['if', 'then', 'else', 'not'] as $one) {
+                if (isset($node[$one])) {
+                    $walk($node[$one], "{$pointer}/{$one}", $depth + 1);
+                }
+            }
+        };
+        $walk($schema, '', 0);
     }
 
     /**
@@ -325,6 +385,7 @@ final class Installer
             servedPath: self::servedPath($path, $sha256), sha256: $sha256, files: $files,
             externals: $descriptor->externals, archiveIntegrity: $module->archiveIntegrity, version: $module->version,
             sourcePath: $descriptor->module, origin: $module->origin,
+            authoringElements: $descriptor->authoringElements,
         );
     }
 

@@ -43,9 +43,11 @@ final class AuthoringRouteTest extends PackageTestCase
         $this->write('en.json', '{"a":"A"}');
         $this->migrations = $this->write('migrations.js', 'export const migrations = [];');
         $this->write('custom-elements.json', self::elementManifest());
+        $this->write('authoring.js', 'export const customFields = {};');
         $this->module = $this->installListed([self::descriptor('@acme/w', 'w.js', [
             'elementManifest' => 'custom-elements.json', 'formSchema' => 'form-schema.json',
             'catalogs' => ['en' => 'en.json'], 'migrations' => 'migrations.js',
+            'authoring' => ['module' => 'authoring.js', 'elements' => ['acme-spot-field']],
         ])])[0];
     }
 
@@ -85,6 +87,7 @@ final class AuthoringRouteTest extends PackageTestCase
             [FileRole::FormSchema, '', $this->schema, 'application/json; charset=utf-8'],
             [FileRole::Catalog, 'en', '{"a":"A"}', 'application/json; charset=utf-8'],
             [FileRole::Migrations, '', $this->migrations, 'text/javascript; charset=utf-8'],
+            [FileRole::AuthoringModule, '', 'export const customFields = {};', 'text/javascript; charset=utf-8'],
         ] as [$role, $locale, $bytes, $type]) {
             $response = $this->get($this->url($role, $locale))->assertOk();
 

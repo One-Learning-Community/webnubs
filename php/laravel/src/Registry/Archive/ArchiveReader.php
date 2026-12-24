@@ -97,6 +97,7 @@ final class ArchiveReader
                 FileRole::FormSchema => '/formSchema',
                 FileRole::Catalog => '/catalogs/'.Descriptor::escape($file['locale']),
                 FileRole::Migrations => '/migrations',
+                FileRole::AuthoringModule => '/authoring/module',
             };
             $fileBytes = $take($file['path'], $pointer);
             $files[] = new DistributionFile($file['role'], $file['locale'], $file['path'], $fileBytes, Integrity::ofBytes($fileBytes));

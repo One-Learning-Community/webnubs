@@ -89,6 +89,12 @@ class ManifestCommand extends Command
             }
         }
 
+        foreach ($files as $f) {
+            if ($f->role === FileRole::AuthoringModule) {
+                $entry['authoring'] = ['module' => $listed($f), 'elements' => array_values((array) ($m->custom_field_tags ?? []))];
+            }
+        }
+
         $entry['externals'] = array_values((array) ($m->externals ?? []));
 
         return $entry;

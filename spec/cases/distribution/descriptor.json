@@ -1597,5 +1597,324 @@
         ]
       }
     ]
+  },
+  {
+    "description": "authoring: the authoring module and the custom field elements it supplies",
+    "tests": [
+      {
+        "description": "an authoring module and the one element it supplies",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": ["example-mcq-key-field"]
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "two elements",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": ["example-mcq-key-field", "example-mcq-hint-field"]
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "authoring is not an object",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": "dist/widget-mcq-authoring.js"
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring",
+            "code": "wrong-type"
+          }
+        ]
+      },
+      {
+        "description": "a member authoring does not define",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": ["example-mcq-key-field"],
+            "exports": {}
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/exports",
+            "code": "unknown-member"
+          }
+        ]
+      },
+      {
+        "description": "module missing",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "elements": ["example-mcq-key-field"]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/module",
+            "code": "missing-member"
+          }
+        ]
+      },
+      {
+        "description": "elements missing",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js"
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/elements",
+            "code": "missing-member"
+          }
+        ]
+      },
+      {
+        "description": "module is not a .js path",
+        "requirement": ["MODULE-035"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/authoring.json",
+            "elements": ["example-mcq-key-field"]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/module",
+            "code": "bad-path"
+          }
+        ]
+      },
+      {
+        "description": "module is the widget module",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq.js",
+            "elements": ["example-mcq-key-field"]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/module",
+            "code": "bad-path"
+          }
+        ]
+      },
+      {
+        "description": "elements is not an array",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": "example-mcq-key-field"
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/elements",
+            "code": "wrong-type"
+          }
+        ]
+      },
+      {
+        "description": "elements is empty",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": []
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/elements",
+            "code": "bad-element"
+          }
+        ]
+      },
+      {
+        "description": "an element that is not a string",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": [7]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/elements/0",
+            "code": "wrong-type"
+          }
+        ]
+      },
+      {
+        "description": "an element name with no hyphen",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": ["hotspot"]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/elements/0",
+            "code": "bad-element"
+          }
+        ]
+      },
+      {
+        "description": "an element name with an uppercase letter",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": ["Example-field"]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/elements/0",
+            "code": "bad-element"
+          }
+        ]
+      },
+      {
+        "description": "an element name HTML reserves",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": ["font-face"]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/elements/0",
+            "code": "bad-element"
+          }
+        ]
+      },
+      {
+        "description": "the same element twice",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/widget-mcq-authoring.js",
+            "elements": ["example-mcq-key-field", "example-mcq-key-field"]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/elements/1",
+            "code": "bad-element"
+          }
+        ]
+      }
+    ]
   }
 ]

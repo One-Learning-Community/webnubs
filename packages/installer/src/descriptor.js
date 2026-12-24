@@ -40,8 +40,27 @@ const MEMBERS = new Set([
   'title',
   'externals',
   'catalogs',
+  'authoring',
   ...Object.keys(FILE_MEMBERS),
 ]);
+
+/** The members of `authoring` (MODULE-041). */
+const AUTHORING_MEMBERS = ['module', 'elements'];
+
+/** The names the HTML specification reserves, which no custom element may take. */
+const RESERVED_ELEMENT_NAMES = new Set([
+  'annotation-xml',
+  'color-profile',
+  'font-face',
+  'font-face-src',
+  'font-face-uri',
+  'font-face-format',
+  'font-face-name',
+  'missing-glyph',
+]);
+
+/** A valid custom element name, as far as a descriptor is held to it (MODULE-041). */
+const ELEMENT_NAME = /^[a-z][a-z0-9._]*-[a-z0-9._-]*$/;
 const REQUIRED = ['descriptorVersion', 'name', 'title', 'module', 'externals'];
 
 /** @param {string} key */
@@ -163,6 +182,57 @@ function checkFile(faults, pointer, value, extension, listed, seen) {
 }
 
 /**
+ * The `authoring` member: the authoring module and the elements it supplies (MODULE-041).
+ *
+ * @param {Fault[]} faults
+ * @param {string} base The pointer of `authoring`.
+ * @param {Record<string, unknown>} doc The descriptor or listed entry holding it.
+ * @param {boolean} listed
+ * @param {Map<string, string>} [seen]
+ */
+function checkAuthoring(faults, base, doc, listed, seen) {
+  const authoring = doc.authoring;
+  if (!isObject(authoring)) {
+    fault(faults, base, 'wrong-type', 'MODULE-041');
+    return;
+  }
+  for (const key of Object.keys(authoring)) {
+    if (!AUTHORING_MEMBERS.includes(key)) {
+      fault(faults, `${base}/${escapeKey(key)}`, 'unknown-member', 'MODULE-041');
+    }
+  }
+  for (const key of AUTHORING_MEMBERS) {
+    if (!(key in authoring)) fault(faults, `${base}/${key}`, 'missing-member', 'MODULE-041');
+  }
+  if ('module' in authoring) {
+    const before = faults.length;
+    checkFile(faults, `${base}/module`, authoring.module, '.js', listed, seen);
+    // One file cannot be both modules: a learner's page would then load the editor's code.
+    const pathOf = (/** @type {unknown} */ value) => (isObject(value) ? value.path : value);
+    const own = pathOf(authoring.module);
+    if (faults.length === before && typeof own === 'string' && own === pathOf(doc.module)) {
+      fault(faults, `${base}/module`, 'bad-path', 'MODULE-041');
+    }
+  }
+  if ('elements' in authoring) {
+    const elements = authoring.elements;
+    if (!Array.isArray(elements)) fault(faults, `${base}/elements`, 'wrong-type', 'MODULE-041');
+    else if (elements.length === 0) fault(faults, `${base}/elements`, 'bad-element', 'MODULE-041');
+    else {
+      const met = new Set();
+      elements.forEach((entry, index) => {
+        const pointer = `${base}/elements/${index}`;
+        if (typeof entry !== 'string') fault(faults, pointer, 'wrong-type', 'MODULE-041');
+        else if (!ELEMENT_NAME.test(entry) || RESERVED_ELEMENT_NAMES.has(entry) || met.has(entry)) {
+          fault(faults, pointer, 'bad-element', 'MODULE-041');
+        }
+        met.add(entry);
+      });
+    }
+  }
+}
+
+/**
  * The members of one descriptor, or of one listed entry (`listed`), at `base`.
  *
  * @param {Fault[]} faults
@@ -223,6 +293,7 @@ function checkMembers(faults, base, doc, listed) {
       }
     }
   }
+  if ('authoring' in doc) checkAuthoring(faults, at('authoring'), doc, listed, seen);
   if ('externals' in doc) {
     const externals = doc.externals;
     if (!Array.isArray(externals)) fault(faults, at('externals'), 'wrong-type', 'MODULE-034');

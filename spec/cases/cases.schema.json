@@ -259,6 +259,7 @@
                           "bad-locale",
                           "bad-specifier",
                           "bad-integrity",
+                          "bad-element",
                           "unsupported-version"
                         ]
                       }

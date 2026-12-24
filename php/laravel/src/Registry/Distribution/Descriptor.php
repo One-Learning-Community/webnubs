@@ -41,9 +41,19 @@ final readonly class Descriptor
 
     private const REQUIRED = ['descriptorVersion', 'name', 'title', 'module', 'externals'];
 
+    /** A valid custom element name, as far as a descriptor is held to it (MODULE-041). */
+    private const ELEMENT_NAME = '/^[a-z][a-z0-9._]*-[a-z0-9._-]*$/D';
+
+    /** The names the HTML specification reserves, which no custom element may take. */
+    private const RESERVED_ELEMENT_NAMES = [
+        'annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri',
+        'font-face-format', 'font-face-name', 'missing-glyph',
+    ];
+
     /**
      * @param  array<string, string>  $catalogs  locale => path
      * @param  list<string>  $externals
+     * @param  list<string>  $authoringElements  the tag names the authoring module supplies
      */
     public function __construct(
         public int $version,
@@ -55,6 +65,8 @@ final readonly class Descriptor
         public array $catalogs,
         public ?string $migrations,
         public array $externals,
+        public ?string $authoringModule = null,
+        public array $authoringElements = [],
     ) {}
 
     /** @throws DescriptorRefused */
@@ -102,6 +114,9 @@ final readonly class Descriptor
         }
         if ($this->migrations !== null) {
             $out[] = ['role' => FileRole::Migrations, 'path' => $this->migrations, 'locale' => ''];
+        }
+        if ($this->authoringModule !== null) {
+            $out[] = ['role' => FileRole::AuthoringModule, 'path' => $this->authoringModule, 'locale' => ''];
         }
 
         return $out;
@@ -165,7 +180,7 @@ final readonly class Descriptor
                 $add($at($key), 'missing-member', 'MODULE-034', "\"{$key}\" is required.");
             }
         }
-        $known = ['descriptorVersion', 'name', 'title', 'externals', 'catalogs', ...array_keys(self::FILE_MEMBERS)];
+        $known = ['descriptorVersion', 'name', 'title', 'externals', 'catalogs', 'authoring', ...array_keys(self::FILE_MEMBERS)];
         foreach (array_keys($members) as $key) {
             if (! in_array((string) $key, $known, true)) {
                 $add($at((string) $key), 'unknown-member', 'MODULE-034', "\"{$key}\" is not a descriptor member.");
@@ -213,6 +228,55 @@ final readonly class Descriptor
                 }
             }
         }
+        $authoringModule = null;
+        $authoringElements = [];
+        if (array_key_exists('authoring', $members)) {
+            $a = $members['authoring'];
+            $ap = $at('authoring');
+            if (! $a instanceof stdClass) {
+                $add($ap, 'wrong-type', 'MODULE-041', '"authoring" must be an object.');
+            } else {
+                $am = (array) $a;
+                foreach (array_keys($am) as $key) {
+                    if (! in_array((string) $key, ['module', 'elements'], true)) {
+                        $add($ap.'/'.self::escape((string) $key), 'unknown-member', 'MODULE-041', "\"{$key}\" is not a member of \"authoring\".");
+                    }
+                }
+                foreach (['module', 'elements'] as $key) {
+                    if (! array_key_exists($key, $am)) {
+                        $add("{$ap}/{$key}", 'missing-member', 'MODULE-041', "\"authoring.{$key}\" is required.");
+                    }
+                }
+                if (array_key_exists('module', $am)) {
+                    $authoringModule = self::checkFile($faults, "{$ap}/module", $am['module'], '.js', $listed, $integrity);
+                    // One file cannot be both modules: a learner's page would then load the editor's code.
+                    if ($authoringModule !== null && $authoringModule === ($paths['module'] ?? null)) {
+                        $add("{$ap}/module", 'bad-path', 'MODULE-041', 'The authoring module cannot be the widget module.');
+                    }
+                }
+                if (array_key_exists('elements', $am)) {
+                    $els = $am['elements'];
+                    if (! is_array($els)) {
+                        $add("{$ap}/elements", 'wrong-type', 'MODULE-041', '"authoring.elements" must be an array.');
+                    } elseif ($els === []) {
+                        $add("{$ap}/elements", 'bad-element', 'MODULE-041', '"authoring.elements" must name at least one element.');
+                    } else {
+                        foreach ($els as $i => $entry) {
+                            if (! is_string($entry)) {
+                                $add("{$ap}/elements/{$i}", 'wrong-type', 'MODULE-041', 'An element must be a string.');
+                            } elseif (preg_match(self::ELEMENT_NAME, $entry) !== 1
+                                || in_array($entry, self::RESERVED_ELEMENT_NAMES, true)
+                                || in_array($entry, $authoringElements, true)) {
+                                $add("{$ap}/elements/{$i}", 'bad-element', 'MODULE-041', "\"{$entry}\" is not a custom element name, or is listed twice.");
+                            }
+                            if (is_string($entry)) {
+                                $authoringElements[] = $entry;
+                            }
+                        }
+                    }
+                }
+            }
+        }
         $externals = [];
         if (array_key_exists('externals', $members)) {
             $e = $members['externals'];
@@ -246,6 +310,8 @@ final readonly class Descriptor
             $catalogs,
             $paths['migrations'] ?? null,
             $externals,
+            $authoringModule,
+            $authoringElements,
         );
     }
 

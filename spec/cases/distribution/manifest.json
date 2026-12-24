@@ -181,30 +181,56 @@
       {
         "description": "an empty list: an install of nothing is refused",
         "requirement": ["INTEGRITY-013"],
-        "manifest": { "modules": [] },
+        "manifest": {
+          "modules": []
+        },
         "valid": false,
-        "faults": [{ "pointer": "/modules", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/modules",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "no modules member",
         "requirement": ["INTEGRITY-013"],
         "manifest": {},
         "valid": false,
-        "faults": [{ "pointer": "/modules", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/modules",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "modules is an object",
         "requirement": ["INTEGRITY-013"],
-        "manifest": { "modules": {} },
+        "manifest": {
+          "modules": {}
+        },
         "valid": false,
-        "faults": [{ "pointer": "/modules", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/modules",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "an entry is a string",
         "requirement": ["INTEGRITY-013"],
-        "manifest": { "modules": ["x"] },
+        "manifest": {
+          "modules": ["x"]
+        },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/modules/0",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "a member besides modules",
@@ -225,14 +251,24 @@
           "extra": 1
         },
         "valid": false,
-        "faults": [{ "pointer": "/extra", "code": "unknown-member" }]
+        "faults": [
+          {
+            "pointer": "/extra",
+            "code": "unknown-member"
+          }
+        ]
       },
       {
         "description": "the document is an array",
         "requirement": ["INTEGRITY-013"],
         "manifest": [],
         "valid": false,
-        "faults": [{ "pointer": "", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "module has no integrity",
@@ -243,13 +279,20 @@
               "descriptorVersion": 1,
               "name": "@example/widget-mcq",
               "title": "Multiple choice question",
-              "module": { "path": "dist/x.js" },
+              "module": {
+                "path": "dist/x.js"
+              },
               "externals": ["lit"]
             }
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/integrity", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "module has no path",
@@ -260,13 +303,20 @@
               "descriptorVersion": 1,
               "name": "@example/widget-mcq",
               "title": "Multiple choice question",
-              "module": { "integrity": "sha256-n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg=" },
+              "module": {
+                "integrity": "sha256-n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
+              },
               "externals": ["lit"]
             }
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/path", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/path",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "module is a bare path, as a descriptor would hold it",
@@ -283,7 +333,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "a file object with a member besides path and integrity",
@@ -304,7 +359,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/size", "code": "unknown-member" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/size",
+            "code": "unknown-member"
+          }
+        ]
       },
       {
         "description": "an entry that is not descriptor-shaped: no title",
@@ -333,7 +393,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/1/title", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/modules/1/title",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "a catalog entry without integrity",
@@ -349,12 +414,21 @@
                 "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
               },
               "externals": ["lit"],
-              "catalogs": { "en": { "path": "en.json" } }
+              "catalogs": {
+                "en": {
+                  "path": "en.json"
+                }
+              }
             }
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/catalogs/en/integrity", "code": "missing-member" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/catalogs/en/integrity",
+            "code": "missing-member"
+          }
+        ]
       },
       {
         "description": "a path in an entry is judged like a descriptor path",
@@ -374,7 +448,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/path", "code": "bad-path" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/path",
+            "code": "bad-path"
+          }
+        ]
       },
       {
         "description": "an entry at an unsupported descriptorVersion",
@@ -394,7 +473,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/descriptorVersion", "code": "unsupported-version" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/descriptorVersion",
+            "code": "unsupported-version"
+          }
+        ]
       }
     ]
   },
@@ -419,7 +503,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       },
       {
         "description": "no algorithm prefix",
@@ -439,7 +528,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       },
       {
         "description": "a digest of the wrong length for its algorithm",
@@ -459,7 +553,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       },
       {
         "description": "hex in capitals",
@@ -479,7 +578,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       },
       {
         "description": "an empty digest",
@@ -490,13 +594,21 @@
               "descriptorVersion": 1,
               "name": "@example/widget-mcq",
               "title": "Multiple choice question",
-              "module": { "path": "dist/widget-mcq.js", "integrity": "sha256-" },
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": "sha256-"
+              },
               "externals": ["lit"]
             }
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       },
       {
         "description": "an algorithm in capitals",
@@ -516,7 +628,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       },
       {
         "description": "a number",
@@ -527,13 +644,21 @@
               "descriptorVersion": 1,
               "name": "@example/widget-mcq",
               "title": "Multiple choice question",
-              "module": { "path": "dist/widget-mcq.js", "integrity": 5 },
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": 5
+              },
               "externals": ["lit"]
             }
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/module/integrity", "code": "wrong-type" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "wrong-type"
+          }
+        ]
       },
       {
         "description": "a bad value in the second of two entries is located there",
@@ -554,13 +679,21 @@
               "descriptorVersion": 1,
               "name": "@example/widget-flashcard",
               "title": "Flashcard",
-              "module": { "path": "dist/f.js", "integrity": "sha256-zz" },
+              "module": {
+                "path": "dist/f.js",
+                "integrity": "sha256-zz"
+              },
               "externals": []
             }
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/1/module/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/1/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       },
       {
         "description": "one path listed under two roles with two integrity values, located at the later one",
@@ -588,7 +721,12 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/formSchema/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/formSchema/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       },
       {
         "description": "one path listed for two locales with two integrity values, located at the later one",
@@ -618,7 +756,104 @@
           ]
         },
         "valid": false,
-        "faults": [{ "pointer": "/modules/0/catalogs/fr/integrity", "code": "bad-integrity" }]
+        "faults": [
+          {
+            "pointer": "/modules/0/catalogs/fr/integrity",
+            "code": "bad-integrity"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "authoring.module in a listed entry is a path and its integrity",
+    "tests": [
+      {
+        "description": "an authoring module with its integrity",
+        "requirement": ["INTEGRITY-013", "MODULE-041"],
+        "manifest": {
+          "modules": [
+            {
+              "descriptorVersion": 1,
+              "name": "@example/widget-mcq",
+              "title": "Multiple choice question",
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+              },
+              "externals": ["lit"],
+              "authoring": {
+                "module": {
+                  "path": "dist/widget-mcq-authoring.js",
+                  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+                },
+                "elements": ["example-mcq-key-field"]
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "an authoring module given as a bare path",
+        "requirement": ["INTEGRITY-013"],
+        "manifest": {
+          "modules": [
+            {
+              "descriptorVersion": 1,
+              "name": "@example/widget-mcq",
+              "title": "Multiple choice question",
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+              },
+              "externals": ["lit"],
+              "authoring": {
+                "module": "dist/widget-mcq-authoring.js",
+                "elements": ["example-mcq-key-field"]
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/modules/0/authoring/module",
+            "code": "wrong-type"
+          }
+        ]
+      },
+      {
+        "description": "an authoring module whose integrity is not an integrity value",
+        "requirement": ["INTEGRITY-014"],
+        "manifest": {
+          "modules": [
+            {
+              "descriptorVersion": 1,
+              "name": "@example/widget-mcq",
+              "title": "Multiple choice question",
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+              },
+              "externals": ["lit"],
+              "authoring": {
+                "module": {
+                  "path": "dist/widget-mcq-authoring.js",
+                  "integrity": "sha512-nope"
+                },
+                "elements": ["example-mcq-key-field"]
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/modules/0/authoring/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       }
     ]
   }

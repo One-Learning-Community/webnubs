@@ -17,6 +17,9 @@ enum FileRole: string
     case Catalog = 'catalog';
     case Migrations = 'migrations';
 
+    /** The authoring module: the classes of the widget's custom field elements (MODULE-041). */
+    case AuthoringModule = 'authoring-module';
+
     /** The order an export lists files in, and the order they are reported. */
     public function rank(): int
     {
@@ -25,6 +28,7 @@ enum FileRole: string
             self::FormSchema => 1,
             self::Catalog => 2,
             self::Migrations => 3,
+            self::AuthoringModule => 4,
         };
     }
 
@@ -36,12 +40,13 @@ enum FileRole: string
             self::FormSchema => 'form-schema.json',
             self::Catalog => "{$locale}.json",
             self::Migrations => 'migrations.js',
+            self::AuthoringModule => 'authoring.js',
         };
     }
 
     public function extension(): string
     {
-        return $this === self::Migrations ? '.js' : '.json';
+        return $this === self::Migrations || $this === self::AuthoringModule ? '.js' : '.json';
     }
 
     public function isJson(): bool
@@ -57,6 +62,7 @@ enum FileRole: string
             self::FormSchema => 'FORM-002',
             self::Catalog => 'FORM-029',
             self::Migrations => 'MIGRATE-010',
+            self::AuthoringModule => 'AUTHORING-004',
         };
     }
 

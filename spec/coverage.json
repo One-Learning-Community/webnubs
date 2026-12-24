@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 296,
+  "notYetAssertedCeiling": 301,
   "entries": [
     {
       "id": "A11Y-001",
@@ -129,102 +129,102 @@
     {
       "id": "AUTHORING-005",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/no-remote-fields.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:127."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/no-remote-fields.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:128."
     },
     {
       "id": "AUTHORING-006",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/render-builtins.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:180."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/render-builtins.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:190."
     },
     {
       "id": "AUTHORING-007",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:188."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:198."
     },
     {
       "id": "AUTHORING-008",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:195."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:205."
     },
     {
       "id": "AUTHORING-009",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js, packages/studio-editor/test/custom-field.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:202."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js, packages/studio-editor/test/custom-field.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:212."
     },
     {
       "id": "AUTHORING-010",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:252."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:262."
     },
     {
       "id": "AUTHORING-011",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/stub-field.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:277."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/stub-field.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:287."
     },
     {
       "id": "AUTHORING-012",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:284."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:294."
     },
     {
       "id": "AUTHORING-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:291."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:301."
     },
     {
       "id": "AUTHORING-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/stub-field.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:324."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/stub-field.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:334."
     },
     {
       "id": "AUTHORING-015",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/12-authoring-channel.md:331 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/12-authoring-channel.md:341 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "AUTHORING-016",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/12-authoring-channel.md:369 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/12-authoring-channel.md:407 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "AUTHORING-017",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-custom.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:376."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-custom.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:414."
     },
     {
       "id": "AUTHORING-018",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-custom.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:425."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-custom.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:463."
     },
     {
       "id": "AUTHORING-019",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-custom.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:432."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-custom.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:470."
     },
     {
       "id": "AUTHORING-020",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-custom.test.js, packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:439."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/chrome-custom.test.js, packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:477."
     },
     {
       "id": "AUTHORING-021",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:493."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/custom-field.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:531."
     },
     {
       "id": "AUTHORING-022",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/stub-field.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:500."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/stub-field.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:538."
     },
     {
       "id": "AUTHORING-023",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/stub-field.js, packages/studio-editor/test/publish-gate.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:523."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/fixtures/stub-field.js, packages/studio-editor/test/publish-gate.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:561."
     },
     {
       "id": "AUTHORING-024",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:552."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js, packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:590."
     },
     {
       "id": "AUTHORING-025",
@@ -234,7 +234,7 @@
     {
       "id": "AUTHORING-026",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/12-authoring-channel.md:584 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/12-authoring-channel.md:622 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "AUTHORING-027",
@@ -244,22 +244,22 @@
     {
       "id": "AUTHORING-028",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:630."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:668."
     },
     {
       "id": "AUTHORING-029",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:638."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:676."
     },
     {
       "id": "AUTHORING-030",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:675."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:713."
     },
     {
       "id": "AUTHORING-031",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:683."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/studio-editor/test/authoring-host.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:721."
     },
     {
       "id": "CHANNEL-014",
@@ -799,32 +799,32 @@
     {
       "id": "INTEGRITY-005",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/tests/blob-csp.spec.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:897."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/conformance/tests/blob-csp.spec.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:898."
     },
     {
       "id": "INTEGRITY-006",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:914 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:915 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-007",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:929 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:930 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-008",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:952 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:953 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-009",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/origins.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:965."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/origins.test.js — an implementation test of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:966."
     },
     {
       "id": "INTEGRITY-010",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is apps/viewer-harness/test/config.test.js, packages/viewer/test/browser/viewer-boot.test.js, packages/viewer/test/no-hardcoded-origin.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:978."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is apps/viewer-harness/test/config.test.js, packages/viewer/test/browser/viewer-boot.test.js, packages/viewer/test/no-hardcoded-origin.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:979."
     },
     {
       "id": "INTEGRITY-011",
@@ -834,17 +834,17 @@
     {
       "id": "INTEGRITY-012",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Archive rules have no cases here yet; the JS reference installer has no tar reader. Requirement prose at spec/protocol/03-module-topology.md:1144; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Archive rules have no cases here yet; the JS reference installer has no tar reader. Requirement prose at spec/protocol/03-module-topology.md:1197; this entry is the debt, not a discharge of it."
     },
     {
       "id": "INTEGRITY-013",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1164."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1217."
     },
     {
       "id": "INTEGRITY-014",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1179."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/manifest.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1232."
     },
     {
       "id": "LIFECYCLE-001",
@@ -1154,12 +1154,12 @@
     {
       "id": "MODULE-015",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/register.test.js, widgets/mcq/test/export-contract.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:690."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/register.test.js, widgets/mcq/test/export-contract.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:691."
     },
     {
       "id": "MODULE-016",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/browser/registration.test.js, packages/widget-base/test/lit-entry-source.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:709."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/viewer/test/browser/registration.test.js, packages/widget-base/test/lit-entry-source.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:710."
     },
     {
       "id": "MODULE-019",
@@ -1169,7 +1169,7 @@
     {
       "id": "MODULE-021",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:802 with nothing behind it yet; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. The requirement is prose at spec/protocol/03-module-topology.md:803 with nothing behind it yet; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-022",
@@ -1214,37 +1214,37 @@
     {
       "id": "MODULE-033",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. No test checks that a distribution carries the file. packages/installer/src/descriptor.js reads it and spec/cases/distribution/descriptor.json holds its descriptors. Requirement prose at spec/protocol/03-module-topology.md:1044; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. No test checks that a distribution carries the file. packages/installer/src/descriptor.js reads it and spec/cases/distribution/descriptor.json holds its descriptors. Requirement prose at spec/protocol/03-module-topology.md:1050; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-034",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1051."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1057."
     },
     {
       "id": "MODULE-035",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1067."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1073."
     },
     {
       "id": "MODULE-036",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1082."
+      "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is spec/cases/distribution/descriptor.json and packages/installer/src/descriptor.js, the shared validation cases and the reference check — which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1088."
     },
     {
       "id": "MODULE-037",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing reads a module for relative imports; this is a requirement on the widget that no host check enforces. Requirement prose at spec/protocol/03-module-topology.md:1097; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing reads a module for relative imports; this is a requirement on the widget that no host check enforces. Requirement prose at spec/protocol/03-module-topology.md:1103; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-038",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing asserts it yet. The JS reference installer does not keep an install record; the PHP package pins it when it lands. Requirement prose at spec/protocol/03-module-topology.md:1109; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and no test in this repository names it. Nothing asserts it yet. The JS reference installer does not keep an install record; the PHP package pins it when it lands. Requirement prose at spec/protocol/03-module-topology.md:1115; this entry is the debt, not a discharge of it."
     },
     {
       "id": "MODULE-039",
       "reason": "target-not-yet-asserted",
-      "citation": "No assertion in the conformance suite emits this identifier, and the suite's host tier has no request through which a host reports an install against a runtime. The ceiling rose from 288 to 289 for this entry. The evidence that exists today is php/laravel/tests/Delivery/Prebuilt/ExternalsCheckTest.php, which refuses a module, a runtime and a player naming the module and the specifier — an implementation test of this repository's own PHP host, NOT coverage of the contract. Requirement prose at spec/protocol/03-module-topology.md:1121; this entry is the debt, not a discharge of it."
+      "citation": "No assertion in the conformance suite emits this identifier, and the suite's host tier has no request through which a host reports an install against a runtime. The ceiling rose from 288 to 289 for this entry. The evidence that exists today is php/laravel/tests/Delivery/Prebuilt/ExternalsCheckTest.php, which refuses a module, a runtime and a player naming the module and the specifier — an implementation test of this repository's own PHP host, NOT coverage of the contract. Requirement prose at spec/protocol/03-module-topology.md:1127; this entry is the debt, not a discharge of it."
     },
     {
       "id": "STANDALONE-001",
@@ -1625,6 +1625,31 @@
       "id": "CONTAINER-034",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier yet. The evidence that exists today is packages/editor/test/browser/asset-editor.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/09-container.md:125."
+    },
+    {
+      "id": "MODULE-041",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The ceiling rose from 296 to 301 for the five authoring-module entries, on purpose (Dan, 2026-12-24). The evidence that exists today is spec/cases/distribution/descriptor.json, run by packages/installer/test/distribution-cases.test.js and php/laravel/tests/Cases/DistributionCasesTest.php — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1144."
+    },
+    {
+      "id": "MODULE-042",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The ceiling rose from 296 to 301 for the five authoring-module entries, on purpose (Dan, 2026-12-24). The evidence that exists today is packages/editor/test/browser/authoring-module.test.js and php/laravel/tests/Registry/InstallerTest.php — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1156."
+    },
+    {
+      "id": "MODULE-043",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The ceiling rose from 296 to 301 for the five authoring-module entries, on purpose (Dan, 2026-12-24). The evidence that exists today is php/laravel/tests/Registry/InstallerTest.php — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/03-module-topology.md:1167."
+    },
+    {
+      "id": "AUTHORING-032",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The ceiling rose from 296 to 301 for the five authoring-module entries, on purpose (Dan, 2026-12-24). The evidence that exists today is packages/studio-editor/test/custom-field.test.js and packages/studio-editor/test/fixtures/stub-field.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:348."
+    },
+    {
+      "id": "AUTHORING-033",
+      "reason": "target-not-yet-asserted",
+      "citation": "No assertion in the conformance suite emits this identifier yet. The ceiling rose from 296 to 301 for the five authoring-module entries, on purpose (Dan, 2026-12-24). The evidence that exists today is packages/studio-editor/test/custom-field.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:357."
     }
   ]
 }

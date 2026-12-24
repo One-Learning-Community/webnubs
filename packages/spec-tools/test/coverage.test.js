@@ -387,7 +387,9 @@ describe('the coverage join', () => {
     // 448 in 0.9.0-draft: slot times (`ENVELOPE-044`..`-046`, `MODULE-040`) withdrawn, and
     // the slot field (`FORM-056`..`-059`), `ENVELOPE-048` and `CONTAINER-034` added.
     // 449 with FORM-060, a required boolean needs a default.
-    expect(run.stdout).toContain('449 normative');
+    // 454 in 0.10.0-draft: the authoring module (`MODULE-041`..`-043`) and a custom field's
+    // whole config (`AUTHORING-032`, `-033`).
+    expect(run.stdout).toContain('454 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

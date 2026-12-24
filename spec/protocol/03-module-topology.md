@@ -1,7 +1,7 @@
 # 03 — Module topology and distribution
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.9.0-draft` — **Draft**
+**Version:** `0.10.0-draft` — **Draft**
 **Requirement ID section prefixes:** `MODULE`, `INTEGRITY`
 
 This document specifies what a widget module is, what it exports, who registers
@@ -624,7 +624,8 @@ platform behaviour that makes the coexistence failure hard rather than merely
 untidy is recorded under MODULE-017. The single, deliberate exception to this
 requirement is the registration sidecar specified in
 [`04-standalone.md`](./04-standalone.md), which exists precisely so that this
-requirement can be a flat prohibition everywhere else.
+requirement can be a flat prohibition everywhere else. A distribution's authoring
+module is under the same prohibition (MODULE-042).
 
 #### MODULE-011
 
@@ -1024,14 +1025,19 @@ A distribution carries `grout.json`, its **descriptor**, at its root:
   "formSchema": "form-schema.json",
   "catalogs": { "en": "authoring/en.json" },
   "migrations": "dist/migrations.js",
+  "authoring": {
+    "module": "dist/widget-mcq-authoring.js",
+    "elements": ["example-mcq-key-field"]
+  },
   "externals": ["lit", "@example/widget-base"]
 }
 ```
 
 `descriptorVersion`, `name`, `title`, `module` and `externals` are required. The
 other members name the optional files of a distribution: `elementManifest`,
-`formSchema`, `catalogs` (a map from language tag to catalog file) and
-`migrations`. Each `externals` entry is a bare specifier: not empty, not
+`formSchema`, `catalogs` (a map from language tag to catalog file),
+`migrations` and `authoring` (the authoring module and the custom field
+elements it supplies, MODULE-041). Each `externals` entry is a bare specifier: not empty, not
 beginning `.` or `/`, and not beginning with a URL scheme (matching
 `^[A-Za-z][A-Za-z0-9+.-]*:`, so `node:fs` and `data:` are not bare).
 
@@ -1067,9 +1073,9 @@ read, so an unknown member is a refusal, as it is in a form schema (FORM-051).
 #### MODULE-035
 
 > Every path in a descriptor **MUST** be relative and `/`-separated, and each
-> of its segments **MUST** match `^[A-Za-z0-9][A-Za-z0-9._-]*$`. The `module`
-> and `migrations` paths **MUST** end in `.js`; the other paths **MUST** end in
-> `.json`. Each key of `catalogs` **MUST** be a language tag matching
+> of its segments **MUST** match `^[A-Za-z0-9][A-Za-z0-9._-]*$`. The `module`,
+> `migrations` and `authoring.module` paths **MUST** end in `.js`; the other
+> paths **MUST** end in `.json`. Each key of `catalogs` **MUST** be a language tag matching
 > `^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$`. A host **MUST** refuse a descriptor that
 > breaks any of this.
 
@@ -1135,6 +1141,53 @@ swapped for one that drops something an installed module imports. Either way
 the failure is a bare-specifier error in a learner's browser; the host that
 holds the install record can say it once, to an administrator, with the names.
 
+#### MODULE-041
+
+> A descriptor's `authoring` member, where present, **MUST** be an object with
+> exactly two members: `module`, the path of the distribution's authoring
+> module, and `elements`, a non-empty array of unique strings, each a valid
+> custom element name (lowercase, beginning with a letter, containing a hyphen,
+> and not a name the HTML specification reserves). A host **MUST** refuse a
+> descriptor that breaks any of this, and **MUST** refuse one whose
+> `authoring.module` path is also its `module` path.
+
+**Target:** host
+
+#### MODULE-042
+
+> The authoring module **MUST** export, under the name `customFields`, an object
+> whose own keys are exactly the tag names of `authoring.elements` and whose
+> values are the element classes that render those custom fields. It **MUST
+> NOT** import anything by relative specifier, **MUST NOT** register any element
+> (MODULE-010 applies to it as it does to the widget module), and every bare
+> specifier it imports **MUST** be listed in the descriptor's `externals`.
+
+**Target:** widget
+
+#### MODULE-043
+
+> A host **MUST** refuse to install a distribution whose form schema names, in
+> an `x-grout.element` (AUTHORING-001), a tag name that its descriptor's
+> `authoring.elements` does not hold, including when the descriptor has no
+> `authoring` member. The refusal **MUST** name the field and the tag.
+
+**Target:** host
+
+Rationale (non-normative): a custom field is code that runs only where content is
+authored, so it travels in its own file. A learner's page never requests it, and
+the widget module's size is what a learner pays for and nothing more. The
+authoring module follows the widget module's rules for the same reasons they
+exist there: one file, because a host places only what the descriptor names; no
+registration, because the host is the one party that can see the whole page
+(AUTHORING-005 says how it registers these classes); and declared externals,
+because `externals` is one list for the distribution and MODULE-039 checks all of
+it. `elements` is a list, not a map to export names, so the set a host fixes at
+install (AUTHORING-002) is read from the descriptor directly and the module has
+one export to check. MODULE-043 is the check that needs both documents: a schema
+that names an element the distribution does not supply is a field that can only
+ever render its error state (AUTHORING-006), and the moment to say so is the
+install, to an administrator, not the first time an author opens the form.
+
 `MODULE-040`, which let a descriptor declare `slotTiming` so a host would refuse
 slot times on a module that ignored them, was withdrawn in `0.9.0-draft` with the
 slot times it guarded ([`02-content-envelope.md`](./02-content-envelope.md)
@@ -1166,7 +1219,7 @@ refusal, never a half-extracted directory.
 > In listed form, a distribution is installed from `{"modules": [ … ]}`, a
 > non-empty array in which each entry has the shape of a descriptor, except that
 > every path is replaced by an object `{"path", "integrity"}` (a catalog maps its
-> language tag to that object). Each file is verified against its own integrity value. A host **MUST** refuse a
+> language tag to that object, and `authoring.module` is that object). Each file is verified against its own integrity value. A host **MUST** refuse a
 > listed manifest that does not have this shape, and **MUST** install all of its
 > modules or none. A path listed more than once in one entry **MUST** carry the
 > same integrity value every time (the same algorithm and digest, whether

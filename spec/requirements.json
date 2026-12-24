@@ -435,7 +435,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "The set of tag names of AUTHORING-002 MUST be derived from the installed widget bundle's element manifest and covered by the install manifest's content hashes, verified on the terms INTEGRITY-001 and INTEGRITY-002 establish for a widget module.",
+    "text": "The set of tag names of AUTHORING-002 MUST be the authoring.elements of the installed widget's descriptor (MODULE-041), and the authoring module those names are supplied by MUST be covered by the install manifest's content hashes, verified on the terms INTEGRITY-001 and INTEGRITY-002 establish for a widget module.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
       "line": 118
@@ -448,10 +448,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "An element rendering a custom field MUST have been registered as a consequence of loading the installed widget bundle that the set of AUTHORING-002 was derived from, and by no other route.",
+    "text": "An element rendering a custom field MUST have been registered by the host, from the customFields export (MODULE-042) of the installed authoring module that the set of AUTHORING-002 came from, and by no other route. A host MAY register it under a name of its own choosing and render that name in place of the tag name of AUTHORING-001.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 127
+      "line": 128
     }
   },
   {
@@ -464,7 +464,7 @@
     "text": "If the element named under AUTHORING-001 is not defined within a bounded wait after the installed widget bundle has resolved, a host MUST render an error state naming both the field and the element tag.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 180
+      "line": 190
     }
   },
   {
@@ -477,7 +477,7 @@
     "text": "A host MUST NOT render an empty region in place of a custom field whose element is not defined.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 188
+      "line": 198
     }
   },
   {
@@ -490,7 +490,7 @@
     "text": "A host MUST NOT block the rendering of the rest of a form on a custom field whose element is not defined.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 195
+      "line": 205
     }
   },
   {
@@ -503,7 +503,7 @@
     "text": "An error state rendered under AUTHORING-006 MUST attribute the fault to the widget's packaging rather than to the content or to the person authoring it.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 202
+      "line": 212
     }
   },
   {
@@ -516,7 +516,7 @@
     "text": "A host MUST NOT impose sizing on a custom field's element beyond making it a block-level box occupying the full inline size available to it.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 252
+      "line": 262
     }
   },
   {
@@ -529,7 +529,7 @@
     "text": "A host MUST supply a custom field's current value to the element as a property.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 277
+      "line": 287
     }
   },
   {
@@ -542,7 +542,7 @@
     "text": "A custom field MUST report a change to its own value by dispatching an event of type webnubs:field-change carrying the new value.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 284
+      "line": 294
     }
   },
   {
@@ -555,7 +555,7 @@
     "text": "A host and a custom field MUST NOT route a custom field's own value, or a change to it, over the authoring channel.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 291
+      "line": 301
     }
   },
   {
@@ -568,7 +568,7 @@
     "text": "A host MUST supply the values of a custom field's sibling fields to the element as a property.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 324
+      "line": 334
     }
   },
   {
@@ -581,7 +581,7 @@
     "text": "A host MUST NOT treat a custom field's visibility of its sibling field values as gated by that field's authoring capability declaration.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 331
+      "line": 341
     }
   },
   {
@@ -594,7 +594,7 @@
     "text": "A host MUST derive a custom field's validity from that field's own subschema, using the same validation it applies to a built-in field.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 369
+      "line": 407
     }
   },
   {
@@ -607,7 +607,7 @@
     "text": "A custom field MUST NOT be the source of a validity verdict for its own value.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 376
+      "line": 414
     }
   },
   {
@@ -620,7 +620,7 @@
     "text": "A host MUST mark its own visible chrome for a custom field as hidden from assistive technology.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 425
+      "line": 463
     }
   },
   {
@@ -633,7 +633,7 @@
     "text": "A host MUST NOT set a label reference or description reference attribute on a custom field's element.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 432
+      "line": 470
     }
   },
   {
@@ -646,7 +646,7 @@
     "text": "A host MUST render its own indication that a custom field's value is invalid on the host's own wrapper for that field, rather than relying on the field reflecting invalidity inside its own root.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 439
+      "line": 477
     }
   },
   {
@@ -659,7 +659,7 @@
     "text": "A host MUST supply the active locale, the reduced-motion preference, and the contrast preference to a custom field's element as properties.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 493
+      "line": 531
     }
   },
   {
@@ -672,7 +672,7 @@
     "text": "A custom field MUST NOT determine the active locale, the reduced-motion preference, or the contrast preference by reading its own environment, including by querying a user preference media feature or by reading a language attribute from the document.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 500
+      "line": 538
     }
   },
   {
@@ -685,7 +685,7 @@
     "text": "A host moving focus to a custom field MUST call the element's focus method and honour its boolean return, placing focus on the host's own wrapper for that field when the return is false.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 523
+      "line": 561
     }
   },
   {
@@ -698,7 +698,7 @@
     "text": "A custom field MUST declare the authoring services it calls through a frozen static export on its element class, readable without instantiating the element.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 552
+      "line": 590
     }
   },
   {
@@ -711,7 +711,7 @@
     "text": "The set of authoring services a custom field may declare and call MUST have exactly one member, named pickAsset.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 577
+      "line": 615
     }
   },
   {
@@ -724,7 +724,7 @@
     "text": "A host MUST refuse a custom field's declaration that names any service other than pickAsset.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 584
+      "line": 622
     }
   },
   {
@@ -737,7 +737,7 @@
     "text": "A service added to the set of AUTHORING-025 MUST be published as a minor revision of this specification.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 591
+      "line": 629
     }
   },
   {
@@ -750,7 +750,7 @@
     "text": "A host granting pickAsset MUST resolve the call with either an absolute URL with the https scheme identifying the chosen asset, or an indication that the person cancelled without choosing one.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 630
+      "line": 668
     }
   },
   {
@@ -763,7 +763,7 @@
     "text": "A host resolving a pickAsset call with an asset URL MUST record an entry in the content envelope's metadata.assets whose source, as ENVELOPE-030 requires, equals that URL.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 638
+      "line": 676
     }
   },
   {
@@ -776,7 +776,7 @@
     "text": "A host MUST refuse a custom field's call naming an authoring service that field did not declare, through the refusal mechanism CHANNEL-011 and CHANNEL-016 establish.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 675
+      "line": 713
     }
   },
   {
@@ -789,7 +789,33 @@
     "text": "A host's refusal under AUTHORING-030 MUST NOT be a silent no-op.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 683
+      "line": 721
+    }
+  },
+  {
+    "id": "AUTHORING-032",
+    "section": "AUTHORING",
+    "ordinal": 32,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST supply the whole current configuration of the widget a custom field belongs to, as the form holds it, to the element as a property named config, and the field's own location in that configuration, as a JSON Pointer, as a property named path.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 348
+    }
+  },
+  {
+    "id": "AUTHORING-033",
+    "section": "AUTHORING",
+    "ordinal": 33,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "widget",
+    "text": "A custom field MUST NOT change the config value it is given. It reports a change to its own value under AUTHORING-012 and changes nothing else.",
+    "source": {
+      "file": "spec/protocol/12-authoring-channel.md",
+      "line": 357
     }
   },
   {
@@ -3090,7 +3116,7 @@
     "text": "A host MUST verify the content hash of each widget module against the manifest before that module is installed.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 848
+      "line": 849
     }
   },
   {
@@ -3103,7 +3129,7 @@
     "text": "A host MUST reject an install in which a computed module hash does not equal the hash recorded in the manifest, and report the mismatch to the administrator.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 855
+      "line": 856
     }
   },
   {
@@ -3116,7 +3142,7 @@
     "text": "A host MUST reject an install whose manifest records a hash in an algorithm the host does not implement, rather than proceeding without verifying that module.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 869
+      "line": 870
     }
   },
   {
@@ -3129,7 +3155,7 @@
     "text": "A host MAY additionally emit import-map integrity entries for the modules it supplies to the page.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 886
+      "line": 887
     }
   },
   {
@@ -3142,7 +3168,7 @@
     "text": "A host MUST NOT describe import-map integrity as the guarantee that widget modules are verified, because a browser without support for the integrity key ignores that key silently and loads the module anyway.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 897
+      "line": 898
     }
   },
   {
@@ -3155,7 +3181,7 @@
     "text": "An implementation MUST NOT describe a hash that no step in its pipeline verifies as either install-time verification or browser-enforced integrity.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 914
+      "line": 915
     }
   },
   {
@@ -3168,7 +3194,7 @@
     "text": "A host that claims browser-enforced integrity for lazily loaded widget modules MUST emit its import map from a blocking classic script that runs before the host module loads.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 929
+      "line": 930
     }
   },
   {
@@ -3181,7 +3207,7 @@
     "text": "A widget module URL recorded in a manifest MUST be absolute, immutable, and use the https scheme.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 952
+      "line": 953
     }
   },
   {
@@ -3194,7 +3220,7 @@
     "text": "A manifest MUST NOT pin the origin from which a widget module is served.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 965
+      "line": 966
     }
   },
   {
@@ -3207,7 +3233,7 @@
     "text": "A host MUST resolve widget module origins from configuration, with no origin written into implementation code.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 978
+      "line": 979
     }
   },
   {
@@ -3220,7 +3246,7 @@
     "text": "An integrity guarantee stated by an implementation or by this specification MUST name the point at which it is enforced and the behaviour when the mechanism is absent.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 992
+      "line": 993
     }
   },
   {
@@ -3233,7 +3259,7 @@
     "text": "In archive form, a distribution is one gzip-compressed tar file and one integrity value. Verifying the archive's bytes verifies every file the descriptor names. The descriptor MUST sit at the archive's root, or under exactly one top-level directory. A host MUST refuse an archive that holds a link, device or FIFO entry, an absolute name, a name with a .. segment, or two entries of one name, and MUST NOT write any entry before the archive has verified. The tar is POSIX ustar. A host MUST honour the path and size of a PAX extended header, MAY ignore PAX keys that only describe metadata (timestamps, ownership, a comment, or a vendor's own keys), and MAY refuse a GNU long-name header, a PAX global header and any other PAX key.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1144
+      "line": 1197
     }
   },
   {
@@ -3243,10 +3269,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "In listed form, a distribution is installed from {\"modules\": [ … ]}, a non-empty array in which each entry has the shape of a descriptor, except that every path is replaced by an object {\"path\", \"integrity\"} (a catalog maps its language tag to that object). Each file is verified against its own integrity value. A host MUST refuse a listed manifest that does not have this shape, and MUST install all of its modules or none. A path listed more than once in one entry MUST carry the same integrity value every time (the same algorithm and digest, whether written in base64 or in hex), whether it is listed under two roles or for two locales. A host MUST refuse a manifest in which it does not, as bad-integrity at the later occurrence's integrity.",
+    "text": "In listed form, a distribution is installed from {\"modules\": [ … ]}, a non-empty array in which each entry has the shape of a descriptor, except that every path is replaced by an object {\"path\", \"integrity\"} (a catalog maps its language tag to that object, and authoring.module is that object). Each file is verified against its own integrity value. A host MUST refuse a listed manifest that does not have this shape, and MUST install all of its modules or none. A path listed more than once in one entry MUST carry the same integrity value every time (the same algorithm and digest, whether written in base64 or in hex), whether it is listed under two roles or for two locales. A host MUST refuse a manifest in which it does not, as bad-integrity at the later occurrence's integrity.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1164
+      "line": 1217
     }
   },
   {
@@ -3259,7 +3285,7 @@
     "text": "An integrity value MUST be <algorithm>-<digest>, where the algorithm is sha256, sha384 or sha512, in lowercase, and the digest is the base64 form of the hash, the syntax of Subresource Integrity: the standard alphabet (A–Z a–z 0–9 + /), = padding, and exactly the length the algorithm's digest has (44, 64 and 88 characters). A host MAY also accept a digest in hexadecimal, which is then lowercase and exactly 64, 96 or 128 characters.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1179
+      "line": 1232
     }
   },
   {
@@ -4546,7 +4572,7 @@
     "text": "A widget module MUST export the widget's element class under the name WidgetClass and a suggested tag name, as a string, under the name suggestedTagName.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 629
+      "line": 630
     }
   },
   {
@@ -4559,7 +4585,7 @@
     "text": "A suggested tag name MUST carry a vendor prefix.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 653
+      "line": 654
     }
   },
   {
@@ -4572,7 +4598,7 @@
     "text": "A widget not published by this project MUST NOT use the webnubs- prefix in its suggested tag name.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 664
+      "line": 665
     }
   },
   {
@@ -4585,7 +4611,7 @@
     "text": "A host MUST reject a widget module whose exported suggested tag name is absent, empty, or contains only whitespace, and report the rejection as a named failure.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 675
+      "line": 676
     }
   },
   {
@@ -4598,7 +4624,7 @@
     "text": "A host MUST compare tag names as ASCII code-point equality over the platform's valid custom element name production, applying no Unicode normalisation, case folding, or other equivalence.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 690
+      "line": 691
     }
   },
   {
@@ -4611,7 +4637,7 @@
     "text": "A host MUST be the only party that registers a widget's element with the global custom element registry.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 709
+      "line": 710
     }
   },
   {
@@ -4624,7 +4650,7 @@
     "text": "A host MUST key its element registration cache by the widget's pinned module URL rather than by tag name.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 716
+      "line": 717
     }
   },
   {
@@ -4637,7 +4663,7 @@
     "text": "A host MUST perform at most one dynamic import and at most one element registration per pinned module URL for the lifetime of a page.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 735
+      "line": 736
     }
   },
   {
@@ -4650,7 +4676,7 @@
     "text": "Content, style selectors, and conformance assertions MUST NOT depend on the resolved tag name of a widget element.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 742
+      "line": 743
     }
   },
   {
@@ -4663,7 +4689,7 @@
     "text": "A widget element MUST attach its shadow root with attachShadow({ mode: 'open' }).",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 758
+      "line": 759
     }
   },
   {
@@ -4676,7 +4702,7 @@
     "text": "A host MUST NOT depend on scoped custom element registries for the coexistence behaviour required by this section.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 802
+      "line": 803
     }
   },
   {
@@ -4793,7 +4819,7 @@
     "text": "A widget MUST function when its element is inserted into a shadow root that the widget does not own, exactly as it functions when its element is inserted into a document's light tree.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 774
+      "line": 775
     }
   },
   {
@@ -4806,7 +4832,7 @@
     "text": "A widget distribution MAY declare, in its element manifest (custom-elements.json), the CSS custom properties its styles read, as cssProperties on the custom element's declaration, each with a name beginning with --, a syntax that is one of <color>, <length>, <time>, <number> or <family-name>#, and a default. A host MUST NOT apply a theme value to a token the widget does not declare.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1196
+      "line": 1249
     }
   },
   {
@@ -4819,7 +4845,7 @@
     "text": "A host MUST NOT honour token declarations from an element manifest whose bytes its install record does not cover by digest.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1213
+      "line": 1266
     }
   },
   {
@@ -4832,7 +4858,7 @@
     "text": "A widget distribution MUST carry a file named grout.json at its root, conforming to this section.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1044
+      "line": 1050
     }
   },
   {
@@ -4845,7 +4871,7 @@
     "text": "A host MUST refuse a descriptor that lacks a required member (descriptorVersion, name, title, module, externals), that has a member of the wrong type, that has a member this section does not define, or whose externals holds an entry that is not a bare specifier. The value of descriptorVersion is 1. A host that finds any other integer there MUST refuse the descriptor as an unsupported version, report only that, and judge nothing else in it.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1051
+      "line": 1057
     }
   },
   {
@@ -4855,10 +4881,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "Every path in a descriptor MUST be relative and /-separated, and each of its segments MUST match ^[A-Za-z0-9][A-Za-z0-9._-]*$. The module and migrations paths MUST end in .js; the other paths MUST end in .json. Each key of catalogs MUST be a language tag matching ^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$. A host MUST refuse a descriptor that breaks any of this.",
+    "text": "Every path in a descriptor MUST be relative and /-separated, and each of its segments MUST match ^[A-Za-z0-9][A-Za-z0-9._-]*$. The module, migrations and authoring.module paths MUST end in .js; the other paths MUST end in .json. Each key of catalogs MUST be a language tag matching ^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$. A host MUST refuse a descriptor that breaks any of this.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1067
+      "line": 1073
     }
   },
   {
@@ -4871,7 +4897,7 @@
     "text": "A descriptor's name MUST be a valid npm package name: it matches ^(@[a-z0-9-~][a-z0-9-._~]*/)?[a-z0-9-~][a-z0-9-._~]*$ and is at most 214 characters. Its title MUST be a non-empty string of at most 200 characters, with no control characters (Unicode general category Cc: U+0000–U+001F and U+007F–U+009F). A host MUST refuse a descriptor that breaks either.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1082
+      "line": 1088
     }
   },
   {
@@ -4884,7 +4910,7 @@
     "text": "The file named by module MUST be the whole widget module: it MUST NOT import anything by relative specifier.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1097
+      "line": 1103
     }
   },
   {
@@ -4897,7 +4923,7 @@
     "text": "Installing a distribution whose name is already installed MUST replace that widget. A host MUST refuse a distribution whose module file name (the last segment of module) is held by a widget of a different name, and the refusal MUST say which widget holds it.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1109
+      "line": 1115
     }
   },
   {
@@ -4910,7 +4936,46 @@
     "text": "A host MUST refuse to install a module, and MUST refuse to activate a runtime, when a specifier the module declares in externals is not one the runtime's import map supplies. The refusal MUST name the module and the specifier.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
-      "line": 1121
+      "line": 1127
+    }
+  },
+  {
+    "id": "MODULE-041",
+    "section": "MODULE",
+    "ordinal": 41,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A descriptor's authoring member, where present, MUST be an object with exactly two members: module, the path of the distribution's authoring module, and elements, a non-empty array of unique strings, each a valid custom element name (lowercase, beginning with a letter, containing a hyphen, and not a name the HTML specification reserves). A host MUST refuse a descriptor that breaks any of this, and MUST refuse one whose authoring.module path is also its module path.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1144
+    }
+  },
+  {
+    "id": "MODULE-042",
+    "section": "MODULE",
+    "ordinal": 42,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "The authoring module MUST export, under the name customFields, an object whose own keys are exactly the tag names of authoring.elements and whose values are the element classes that render those custom fields. It MUST NOT import anything by relative specifier, MUST NOT register any element (MODULE-010 applies to it as it does to the widget module), and every bare specifier it imports MUST be listed in the descriptor's externals.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1156
+    }
+  },
+  {
+    "id": "MODULE-043",
+    "section": "MODULE",
+    "ordinal": 43,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST refuse to install a distribution whose form schema names, in an x-grout.element (AUTHORING-001), a tag name that its descriptor's authoring.elements does not hold, including when the descriptor has no authoring member. The refusal MUST name the field and the tag.",
+    "source": {
+      "file": "spec/protocol/03-module-topology.md",
+      "line": 1167
     }
   },
   {

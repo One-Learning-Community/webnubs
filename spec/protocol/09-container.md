@@ -1,7 +1,7 @@
 # 09 — Containers
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.9.0-draft` — **Draft**
+**Version:** `0.10.0-draft` — **Draft**
 **Requirement ID section prefix:** `CONTAINER`
 
 This document specifies containers: widgets that own layout and sequencing over

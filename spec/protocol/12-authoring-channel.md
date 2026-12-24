@@ -1,7 +1,7 @@
 # 12 — The authoring channel
 
 **Specification:** Grout Interactive Content Protocol
-**Version:** `0.9.0-draft` — **Draft**
+**Version:** `0.10.0-draft` — **Draft**
 **Requirement ID section prefix:** `AUTHORING`
 
 A widget can describe most of its configuration as fields an authoring tool
@@ -117,8 +117,9 @@ independently.
 
 #### AUTHORING-004
 
-> The set of tag names of AUTHORING-002 **MUST** be derived from the installed
-> widget bundle's element manifest and covered by the install manifest's content
+> The set of tag names of AUTHORING-002 **MUST** be the `authoring.elements` of
+> the installed widget's descriptor (MODULE-041), and the authoring module those
+> names are supplied by **MUST** be covered by the install manifest's content
 > hashes, verified on the terms INTEGRITY-001 and INTEGRITY-002 establish for a
 > widget module.
 
@@ -126,9 +127,11 @@ independently.
 
 #### AUTHORING-005
 
-> An element rendering a custom field **MUST** have been registered as a
-> consequence of loading the installed widget bundle that the set of
-> AUTHORING-002 was derived from, and by no other route.
+> An element rendering a custom field **MUST** have been registered by the host,
+> from the `customFields` export (MODULE-042) of the installed authoring module
+> that the set of AUTHORING-002 came from, and by no other route. A host **MAY**
+> register it under a name of its own choosing and render that name in place of
+> the tag name of AUTHORING-001.
 
 **Target:** host
 
@@ -144,7 +147,10 @@ It looks that string up in a set it already holds. If the string is a member, it
 creates an element with `document.createElement` and the name it just validated;
 if it is not, nothing happens and §3 applies. There is no fetch in that sequence.
 There is no dynamic `import()`. There is no URL anywhere, because no value in the
-sequence is a URL and none of them is concatenated into one. A reviewer
+sequence is a URL and none of them is concatenated into one. The one import a host
+does perform is of the installed authoring module, at an address the host itself
+made from its install record, before any field is resolved; nothing a schema or
+content carries reaches it. A reviewer
 establishes the property by reading the code path end to end rather than by
 tracing what a value could become, which is the difference between a security
 argument that holds and one that holds until somebody adds a branch.
@@ -165,8 +171,12 @@ anybody asked for: a custom field is code, code arrives through a deliberate and
 audited install of pinned and hashed bytes, and a field element that could arrive
 any other way would collapse the separation between code and content that
 LIFECYCLE-009 states for a widget's own configuration. It does not cost a widget
-author anything at all. They ship an element in their bundle and name it in their
-schema, which is what they were going to do.
+author anything at all. They ship an element class in their authoring module, list its
+tag in their descriptor and name it in their schema.
+
+The host's own name in AUTHORING-005 is what lets two pinned versions of one
+widget be authored on one page: each version's class is registered once, under a
+name the host derives, as MODULE-017 already requires of widget classes.
 
 ## 3. When the element never arrives
 
@@ -335,6 +345,22 @@ field must agree on to work at all.
 
 **Target:** host
 
+#### AUTHORING-032
+
+> A host **MUST** supply the whole current configuration of the widget a custom
+> field belongs to, as the form holds it, to the element as a property named
+> `config`, and the field's own location in that configuration, as a JSON
+> Pointer, as a property named `path`.
+
+**Target:** host
+
+#### AUTHORING-033
+
+> A custom field **MUST NOT** change the `config` value it is given. It reports a
+> change to its own value under AUTHORING-012 and changes nothing else.
+
+**Target:** widget
+
 Rationale (non-normative): AUTHORING-014 follows from §5 — a field that has to
 ask for a sibling's value has reintroduced the round trip AUTHORING-013 exists to
 remove, one level out. A field whose presentation depends on what an author typed
@@ -363,6 +389,18 @@ person, in the same authoring session, and the field's own code arrived through
 the same audited install as the widget it belongs to. What closing the disclosure
 would cost is the synchronous value contract, which is not a trade this
 specification is willing to make for a boundary that is not a trust boundary.
+
+AUTHORING-032 is the same disclosure one step wider, and it was added because
+siblings turned out not to be enough. A field inside one item of a repeated group
+has that item's other fields as its siblings and nothing else, so a control that
+places one region on an image could see neither the image, which is a field of
+the widget, nor the other regions. Everything said above about siblings holds for
+the whole configuration: it is the same document, by the same author, and the
+field's code came through the same install. `path` is what lets one element class
+serve every item of a repeat and still know which item it is. AUTHORING-033 keeps
+the value contract of §5 the only way anything changes: a field that wrote into
+`config` would be changing fields whose verdicts and chrome the host owns, behind
+the host's back.
 
 ## 7. The host owns every verdict
 

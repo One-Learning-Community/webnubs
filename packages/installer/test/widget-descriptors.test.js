@@ -48,7 +48,26 @@ function namedFiles(/** @type {Record<string, any>} */ descriptor) {
     if (key in descriptor) named.push(descriptor[key]);
   }
   named.push(...Object.values(descriptor.catalogs ?? {}));
+  if (descriptor.authoring) named.push(descriptor.authoring.module);
   return /** @type {string[]} */ (named);
+}
+
+/**
+ * Every `x-grout.element` a form schema carries, wherever it sits.
+ *
+ * @param {unknown} node
+ * @returns {string[]}
+ */
+function namedElements(node) {
+  if (node === null || typeof node !== 'object') return [];
+  if (Array.isArray(node)) return node.flatMap(namedElements);
+  const own = /** @type {Record<string, any>} */ (node)['x-grout']?.element;
+  return [
+    ...(typeof own === 'string' ? [own] : []),
+    ...Object.entries(node).flatMap(([key, value]) =>
+      key === 'x-grout' ? [] : namedElements(value),
+    ),
+  ];
 }
 
 /** @param {string[]} files @param {string} path */
@@ -112,7 +131,30 @@ describe('widgets/*/grout.json', () => {
           `${manifestPath} declares no cssProperties; the descriptor names a copy without the tokens`,
         ).toBeGreaterThan(0);
       }
-      const imported = [...bareImports(readFileSync(built, 'utf8'))].sort();
+      // One `externals` list for the distribution: the widget module's bare imports and, where
+      // there is one, the authoring module's (MODULE-042).
+      const importedBy = new Set(bareImports(readFileSync(built, 'utf8')));
+      if (descriptor.authoring) {
+        const authoring = join(dir, descriptor.authoring.module);
+        expect(existsSync(authoring), `${descriptor.authoring.module} is not built`).toBe(true);
+        const source = readFileSync(authoring, 'utf8');
+        for (const specifier of bareImports(source)) importedBy.add(specifier);
+        // MODULE-042: one file, which registers nothing.
+        expect(source, 'the authoring module imports by relative specifier').not.toMatch(
+          /\bfrom\s*['"]\.{1,2}\//,
+        );
+        expect(source, 'the authoring module registers an element').not.toMatch(
+          /customElements\s*\.\s*define\s*\(/,
+        );
+      }
+      // MODULE-043: every element the form schema names is one the descriptor supplies.
+      if (descriptor.formSchema) {
+        const supplied = descriptor.authoring?.elements ?? [];
+        for (const tag of namedElements(read(join(dir, descriptor.formSchema)))) {
+          expect(supplied, `the form schema names <${tag}>`).toContain(tag);
+        }
+      }
+      const imported = [...importedBy].sort();
       expect([...descriptor.externals].sort()).toEqual(imported);
       for (const specifier of imported) expect(isExternal(specifier)).toBe(true);
     });

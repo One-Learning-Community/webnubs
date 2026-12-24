@@ -21,7 +21,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
  * carries (the same value the page's `widgetTypes` lists) or, for an entry still stored as a
  * bare logical path, that path. The module travels as a query value because it is a URL.
  *
- * Answers `{module: {path, configVersion, customFieldTags, reference, name}, files: {formSchema,
+ * Answers `{module: {path, configVersion, customFieldTags, reference, name}, files: {authoring, formSchema,
  * catalog, migrations}, tokens}`: the installed facts, same-origin digest-bearing URLs for the
  * authoring files (upgrade steps are loaded as code, so never another origin), and the Theme
  * section's inputs, or null when the widget declares no tokens. 404 for a module that is not
@@ -49,6 +49,7 @@ class WidgetTypeController extends Controller
         }
         $catalog = $files->file($module, FileRole::Catalog, app()->getLocale());
         $migrations = $files->file($module, FileRole::Migrations);
+        $authoring = $files->file($module, FileRole::AuthoringModule);
         $declarations = $module->tokens ?? [];
         $host = $viewer->hostTheme($module->path);
 
@@ -56,7 +57,7 @@ class WidgetTypeController extends Controller
             'module' => [
                 'path' => $module->path,
                 'configVersion' => $module->config_version,
-                // AUTHORING-004: no element manifest installed is an empty set, never a permissive one.
+                // AUTHORING-004: the descriptor's authoring.elements; with none it is an empty set.
                 'customFieldTags' => $module->custom_field_tags ?? [],
                 'reference' => $editorReference->for($module),
                 // Names an entry pinned to a version the page's widgetTypes does not list.
@@ -66,6 +67,8 @@ class WidgetTypeController extends Controller
                 'formSchema' => $files->url($formSchema),
                 'catalog' => $catalog === null ? null : $files->url($catalog),
                 'migrations' => $migrations === null ? null : $files->url($migrations),
+                // The widget's custom field classes, which the editor registers (AUTHORING-005).
+                'authoring' => $authoring === null ? null : $files->url($authoring),
             ],
             'tokens' => $declarations === [] ? null : [
                 'declarations' => $declarations,

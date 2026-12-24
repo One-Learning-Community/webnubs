@@ -267,8 +267,28 @@ class AuthorSaveTest extends TestCase
             $this->assertSame(url("/author/files/{$mcq->id}/form-schema/-/".substr($row(FileRole::FormSchema)->stored_path, 0, 16)), $type->files->formSchema);
             $this->assertSame(url("/author/files/{$mcq->id}/catalog/en/".substr($row(FileRole::Catalog, 'en')->stored_path, 0, 16)), $type->files->catalog);
             $this->assertNull($type->files->migrations);
+            $this->assertNull($type->files->authoring);
             $this->assertNull($type->tokens);
         }
+    }
+
+    #[Test]
+    public function a_widget_type_with_an_authoring_module_hands_the_editor_its_address_and_tags(): void
+    {
+        // AUTHORING-005: the editor registers a custom field's class from the installed file,
+        // so it needs that file's address, and the tag set the install fixed (AUTHORING-002).
+        $mcq = $this->modules[self::MCQ];
+        $mcq->forceFill(['custom_field_tags' => ['acme-swatch-field']])->save();
+        $bytes = 'export const customFields = {};';
+        $file = $this->storeFile($mcq, FileRole::AuthoringModule, '', $bytes);
+
+        $type = self::answer($this->getJson('/author/widget-type?module='.rawurlencode(self::MCQ))->assertOk());
+
+        $this->assertSame(['acme-swatch-field'], $type->module->customFieldTags);
+        $this->assertSame(url("/author/files/{$mcq->id}/authoring-module/-/".substr($file->stored_path, 0, 16)), $type->files->authoring);
+        $served = $this->get($type->files->authoring)->assertOk();
+        $this->assertSame($bytes, $served->getContent());
+        $this->assertStringStartsWith('text/javascript', (string) $served->headers->get('Content-Type'));
     }
 
     #[Test]

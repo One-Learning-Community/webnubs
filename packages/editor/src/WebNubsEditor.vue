@@ -21,6 +21,7 @@ import { checkContent, typeKey } from './check.js';
 import ChildrenSettings from './ChildrenSettings.vue';
 import InlineChild from './InlineChild.vue';
 import { loadInputs } from './open/index.js';
+import { registerCustomFields } from './open/authoring.js';
 import { openContent } from './open/content.js';
 import { createAssetPreview } from './preview.js';
 import { createSeam } from './seam.js';
@@ -102,8 +103,14 @@ export default defineComponent({
         let loaded;
         try {
           const given = await props.loadWidget(key);
-          const inputs = await loadInputs(given.files);
-          loaded = { ...inputs, module: given.module, tokens: given.tokens ?? null };
+          const [inputs, customFieldElements] = await Promise.all([
+            loadInputs(given.files),
+            // The widget's custom field elements, registered from its installed authoring module.
+            typeof given.files?.authoring === 'string'
+              ? registerCustomFields(given.files.authoring, given.module?.customFieldTags ?? [])
+              : {},
+          ]);
+          loaded = { ...inputs, module: given.module, tokens: given.tokens ?? null, customFieldElements };
         } catch (error) {
           loaded = { failed: error instanceof Error ? error.message : String(error) };
         }

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:test:editor-swatch",
+  "title": "Editor test swatch",
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "x-grout": { "field": "string", "label": "swatch.title.label", "order": 10 }
+    },
+    "colour": {
+      "type": "string",
+      "x-grout": {
+        "field": "custom",
+        "label": "swatch.colour.label",
+        "element": "acme-swatch-field",
+        "order": 20
+      }
+    }
+  }
+}

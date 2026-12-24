@@ -6,8 +6,10 @@ class SwatchField extends HTMLElement {
 
   constructor() {
     super();
-    this.attachShadow({ mode: 'open' }).innerHTML = '<input part="control" />';
-    this.shadowRoot.querySelector('input').addEventListener('input', (event) => {
+    const input = document.createElement('input');
+    input.setAttribute('part', 'control');
+    this.attachShadow({ mode: 'open' }).append(input);
+    input.addEventListener('input', (event) => {
       this.dispatchEvent(
         new CustomEvent('webnubs:field-change', { detail: { value: event.target.value } }),
       );

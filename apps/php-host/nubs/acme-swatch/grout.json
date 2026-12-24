@@ -1,0 +1,13 @@
+{
+    "descriptorVersion": 1,
+    "name": "acme-swatch",
+    "title": "Swatch",
+    "module": "acme-swatch.js",
+    "formSchema": "form-schema.json",
+    "catalogs": { "en": "en.json" },
+    "authoring": {
+        "module": "acme-swatch-authoring.js",
+        "elements": ["acme-swatch-field"]
+    },
+    "externals": []
+}

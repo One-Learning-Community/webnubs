@@ -1,0 +1,33 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "urn:acme:widgets:swatch",
+    "title": "Swatch",
+    "x-grout": { "name": "swatch.name" },
+    "configVersion": 1,
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["title", "colour"],
+    "properties": {
+        "title": {
+            "type": "string",
+            "minLength": 1,
+            "x-grout": { "label": "swatch.title.label", "field": "string", "order": 10 }
+        },
+        "colour": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "hue"],
+            "properties": {
+                "name": { "type": "string", "minLength": 1 },
+                "hue": { "type": "number", "minimum": 0, "maximum": 359 }
+            },
+            "x-grout": {
+                "label": "swatch.colour.label",
+                "description": "swatch.colour.description",
+                "field": "custom",
+                "element": "acme-swatch-field",
+                "order": 20
+            }
+        }
+    }
+}

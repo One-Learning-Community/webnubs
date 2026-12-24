@@ -58,6 +58,12 @@ import { readOwn } from '../schema/read.js';
 export const CUSTOM_FIELD_TAGS_KEY = 'customFieldTags';
 
 /**
+ * The install record's member mapping a declared tag to the name the host registered its
+ * class under (AUTHORING-005). Absent when the host registered each under its own tag.
+ */
+export const CUSTOM_FIELD_ELEMENTS_KEY = 'customFieldElements';
+
+/**
  * The hyphenated names the platform reserves, which are valid `PotentialCustomElement`
  * names by the grammar and are not available to a custom element.
  *
@@ -115,6 +121,18 @@ export function createCustomFieldRegistry(installedWidget) {
   // to it. See this file's header for why a returned `Set` would not be equivalent.
   const store = new Set(legal);
 
+  // AUTHORING-005: the name the host registered each class under, where it chose one of
+  // its own. Kept only for a tag that is in the set, and only when the name could be a
+  // custom element at all, so a record cannot point a field at an ordinary element.
+  const given = readOwn(installedWidget, CUSTOM_FIELD_ELEMENTS_KEY);
+  const names = new Map();
+  if (given !== null && typeof given === 'object') {
+    for (const tag of store) {
+      const name = readOwn(given, tag);
+      if (isCustomElementName(name)) names.set(tag, name);
+    }
+  }
+
   return Object.freeze({
     /**
      * The legal tags, as a frozen copy. For diagnostics and for tests; the membership
@@ -136,6 +154,15 @@ export function createCustomFieldRegistry(installedWidget) {
     has: (tag) => typeof tag === 'string' && store.has(tag),
 
     size: store.size,
+
+    /**
+     * The name this tag's element is registered under on this page: the host's own name
+     * for it where the install record gave one, otherwise the tag itself.
+     *
+     * @param {string} tag A tag `has` has already answered `true` for.
+     * @returns {string}
+     */
+    definedTag: (tag) => names.get(tag) ?? tag,
   });
 }
 

@@ -130,6 +130,21 @@ export const DEFINITION_OUTCOME = Object.freeze({
 export const DEFINITION_WAIT_MS = 3_000;
 
 /**
+ * The name a tag's element is registered under on this page.
+ *
+ * A registry from `createCustomFieldRegistry` answers it. A caller that waits on a tag
+ * with a bare membership object (the preview does) has no host-chosen names, and the
+ * tag is then its own name.
+ *
+ * @param {{definedTag?: (tag: string) => string}} registry
+ * @param {string} tag
+ * @returns {string}
+ */
+function definedName(registry, tag) {
+  return typeof registry.definedTag === 'function' ? registry.definedTag(tag) : tag;
+}
+
+/**
  * Resolve one custom field's element tag.
  *
  * THE MEMBERSHIP TEST RUNS BEFORE THE TAG IS RETURNED FOR ANY USE AT ALL, and the
@@ -163,9 +178,13 @@ export function resolveCustomField(tag, registry, field = {}) {
 
   // Only now, with the tag proven to be a member of the install record, is it handed
   // back as something to build with.
+  // The name on this page, which is the host's own where it chose one (AUTHORING-005). The
+  // membership test above was on the tag the schema declared; this is only what to create.
+  const defined = definedName(registry, /** @type {string} */ (tag));
+
   return Object.freeze({
-    status: isCustomFieldDefined(tag) ? CUSTOM_FIELD_STATUS.ready : CUSTOM_FIELD_STATUS.pending,
-    tag: /** @type {string} */ (tag),
+    status: isCustomFieldDefined(defined) ? CUSTOM_FIELD_STATUS.ready : CUSTOM_FIELD_STATUS.pending,
+    tag: defined,
     diagnostic: null,
   });
 }
@@ -237,7 +256,7 @@ export function whenCustomFieldDefined(tag, registry, options = {}) {
     }
     signal?.addEventListener('abort', onAbort, { once: true });
 
-    customElements.whenDefined(/** @type {string} */ (tag)).then(
+    customElements.whenDefined(definedName(registry, /** @type {string} */ (tag))).then(
       () => finish(DEFINITION_OUTCOME.defined),
       // The platform rejects for a name that is not a valid custom element name. The
       // registry filters those out when it is built, so reaching here means the filter

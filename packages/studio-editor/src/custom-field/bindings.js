@@ -90,6 +90,8 @@ export const FIELD_CHANGE_LISTENER = `on:${FIELD_CHANGE_EVENT}`;
 export const PUSHED_PROPERTIES = Object.freeze([
   'value',
   'siblings',
+  'config',
+  'path',
   'label',
   'description',
   'errorMessage',

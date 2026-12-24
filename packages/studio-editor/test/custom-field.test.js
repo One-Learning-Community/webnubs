@@ -290,6 +290,142 @@ describe('the value moves property in, event out, and synchronously', () => {
   });
 });
 
+describe('a field is given the whole configuration and its own place in it', () => {
+  it('pushes the root value as `config` and the field pointer as `path`', async () => {
+    const tag = nextStubTag();
+    mount(tag, { config: { title: 'Anatomy', notes: 'draft', hotspots: [{ x: 1 }] } });
+    defineStubField(tag);
+    await settle();
+
+    const received = host().received();
+
+    // AUTHORING-032. Objects, not strings, and the field's own value is in there too: this
+    // is the whole document the form holds, not the sibling set with a different name.
+    expect(received.config).toEqual({ title: 'Anatomy', notes: 'draft', hotspots: [{ x: 1 }] });
+    expect(received.path).toBe('/hotspots');
+    expect(host().hasAttribute('config')).toBe(false);
+  });
+
+  it('gives a field inside a repeat item the image above it and its own item pointer', async () => {
+    // THE CASE SIBLINGS COULD NOT SERVE. Inside one region the sibling set is that region's
+    // title and nothing else; the image is a field of the widget and the other regions are
+    // other items. An object value, in a repeat item, is also the first of its kind here.
+    const tag = nextStubTag();
+    /** @type {Array<{pointer: string, value: unknown}>} */
+    const changes = [];
+    const config = {
+      image: 'https://example.test/flower.png',
+      regions: [
+        { title: 'Stamen', placement: { x: 10, y: 10 } },
+        { title: 'Petal', placement: { x: 60, y: 40 } },
+      ],
+    };
+    const Harness = defineComponent({
+      name: 'RepeatHarness',
+      setup: () => () =>
+        h(FormRoot, {
+          formSchema: {
+            type: 'object',
+            properties: {
+              image: {
+                type: 'string',
+                'x-grout': { field: 'string', label: 'w.image', order: 10 },
+              },
+              regions: {
+                type: 'array',
+                'x-grout': { field: 'repeat', label: 'w.regions', order: 20 },
+                items: {
+                  type: 'object',
+                  properties: {
+                    title: {
+                      type: 'string',
+                      'x-grout': { field: 'string', label: 'w.title', order: 10 },
+                    },
+                    placement: {
+                      type: 'object',
+                      'x-grout': { field: 'custom', label: 'w.placement', element: tag, order: 20 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          ready: true,
+          installedWidget: { customFieldTags: [tag] },
+          config,
+          onChange: (change) => changes.push(change),
+        }),
+    });
+    render(Harness);
+    defineStubField(tag);
+    await settle();
+
+    const hosts = [...document.querySelectorAll('.wn-custom-field__host')];
+    expect(hosts.length).toBeGreaterThan(0);
+    for (const element of hosts) {
+      const received = element.received();
+      const [, index] = /^\/regions\/(\d+)\/placement$/.exec(received.path) ?? [];
+      expect(index, `path was ${received.path}`).toBeDefined();
+      expect(received.config.image).toBe(config.image);
+      expect(received.config.regions).toHaveLength(2);
+      expect(received.value).toEqual(config.regions[Number(index)].placement);
+      expect(received.siblings).toEqual({ title: config.regions[Number(index)].title });
+    }
+
+    const first = hosts[0];
+    const path = first.received().path;
+    first.dispatchEvent(new CustomEvent(FIELD_CHANGE_EVENT, { detail: { value: { x: 1, y: 2 } } }));
+    expect(changes).toEqual([{ pointer: path, value: { x: 1, y: 2 } }]);
+  });
+
+  it('pushes the new configuration when a field elsewhere in the form changes', async () => {
+    const tag = nextStubTag();
+    mount(tag, { config: { title: 'Anatomy', hotspots: [] } });
+    defineStubField(tag);
+    await settle();
+
+    await page.getByLabelText('Notes').fill('a late note');
+    await nextTick();
+
+    expect(host().received().config.notes).toBe('a late note');
+  });
+});
+
+describe('the host may register a field under a name of its own', () => {
+  it('renders and waits on the defined tag, and still resolves against the declared one', async () => {
+    // AUTHORING-005: two pinned versions of one widget each bring a class for the same
+    // declared tag, and one page can hold only one definition per name.
+    const declared = nextStubTag();
+    const definedAs = nextStubTag();
+    mount(declared, {
+      installedWidget: {
+        customFieldTags: [declared],
+        customFieldElements: { [declared]: definedAs },
+      },
+      config: { hotspots: 'here' },
+    });
+    await nextTick();
+    expect(host().localName).toBe(definedAs);
+
+    defineStubField(definedAs);
+    await settle();
+
+    expect(customElements.get(declared)).toBeUndefined();
+    expect(host()).toBeInstanceOf(StubField);
+    expect(host().received().value).toBe('here');
+  });
+
+  it('ignores a mapping to a name that is not a custom element name', async () => {
+    const declared = nextStubTag();
+    mount(declared, {
+      installedWidget: { customFieldTags: [declared], customFieldElements: { [declared]: 'div' } },
+    });
+    await nextTick();
+
+    expect(host().localName).toBe(declared);
+  });
+});
+
 describe('the studio renders its own chrome whatever the field does with what it is given', () => {
   it('shows the field its own empty presentation and draws the wrapper regardless', async () => {
     // UI-SPEC E2, empty. The studio has no way to draw an empty state INSIDE the field

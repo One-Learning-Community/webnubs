@@ -1,9 +1,6 @@
 {
   "shortAnswer.name": "Short answer",
 
-  "shortAnswer.itemId.label": "Question ID",
-  "shortAnswer.itemId.description": "A short name for this question in reports. Give each short-answer question its own.",
-
   "shortAnswer.prompt.label": "Question",
   "shortAnswer.prompt.description": "What you are asking the learner to answer in their own words. Markdown; raw HTML is not accepted."
 }

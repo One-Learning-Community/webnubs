@@ -155,7 +155,7 @@ describe('ordering-unconfigured', () => {
     // them produces something driving the other does not. Checking the notice is absent above proves
     // nothing on its own about whether the widget can produce one at all.
     const absent = track(await mount(undefined));
-    const invalid = track(await mount({ itemId: 'broken', prompt: 'x', items: 'not an array' }));
+    const invalid = track(await mount({ prompt: 'x', items: 'not an array' }));
 
     expect(one(absent, '.notice')).toBeNull();
     expect(one(invalid, '.notice')).not.toBeNull();
@@ -177,7 +177,7 @@ describe('ordering-notices', () => {
   });
 
   it('renders the error notice for content that fails the widget-supplied schema', async () => {
-    const element = track(await mount({ itemId: 'broken', prompt: 'x', items: 'not an array' }));
+    const element = track(await mount({ prompt: 'x', items: 'not an array' }));
 
     expect(one(element, '.notice-heading').textContent.trim()).toBe(
       'This question could not be loaded',
@@ -263,7 +263,7 @@ describe('ordering-notices', () => {
     // to "published without enough things to arrange" — a sentence that sends its author off to add
     // items to a file whose real fault is that it is not a question at all. The specific notice is
     // for a list that is too SHORT; a list that is the wrong SHAPE is a packaging fault.
-    const malformed = track(await mount({ itemId: 'broken', prompt: 'x', items: 'not an array' }));
+    const malformed = track(await mount({ prompt: 'x', items: 'not an array' }));
     const tooShort = track(await mount(oneItemOrdering()));
 
     expect(one(malformed, '.notice-heading').textContent.trim()).toBe(
@@ -280,7 +280,7 @@ describe('ordering-notices', () => {
     // the accusatory register rather than as a presence of a friendly one — a notice that told a
     // learner their arrangement was the problem would still pass every assertion about the notice
     // being present.
-    const element = track(await mount({ itemId: 'broken', prompt: 'x', items: 'not an array' }));
+    const element = track(await mount({ prompt: 'x', items: 'not an array' }));
     const body = one(element, '.notice-body').textContent.toLowerCase();
 
     expect(body).toContain("isn't a problem with your work");
@@ -360,7 +360,7 @@ describe('ordering-live-region-absent', () => {
 
   it('creates no live region in the empty or error state', async () => {
     const empty = track(await mount(oneItemOrdering()));
-    const invalid = track(await mount({ itemId: 'broken', prompt: 'x', items: 'not an array' }));
+    const invalid = track(await mount({ prompt: 'x', items: 'not an array' }));
 
     expect(liveRegions(empty)).toHaveLength(0);
     expect(liveRegions(invalid)).toHaveLength(0);

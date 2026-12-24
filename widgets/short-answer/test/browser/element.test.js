@@ -144,6 +144,16 @@ describe('short-answer-field', () => {
 });
 
 describe('short-answer-response-event', () => {
+  it('reports the fixed item identifier even when the content carries a left-over itemId', async () => {
+    // Content saved before the field was removed can still reach a renderer by a route that
+    // never passed the install gate. The payload must not pick the stale value up.
+    const element = track(await mount(questionConfig({ itemId: 'left-over' })));
+
+    await answer(element, 'An answer.');
+
+    expect(respondedEvents(host.events)[0].payload.itemId).toBe('question');
+  });
+
   it('short-answer-response-event emits one ungraded item.responded carrying the learner’s string', async () => {
     const element = track(await mount(questionConfig()));
 
@@ -154,7 +164,7 @@ describe('short-answer-response-event', () => {
     expect(responded).toHaveLength(1);
 
     const { payload } = responded[0];
-    expect(payload.itemId).toBe('water-boiling-point');
+    expect(payload.itemId).toBe('question');
     expect(payload.itemKind).toBe('text-entry');
 
     // BYTE FOR BYTE. Not trimmed, not normalised, not case-folded, not shortened.

@@ -220,17 +220,11 @@ export const all = (element, selector) => [...element.renderRoot.querySelectorAl
  * are the mistakes the form schema's `id` comment argues against, and a fixture whose
  * identifiers coincided with either would make them untestable.
  *
- * `itemId` IS REQUIRED BY THE PUBLISHED SCHEMA AND IS NOT DECORATION. It is what the
- * telemetry payload's `itemId` is taken from, so a fixture without it is a question no author
- * could have published and every assertion built on it is an assertion about content that
- * cannot exist.
- *
  * @param {object} [overrides]
  * @returns {object}
  */
 export function scaleConfig(overrides = {}) {
   return {
-    itemId: 'course-satisfaction',
     prompt: 'How strongly do you **agree** that this course met your expectations?',
     points: [
       { id: 'disagree-strong', label: 'Strongly disagree' },
@@ -255,7 +249,6 @@ export function scaleConfig(overrides = {}) {
  */
 export function twoPointScale(overrides = {}) {
   return scaleConfig({
-    itemId: 'would-recommend',
     prompt: 'Would you recommend this course?',
     points: [
       { id: 'no', label: 'No' },

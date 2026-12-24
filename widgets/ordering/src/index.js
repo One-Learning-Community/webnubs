@@ -207,6 +207,15 @@ export const capabilities = Object.freeze(['readState', 'writeState', 'recordEve
 const ITEM_KIND = 'ordering';
 
 /**
+ * The `itemId` of the one item this widget reports (TELEMETRY-008).
+ *
+ * FIXED, NOT AUTHORED. The requirement is an identifier of the item WITHIN the widget, and an
+ * ordering question is one item. A host tells one question from another by the placement it
+ * already knows, so asking the author to invent a name here bought nothing.
+ */
+const ITEM_ID = 'question';
+
+/**
  * The smallest number of items that is an ordering.
  *
  * NAMED HERE AND ALSO DECLARED IN THE FORM SCHEMA, and the duplication is deliberate. The
@@ -1076,7 +1085,7 @@ export class WidgetClass extends WebNubsElement {
     // anything about the learner: TELEMETRY-022 keeps identity on the host side and the event
     // schema refuses a name-shaped property outright.
     this.record('item.responded', {
-      itemId: String(readOwn(this.config, 'itemId')),
+      itemId: ITEM_ID,
       itemKind: ITEM_KIND,
       response,
       judgement,

@@ -61,6 +61,15 @@ export const capabilities = Object.freeze(['readState', 'writeState', 'recordEve
 const MINIMUM_POINTS = 2;
 
 /**
+ * The `itemId` of the one item this widget reports (TELEMETRY-008).
+ *
+ * FIXED, NOT AUTHORED. The requirement is an identifier of the item WITHIN the widget, and a
+ * rating question is one item. A host tells one question from another by the placement it
+ * already knows, so asking the author to invent a name here bought nothing.
+ */
+const ITEM_ID = 'question';
+
+/**
  * The schemes an address in the prompt may carry (TEXT-009, TEXT-010). Membership of the fully
  * decoded scheme, never a search for a forbidden one. A relative reference is refused: a widget
  * rendering standalone has no asset base to resolve it against.
@@ -164,7 +173,7 @@ export class WidgetClass extends WebNubsElement {
     this.beginAttempt();
     this.selectedId = id;
     this.record('item.responded', {
-      itemId: String(readOwn(this.config, 'itemId')),
+      itemId: ITEM_ID,
       itemKind: 'rating',
       response: id,
     });

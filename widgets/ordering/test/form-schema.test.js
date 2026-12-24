@@ -125,7 +125,6 @@ const ENVELOPE = Object.freeze({ metadata: { title: 'A worksheet' } });
 
 /** @param {object} [overrides] */
 const question = (overrides = {}) => ({
-  itemId: 'making-tea',
   prompt: 'Put the steps for making tea into the order they should be carried out.',
   items: [
     { id: 'step-boil', label: 'Boil the water' },
@@ -245,11 +244,11 @@ describe('form schema — the published ordering document', () => {
     // answer key, no item cap, no orphan catalog entry, no unknown field type, no `format`
     // keyword — and an empty parse satisfies all of them at once.
     expect(schema.configVersion).toBe(1);
-    expect(Object.keys(schema.properties)).toEqual(['itemId', 'prompt', 'items']);
+    expect(Object.keys(schema.properties)).toEqual(['prompt', 'items']);
     expect(Object.keys(schema.properties.items.items.properties)).toEqual(['id', 'label']);
-    // Five: three at the top level and two inside each item. The nested pair is what makes this
+    // Four: two at the top level and two inside each item. The nested pair is what makes this
     // the first schema in the line with a `repeat` field.
-    expect(declared).toHaveLength(5);
+    expect(declared).toHaveLength(4);
   });
 
   it('passes the meta-schema, the forbidden-keyword walk, and compilation', () => {
@@ -280,7 +279,7 @@ describe('form schema — the published ordering document', () => {
     // And the same claim stated as a property walk, because the substring scan above is satisfied
     // by a document with no properties in it at all. The key IS this list, so the list is here.
     expect(declaredPropertyNames(schema).sort()).toEqual(
-      ['id', 'itemId', 'items', 'label', 'prompt'].sort(),
+      ['id', 'items', 'label', 'prompt'].sort(),
     );
   });
 
@@ -387,7 +386,6 @@ describe('form schema — the published ordering document', () => {
     // a screen reader announces as one run-on string, once per row, on every focus move through
     // the list.
     expect(schema.properties.prompt['x-grout'].field).toBe('markdown');
-    expect(schema.properties.itemId['x-grout'].field).toBe('string');
     expect(schema.properties.items['x-grout'].field).toBe('repeat');
     expect(schema.properties.items.items.properties.id['x-grout'].field).toBe('string');
     expect(schema.properties.items.items.properties.label['x-grout'].field).toBe('string');
@@ -436,10 +434,9 @@ describe('form schema — the published ordering document', () => {
   });
 
   it('orders the fields as the author reads them, at both levels', () => {
-    // The numbers are the assertion, not merely their presence. Identifier, question, list; and
+    // The numbers are the assertion, not merely their presence. Question, then list; and
     // inside an item, identifier then wording — which is the order the help text depends on,
     // because the label's description explains that rewording is safe and renaming the id is not.
-    expect(schema.properties.itemId['x-grout'].order).toBe(10);
     expect(schema.properties.prompt['x-grout'].order).toBe(20);
     expect(schema.properties.items['x-grout'].order).toBe(30);
     expect(schema.properties.items.items.properties.id['x-grout'].order).toBe(10);
@@ -511,7 +508,7 @@ describe('form schema — the published ordering document', () => {
   });
 
   it('uses catalog keys rather than display strings, which is a different claim', () => {
-    // The case above is satisfied by a catalog that happens to contain "Question ID" as a key.
+    // The case above is satisfied by a catalog that happens to contain "Question" as a key.
     // This is the shape claim: every label and description is dotted, namespaced to this widget,
     // and carries no whitespace — which is what a translator's tooling groups on.
     const shapes = declared.flatMap(({ pointer, annotation }) =>
@@ -726,18 +723,18 @@ describe('authored content at the tier that renders it', () => {
     expect(result.valid).toBe(true);
   });
 
-  it('refuses a question with no item identifier, so a report can always group it', () => {
-    const value = question();
-    delete value.itemId;
-    const result = validate(value, schema, ENVELOPE);
-    expect(result.valid).toBe(false);
-    expect(result.errors.map((error) => error.keyword)).toContain('required');
+  it('asks the author for no question identifier', () => {
+    // The telemetry `itemId` is a fixed value the widget supplies. The host tells one question
+    // from another by the placement's own identifier, so there is nothing here for an author to
+    // invent.
+    expect(schema.properties).not.toHaveProperty('itemId');
+    expect(schema.required).toEqual(['prompt', 'items']);
   });
 
-  it('refuses an empty item identifier, which collides with every other empty one', () => {
-    const result = validate(question({ itemId: '' }), schema, ENVELOPE);
+  it('refuses a question that still carries an itemId', () => {
+    const result = validate(question({ itemId: 'making-tea' }), schema, ENVELOPE);
     expect(result.valid).toBe(false);
-    expect(result.errors.map((error) => error.keyword)).toContain('minLength');
+    expect(result.errors.map((error) => error.keyword)).toContain('additionalProperties');
   });
 
   it('refuses an empty prompt, which is a list with no question above it', () => {

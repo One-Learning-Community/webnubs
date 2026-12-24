@@ -7,19 +7,8 @@
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,
-  "required": ["itemId", "prompt", "points"],
+  "required": ["prompt", "points"],
   "properties": {
-    "itemId": {
-      "$comment": "THE IDENTIFIER THE TELEMETRY PAYLOAD'S `itemId` IS TAKEN FROM, WHICH IS WHY IT IS AUTHORED RATHER THAN GENERATED. Identifiers travel and labels do not (TELEMETRY-022): this string is what a report groups responses by, so it has to survive the author rewriting the prompt above it. A widget-invented identifier would be stable within one page load and different on the next, which produces a report where every response is its own item — correct-looking, and useless. `minLength: 1` because an empty identifier is a group key that collides with every other empty one.",
-      "type": "string",
-      "minLength": 1,
-      "x-grout": {
-        "label": "rating.itemId.label",
-        "description": "rating.itemId.description",
-        "field": "string",
-        "order": 10
-      }
-    },
     "prompt": {
       "$comment": "TEXT-005: the BLOCK Markdown tier, and the tier choice is a decision rather than a copy of the Flashcard's front face. A rating prompt is routinely a paragraph of framing followed by the question — 'Thinking about the whole course, how strongly do you agree…' — which is a document rather than a label, and the inline tier would flatten the structure an author deliberately wrote. Raw markup cannot appear in a parsed tree because it is disabled at the tokenizer, so this is a rich field without being an HTML field. The author's text is the only Markdown on this widget's path: a point's label is NOT a Markdown field, for the reason stated on `points`.",
       "type": "string",

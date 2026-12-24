@@ -1,9 +1,6 @@
 {
   "rating.name": "Rating",
 
-  "rating.itemId.label": "Question ID",
-  "rating.itemId.description": "A short name for this question in reports. Give each rating question its own.",
-
   "rating.prompt.label": "Question",
   "rating.prompt.description": "What you are asking the learner to rate. Markdown; raw HTML is not accepted.",
 

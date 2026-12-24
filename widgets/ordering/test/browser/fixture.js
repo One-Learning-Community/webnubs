@@ -334,7 +334,6 @@ export async function arrangeTo(element, wanted) {
  */
 export function orderingConfig(overrides = {}) {
   return {
-    itemId: 'brew-sequence',
     prompt: 'Put the steps for making **tea** in the order you would do them.',
     items: [
       { id: 'step-boil', label: 'Boil the water' },
@@ -374,7 +373,6 @@ export const targetLabels = (config = orderingConfig()) => config.items.map((ite
  */
 export function twoItemOrdering(overrides = {}) {
   return orderingConfig({
-    itemId: 'kettle-first',
     prompt: 'Which comes first?',
     items: [
       { id: 'step-boil', label: 'Boil the water' },

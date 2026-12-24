@@ -1,9 +1,6 @@
 {
   "ordering.name": "Ordering",
 
-  "ordering.itemId.label": "Question ID",
-  "ordering.itemId.description": "A short name for this whole question in reports. Not the same as an item ID below. Give each ordering question its own.",
-
   "ordering.prompt.label": "Question",
   "ordering.prompt.description": "What the learner is putting in order, and why. Markdown; raw HTML is not accepted.",
 

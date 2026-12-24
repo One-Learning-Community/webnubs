@@ -123,6 +123,17 @@ describe('rating-scale', () => {
 });
 
 describe('rating-response-event', () => {
+  it('reports the fixed item identifier even when the content carries a left-over itemId', async () => {
+    // Content saved before the field was removed can still reach a renderer by a route that
+    // never passed the install gate. The payload must not pick the stale value up.
+    const element = track(await mount(scaleConfig({ itemId: 'left-over' })));
+
+    all(element, 'input[type="radio"]')[3].click();
+    await settle(element);
+
+    expect(respondedEvents(host.events)[0].payload.itemId).toBe('question');
+  });
+
   it('rating-response-event emits one ungraded item.responded carrying the chosen point id', async () => {
     const config = scaleConfig();
     const element = track(await mount(config));
@@ -137,7 +148,7 @@ describe('rating-response-event', () => {
     expect(responded).toHaveLength(1);
 
     const { payload } = responded[0];
-    expect(payload.itemId).toBe('course-satisfaction');
+    expect(payload.itemId).toBe('question');
     expect(payload.itemKind).toBe('rating');
 
     // THE IDENTIFIER, NOT THE LABEL AND NOT THE INDEX. The fixture's identifiers coincide

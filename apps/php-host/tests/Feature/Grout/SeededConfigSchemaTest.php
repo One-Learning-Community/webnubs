@@ -124,7 +124,7 @@ class SeededConfigSchemaTest extends TestCase
         $items[] = [
             'content' => 'negative-control', 'widgetId' => 'short-answer-without-prompt',
             'schemaPath' => "{$workspace}/widgets/short-answer/form-schema.json",
-            'config' => '{"itemId":"x"}', 'configVersion' => 1, 'expectInvalid' => true,
+            'config' => '{}', 'configVersion' => 1, 'expectInvalid' => true,
         ];
         // And a kit-built widget's required statement is refused empty (F-49's minLength: 1).
         $items[] = [

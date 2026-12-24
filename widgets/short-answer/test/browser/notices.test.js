@@ -120,7 +120,7 @@ describe('short-answer-unconfigured', () => {
     // of them produces something driving the other does not. Checking the notice is absent
     // above proves nothing on its own about whether the widget can produce one at all.
     const absent = track(await mount(undefined));
-    const invalid = track(await mount({ itemId: 'broken' }));
+    const invalid = track(await mount({}));
 
     expect(one(absent, '.notice')).toBeNull();
     expect(one(invalid, '.notice')).not.toBeNull();
@@ -133,7 +133,7 @@ describe('short-answer-notices', () => {
     // question with a piece missing — it is a box with nothing above it, and a learner will
     // type into a box. Whatever they typed would then be recorded against `broken`, a question
     // that was never published, and nothing downstream would say so.
-    const element = track(await mount({ itemId: 'broken' }));
+    const element = track(await mount({}));
 
     expect(one(element, '.notice-heading').textContent.trim()).toBe(
       'This question could not be loaded',
@@ -154,7 +154,7 @@ describe('short-answer-notices', () => {
     // an absence of the accusatory register rather than as a presence of a friendly one — a
     // notice that told a learner their answer was the problem would still pass every
     // assertion about the notice being present.
-    const element = track(await mount({ itemId: 'broken' }));
+    const element = track(await mount({}));
     const body = one(element, '.notice-body').textContent.toLowerCase();
 
     expect(body).toContain("isn't a problem with your work");
@@ -228,7 +228,7 @@ describe('short-answer-catalog-fallback', () => {
     // English fallback is worst of the three because it looks finished — a French activity
     // with three English strings reads as a completed translation to everyone except the three
     // people who notice.
-    const element = track(await mount({ itemId: 'broken' }, { contentLanguage: 'zz' }));
+    const element = track(await mount({}, { contentLanguage: 'zz' }));
 
     expect(one(element, '.notice-heading').textContent.trim()).toBe('shortAnswer.error.heading');
     expect(one(element, '.notice-body').textContent.trim()).toBe('shortAnswer.error.body');
@@ -241,7 +241,7 @@ describe('short-answer-catalog-fallback', () => {
     // ANTI-VACUITY for the case above: a notice that always rendered the key would satisfy it.
     // The widget core draws the notices and carries no muted "unresolved" marker: an unresolved
     // key can only come from a language this bundle ships nothing for.
-    const element = track(await mount({ itemId: 'broken' }));
+    const element = track(await mount({}));
 
     expect(one(element, '.notice-heading').textContent.trim()).not.toBe(
       'shortAnswer.error.heading',
@@ -287,7 +287,7 @@ describe('short-answer-live-region-absent', () => {
 
   it('short-answer-live-region-absent creates no live region in the unconfigured or error state', async () => {
     const absent = track(await mount(undefined));
-    const invalid = track(await mount({ itemId: 'broken' }));
+    const invalid = track(await mount({}));
 
     expect(liveRegions(absent)).toHaveLength(0);
     expect(liveRegions(invalid)).toHaveLength(0);

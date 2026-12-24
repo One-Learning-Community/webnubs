@@ -277,6 +277,18 @@ describe('ordering-list', () => {
 });
 
 describe('ordering-response-event', () => {
+  it('reports the fixed item identifier even when the content carries a left-over itemId', async () => {
+    // Content saved before the field was removed can still reach a renderer by a route that
+    // never passed the install gate. The payload must not pick the stale value up.
+    const config = orderingConfig({ itemId: 'left-over' });
+    const element = track(await mount(config));
+
+    await arrangeTo(element, targetLabels(config));
+    await submit(element);
+
+    expect(respondedEvents(host.events)[0].payload.itemId).toBe('question');
+  });
+
   it('ordering-response-event emits one item.responded whose response is an ARRAY of identifiers', async () => {
     const config = orderingConfig();
     const element = track(await mount(config));
@@ -288,7 +300,7 @@ describe('ordering-response-event', () => {
     expect(responded).toHaveLength(1);
 
     const { payload } = responded[0];
-    expect(payload.itemId).toBe('brew-sequence');
+    expect(payload.itemId).toBe('question');
     expect(payload.itemKind).toBe('ordering');
 
     // THE ARRAY-NESS IS THE PROPERTY FINDING F-4 DEPENDS ON, SO IT IS ASSERTED AS ITSELF RATHER
@@ -528,7 +540,6 @@ describe('ordering-ungated-coercion', () => {
   it('renders the identifier, not the word "undefined", for an item with no label', async () => {
     const element = track(await mount(orderingConfig()));
     element.config = {
-      itemId: 'ungated',
       prompt: 'x',
       items: [{ id: 'step-boil' }, { id: 'step-pour', label: 'Pour it' }],
     };
@@ -544,7 +555,7 @@ describe('ordering-ungated-coercion', () => {
     // A NUMBER IS THE SHAPE A MIGRATION PRODUCES, and `String(42)` is "42" — a label that reads
     // as a position, on a widget whose whole subject is positions.
     const element = track(await mount(orderingConfig()));
-    element.config = { itemId: 'ungated', prompt: 'x', items: [{ id: 'step-boil', label: 42 }] };
+    element.config = { prompt: 'x', items: [{ id: 'step-boil', label: 42 }] };
 
     expect(element.labelFor('step-boil')).toBe('step-boil');
   });
@@ -556,7 +567,6 @@ describe('ordering-ungated-coercion', () => {
     // this is the two halves of one rule agreeing.
     const element = track(await mount(orderingConfig()));
     element.config = {
-      itemId: 'ungated',
       prompt: 'x',
       items: [
         { label: 'No identifier' },

@@ -23,8 +23,8 @@ unit tests, which is to say by code written against the same table.
 **It is the first widget that cannot satisfy `TELEMETRY-022` structurally.** That requirement
 forbids a widget-emitted payload carrying learner-identifying data, "including any free-text
 property _intended_ to carry one". The MCQ, the Flashcard and the Rating satisfy it by
-construction: every string they emit is an author-supplied identifier, so there is no property a
-name could arrive in. This widget's `response` is the first payload property in the project whose
+construction: every string they emit is an identifier the author supplied or the widget fixed, so
+there is no property a name could arrive in. This widget's `response` is the first payload property in the project whose
 contents the widget does not choose. A learner who answers "Who wrote this?" with their own name
 has put identity into the neutral stream through a property not intended to carry one — which is a
 **finding rather than a violation**, and the distinction is the requirement's own word. No widget
@@ -92,15 +92,17 @@ Change the **prefix**, not just the noun. `webnubs-` is reserved to this project
 
 ## Content shape
 
-`form-schema.json` is revision 1 and takes two required properties and nothing else —
+`form-schema.json` is revision 1 and takes one required property and nothing else —
 `additionalProperties: false`. The full argument for each constraint is in that file's `$comment`
 blocks, which are the argument rather than documentation of it; what follows is the summary, not
 the substitute.
 
 | Field    | Type                 | What carries the weight                                                                                                                                                                                         |
 | -------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `itemId` | string, non-empty    | The identifier the telemetry payload's `itemId` is taken from, so it is authored rather than generated: identifiers travel and labels do not (`TELEMETRY-022`).                                                 |
 | `prompt` | Markdown, block tier | A short-answer prompt is routinely framing followed by the question, or a snippet the answer is about, which is a document rather than a label. It is the **only** Markdown on this widget's path (`TEXT-005`). |
+
+The author is not asked for a question identifier. The `itemId` of the `item.responded` payload is
+the fixed `'question'`; a host tells one question from another by the placement it already knows.
 
 **There is no answer key anywhere in this document, and no grading in the widget either.** Two
 coherent designs existed and the one chosen records what the learner wrote and judges nothing. A

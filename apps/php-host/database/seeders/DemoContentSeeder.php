@@ -126,7 +126,6 @@ class DemoContentSeeder extends Seeder
                     'module' => 'widgets/webnubs-widget-short-answer.js',
                     'configVersion' => 1,
                     'config' => [
-                        'itemId' => 'unit-review-reflection',
                         'prompt' => 'In a sentence or two, explain how you made your estimate.',
                     ],
                 ],
@@ -155,7 +154,6 @@ class DemoContentSeeder extends Seeder
                     'module' => 'widgets/webnubs-widget-ordering.js',
                     'configVersion' => 1,
                     'config' => [
-                        'itemId' => 'gallery-ordering',
                         'prompt' => 'Put these planets in order, nearest the Sun first.',
                         'items' => [
                             ['id' => 'mercury', 'label' => 'Mercury'],
@@ -170,7 +168,6 @@ class DemoContentSeeder extends Seeder
                     'module' => 'widgets/webnubs-widget-rating.js',
                     'configVersion' => 1,
                     'config' => [
-                        'itemId' => 'gallery-rating',
                         'prompt' => 'How confident do you feel about this unit?',
                         'points' => [
                             ['id' => 'low', 'label' => 'Not confident'],
@@ -184,7 +181,6 @@ class DemoContentSeeder extends Seeder
                     'module' => 'widgets/webnubs-widget-short-answer.js',
                     'configVersion' => 1,
                     'config' => [
-                        'itemId' => 'gallery-short-answer',
                         'prompt' => 'What is one question you still have?',
                     ],
                 ],

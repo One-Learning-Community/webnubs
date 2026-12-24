@@ -266,7 +266,6 @@ const CANDIDATE_CHORDS = Object.freeze([
  * second element inside the prompt region.
  */
 const QUESTION = {
-  itemId: 'tea-sequence',
   prompt:
     'Put the steps of **making tea** in the right order.\n\n' +
     'The traditional sequence is summarised as:\n\n' +
@@ -293,7 +292,6 @@ const QUESTION = {
  * published.
  */
 const TOO_FEW_ITEMS = {
-  itemId: 'tea-sequence',
   prompt: 'There is only one step here.',
   items: [{ id: 'boil', label: 'Boil the water' }],
 };

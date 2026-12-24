@@ -1,7 +1,6 @@
 {
   "label": "Fresh",
   "config": {
-    "itemId": "page-load-steps",
     "prompt": "Put these steps in the order they happen when you open a web page.",
     "items": [
       {

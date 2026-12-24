@@ -91,7 +91,6 @@ const ENVELOPE = Object.freeze({ metadata: { title: 'A worksheet' } });
 
 /** @param {object} [overrides] */
 const question = (overrides = {}) => ({
-  itemId: 'water-boiling-point',
   prompt: 'In your own words, why does water boil at a **lower** temperature at altitude?',
   ...overrides,
 });
@@ -172,7 +171,7 @@ function declaredPropertyNames(node, found = new Set()) {
  * The Rating's copy of this scan lists `answer` among its tokens and is right to: nothing in a
  * rating scale is called that. THIS WIDGET IS CALLED SHORT ANSWER. The word is in its `$id`
  * (`urn:webnubs:widgets:short-answer`) and in every one of its catalog keys
- * (`shortAnswer.itemId.label`), both of which survive the annotation strip because they are
+ * (`shortAnswer.prompt.label`), both of which survive the annotation strip because they are
  * declarations rather than prose. So the token reported the widget's own name, in a document with
  * no answer key in it, and a rule that calls the correct implementation a violation is a rule the
  * next reader deletes along with the tokens that do work.
@@ -205,9 +204,9 @@ describe('form schema — the published short-answer document', () => {
     // key, no length cap, no orphan catalog entry, no unknown field type, no `format` keyword —
     // and an empty parse satisfies all of them at once.
     expect(schema.configVersion).toBe(1);
-    expect(Object.keys(schema.properties)).toEqual(['itemId', 'prompt']);
-    // Two: the identifier and the question. There is no third, and the shortness is the widget.
-    expect(declared).toHaveLength(2);
+    expect(Object.keys(schema.properties)).toEqual(['prompt']);
+    // One: the question. There is no second, and the shortness is the widget.
+    expect(declared).toHaveLength(1);
   });
 
   it('passes the meta-schema, the forbidden-keyword walk, and compilation', () => {
@@ -236,7 +235,7 @@ describe('form schema — the published short-answer document', () => {
     }
     // And the same claim stated as a property walk, because the substring scan above is satisfied
     // by a document with no properties in it at all.
-    expect(declaredPropertyNames(schema).sort()).toEqual(['itemId', 'prompt']);
+    expect(declaredPropertyNames(schema).sort()).toEqual(['prompt']);
   });
 
   it('carries no cap on the answer’s length, in any keyword or annotation', () => {
@@ -310,7 +309,6 @@ describe('form schema — the published short-answer document', () => {
     // prompt is routinely a paragraph of framing followed by the question, which is a document
     // rather than a label; the inline tier would flatten structure an author deliberately wrote.
     expect(schema.properties.prompt['x-grout'].field).toBe('markdown');
-    expect(schema.properties.itemId['x-grout'].field).toBe('string');
   });
 
   it('closes additional properties in every object subschema', () => {
@@ -352,9 +350,8 @@ describe('form schema — the published short-answer document', () => {
     expect([...missing, ...unordered]).toEqual([]);
   });
 
-  it('orders the two fields as the author reads them', () => {
-    // The numbers are the assertion, not merely their presence. Identifier, then the question.
-    expect(schema.properties.itemId['x-grout'].order).toBe(10);
+  it('gives the one field an order', () => {
+    // The number is the assertion, not merely its presence.
     expect(schema.properties.prompt['x-grout'].order).toBe(20);
   });
 
@@ -415,7 +412,7 @@ describe('form schema — the published short-answer document', () => {
   });
 
   it('uses catalog keys rather than display strings, which is a different claim', () => {
-    // The case above is satisfied by a catalog that happens to contain "Question ID" as a key.
+    // The case above is satisfied by a catalog that happens to contain "Question" as a key.
     // This is the shape claim: every label and description is dotted, lowercase-initial, and
     // namespaced to this widget — which is what a translator's tooling groups on.
     const shapes = declared.flatMap(({ pointer, annotation }) =>
@@ -471,9 +468,8 @@ describe('form schema — the published short-answer document', () => {
       expect(copy.toLowerCase(), `the help text must not promise ${named}`).not.toContain(named);
     }
     // The complement, so "says nothing about marking" is not satisfied by a catalog that says
-    // nothing at all: the identifier's description is where the free-text grouping problem is
-    // explained to the person it affects.
-    expect(authorCatalog['shortAnswer.itemId.description']).toContain('own');
+    // nothing at all: the prompt's description is still there for the author to read.
+    expect(authorCatalog['shortAnswer.prompt.description'].length).toBeGreaterThan(0);
   });
 });
 
@@ -487,7 +483,7 @@ describe('the install gate refuses a deliberately defective copy', () => {
 
   it('refuses a forbidden dynamic reference keyword, naming FORM-019', () => {
     const tampered = copy();
-    tampered.properties.itemId.$dynamicRef = '#identifier';
+    tampered.properties.prompt.$dynamicRef = '#identifier';
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
@@ -506,7 +502,7 @@ describe('the install gate refuses a deliberately defective copy', () => {
     // The tampered value is a catastrophic pattern rather than an arbitrary one, so the case
     // carries the reason as well as the rule.
     const tampered = copy();
-    tampered.properties.itemId.pattern = '^(a+)+$';
+    tampered.properties.prompt.pattern = '^(a+)+$';
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
@@ -537,14 +533,14 @@ describe('the install gate refuses a deliberately defective copy', () => {
 
   it('refuses an annotation with no field type at all', () => {
     const tampered = copy();
-    delete tampered.properties.itemId['x-grout'].field;
+    delete tampered.properties.prompt['x-grout'].field;
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
     expect(
       result.problems.some(
         (problem) =>
-          problem.instancePath.includes('/properties/itemId/x-grout') &&
+          problem.instancePath.includes('/properties/prompt/x-grout') &&
           problem.message.includes("required property 'field'"),
       ),
     ).toBe(true);
@@ -556,7 +552,7 @@ describe('the install gate refuses a deliberately defective copy', () => {
     // value validates clean — so a constraint written here is one that reads as enforced and is
     // enforced nowhere.
     const tampered = copy();
-    tampered.properties.itemId.format = 'item-id';
+    tampered.properties.prompt.format = 'item-id';
     expect(IMPLEMENTED_FORMATS).not.toContain('item-id');
 
     const result = verifyFormSchema(tampered);
@@ -574,7 +570,7 @@ describe('the install gate refuses a deliberately defective copy', () => {
     // A misspelled keyword is an unknown member, which a validator skips. The keyword walk
     // refuses it by name and location (FORM-045, FORM-046).
     const tampered = copy();
-    tampered.properties.itemId.minLenght = 1;
+    tampered.properties.prompt.minLenght = 1;
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
@@ -595,21 +591,17 @@ describe('authored content at the tier that renders it', () => {
     expect(result.valid).toBe(true);
   });
 
-  it('refuses a question with no item identifier, so a report can always group it', () => {
-    // Sharper here than on any earlier widget: the responses grouped under this key are FREE
-    // TEXT, so the key is the only structure a human marker has to work with. Two questions'
-    // answers arriving in one pile cannot be separated again by reading them.
-    const value = question();
-    delete value.itemId;
-    const result = validate(value, schema, ENVELOPE);
-    expect(result.valid).toBe(false);
-    expect(result.errors.map((error) => error.keyword)).toContain('required');
+  it('asks the author for no question identifier', () => {
+    // The telemetry `itemId` is a fixed value the widget supplies. The host tells one question
+    // from another by the placement's own identifier.
+    expect(schema.properties).not.toHaveProperty('itemId');
+    expect(schema.required).toEqual(['prompt']);
   });
 
-  it('refuses an empty item identifier, which collides with every other empty one', () => {
-    const result = validate(question({ itemId: '' }), schema, ENVELOPE);
+  it('refuses a question that still carries an itemId', () => {
+    const result = validate(question({ itemId: 'water-boiling-point' }), schema, ENVELOPE);
     expect(result.valid).toBe(false);
-    expect(result.errors.map((error) => error.keyword)).toContain('minLength');
+    expect(result.errors.map((error) => error.keyword)).toContain('additionalProperties');
   });
 
   it('refuses an empty prompt, which is a field with no question above it', () => {

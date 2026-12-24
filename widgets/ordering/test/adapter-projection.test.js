@@ -100,8 +100,8 @@ const ELEMENT_CODE = ELEMENT_SOURCE.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceA
  */
 const RESPONSE_SEPARATOR = ',';
 
-/** The item the widget reports against, taken from `test/browser/fixture.js`'s `orderingConfig`. */
-const ITEM_ID = 'brew-sequence';
+/** The item the widget reports against: the fixed identifier in `src/index.js`. */
+const ITEM_ID = 'question';
 const CONTENT_INSTANCE = 'instance-1';
 
 /**

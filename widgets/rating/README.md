@@ -49,16 +49,18 @@ Change the **prefix**, not just the noun. `webnubs-` is reserved to this project
 
 ## Content shape
 
-`form-schema.json` is revision 1 and takes three required properties and nothing else —
+`form-schema.json` is revision 1 and takes two required properties and nothing else —
 `additionalProperties: false` in every branch. The full argument for each constraint is in that
 file's `$comment` blocks, which are the argument rather than documentation of it; what follows is
 the summary, not the substitute.
 
 | Field    | Type                 | What carries the weight                                                                                                                                                                                                                                                                                                               |
 | -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `itemId` | string, non-empty    | The identifier the telemetry payload's `itemId` is taken from, so it is authored rather than generated: identifiers travel and labels do not, and a widget-invented one would make every response its own item in a report.                                                                                                           |
 | `prompt` | Markdown, block tier | A rating prompt is routinely framing followed by a question, which is a document rather than a label. Raw markup cannot appear in the parsed tree because it is disabled at the tokenizer.                                                                                                                                            |
 | `points` | array, `minItems: 2` | A one-point scale is a control with one option, where choosing is not a choice. There is deliberately **no `maxItems`** — the survey literature's own answer is a range rather than a limit, and encoding a preference from it as a validation refusal would be this project taking a pedagogical position it has no business taking. |
+
+The author is not asked for a question identifier. The `itemId` of the `item.responded` payload is
+the fixed `'question'`; a host tells one question from another by the placement it already knows.
 
 Each point takes an `id` and a `label`. **The `id` is what travels and the `label` never is**: a
 label is prose an author will rewrite and a position is a number that changes when a point is

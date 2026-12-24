@@ -211,6 +211,15 @@ export const capabilities = Object.freeze(['readState', 'writeState', 'recordEve
 const ITEM_KIND = 'text-entry';
 
 /**
+ * The `itemId` of the one item this widget reports (TELEMETRY-008).
+ *
+ * FIXED, NOT AUTHORED. The requirement is an identifier of the item WITHIN the widget, and a
+ * short-answer question is one item. A host tells one question from another by the placement it
+ * already knows, so asking the author to invent a name here bought nothing.
+ */
+const ITEM_ID = 'question';
+
+/**
  * The schemes an address may carry before this widget will emit it (TEXT-009, TEXT-010).
  *
  * MEMBERSHIP OF THE FULLY DECODED SCHEME, NEVER A SEARCH FOR A FORBIDDEN ONE. A denylist of
@@ -355,7 +364,7 @@ export class WidgetClass extends WebNubsElement {
     this.beginAttempt();
     this.recorded = value;
     this.record('item.responded', {
-      itemId: String(readOwn(this.config, 'itemId')),
+      itemId: ITEM_ID,
       itemKind: ITEM_KIND,
       response: value,
     });

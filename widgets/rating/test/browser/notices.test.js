@@ -149,7 +149,7 @@ describe('rating-notices', () => {
   });
 
   it('renders the error notice for content that fails the widget-supplied schema', async () => {
-    const element = track(await mount({ itemId: 'broken', points: 'not an array' }));
+    const element = track(await mount({ points: 'not an array' }));
 
     expect(one(element, '.notice-heading').textContent.trim()).toBe(
       'This question could not be loaded',
@@ -168,7 +168,7 @@ describe('rating-notices', () => {
     // sends its author off to add points to a file whose real fault is that it is not a
     // question at all. The specific notice is for a scale that is too SHORT; a scale that is
     // the wrong SHAPE is a packaging fault.
-    const malformed = track(await mount({ itemId: 'broken', points: 'not an array' }));
+    const malformed = track(await mount({ points: 'not an array' }));
     const tooShort = track(
       await mount(scaleConfig({ points: [{ id: 'only', label: 'The only point' }] })),
     );
@@ -187,7 +187,7 @@ describe('rating-notices', () => {
     // an absence of the accusatory register rather than as a presence of a friendly one — a
     // notice that told a learner their answer was the problem would still pass every
     // assertion about the notice being present.
-    const element = track(await mount({ itemId: 'broken', points: 'not an array' }));
+    const element = track(await mount({ points: 'not an array' }));
     const body = one(element, '.notice-body').textContent.toLowerCase();
 
     expect(body).toContain("isn't a problem with your work");
@@ -264,7 +264,7 @@ describe('rating-live-region-absent', () => {
     const empty = track(
       await mount(scaleConfig({ points: [{ id: 'only', label: 'The only point' }] })),
     );
-    const invalid = track(await mount({ itemId: 'broken', points: 'not an array' }));
+    const invalid = track(await mount({ points: 'not an array' }));
 
     expect(liveRegions(empty)).toHaveLength(0);
     expect(liveRegions(invalid)).toHaveLength(0);

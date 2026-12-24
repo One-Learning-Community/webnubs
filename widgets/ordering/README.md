@@ -137,15 +137,17 @@ Change the **prefix**, not just the noun. `webnubs-` is reserved to this project
 
 ## Content shape
 
-`form-schema.json` takes three required properties and nothing else — `additionalProperties: false`.
+`form-schema.json` takes two required properties and nothing else — `additionalProperties: false`.
 The full argument for each constraint is in that file's `$comment` blocks, which are the argument
 rather than documentation of it.
 
-| Field    | Type                 | What carries the weight                                                                                        |
-| -------- | -------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `itemId` | string, non-empty    | The identifier the telemetry payload is grouped by, so it is authored rather than generated (`TELEMETRY-022`). |
-| `prompt` | Markdown, block tier | What the learner is putting in order, and why. The only Markdown on this widget's path (`TEXT-005`).           |
-| `items`  | array, `minItems: 2` | The list, **in the correct order**. Each item is an `id` and a `label`.                                        |
+| Field    | Type                 | What carries the weight                                                                              |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `prompt` | Markdown, block tier | What the learner is putting in order, and why. The only Markdown on this widget's path (`TEXT-005`). |
+| `items`  | array, `minItems: 2` | The list, **in the correct order**. Each item is an `id` and a `label`.                              |
+
+The author is not asked for a question identifier. The `itemId` of the `item.responded` payload is
+the fixed `'question'`; a host tells one question from another by the placement it already knows.
 
 **The declared order IS the answer key, and there is no second field holding one.** An ordering
 question whose key lived in a separate property would be two statements of one fact, and the day

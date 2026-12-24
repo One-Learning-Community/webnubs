@@ -1,7 +1,6 @@
 {
   "label": "Fresh",
   "config": {
-    "itemId": "confidence",
     "prompt": "How confident are you that you could explain how a web page reaches you?",
     "points": [
       {

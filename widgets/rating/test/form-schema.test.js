@@ -78,7 +78,6 @@ const ENVELOPE = Object.freeze({ metadata: { title: 'A survey' } });
 
 /** @param {object} [overrides] */
 const question = (overrides = {}) => ({
-  itemId: 'course-satisfaction',
   prompt: 'Thinking about the whole course, how strongly do you agree?\n\n- It was useful.',
   points: [
     { id: 'agree-strong', label: 'Strongly agree' },
@@ -164,9 +163,9 @@ describe('form schema — the published rating document', () => {
     // answer key, no orphan catalog entry, no unknown field type, no `format` keyword — and an
     // empty parse satisfies all of them at once.
     expect(schema.configVersion).toBe(1);
-    expect(Object.keys(schema.properties)).toEqual(['itemId', 'prompt', 'points']);
-    // Five: the identifier, the prompt, the repeat group, and the two halves of one point.
-    expect(declared).toHaveLength(5);
+    expect(Object.keys(schema.properties)).toEqual(['prompt', 'points']);
+    // Four: the prompt, the repeat group, and the two halves of one point.
+    expect(declared).toHaveLength(4);
   });
 
   it('passes the meta-schema, the forbidden-keyword walk, and compilation', () => {
@@ -201,7 +200,6 @@ describe('form schema — the published rating document', () => {
     // satisfied by a document with no properties in it at all.
     expect(declaredPropertyNames(schema).sort()).toEqual([
       'id',
-      'itemId',
       'label',
       'points',
       'prompt',
@@ -280,11 +278,10 @@ describe('form schema — the published rating document', () => {
     expect([...missing, ...unordered]).toEqual([]);
   });
 
-  it('orders the three top-level fields as the author reads them', () => {
-    // The numbers are the assertion, not merely their presence. Identifier, then question, then
+  it('orders the two top-level fields as the author reads them', () => {
+    // The numbers are the assertion, not merely their presence. Question, then
     // the answers to pick between — an author who is shown the scale before the question is
     // being asked to write answers to a question they have not written yet.
-    expect(schema.properties.itemId['x-grout'].order).toBe(10);
     expect(schema.properties.prompt['x-grout'].order).toBe(20);
     expect(schema.properties.points['x-grout'].order).toBe(30);
   });
@@ -331,7 +328,7 @@ describe('form schema — the published rating document', () => {
   });
 
   it('uses catalog keys rather than display strings, which is a different claim', () => {
-    // The case above is satisfied by a catalog that happens to contain "Question ID" as a key.
+    // The case above is satisfied by a catalog that happens to contain "Question" as a key.
     // This is the shape claim: every label and description is dotted, lowercase-initial, and
     // namespaced to this widget — which is what a translator's tooling groups on.
     const shapes = declared.flatMap(({ pointer, annotation }) =>
@@ -450,14 +447,14 @@ describe('the install gate refuses a deliberately defective copy', () => {
 
   it('refuses an annotation with no field type at all', () => {
     const tampered = copy();
-    delete tampered.properties.itemId['x-grout'].field;
+    delete tampered.properties.prompt['x-grout'].field;
 
     const result = verifyFormSchema(tampered);
     expect(result.ok).toBe(false);
     expect(
       result.problems.some(
         (problem) =>
-          problem.instancePath.includes('/properties/itemId/x-grout') &&
+          problem.instancePath.includes('/properties/prompt/x-grout') &&
           problem.message.includes("required property 'field'"),
       ),
     ).toBe(true);
@@ -469,7 +466,7 @@ describe('the install gate refuses a deliberately defective copy', () => {
     // value validates clean — so a constraint written here is one that reads as enforced and is
     // enforced nowhere.
     const tampered = copy();
-    tampered.properties.itemId.format = 'item-id';
+    tampered.properties.prompt.format = 'item-id';
     expect(IMPLEMENTED_FORMATS).not.toContain('item-id');
 
     const result = verifyFormSchema(tampered);
@@ -563,12 +560,17 @@ describe('authored content at the tier that renders it', () => {
     expect(result.errors.map((error) => error.keyword)).toContain('minLength');
   });
 
-  it('refuses a question with no item identifier, so a report can always group it', () => {
-    const value = question();
-    delete value.itemId;
-    const result = validate(value, schema, ENVELOPE);
+  it('asks the author for no question identifier', () => {
+    // The telemetry `itemId` is a fixed value the widget supplies. The host tells one question
+    // from another by the placement's own identifier.
+    expect(schema.properties).not.toHaveProperty('itemId');
+    expect(schema.required).toEqual(['prompt', 'points']);
+  });
+
+  it('refuses a question that still carries an itemId', () => {
+    const result = validate(question({ itemId: 'course-satisfaction' }), schema, ENVELOPE);
     expect(result.valid).toBe(false);
-    expect(result.errors.map((error) => error.keyword)).toContain('required');
+    expect(result.errors.map((error) => error.keyword)).toContain('additionalProperties');
   });
 
   it('refuses a name-shaped property nobody declared', () => {

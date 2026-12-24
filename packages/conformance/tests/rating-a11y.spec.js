@@ -203,7 +203,6 @@ const DISTINCT_SURFACE_FLOOR = 2;
  * without them validates against a schema nobody ships.
  */
 const SCALE = {
-  itemId: 'course-satisfaction',
   prompt:
     'How strongly do you **agree** that this course met your expectations?\n\n' +
     '```\nconst answer = 42;\n```\n',
@@ -226,7 +225,6 @@ const SCALE = {
  * one of them.
  */
 const ONE_POINT = {
-  itemId: 'course-satisfaction',
   prompt: 'How strongly do you agree that this course met your expectations?',
   points: [{ id: 'only', label: 'Only point' }],
 };

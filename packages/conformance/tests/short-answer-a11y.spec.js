@@ -254,7 +254,6 @@ const DISTINCT_SURFACE_FLOOR = 3;
  * against a schema nobody ships — which is what `UNPUBLISHABLE` below is for.
  */
 const QUESTION = {
-  itemId: 'photosynthesis-summary',
   prompt:
     'In **one sentence**, say what photosynthesis produces.\n\n' +
     'The reaction is summarised as:\n\n' +
@@ -273,7 +272,7 @@ const QUESTION = {
  * is sharper than on any of the other three: a field beside a notice is a field a learner will
  * type into, and what they typed would be recorded against a question nobody published.
  */
-const UNPUBLISHABLE = { itemId: 'photosynthesis-summary' };
+const UNPUBLISHABLE = {};
 
 /**
  * The answer the recorded-document cases submit.

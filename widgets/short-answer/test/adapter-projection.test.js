@@ -67,10 +67,10 @@ const ELEMENT_CODE = ELEMENT_SOURCE.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceA
 /**
  * The item the widget reports against.
  *
- * Taken from `test/browser/fixture.js`'s `questionConfig` rather than invented, so the payload
- * driven through the adapter here is the payload the element actually produces there.
+ * The fixed identifier in `src/index.js`, so the payload driven through the adapter here is
+ * the payload the element actually produces.
  */
-const ITEM_ID = 'water-boiling-point';
+const ITEM_ID = 'question';
 const CONTENT_INSTANCE = 'instance-1';
 
 /**

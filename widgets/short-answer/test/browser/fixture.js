@@ -281,16 +281,11 @@ export async function answer(element, text) {
  * assertions about the learner's answer NOT being parsed. The two paths are only
  * distinguishable if one of them visibly is a parser.
  *
- * `itemId` IS REQUIRED BY THE PUBLISHED SCHEMA AND IS NOT DECORATION. It is what the telemetry
- * payload's `itemId` is taken from, so a fixture without it is a question no author could have
- * published and every assertion built on it is an assertion about content that cannot exist.
- *
  * @param {object} [overrides]
  * @returns {object}
  */
 export function questionConfig(overrides = {}) {
   return {
-    itemId: 'water-boiling-point',
     prompt: 'In your own words, why does water boil at a **lower** temperature at altitude?',
     ...overrides,
   };

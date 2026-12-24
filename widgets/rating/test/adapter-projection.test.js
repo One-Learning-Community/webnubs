@@ -53,10 +53,11 @@ const ELEMENT_CODE = ELEMENT_SOURCE.replaceAll(/\/\*[\s\S]*?\*\//g, '').replaceA
 /**
  * The item the widget reports against, and the point a learner picked.
  *
- * Both are taken from `test/browser/fixture.js`'s shapes rather than invented, so the payload
- * driven through the adapter here is the payload the element actually produces there.
+ * The item is the fixed identifier in `src/index.js`; the point is taken from
+ * `test/browser/fixture.js`'s shapes rather than invented, so the payload driven through the
+ * adapter here is the payload the element actually produces there.
  */
-const ITEM_ID = 'course-satisfaction';
+const ITEM_ID = 'question';
 const CHOSEN_POINT = 'agree';
 const CONTENT_INSTANCE = 'instance-1';
 

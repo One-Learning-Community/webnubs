@@ -160,7 +160,9 @@ describe('the image-hotspots project and the root browser list carry one identic
     // which case every file under `test/browser/` is excluded from `node` and included in
     // nothing — the second half of the silent failure, and the half the two arrays cannot
     // see. Asserted as raw text for the same reason the arrays are read as source.
-    expect(readFileSync(ROOT_CONFIG, 'utf8')).toContain("'./widgets/image-hotspots/vitest.config.ts'");
+    expect(readFileSync(ROOT_CONFIG, 'utf8')).toContain(
+      "'./widgets/image-hotspots/vitest.config.ts'",
+    );
   });
 });
 

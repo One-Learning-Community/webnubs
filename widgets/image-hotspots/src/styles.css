@@ -6,6 +6,12 @@
  * preference query here (A11Y-012): reduced motion and contrast arrive as pushed properties and
  * widget-base's preference stylesheet turns them into custom-property values on the root.
  * `widgets/rating/src/styles.css` carries the long form of both arguments.
+ *
+ * POSITIONS ARE PHYSICAL (`left`, `top`), ON PURPOSE. A region's `x` is measured from the image's
+ * left edge in every language: an image does not mirror when the text around it does.
+ *
+ * NOTHING HERE KNOWS THE IMAGE'S COLOURS. A marker or an outline has to show on any picture, so
+ * each carries its own light halo and dark edge and never relies on the pixels behind it.
  */
 :host {
   display: block;
@@ -35,6 +41,262 @@
 .root *::before,
 .root *::after {
   box-sizing: inherit;
+}
+
+/* The image and the layer of regions over it. The stage is exactly the image's box. */
+.stage {
+  position: relative;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+.image {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.dim,
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.dim {
+  background-color: var(--wn-hotspot-dim, rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+/* A region's button. Reset first, then drawn per look. Where it sits on the image (left, top,
+   and for a box its size and corner radius) is written per region by `index.js`. */
+.region {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.region:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+  z-index: 2;
+}
+
+.region[aria-expanded='true'] {
+  z-index: 1;
+}
+
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125em;
+  min-inline-size: 1.75em;
+  block-size: 1.75em;
+  padding-inline: 0.375em;
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+  line-height: 1;
+  color: var(--wn-on-accent, #ffffff);
+  background-color: var(--wn-accent, #154a9e);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 2px var(--wn-surface, #ffffff),
+    0 0 0 3px var(--wn-fg, #16191d);
+  transition: background-color var(--wn-motion-duration, 120ms);
+}
+
+.region:hover .marker,
+.region[aria-expanded='true'] .marker {
+  background-color: var(--wn-fg, #16191d);
+}
+
+.marker .wn-icon {
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+/* The title is part of the button's name everywhere and visible only in the list. */
+.region-title,
+.separator {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Targets: a round target centred on the region, kept inside the image at its edges. */
+[data-look='targets'] .layer .region {
+  inline-size: var(--wn-target-min, 44px);
+  block-size: var(--wn-target-min, 44px);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Boxes and spotlight: the button is the box, with its number in the corner. */
+[data-look='boxes'] .layer .region,
+[data-look='spotlight'] .layer .region {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
+[data-look='boxes'] .layer .region {
+  border: 2px solid var(--wn-accent, #154a9e);
+  box-shadow:
+    0 0 0 2px var(--wn-surface, #ffffff),
+    inset 0 0 0 2px var(--wn-surface, #ffffff);
+}
+
+[data-look='boxes'] .layer .region:hover,
+[data-look='boxes'] .layer .region[aria-expanded='true'] {
+  border-width: 4px;
+}
+
+[data-look='spotlight'] .layer .region {
+  outline: 2px solid var(--wn-surface, #ffffff);
+}
+
+[data-look='spotlight'] .layer .region:hover,
+[data-look='spotlight'] .layer .region[aria-expanded='true'] {
+  outline-width: 4px;
+}
+
+[data-look='spotlight'] .layer .region:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  box-shadow: 0 0 0 calc(var(--wn-focus-ring-width, 2px) + var(--wn-focus-ring-offset, 2px))
+    var(--wn-surface, #ffffff);
+}
+
+.window {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-repeat: no-repeat;
+}
+
+[data-look='boxes'] .layer .marker,
+[data-look='spotlight'] .layer .marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-35%, -35%);
+}
+
+/* What opens. On the image it is placed beside its region and kept inside the image's box. */
+.popover {
+  padding: var(--wn-space-md, 16px);
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 8px);
+  overflow-wrap: anywhere;
+}
+
+/* Its left, width, top or bottom and greatest height are written per region by `index.js`. */
+.layer .popover {
+  position: absolute;
+  z-index: 3;
+  overflow-y: auto;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+.popover:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+}
+
+.popover--flow {
+  margin-block-start: var(--wn-space-sm, 8px);
+}
+
+.popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wn-space-sm, 8px);
+}
+
+.popover-title {
+  margin: 0;
+  font-size: var(--wn-font-size-heading, 20px);
+  font-weight: var(--wn-font-weight-heading, 600);
+  line-height: var(--wn-line-height-heading, 1.2);
+}
+
+.popover-close {
+  flex: none;
+}
+
+.popover-text {
+  margin-block-start: var(--wn-space-sm, 8px);
+}
+
+.popover-text > :first-child {
+  margin-block-start: 0;
+}
+
+.popover-text > :last-child {
+  margin-block-end: 0;
+}
+
+.wn-md__pre {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--wn-space-sm, 8px);
+  background-color: var(--wn-surface-panel, #f1f3f5);
+}
+
+/* The image did not load: the same buttons as a list, with their titles showing. */
+.image-unavailable {
+  margin-block: 0 var(--wn-space-md, 16px);
+  padding: var(--wn-space-md, 16px);
+  background-color: var(--wn-surface-panel, #f1f3f5);
+  border: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wn-space-sm, 8px);
+}
+
+.list .region {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wn-space-sm, 8px);
+  min-block-size: var(--wn-target-min, 44px);
+  padding-inline: var(--wn-space-xs, 4px) var(--wn-space-sm, 8px);
+  text-align: start;
+}
+
+.list .region-title {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.list .marker {
+  flex: none;
+  margin: 3px;
+}
+
+.list .popover {
+  align-self: stretch;
+  margin-block-start: 0;
 }
 
 .notice {

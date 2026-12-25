@@ -6,11 +6,19 @@ import {
   MIN_SIZE,
   centreOf,
   clampPlacement,
+  popoverSide,
   readPlacement,
   spotlightBackground,
 } from '../src/geometry.js';
 
-const box = (overrides = {}) => ({ x: 10, y: 20, width: 30, height: 40, rounding: 5, ...overrides });
+const box = (overrides = {}) => ({
+  x: 10,
+  y: 20,
+  width: 30,
+  height: 40,
+  rounding: 5,
+  ...overrides,
+});
 
 describe('readPlacement', () => {
   it('returns the five numbers of a stored box', () => {
@@ -23,18 +31,20 @@ describe('readPlacement', () => {
   });
 
   it('accepts a box that fills the image', () => {
-    expect(readPlacement(box({ x: 0, y: 0, width: 100, height: 100, rounding: 50 }))).not.toBeNull();
+    expect(
+      readPlacement(box({ x: 0, y: 0, width: 100, height: 100, rounding: 50 })),
+    ).not.toBeNull();
   });
 
   const refused = {
-    'nothing': undefined,
-    'null': null,
+    nothing: undefined,
+    null: null,
     'a string': '10,20,30,40',
     'a list': [10, 20, 30, 40, 0],
     'a missing number': { x: 10, y: 20, width: 30, height: 40 },
     'a number written as text': box({ x: '10' }),
     'not a number': box({ y: Number.NaN }),
-    'infinity': box({ width: Infinity }),
+    infinity: box({ width: Infinity }),
     'no width': box({ width: 0 }),
     'a negative height': box({ height: -5 }),
     'a corner outside the image': box({ x: 101 }),
@@ -68,8 +78,14 @@ describe('clampPlacement', () => {
   });
 
   it('never makes a box smaller than the minimum or larger than the image', () => {
-    expect(clampPlacement(box({ width: 0, height: -3 }))).toMatchObject({ width: MIN_SIZE, height: MIN_SIZE });
-    expect(clampPlacement(box({ x: 0, y: 0, width: 250, height: 100.5 }))).toMatchObject({ width: 100, height: 100 });
+    expect(clampPlacement(box({ width: 0, height: -3 }))).toMatchObject({
+      width: MIN_SIZE,
+      height: MIN_SIZE,
+    });
+    expect(clampPlacement(box({ x: 0, y: 0, width: 250, height: 100.5 }))).toMatchObject({
+      width: 100,
+      height: 100,
+    });
   });
 
   it('keeps rounding between none and a circle', () => {
@@ -78,11 +94,20 @@ describe('clampPlacement', () => {
   });
 
   it('rounds to two decimals', () => {
-    expect(clampPlacement(box({ x: 10.123456, width: 33.335 }))).toMatchObject({ x: 10.12, width: 33.34 });
+    expect(clampPlacement(box({ x: 10.123456, width: 33.335 }))).toMatchObject({
+      x: 10.12,
+      width: 33.34,
+    });
   });
 
   it('turns anything that is not a number into the nearest legal value', () => {
-    const result = clampPlacement({ x: 'a', y: undefined, width: Number.NaN, height: null, rounding: Infinity });
+    const result = clampPlacement({
+      x: 'a',
+      y: undefined,
+      width: Number.NaN,
+      height: null,
+      rounding: Infinity,
+    });
     expect(readPlacement(result)).toEqual(result);
   });
 
@@ -103,7 +128,10 @@ describe('centreOf', () => {
 describe('spotlightBackground', () => {
   it('sizes the background so the whole image is as large as the image', () => {
     // A box a quarter of the image wide needs a background four times its own width.
-    expect(spotlightBackground(box({ width: 25, height: 50 }))).toMatchObject({ sizeX: 400, sizeY: 200 });
+    expect(spotlightBackground(box({ width: 25, height: 50 }))).toMatchObject({
+      sizeX: 400,
+      sizeY: 200,
+    });
   });
 
   it('positions the background so the part under the box shows', () => {
@@ -120,5 +148,22 @@ describe('spotlightBackground', () => {
       posX: 0,
       posY: 0,
     });
+  });
+});
+
+describe('popoverSide', () => {
+  it('opens below a region in the top half and above one in the bottom half', () => {
+    expect(popoverSide(10, 30)).toBe('below');
+    expect(popoverSide(70, 90)).toBe('above');
+  });
+
+  it('opens below when both sides have the same room', () => {
+    expect(popoverSide(50, 50)).toBe('below');
+  });
+
+  it('gives up on the image when there is too little room on either side', () => {
+    expect(popoverSide(5, 95)).toBe('panel');
+    expect(popoverSide(29, 71)).toBe('panel');
+    expect(popoverSide(30, 71)).toBe('above');
   });
 });

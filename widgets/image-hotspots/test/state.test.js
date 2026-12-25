@@ -23,12 +23,15 @@ describe('decodeState', () => {
   });
 
   it('drops anything that is not a whole, non-negative number', () => {
-    expect(decodeState({ v: 1, o: [1, -1, 1.5, '2', null, 1] }, 5)).toEqual({ discarded: false, opened: [1] });
+    expect(decodeState({ v: 1, o: [1, -1, 1.5, '2', null, 1] }, 5)).toEqual({
+      discarded: false,
+      opened: [1],
+    });
   });
 
   const refused = {
     'nothing stored': undefined,
-    'null': null,
+    null: null,
     'a string': 'opened',
     'a list': [0, 1],
     'another version': { v: 2, o: [0] },

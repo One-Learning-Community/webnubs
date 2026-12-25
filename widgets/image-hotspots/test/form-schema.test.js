@@ -17,7 +17,14 @@ const ENVELOPE = Object.freeze({
   metadata: { title: 'A diagram', assets: [{ source: IMAGE, attribution: 'Drawn for the test' }] },
 });
 
-const placement = (overrides = {}) => ({ x: 10, y: 20, width: 30, height: 15, rounding: 0, ...overrides });
+const placement = (overrides = {}) => ({
+  x: 10,
+  y: 20,
+  width: 30,
+  height: 15,
+  rounding: 0,
+  ...overrides,
+});
 const region = (overrides = {}) => ({ title: 'Left atrium', placement: placement(), ...overrides });
 const config = (overrides = {}) => ({
   image: IMAGE,
@@ -72,7 +79,10 @@ describe('the image hotspots form schema', () => {
   });
 
   it('offers images only for the image field', () => {
-    expect(schema.properties.image['x-grout']).toMatchObject({ field: 'asset-ref', accept: ['image/*'] });
+    expect(schema.properties.image['x-grout']).toMatchObject({
+      field: 'asset-ref',
+      accept: ['image/*'],
+    });
   });
 
   it('has catalog text for every label and description it names', () => {
@@ -100,15 +110,31 @@ describe('the image hotspots form schema', () => {
       'a region without a title': config({ regions: [without(region(), 'title')] }),
       'a region with an empty title': config({ regions: [region({ title: '' })] }),
       'a region without a placement': config({ regions: [without(region(), 'placement')] }),
-      'a placement missing a number': config({ regions: [region({ placement: without(placement(), 'rounding') })] }),
+      'a placement missing a number': config({
+        regions: [region({ placement: without(placement(), 'rounding') })],
+      }),
       'a box with no width': config({ regions: [region({ placement: placement({ width: 0 }) })] }),
-      'a box with no height': config({ regions: [region({ placement: placement({ height: 0 }) })] }),
-      'a box wider than the image': config({ regions: [region({ placement: placement({ width: 101 }) })] }),
-      'a corner left of the image': config({ regions: [region({ placement: placement({ x: -1 }) })] }),
-      'a corner below the image': config({ regions: [region({ placement: placement({ y: 101 }) })] }),
-      'rounding past a circle': config({ regions: [region({ placement: placement({ rounding: 51 }) })] }),
-      'a number written as text': config({ regions: [region({ placement: placement({ x: '10' }) })] }),
-      'an extra property on a placement': config({ regions: [region({ placement: { ...placement(), id: 'a' } })] }),
+      'a box with no height': config({
+        regions: [region({ placement: placement({ height: 0 }) })],
+      }),
+      'a box wider than the image': config({
+        regions: [region({ placement: placement({ width: 101 }) })],
+      }),
+      'a corner left of the image': config({
+        regions: [region({ placement: placement({ x: -1 }) })],
+      }),
+      'a corner below the image': config({
+        regions: [region({ placement: placement({ y: 101 }) })],
+      }),
+      'rounding past a circle': config({
+        regions: [region({ placement: placement({ rounding: 51 }) })],
+      }),
+      'a number written as text': config({
+        regions: [region({ placement: placement({ x: '10' }) })],
+      }),
+      'an extra property on a placement': config({
+        regions: [region({ placement: { ...placement(), id: 'a' } })],
+      }),
       'an extra property on a region': config({ regions: [region({ id: 'a' })] }),
       'an extra property on the image': config({ caption: 'x' }),
     };

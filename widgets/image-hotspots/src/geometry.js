@@ -1,8 +1,9 @@
 // Placement geometry, shared by the widget and by the editor's placement control.
 //
 // A placement is a box in percentages of the image: `x`, `y` its top-left corner, `width` and
-// `height` its size, `rounding` its corner radius as a percentage of its shorter side (50 is a
-// circle or an oval). Percentages hold at any rendered size.
+// `height` its size, `rounding` its corner radius as a percentage of its own width and
+// height, as CSS reads a border-radius percentage (50 is a circle on a square box, an oval on
+// any other). Percentages hold at any rendered size.
 //
 // THIS MODULE IMPORTS NOTHING. The authoring bundle includes it, and that bundle may import no
 // host-provided module.
@@ -15,7 +16,8 @@ const MEMBERS = Object.freeze(['x', 'y', 'width', 'height', 'rounding']);
 const own = (object, key) => (Object.hasOwn(object, key) ? object[key] : undefined);
 const between = (value, low, high) => Math.min(high, Math.max(low, value));
 const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
-const finite = (value, fallback) => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
+const finite = (value, fallback) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
 /**
  * A stored placement as five numbers, or `null` when it is not one the schema accepts. A copy:
@@ -78,4 +80,22 @@ export function spotlightBackground(placement) {
     posX: width >= 100 ? 0 : (x / (100 - width)) * 100,
     posY: height >= 100 ? 0 : (y / (100 - height)) * 100,
   };
+}
+
+/** Below this share of the image's height there is no room to open a region beside it. */
+const MIN_ROOM = 30;
+
+/**
+ * Which side of a region its popover opens on, from the region's top and bottom edges in
+ * percent: the side with more room, or `'panel'` (below the image) when neither has enough.
+ *
+ * @param {number} top
+ * @param {number} bottom
+ * @returns {'below' | 'above' | 'panel'}
+ */
+export function popoverSide(top, bottom) {
+  const above = top;
+  const below = 100 - bottom;
+  if (Math.max(above, below) < MIN_ROOM) return 'panel';
+  return below >= above ? 'below' : 'above';
 }

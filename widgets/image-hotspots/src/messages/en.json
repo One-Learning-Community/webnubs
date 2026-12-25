@@ -6,5 +6,12 @@
   "hotspots.diagnostic.discarded": "Stored learner state was discarded ({reason}). Every region is showing as not yet opened.",
   "hotspots.diagnostic.notSaved": "Learner state was not saved ({code}). What you opened is unaffected; only the saving of it failed.",
   "hotspots.check.empty": "Add at least one region for learners to open.",
-  "hotspots.check.invalid": "The regions are not a list, so they cannot be shown."
+  "hotspots.check.invalid": "The regions are not a list, so they cannot be shown.",
+  "hotspots.image.unavailable": "The image could not be shown. It shows: {alt}",
+  "hotspots.region.opened": "Opened",
+  "hotspots.popover.close": "Close",
+  "hotspots.announce.opened": "Opened {title}, {n} of {total}",
+  "hotspots.check.image": "The image needs an address that starts with https.",
+  "hotspots.check.alt": "Describe the image for learners who cannot see it.",
+  "hotspots.check.region": "This region needs a title and a box on the image."
 }

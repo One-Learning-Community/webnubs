@@ -6,6 +6,7 @@ use App\Http\Controllers\Grout\CompositionController;
 use App\Http\Controllers\Grout\WidgetTypeController;
 use App\Http\Controllers\Grout\OperatorController;
 use App\Http\Controllers\Grout\WidgetThemeController;
+use App\Http\Controllers\PlaceholderImageController;
 use App\Http\Middleware\AuthoringEnabled;
 use Illuminate\Support\Facades\Route;
 use WebNubs\Laravel\Delivery\Http\Middleware\PlayerPolicyHeader;
@@ -17,6 +18,14 @@ Route::middleware(PlayerPolicyHeader::class)->group(function () {
     Route::get('/content/{content}', [ContentController::class, 'show'])->name('content.show');
     Route::get('/operator/content/{content}', [OperatorController::class, 'show'])->name('operator.content');
 });
+
+// A test image this host draws itself (PlaceholderImageController): what the author page's
+// "Choose an asset" offers. Public, because learners load it too, and outside the web group:
+// the response is marked public and kept for a year, so it must carry no session cookie.
+Route::get('/placeholder/{width}x{height}', PlaceholderImageController::class)
+    ->where(['width' => '[0-9]{1,4}', 'height' => '[0-9]{1,4}'])
+    ->withoutMiddleware('web')
+    ->name('placeholder');
 
 // Two placements on one page, for the browser tests (tests/js/two-placements.browser.mjs): the
 // learner page's player component given two content ids. Local only, behind the authoring guard.

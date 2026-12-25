@@ -23,8 +23,11 @@
   is true, which by default means only when APP_ENV is <code>local</code>.
 </p>
 <p>
-  Asset picking is unavailable here. The asset field's pick control is disabled, and nothing on
-  this page grants <code>pickAsset</code>; an asset is referenced by typing its address.
+  This host has no media library. On an image field, <strong>Choose an asset</strong> offers a
+  placeholder image this host draws, at the size you give, and records its attribution. An image
+  address you type is refused unless the content already carries its attribution record, because
+  nothing here can say who made it. The placeholder is offered only when this page is served
+  over https.
 </p>
 <p>
   Save draft keeps your changes unpublished; learners see them only after Publish content.

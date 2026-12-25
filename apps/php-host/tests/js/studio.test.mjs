@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 
 import { discardContent, publishContent, saveContent } from '../../resources/studio/save.js';
 import { saveTheme } from '../../resources/studio/theme-save.js';
+import { placeholderAsset } from '../../resources/studio/placeholder.js';
 
 const TARGET = Object.freeze({ url: '/author/content/c/widgets/w', csrfToken: 'token-123' });
 
@@ -262,4 +263,46 @@ test('discardContent posts {} with the token, answers ok for a 200 {ok: true}, a
     throw new TypeError('Failed to fetch');
   };
   assert.deepEqual(await discardContent(rejecting, { url: '/d', csrfToken: 't' }), { ok: false, reason: 'transport', status: null });
+});
+
+// ── The placeholder image the author page's "Choose an asset" offers ──────────────────────────
+
+const PLACEHOLDER = Object.freeze({ url: 'https://host.test/placeholder', maxSide: 4000 });
+
+test('placeholderAsset: the address this host draws at, with the record that vouches for it', () => {
+  assert.deepEqual(placeholderAsset(PLACEHOLDER, 800, 600), {
+    source: 'https://host.test/placeholder/800x600',
+    title: 'Placeholder image, 800 by 600',
+    author: 'WebNubs contributors',
+    license: 'Apache-2.0',
+  });
+});
+
+test('placeholderAsset: a size typed as text is read as a whole number', () => {
+  assert.equal(placeholderAsset(PLACEHOLDER, '320', ' 200 ').source, 'https://host.test/placeholder/320x200');
+});
+
+test('placeholderAsset: nothing for a size this host will not draw', () => {
+  for (const [width, height] of [
+    [0, 600],
+    [800, 0],
+    [4001, 600],
+    [800, 4001],
+    [12.5, 600],
+    [-5, 600],
+    ['', 600],
+    ['abc', 600],
+    [NaN, 600],
+    [undefined, 600],
+    ['1e3', 600],
+    ['0800', 600],
+  ]) {
+    assert.equal(placeholderAsset(PLACEHOLDER, width, height), null, `${width} by ${height}`);
+  }
+  assert.notEqual(placeholderAsset(PLACEHOLDER, 4000, 1), null);
+});
+
+test('placeholderAsset: nothing when the host offers no placeholder', () => {
+  assert.equal(placeholderAsset(null, 800, 600), null);
+  assert.equal(placeholderAsset(undefined, 800, 600), null);
 });

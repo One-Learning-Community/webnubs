@@ -515,8 +515,17 @@ a learner will see. The host's own values are set on the Widgets page.
 - No multi-author concurrency: the last write wins. A save holds SQLite's write lock through its
   node checks (one structure check, and one content check per entry with a form schema). That is
   accepted for a local, unauthenticated surface.
-- No asset picker. The asset field's pick control is disabled, nothing on the page grants
-  `pickAsset`, and an asset is referenced by typing its address.
+- No media library. **Choose an asset** on an image field offers one thing: a placeholder image
+  this host draws, `/placeholder/{width}x{height}` (each side 1 to 4000), a grey box with its size
+  written on it. The page hands the editor the image's address with its attribution record
+  (`resources/studio/placeholder.js`), and the editor writes the record into the document's
+  `metadata.assets`, so content that uses it saves and publishes.
+- An image address an author types is refused unless the document already carries its record:
+  nothing here can say who made it. The pages' policy takes images from this host only, so an
+  address at an outside placeholder service would not load in any case.
+- The placeholder is offered only when the page is served over https (as on a `.test` site),
+  because an image field accepts no other scheme. Under `php artisan serve` the pick control
+  stays disabled.
 - No custom fields beyond the empty tag set every sample installs.
 - No override catalog (FORM-035).
 - No import or export, and no delete-content operation.

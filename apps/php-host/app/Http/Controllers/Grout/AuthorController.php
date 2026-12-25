@@ -10,6 +10,7 @@ use App\Grout\Authoring\WidgetName;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PlaceholderImageController;
 use App\Models\ContentInstance;
 use Database\Seeders\ConformanceContentSeeder;
 use Illuminate\Contracts\View\View;
@@ -106,6 +107,11 @@ class AuthorController extends Controller
                 'hasDraft' => $content->hasDraft(),
                 'widgetTypeUrl' => route('author.widget-type'),
                 'contentUrl' => route('content.show', $content),
+                // What "Choose an asset" offers: this host's own placeholder image. Only where its
+                // address is https, because an image field accepts no other (FORM-024).
+                'placeholder' => request()->isSecure()
+                    ? ['url' => url('/placeholder'), 'maxSide' => PlaceholderImageController::MAX_SIDE]
+                    : null,
             ],
         ]);
     }

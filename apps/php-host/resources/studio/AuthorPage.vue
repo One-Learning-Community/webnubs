@@ -8,6 +8,7 @@
 import { defineComponent, nextTick, ref } from 'vue';
 import WebNubsEditor from '@webnubs/editor';
 import '@webnubs/editor/style.css';
+import { placeholderAsset } from './placeholder.js';
 import { discardContent, publishContent, saveContent } from './save.js';
 
 function hostSentence(outcome) {
@@ -51,6 +52,47 @@ export default defineComponent({
       if (!response.ok) throw new Error(`the widget could not be loaded (HTTP ${response.status})`);
       return response.json();
     };
+
+    // "Choose an asset" on this host offers one thing: its own placeholder image, at a size the
+    // author gives. The editor records the attribution that comes back with it.
+    const chooser = ref(null);
+    const size = ref({ width: '800', height: '600' });
+    const sizeProblem = ref(false);
+    let settle = null;
+
+    const pickAsset =
+      data.placeholder === null || data.placeholder === undefined
+        ? null
+        : (request) => {
+            // Nothing here is audio, video or a document.
+            if (request?.kind !== 'image' && request?.kind !== null && request?.kind !== undefined) {
+              return Promise.resolve({ outcome: 'cancelled' });
+            }
+            settle?.({ outcome: 'cancelled' });
+            sizeProblem.value = false;
+            chooser.value.showModal();
+            return new Promise((resolve) => {
+              settle = resolve;
+            });
+          };
+
+    function answer(result) {
+      const resolve = settle;
+      settle = null;
+      if (chooser.value?.open) chooser.value.close();
+      resolve?.(result);
+    }
+
+    function choose() {
+      const asset = placeholderAsset(data.placeholder, size.value.width, size.value.height);
+      if (asset === null) {
+        sizeProblem.value = true;
+        return;
+      }
+      answer({ outcome: 'chosen', source: asset.source, asset });
+    }
+
+    const cancelChoice = () => answer({ outcome: 'cancelled' });
 
     async function save(thenPublish) {
       if (busy) return;
@@ -134,6 +176,12 @@ export default defineComponent({
       discardControl,
       confirmControl,
       loadWidget,
+      chooser,
+      size,
+      sizeProblem,
+      pickAsset,
+      choose,
+      cancelChoice,
       save,
       askDiscard,
       keepDraft,
@@ -150,6 +198,7 @@ export default defineComponent({
       :content="data.content"
       :widget-types="data.widgetTypes"
       :load-widget="loadWidget"
+      :pick-asset="pickAsset"
       :locale="data.locale"
       :preview="data.preview"
       :problems="problems"
@@ -173,10 +222,97 @@ export default defineComponent({
         </div>
       </template>
     </WebNubsEditor>
+    <dialog
+      v-if="data.placeholder"
+      ref="chooser"
+      class="grout-author__chooser"
+      aria-labelledby="grout-chooser-title"
+      @close="cancelChoice"
+    >
+      <form method="dialog" @submit.prevent="choose">
+        <h2 id="grout-chooser-title">Use a placeholder image</h2>
+        <p>
+          This host has no media library. It can draw a grey box of the size you give, with the size
+          written on it, and record that the host made it.
+        </p>
+        <div class="grout-author__sizes">
+          <label>
+            Width in pixels
+            <input v-model="size.width" type="number" min="1" :max="data.placeholder.maxSide" step="1" required />
+          </label>
+          <label>
+            Height in pixels
+            <input v-model="size.height" type="number" min="1" :max="data.placeholder.maxSide" step="1" required />
+          </label>
+        </div>
+        <p v-if="sizeProblem" class="grout-author__size-problem" role="alert">
+          Each side must be a whole number from 1 to {{ data.placeholder.maxSide }}.
+        </p>
+        <div class="grout-author__chooser-actions">
+          <button type="submit" class="grout-author__choice grout-author__choice--use">Use this image</button>
+          <button type="button" class="grout-author__choice" @click="cancelChoice">Cancel</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 </template>
 
 <style>
+.grout-author__chooser {
+  max-inline-size: 28rem;
+  padding: var(--wn-space-lg, 1.5rem);
+  border: 1px solid CanvasText;
+}
+
+.grout-author__chooser h2 {
+  margin-block-start: 0;
+}
+
+.grout-author__sizes,
+.grout-author__chooser-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-md, 1rem);
+}
+
+.grout-author__sizes label {
+  display: grid;
+  gap: var(--wn-space-xs, 0.25rem);
+}
+
+.grout-author__sizes input {
+  inline-size: 8rem;
+  min-block-size: 2.75rem;
+  font: inherit;
+}
+
+.grout-author__chooser-actions {
+  margin-block-start: var(--wn-space-md, 1rem);
+}
+
+/* The dialog sits outside the editor, so the editor's button styles do not reach it. */
+.grout-author__choice {
+  min-block-size: 2.75rem;
+  padding-inline: var(--wn-space-md, 1rem);
+  border: 1px solid #4a5560;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #1a1f24;
+  font: inherit;
+  cursor: pointer;
+}
+
+.grout-author__choice--use {
+  border-color: #1f5fbf;
+  background: #1f5fbf;
+  color: #fff;
+  font-weight: 600;
+}
+
+.grout-author__size-problem {
+  color: #a3261d;
+}
+
 .grout-author__confirm {
   display: flex;
   margin-block-start: var(--wn-space-sm, 0.5rem);

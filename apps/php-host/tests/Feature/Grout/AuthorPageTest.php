@@ -119,7 +119,7 @@ class AuthorPageTest extends TestCase
 
         $text = preg_replace('/\s+/', ' ', strip_tags($html));
         $this->assertStringContainsString('unauthenticated local authoring surface', $text);
-        $this->assertStringContainsString('Asset picking is unavailable', $text);
+        $this->assertStringContainsString('This host has no media library', $text);
     }
 
     #[Test]
@@ -148,11 +148,21 @@ class AuthorPageTest extends TestCase
     // The data block --------------------------------------------------------------------------
 
     #[Test]
+    public function the_page_offers_this_hosts_placeholder_image_only_where_its_address_is_https(): void
+    {
+        // An image address must be https (FORM-024), so over http there is nothing to offer.
+        $this->assertNull($this->authorData($this->get('/author/content/unit-review')->assertOk()->getContent())->placeholder);
+
+        $secure = $this->authorData($this->get('https://localhost/author/content/unit-review')->assertOk()->getContent());
+        $this->assertEquals((object) ['url' => 'https://localhost/placeholder', 'maxSide' => 4000], $secure->placeholder);
+    }
+
+    #[Test]
     public function the_data_block_carries_the_whole_authoring_copy_the_widget_types_the_preview_and_the_urls(): void
     {
         $data = $this->authorData($this->get('/author/content/unit-review')->assertOk()->getContent());
 
-        $this->assertSame(['title', 'content', 'widgetTypes', 'locale', 'preview', 'save', 'publish', 'discard', 'hasDraft', 'widgetTypeUrl', 'contentUrl'], array_keys(get_object_vars($data)));
+        $this->assertSame(['title', 'content', 'widgetTypes', 'locale', 'preview', 'save', 'publish', 'discard', 'hasDraft', 'widgetTypeUrl', 'contentUrl', 'placeholder'], array_keys(get_object_vars($data)));
         $this->assertSame('Unit review', $data->title);
         $this->assertSame(['widgets'], array_keys(get_object_vars($data->content)));
         // The stored entries, each module stored as a bare path pinned to the installed version's {url, integrity}.

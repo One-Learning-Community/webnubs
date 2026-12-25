@@ -10,6 +10,7 @@ import {
   press,
   recordingHost,
   regionButtons,
+  settle,
 } from './fixture.js';
 
 let host;
@@ -47,6 +48,21 @@ describe('the keyboard', () => {
     await press(element, close, 'Escape');
     expect(popover(element)).toBeNull();
     expect(element.renderRoot.activeElement).toBe(regionButtons(element)[1]);
+  });
+
+  it('keeps focus in what opened when it moves from beside its region to below the image', async () => {
+    const element = track(await mount(boatConfig()));
+    await open(element, 0);
+    popover(element).querySelector('button').focus();
+    expect(popover(element).contains(element.renderRoot.activeElement)).toBe(true);
+    // Narrow the box it sits in, as a zoom or a turned phone would.
+    element.parentElement.style.inlineSize = '320px';
+    for (let turn = 0; turn < 3; turn += 1) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await settle(element);
+    }
+    expect(popover(element).classList.contains('popover--panel')).toBe(true);
+    expect(popover(element).contains(element.renderRoot.activeElement)).toBe(true);
   });
 
   it('does nothing on Escape when nothing is open', async () => {

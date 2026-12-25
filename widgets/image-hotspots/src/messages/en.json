@@ -1,5 +1,5 @@
 {
-  "hotspots.error.heading": "This image could not be loaded",
+  "hotspots.error.heading": "This activity could not be shown",
   "hotspots.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "hotspots.empty.heading": "This image has nothing to open",
   "hotspots.empty.body": "The image was published without any regions, so there is nothing to show. Ask whoever published this content to correct it.",

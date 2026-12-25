@@ -1,7 +1,7 @@
 // Drawing, moving and resizing a region with a pointer.
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { box, drag, frames, legal, mountField } from './placement-fixture.js';
+import { at, box, drag, fire, frames, legal, mountField } from './placement-fixture.js';
 
 const mounted = [];
 const mount = async (options) => {
@@ -51,6 +51,17 @@ describe('drawing a region', () => {
     const { root, reported } = await mount({ value: undefined });
     await drag(root, root.querySelector('.canvas'), [80, 80], [130, 140]);
     near(reported[0], { x: 80, y: 80, width: 20, height: 20 });
+  });
+
+  it('keeps the box that is there until a new one starts to take shape', async () => {
+    const { root } = await mount({ value: box() });
+    const before = root.querySelector('.box');
+    fire(root.querySelector('.canvas'), 'pointerdown', at(root, 80, 80));
+    fire(root.querySelector('.canvas'), 'pointermove', at(root, 80.2, 80.2));
+    await frames(1);
+    expect(root.querySelector('.box')).toBe(before);
+    fire(root.querySelector('.canvas'), 'pointerup', at(root, 80, 80));
+    await frames(1);
   });
 
   it('shows the box while it is being drawn, before anything is reported', async () => {
@@ -140,5 +151,39 @@ describe('resizing a region', () => {
     await drag(root, root.querySelector('.handle[data-corner="se"]'), [50, 60], [20, 20]);
     expect(legal(reported[0])).toBe(true);
     expect(reported[0].width).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('a gesture that is interrupted', () => {
+  it('ends the drag when the pointer is taken away', async () => {
+    const { root, reported } = await mount({ value: box() });
+    const canvas = root.querySelector('.canvas');
+    fire(root.querySelector('.box'), 'pointerdown', at(root, 30, 30));
+    fire(canvas, 'pointermove', at(root, 50, 50));
+    canvas.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 7 }));
+    fire(canvas, 'pointermove', at(root, 70, 70));
+    fire(canvas, 'pointerup', at(root, 70, 70));
+    await frames(1);
+    expect(reported).toEqual([]);
+    const frame = canvas.getBoundingClientRect();
+    expect(root.querySelector('.box').getBoundingClientRect().left - frame.left).toBeCloseTo(
+      frame.width * 0.2,
+      0,
+    );
+  });
+
+  it('ignores a second pointer while one is dragging', async () => {
+    const { root, reported } = await mount({ value: box() });
+    const canvas = root.querySelector('.canvas');
+    fire(root.querySelector('.box'), 'pointerdown', at(root, 30, 30));
+    fire(canvas, 'pointerdown', at(root, 80, 80), 9);
+    fire(canvas, 'pointermove', at(root, 90, 90), 9);
+    fire(canvas, 'pointerup', at(root, 90, 90), 9);
+    fire(canvas, 'pointermove', at(root, 40, 35));
+    fire(canvas, 'pointerup', at(root, 40, 35));
+    await frames(1);
+    expect(reported).toHaveLength(1);
+    expect(reported[0].x).toBeCloseTo(30, 0);
+    expect(reported[0].y).toBeCloseTo(25, 0);
   });
 });

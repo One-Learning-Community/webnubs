@@ -1,10 +1,12 @@
 // The image, its regions and what opens: the targets look.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  MISSING_IMAGE,
   all,
   boatConfig,
   cornersConfig,
+  imageSettled,
   inside,
   mount,
   one,
@@ -152,6 +154,63 @@ describe('opening a region', () => {
   });
 });
 
+describe('content pushed again', () => {
+  it('keeps the open region open when the same content is pushed again', async () => {
+    const element = track(await mount(boatConfig()));
+    await open(element, 1);
+    const close = one(element, '[part~="popover"] button');
+    close.focus();
+    element.config = boatConfig();
+    await settle(element);
+    expect(one(element, '[part~="popover-title"]').textContent.trim()).toBe('Jib');
+    expect(element.renderRoot.activeElement).toBe(one(element, '[part~="popover"] button'));
+  });
+
+  it('closes what is open when the regions change', async () => {
+    const element = track(await mount(boatConfig()));
+    await open(element, 1);
+    const next = boatConfig();
+    next.regions.shift();
+    element.config = next;
+    await settle(element);
+    expect(popover(element)).toBeNull();
+  });
+
+  it('does not ask for a failed image again when the same content is pushed again', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const element = track(await mount(boatConfig({ image: MISSING_IMAGE })));
+      expect(one(element, 'img')).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+      element.config = boatConfig({ image: MISSING_IMAGE });
+      // Long enough for a second request to fail and be reported, had one been made.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await settle(element);
+      expect(one(element, 'img')).toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('tries again when the image address changes', async () => {
+    const element = track(await mount(boatConfig({ image: MISSING_IMAGE })));
+    element.config = boatConfig();
+    await settle(element);
+    await imageSettled(element);
+    expect(one(element, 'img').naturalWidth).toBeGreaterThan(0);
+  });
+});
+
+describe('a region that runs past the image', () => {
+  it('is drawn pulled back inside it', async () => {
+    const config = boatConfig({ look: 'boxes' });
+    config.regions[0].placement = { x: 90, y: 80, width: 50, height: 60, rounding: 0 };
+    const element = track(await mount(config));
+    expect(inside(regionButtons(element)[0], one(element, '[part~="image"]'))).toBe(true);
+  });
+});
+
 describe('where what opened sits', () => {
   it('stays inside the widget for a region in each corner', async () => {
     const element = track(await mount(cornersConfig()));
@@ -164,6 +223,41 @@ describe('where what opened sits', () => {
   it('keeps every target inside the widget for a region in each corner', async () => {
     const element = track(await mount(cornersConfig()));
     for (const button of regionButtons(element)) expect(inside(button, element)).toBe(true);
+  });
+
+  for (const look of ['targets', 'boxes', 'spotlight']) {
+    it(`does not cover a region in any corner, at a small size (${look})`, async () => {
+      const element = track(await mount(cornersConfig({ look }), { width: 500 }));
+      for (let index = 0; index < 4; index += 1) {
+        await open(element, index);
+        const button = regionButtons(element)[index].getBoundingClientRect();
+        const opened = popover(element).getBoundingClientRect();
+        const apart = opened.top >= button.bottom - 1 || opened.bottom <= button.top + 1;
+        expect(apart, `region ${index + 1}`).toBe(true);
+        expect(inside(popover(element), element), `region ${index + 1}`).toBe(true);
+      }
+    });
+
+    it(`keeps every number badge inside the widget for a region in each corner (${look})`, async () => {
+      const element = track(await mount(cornersConfig({ look })));
+      for (const marker of all(element, '[part~="marker"]'))
+        expect(inside(marker, element)).toBe(true);
+    });
+  }
+
+  it('opens below the image when the image is too short to open beside a region', async () => {
+    const element = track(await mount(boatConfig(), { width: 800 }));
+    // A short picture: the same drawing held to 150 pixels high.
+    const image = one(element, '[part~="image"]');
+    image.style.setProperty('height', '150px');
+    image.style.setProperty('width', '700px');
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    await settle(element);
+    await open(element, 0);
+    expect(popover(element).getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      image.getBoundingClientRect().bottom - 1,
+    );
+    expect(popover(element).getBoundingClientRect().height).toBeGreaterThan(60);
   });
 
   it('does not cover the region it belongs to', async () => {

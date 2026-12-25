@@ -78,6 +78,15 @@ describe('telemetry', () => {
     expect(progress()).toEqual([1]);
   });
 
+  it('does not start the attempt again for a learner who comes back', async () => {
+    host.detach();
+    host = recordingHost({ stored: { v: 1, o: [0] } });
+    const element = track(await mount(boatConfig()));
+    await open(element, 1);
+    expect(verbs(host)).toEqual(['progress.changed']);
+    expect(host.events[0].payload).toEqual({ progress: 2 / 3 });
+  });
+
   it('never reports a response or a score', async () => {
     const element = track(await mount(boatConfig()));
     for (const index of [0, 1, 2]) await open(element, index);

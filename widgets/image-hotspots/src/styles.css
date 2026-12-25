@@ -175,11 +175,12 @@
     var(--wn-surface, #ffffff);
 }
 
+/* The spotlight's window: the undimmed image at exactly the region's box, under its button.
+   Its position, size, corner radius and background are written per region by `index.js`. */
 .window {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
   background-repeat: no-repeat;
+  pointer-events: none;
 }
 
 [data-look='boxes'] .layer .marker,
@@ -187,7 +188,6 @@
   position: absolute;
   left: 0;
   top: 0;
-  transform: translate(-35%, -35%);
 }
 
 /* What opens. On the image it is placed beside its region and kept inside the image's box. */

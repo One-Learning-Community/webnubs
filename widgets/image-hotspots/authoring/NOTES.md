@@ -12,4 +12,5 @@ loses nothing, because every look draws from the same placement.
 
 The label and description are the host's to draw. The control itself carries a few words of its
 own (the names of the five number inputs and one line when no image is chosen). Those are English
-in this build: the authoring channel hands a custom control no catalog.
+in this build: the host hands a custom control a locale but no catalog, and the module does
+not carry word tables of its own yet.

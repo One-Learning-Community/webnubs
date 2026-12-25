@@ -13,19 +13,41 @@ describe('encodeState', () => {
   });
 });
 
+describe('the completion mark', () => {
+  it('is written only once the activity was reported complete', () => {
+    expect(encodeState([0, 1], true)).toEqual({ v: 1, o: [0, 1], c: 1 });
+    expect(encodeState([0, 1], false)).toEqual({ v: 1, o: [0, 1] });
+  });
+
+  it('is read back, and anything else there is not a mark', () => {
+    expect(decodeState({ v: 1, o: [0], c: 1 }, 3).completed).toBe(true);
+    expect(decodeState({ v: 1, o: [0], c: true }, 3).completed).toBe(false);
+    expect(decodeState({ v: 1, o: [0] }, 3).completed).toBe(false);
+  });
+});
+
 describe('decodeState', () => {
   it('reads back what was written', () => {
-    expect(decodeState(encodeState([0, 2]), 3)).toEqual({ discarded: false, opened: [0, 2] });
+    expect(decodeState(encodeState([0, 2]), 3)).toEqual({
+      discarded: false,
+      opened: [0, 2],
+      completed: false,
+    });
   });
 
   it('drops indexes the content no longer has', () => {
-    expect(decodeState({ v: 1, o: [0, 2, 3, 4] }, 3)).toEqual({ discarded: false, opened: [0, 2] });
+    expect(decodeState({ v: 1, o: [0, 2, 3, 4] }, 3)).toEqual({
+      discarded: false,
+      opened: [0, 2],
+      completed: false,
+    });
   });
 
   it('drops anything that is not a whole, non-negative number', () => {
     expect(decodeState({ v: 1, o: [1, -1, 1.5, '2', null, 1] }, 5)).toEqual({
       discarded: false,
       opened: [1],
+      completed: false,
     });
   });
 

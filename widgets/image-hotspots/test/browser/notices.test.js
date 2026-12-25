@@ -39,7 +39,7 @@ describe('notices', () => {
   it('shows the error notice when regions are not a list', async () => {
     const element = track(await mount(boatConfig({ regions: 'three' })));
     expect(one(element, '.notice-heading').textContent.trim()).toBe(
-      'This image could not be loaded',
+      'This activity could not be shown',
     );
   });
 
@@ -48,7 +48,7 @@ describe('notices', () => {
     config.regions[1].placement = { x: 10, y: 10, width: 0, height: 10, rounding: 0 };
     const element = track(await mount(config));
     expect(one(element, '.notice-heading').textContent.trim()).toBe(
-      'This image could not be loaded',
+      'This activity could not be shown',
     );
     expect(regionButtons(element)).toEqual([]);
   });
@@ -71,6 +71,13 @@ describe('notices', () => {
       expect(one(element, '.notice'), JSON.stringify(overrides)).not.toBeNull();
       expect(one(element, 'img')).toBeNull();
     }
+  });
+
+  it('draws content with no look as targets', async () => {
+    const element = track(await mount(boatConfig({ look: undefined })));
+    expect(one(element, '[data-look]').dataset.look).toBe('targets');
+    expect(one(element, '.notice')).toBeNull();
+    expect(regionButtons(element)).toHaveLength(3);
   });
 
   it('draws an unknown look as targets', async () => {

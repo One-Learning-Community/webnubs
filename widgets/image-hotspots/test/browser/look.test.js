@@ -105,8 +105,9 @@ describe('the spotlight look', () => {
     it(`shows the true image through each box at ${width} pixels wide`, async () => {
       const element = track(await mount(boatConfig({ look: 'spotlight' }), { width }));
       const image = one(element, '[part~="image"]').getBoundingClientRect();
-      for (const button of regionButtons(element)) {
-        const windowed = button.querySelector('.window');
+      const windows = [...element.renderRoot.querySelectorAll('.layer > .window')];
+      expect(windows).toHaveLength(3);
+      for (const windowed of windows) {
         const style = getComputedStyle(windowed);
         const box = windowed.getBoundingClientRect();
         expect(style.backgroundImage).toContain('sailing-boat.svg');
@@ -121,6 +122,32 @@ describe('the spotlight look', () => {
       }
     });
   }
+
+  it('shows the true image, unmagnified, through a speck of a box and one at the edge', async () => {
+    const config = tiny('spotlight');
+    config.regions.push({
+      title: 'At the edge',
+      placement: { x: 99, y: 99, width: 1, height: 1, rounding: 0 },
+    });
+    const element = track(await mount(config, { width: 400 }));
+    const image = one(element, '[part~="image"]').getBoundingClientRect();
+    const windows = [...element.renderRoot.querySelectorAll('.layer > .window')];
+    const expected = [
+      [0.4, 0.4],
+      [0.99, 0.99],
+    ];
+    windows.forEach((windowed, index) => {
+      const box = windowed.getBoundingClientRect();
+      const style = getComputedStyle(windowed);
+      // The window is the true box, not the enlarged button.
+      expect(box.width).toBeCloseTo(image.width * 0.01, 0);
+      expect(box.left).toBeCloseTo(image.left + image.width * expected[index][0], 0);
+      expect(box.top).toBeCloseTo(image.top + image.height * expected[index][1], 0);
+      const [sizeX] = style.backgroundSize.split(' ').map((part) => px(part) / 100);
+      expect(box.width * sizeX).toBeCloseTo(image.width, 0);
+      expect(style.pointerEvents).toBe('none');
+    });
+  });
 
   it('keeps a speck of a box at least 24 by 24 pixels', async () => {
     const element = track(await mount(tiny('spotlight'), { width: 320 }));
@@ -142,6 +169,22 @@ describe('a narrow widget', () => {
       expect(opened.width).toBeGreaterThan(280);
     });
   }
+
+  it('moves focus to what opened, since it is no longer next to its region', async () => {
+    const element = track(await mount(boatConfig(), { width: 320 }));
+    regionButtons(element)[0].focus();
+    await open(element, 0);
+    expect(element.renderRoot.activeElement).toBe(popover(element));
+    expect(regionButtons(element)[0].getAttribute('aria-controls')).toBe(popover(element).id);
+  });
+
+  it('returns focus to the region when what opened below the image is closed', async () => {
+    const element = track(await mount(boatConfig(), { width: 320 }));
+    await open(element, 1);
+    one(element, '[part~="popover"] button').click();
+    await settle(element);
+    expect(element.renderRoot.activeElement).toBe(regionButtons(element)[1]);
+  });
 
   it('moves what opened when the widget becomes narrow', async () => {
     const element = track(await mount(boatConfig()));
@@ -185,13 +228,14 @@ describe('right to left', () => {
 });
 
 describe('pushed preferences', () => {
-  it('opens with no transition when the host asks for reduced motion', async () => {
-    const element = track(await mount(boatConfig(), { properties: { reducedMotion: true } }));
-    await open(element, 0);
-    const durations = [popover(element), regionButtons(element)[0]].map((node) =>
-      px(getComputedStyle(node).transitionDuration),
-    );
-    expect(Math.max(...durations)).toBeLessThanOrEqual(0.001);
+  it('changes with no transition when the host asks for reduced motion', async () => {
+    const moving = track(await mount(boatConfig()));
+    const still = track(await mount(boatConfig(), { properties: { reducedMotion: true } }));
+    const duration = (element) =>
+      px(getComputedStyle(one(element, '[part~="marker"]')).transitionDuration);
+    // Not vacuous: the marker does have a transition until the host asks for none.
+    expect(duration(moving)).toBeGreaterThan(0);
+    expect(duration(still)).toBeLessThanOrEqual(0.001);
   });
 
   it('reads no preference from its environment', async () => {

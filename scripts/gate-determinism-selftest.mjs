@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { findOutputDirs } from './gate-determinism.mjs';
+import { findOutputDirs, orderBuildConfigs } from './gate-determinism.mjs';
 
 const scratch = mkdtempSync(join(tmpdir(), 'webnubs-determinism-selftest-'));
 const problems = [];
@@ -32,6 +32,26 @@ try {
       `expected ${JSON.stringify(expected)}, the finder returned ${JSON.stringify(found)}`,
     );
   }
+
+  // A sidecar whose name sorts before `js` (`authoring`) must still be built after the main
+  // configuration, or the main build empties `dist` and deletes it.
+  const ordered = orderBuildConfigs([
+    join(root, 'b', 'vite.config.js'),
+    join(root, 'a', 'vite.config.zeta.js'),
+    join(root, 'a', 'vite.config.authoring.js'),
+    join(root, 'a', 'vite.config.js'),
+  ]);
+  const wanted = [
+    join(root, 'a', 'vite.config.js'),
+    join(root, 'a', 'vite.config.authoring.js'),
+    join(root, 'a', 'vite.config.zeta.js'),
+    join(root, 'b', 'vite.config.js'),
+  ];
+  if (JSON.stringify(ordered) !== JSON.stringify(wanted)) {
+    problems.push(
+      `build order: expected ${JSON.stringify(wanted)}, got ${JSON.stringify(ordered)}`,
+    );
+  }
 } finally {
   rmSync(scratch, { recursive: true, force: true });
 }
@@ -41,5 +61,5 @@ if (problems.length > 0) {
   process.exit(1);
 }
 console.log(
-  'gate:determinism-selftest: the finder skips a dist git tracks and returns one it does not.',
+  'gate:determinism-selftest: the finder skips a dist git tracks and returns one it does not, and a main configuration is built before its sidecars.',
 );

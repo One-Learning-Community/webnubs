@@ -15,11 +15,11 @@
 // image the author chose, no registration, and no import of anything a host provides: this is a
 // plain element, so it works in any editor without an import map.
 //
-// ITS OWN WORDS ARE ENGLISH. The authoring channel hands a custom control no catalog, so the
-// input names and the hint below cannot be translated yet. That is a gap in the protocol, noted
-// in this package's README, and the reason the words are gathered in one object.
+// ITS OWN WORDS ARE ENGLISH IN THIS BUILD. The host hands a custom control a locale but no
+// catalog, so translating the input names and the hint below would mean this module carrying its
+// own word tables. It does not yet; the words are gathered in one object so that it can.
 
-import { MIN_SIZE, clampPlacement, readPlacement } from '../geometry.js';
+import { MIN_SIZE, clampPlacement, readPlacement, trimPlacement } from '../geometry.js';
 import STYLES from './placement.css?inline';
 
 const FIELD_CHANGE_EVENT = 'webnubs:field-change';
@@ -129,6 +129,9 @@ export class PlacementField extends HTMLElement {
     this.#canvas.addEventListener('pointermove', (event) => this.#onPointerMove(event));
     this.#canvas.addEventListener('pointerup', (event) => this.#onPointerUp(event));
     this.#canvas.addEventListener('pointercancel', () => this.#onPointerCancel());
+    // Capture can be lost without a cancel (the image is hidden mid-drag, the window loses the
+    // pointer). Without this the drag would stay live and follow a hovering mouse.
+    this.#canvas.addEventListener('lostpointercapture', () => this.#onPointerCancel());
 
     const numbers = element('div', 'numbers');
     for (const member of MEMBERS) {
@@ -157,6 +160,20 @@ export class PlacementField extends HTMLElement {
 
     root.append(this.#canvas, this.#hint, numbers);
     this.#draw();
+  }
+
+  /**
+   * A host may set properties on the element before it is defined. Those land as plain
+   * properties of the object and would hide the accessors below, so each is taken off and put
+   * back through its setter.
+   */
+  connectedCallback() {
+    for (const name of ['value', 'config', 'path', 'label']) {
+      if (!Object.hasOwn(this, name)) continue;
+      const held = this[name];
+      delete this[name];
+      this[name] = held;
+    }
   }
 
   // ── What the host sets ─────────────────────────────────────────────────────────────────
@@ -259,6 +276,8 @@ export class PlacementField extends HTMLElement {
   }
 
   #onPointerDown(event) {
+    // One gesture at a time: a second finger does not take over the first one's drag.
+    if (this.#drag !== null) return;
     if (event.button !== 0 || this.#image !== 'ready') return;
     const origin = this.#current();
     const target = event.target instanceof Element ? event.target : null;
@@ -273,6 +292,7 @@ export class PlacementField extends HTMLElement {
       corner: handle?.dataset.corner ?? null,
       start: this.#point(event, mode !== 'move'),
       draft: null,
+      pointer: event.pointerId,
     };
     try {
       this.#canvas.setPointerCapture(event.pointerId);
@@ -322,13 +342,18 @@ export class PlacementField extends HTMLElement {
   }
 
   #onPointerMove(event) {
-    if (this.#drag === null) return;
+    if (this.#drag === null || event.pointerId !== this.#drag.pointer) return;
+    // A mouse that moves with no button down has let go somewhere this element did not see.
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      this.#onPointerCancel();
+      return;
+    }
     this.#drag.draft = this.#reached(event);
     this.#draw();
   }
 
   #onPointerUp(event) {
-    if (this.#drag === null) return;
+    if (this.#drag === null || event.pointerId !== this.#drag.pointer) return;
     const { mode, origin } = this.#drag;
     let next = this.#reached(event);
     if (next === null && mode === 'draw' && origin === null) {
@@ -404,14 +429,20 @@ export class PlacementField extends HTMLElement {
     const ready = this.#image === 'ready';
     this.#canvas.hidden = !ready;
 
-    const shown = this.#drag?.draft ?? (this.#drag?.mode === 'draw' ? null : this.#current());
+    // Until a drawn box takes shape, the one that is there stays: removing it for the length of
+    // a click would flicker, and would drop keyboard focus from it.
+    const current = this.#current();
+    const shown = this.#drag?.draft ?? (current === null ? null : trimPlacement(current));
     if (ready && shown !== null) {
       if (this.#box === null) {
         this.#box = this.#makeBox();
         this.#canvas.append(this.#box);
       }
       place(this.#box, shown);
-      this.#box.setAttribute('aria-label', `${this.#label}. ${WORDS.box}`.trim());
+      this.#box.setAttribute(
+        'aria-label',
+        [this.#label.trim(), WORDS.box].filter((part) => part !== '').join('. '),
+      );
     } else if (this.#box !== null) {
       this.#box.remove();
       this.#box = null;
@@ -427,7 +458,7 @@ export class PlacementField extends HTMLElement {
         const placement = position === index ? null : readPlacement(own(region, 'placement'));
         if (placement === null) return;
         const other = element('div', 'other');
-        place(other, placement);
+        place(other, trimPlacement(placement));
         other.textContent = String(position + 1);
         others.push(other);
       });

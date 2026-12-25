@@ -90,11 +90,11 @@ export function at(root, x, y) {
   };
 }
 
-function fire(target, type, point) {
+export function fire(target, type, point, pointerId = 7) {
   target.dispatchEvent(
     new PointerEvent(type, {
       ...point,
-      pointerId: 7,
+      pointerId,
       button: 0,
       isPrimary: true,
       bubbles: true,

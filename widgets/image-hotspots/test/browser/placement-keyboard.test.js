@@ -23,6 +23,11 @@ describe('the keyboard', () => {
     expect(target.getAttribute('aria-label')).toContain('Where it is');
   });
 
+  it('names the box without a stray full stop when the field has no label', async () => {
+    const { root } = await mount({ value: box(), label: '' });
+    expect(root.querySelector('.box').getAttribute('aria-label')).toMatch(/^[A-Z]/);
+  });
+
   it('moves the box one step per arrow key, reporting each', async () => {
     const { root, reported } = await mount({ value: box() });
     await key(root, 'ArrowRight');

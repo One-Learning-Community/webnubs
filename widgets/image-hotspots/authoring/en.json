@@ -5,7 +5,7 @@
   "hotspots.alt.label": "Describe the image",
   "hotspots.alt.description": "What the image shows, for a learner who cannot see it. Describe the whole picture; each region has its own title.",
   "hotspots.look.label": "Look",
-  "hotspots.look.description": "How regions are shown. Targets: a numbered marker at the middle of each region. Boxes: each region outlined. Spotlight: the image is dimmed and each region shows through. You can change this at any time without redrawing.",
+  "hotspots.look.description": "How regions are shown. Targets: a numbered marker at the middle of each region; this is what you get if you leave it not set. Boxes: each region outlined. Spotlight: the image is dimmed and each region shows through. You can change this at any time without redrawing.",
   "hotspots.regions.label": "Regions",
   "hotspots.regions.description": "The places on the image a learner can open, numbered in this order. At least one.",
   "hotspots.region.title.label": "Title",

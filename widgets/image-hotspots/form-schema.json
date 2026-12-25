@@ -9,7 +9,7 @@
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,
-  "required": ["image", "alt", "look", "regions"],
+  "required": ["image", "alt", "regions"],
   "properties": {
     "image": {
       "$comment": "FORM-024, FORM-025: an absolute https address named by a metadata.assets entry in the envelope. Required: without an image there is nothing to place a region on.",
@@ -35,7 +35,7 @@
       }
     },
     "look": {
-      "$comment": "One look for the whole image. Every look draws from the same placement, so changing it loses nothing: targets uses the box's centre.",
+      "$comment": "One look for the whole image. NOT REQUIRED, BECAUSE IT HAS A DEFAULT: content with no look is drawn as targets, and an editor that seeds no defaults shows the field as not set without refusing the save. Every look draws from the same placement, so changing it loses nothing: targets uses the box's centre.",
       "enum": ["targets", "boxes", "spotlight"],
       "default": "targets",
       "x-grout": {

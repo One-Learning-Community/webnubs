@@ -183,6 +183,26 @@ describe('the image', () => {
   });
 });
 
+describe('properties set before the element is defined', () => {
+  it('are taken up when it is defined', async () => {
+    const tag = `webnubs-image-hotspots-placement-late-${Date.now()}`;
+    const field = document.createElement(tag);
+    field.value = box();
+    field.config = configWith([box()]);
+    field.path = '/regions/0/placement';
+    field.label = 'Where';
+    document.body.append(field);
+    const { customFields } = await import('../../src/authoring/index.js');
+    customElements.define(tag, class extends customFields['webnubs-image-hotspots-placement'] {});
+    await frames();
+    expect(input(field.shadowRoot, 'x').value).toBe('20');
+    expect(field.value).toEqual(box());
+    field.value = box({ x: 5 });
+    expect(input(field.shadowRoot, 'x').value).toBe('5');
+    field.remove();
+  });
+});
+
 describe('what it leaves to the host', () => {
   it('draws no label, description or error of the field', async () => {
     const { field, root } = await mount({ value: box(), label: 'LABEL-TEXT' });

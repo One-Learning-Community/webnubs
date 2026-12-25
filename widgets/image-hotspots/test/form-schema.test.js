@@ -65,6 +65,12 @@ describe('the image hotspots form schema', () => {
     expect(verdict(config()).valid).toBe(true);
   });
 
+  it('accepts content with no look, which is drawn as targets', () => {
+    expect(verdict(without(config(), 'look')).valid).toBe(true);
+    expect(schema.properties.look.default).toBe('targets');
+    expect(schema.required).not.toContain('look');
+  });
+
   it('accepts each look', () => {
     for (const look of ['targets', 'boxes', 'spotlight']) {
       expect(verdict(config({ look })).valid, look).toBe(true);
@@ -104,7 +110,6 @@ describe('the image hotspots form schema', () => {
       'no image': without(config(), 'image'),
       'no description of the image': without(config(), 'alt'),
       'an empty description of the image': config({ alt: '' }),
-      'no look': without(config(), 'look'),
       'an unknown look': config({ look: 'glow' }),
       'no regions': config({ regions: [] }),
       'a region without a title': config({ regions: [without(region(), 'title')] }),

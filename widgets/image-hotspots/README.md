@@ -38,7 +38,7 @@ so changing it loses nothing.
 | --------------------- | --------------------------------- | ---------------------------------------------------------------------- |
 | `image`               | asset reference, required         | An absolute `https` address with an attribution entry in the envelope. |
 | `alt`                 | text, required                    | Describes the whole image.                                             |
-| `look`                | `targets`, `boxes` or `spotlight` | Default `targets`.                                                     |
+| `look`                | `targets`, `boxes` or `spotlight` | Optional. With no look, `targets`.                                     |
 | `regions`             | list, at least one                | Order is reading order, tab order and numbering.                       |
 | `regions[].title`     | text, required                    | The region's name and the heading of what opens.                       |
 | `regions[].text`      | Markdown, optional                | Block Markdown. Raw HTML is never rendered.                            |
@@ -72,8 +72,10 @@ error: the host owns those.
 
 ## What is remembered and reported
 
-- **Saved state:** `{ "v": 1, "o": [0, 2] }`, the positions of the regions opened. A position
-  the content no longer has is dropped.
+- **Saved state:** `{ "v": 1, "o": [0, 2] }`, the positions of the regions opened, with
+  `"c": 1` added once completion has been reported. A position the content no longer has is
+  dropped. If an author removes the regions a learner had not opened, completion is reported
+  the next time that learner comes back.
 - **Telemetry:** `attempt.started` on the first open; `progress.changed` with the share of
   regions opened, each time it grows; `result.unscored` once, when every region has been opened.
   Never `item.responded` and never a score.
@@ -89,16 +91,22 @@ Parts: `stage`, `image`, `region`, `marker`, `popover`, `popover-title`, `popove
 
 ## Known limits
 
-- **The author types the image address.** There is no asset picker in the reference host yet.
-  The address needs an attribution entry in the content it ships in, as the flashcard's does.
-- **The placement control's own words are English.** The authoring channel hands a custom
-  control no catalog, so the names of its five number inputs and its one line of help cannot be
-  translated yet. The field's label, description and errors are the host's and are translated.
+- **An image needs an attribution record, and the reference host cannot make one yet.** A host
+  must refuse an asset address with no attribution entry in the content's `metadata.assets`
+  (FORM-025), and the editor writes that entry when a host's asset picker returns an asset. The
+  reference Laravel host has no picker, so there an author can type an address and save a draft,
+  but publishing is refused. Its seeded demo carries its own record. The gallery app has a picker.
+- **The placement control's own words are English in this build.** A host hands a custom
+  control a locale but no catalog, so translating the names of its five number inputs and its
+  line of help would mean the authoring module carrying its own word tables, which it does not
+  yet. The field's label, description and errors are the host's and are translated.
 - **Progress is by position.** If an author reorders regions after learners have opened some,
   their ticks follow the positions. Nothing is graded from them.
 - **SCORM 1.2** gets progress and completion, and nothing else.
-- **A box smaller than 24 pixels** on screen is drawn at 24 pixels so it can be pressed, which
-  in the spotlight look shows slightly more of the image than the box covers.
+- **A box smaller than 24 pixels** on screen keeps a 24 pixel button so it can be pressed. In
+  the spotlight look what shows through is still the true box.
+- **A short or small image** leaves little room beside a region, so there a region opens below
+  the image, as it does on a narrow screen.
 
 ## Examples
 

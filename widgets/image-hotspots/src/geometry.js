@@ -60,6 +60,24 @@ export function clampPlacement(value) {
   };
 }
 
+/**
+ * A legal placement, cut off at the image's edge. Cut, not moved: a box that is moved covers a
+ * different part of the picture, and the editor and the learner's view must draw the same box.
+ *
+ * @param {{x: number, y: number, width: number, height: number, rounding: number}} placement
+ */
+export function trimPlacement(placement) {
+  const x = Math.min(placement.x, 100 - MIN_SIZE);
+  const y = Math.min(placement.y, 100 - MIN_SIZE);
+  return {
+    x,
+    y,
+    width: round2(Math.min(placement.width, 100 - x)),
+    height: round2(Math.min(placement.height, 100 - y)),
+    rounding: placement.rounding,
+  };
+}
+
 /** The middle of a box, where the targets look puts its marker. */
 export function centreOf(placement) {
   return { x: placement.x + placement.width / 2, y: placement.y + placement.height / 2 };

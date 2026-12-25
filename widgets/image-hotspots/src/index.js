@@ -23,7 +23,13 @@ import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { readOwn } from '@webnubs/widget-base/state';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
-import { centreOf, popoverSide, readPlacement, spotlightBackground } from './geometry.js';
+import {
+  centreOf,
+  popoverSide,
+  readPlacement,
+  trimPlacement,
+  spotlightBackground,
+} from './geometry.js';
 import en from './messages/en.json' with { type: 'json' };
 import { decodeState, encodeState, progressOf } from './state.js';
 import STYLES from './styles.css?inline';
@@ -41,8 +47,13 @@ const LOOKS = Object.freeze(['targets', 'boxes', 'spotlight']);
 /** Below this width of the widget, in CSS pixels, a region opens below the image. */
 const NARROW_BELOW = 480;
 
+/** With less room than this beside a region, in CSS pixels, it opens below the image too. */
+const MIN_ROOM = 160;
+
 /**
- * The schemes an address may carry: the image's, and any in a region's text (TEXT-009, TEXT-010).
+ * The schemes this widget will load: the image's, and any in a region's text (TEXT-009,
+ * TEXT-010). A host accepts only https for an asset (FORM-024); http is tolerated here, as in
+ * the flashcard, for content that reached the widget by another route.
  * Membership of the parsed scheme, never a search for a forbidden one. A relative reference is
  * refused: a widget rendering standalone has no base to resolve it against.
  */
@@ -130,10 +141,11 @@ export class WidgetClass extends WebNubsElement {
   static extraChecks = checks;
   // The record is `{v: 1, o: [<index>, ...]}`; `state.js` says why it is by position.
   static state = {
-    write: (opened) => encodeState(opened),
+    write: ({ opened, completed }) => encodeState(opened, completed),
     read(value, config) {
       const result = decodeState(value, regionsOf(config).length);
-      return result.discarded ? result : { discarded: false, model: result.opened };
+      if (result.discarded) return result;
+      return { discarded: false, model: { opened: result.opened, completed: result.completed } };
     },
   };
   static focusTarget = (root) =>
@@ -146,6 +158,7 @@ export class WidgetClass extends WebNubsElement {
     imageFailed: { state: true },
     opened: { state: true },
     narrow: { state: true },
+    stageHeight: { state: true },
   };
 
   /** Whether completion has been reported, or was already reached before this page load. */
@@ -154,6 +167,12 @@ export class WidgetClass extends WebNubsElement {
   /** Selector to style properties, gathered while rendering and written in `updated()`. */
   #styles = new Map();
   #frame = 0;
+  /** What the image and the regions were at the last config, to tell a change from a re-push. */
+  #imageKey = null;
+  #regionsKey = null;
+  /** Set when a region opens, so `updated()` can move focus to a panel that is not beside it. */
+  #justOpened = false;
+  #focusWasInPopover = false;
 
   constructor() {
     super();
@@ -162,6 +181,8 @@ export class WidgetClass extends WebNubsElement {
     /** @type {number[]} The positions of the regions opened so far. */
     this.opened = [];
     this.narrow = false;
+    /** The image's rendered height in CSS pixels, 0 until it is known. */
+    this.stageHeight = 0;
   }
 
   connectedCallback() {
@@ -175,6 +196,7 @@ export class WidgetClass extends WebNubsElement {
       cancelAnimationFrame(this.#frame);
       this.#frame = requestAnimationFrame(() => {
         if (narrow !== this.narrow) this.narrow = narrow;
+        this.measureStage();
       });
     });
     this.#resize.observe(this);
@@ -187,15 +209,33 @@ export class WidgetClass extends WebNubsElement {
     super.disconnectedCallback();
   }
 
+  /** The image's rendered height: how much room there is to open a region beside it. */
+  measureStage() {
+    const height = this.renderRoot?.querySelector('.image')?.clientHeight ?? 0;
+    if (height !== this.stageHeight) this.stageHeight = height;
+  }
+
   willUpdate(changed) {
     super.willUpdate?.(changed);
-    if (changed.has('config') && changed.get('config') !== undefined) {
-      // New content: a failed image may now load, and positions refer to the new list.
+    this.#focusWasInPopover =
+      this.renderRoot?.querySelector('.popover')?.matches(':focus-within') ?? false;
+    if (!changed.has('config')) return;
+    // A host often pushes the same content again, as a new object. Only a real change resets
+    // anything: a learner reading a region must not have it close under them.
+    const imageKey = JSON.stringify(readOwn(this.config, 'image') ?? null);
+    const regionsKey = JSON.stringify(
+      regionsOf(this.config).map((region) => [titleOf(region), readOwn(region, 'placement')]),
+    );
+    if (this.#imageKey !== null && imageKey !== this.#imageKey) this.imageFailed = false;
+    if (this.#regionsKey !== null && regionsKey !== this.#regionsKey) {
+      // Positions refer to the new list.
       const count = regionsOf(this.config).length;
-      this.imageFailed = false;
       this.openIndex = null;
       this.opened = this.opened.filter((index) => index < count);
+      this.#reportIfComplete();
     }
+    this.#imageKey = imageKey;
+    this.#regionsKey = regionsKey;
   }
 
   /**
@@ -212,18 +252,51 @@ export class WidgetClass extends WebNubsElement {
       if (node === null) continue;
       for (const [name, value] of Object.entries(properties)) node.style.setProperty(name, value);
     }
+    // What opened is drawn in a different place when it moves between beside its region and
+    // below the image, so it is a new element and focus inside the old one is gone.
+    const popover = this.renderRoot.querySelector('.popover');
+    if (this.#focusWasInPopover && popover !== null && !popover.matches(':focus-within')) {
+      (popover.matches('.popover--panel') ? popover : popover.querySelector('button'))?.focus();
+    }
+    this.#focusWasInPopover = false;
+    if (this.#justOpened) {
+      this.#justOpened = false;
+      // Below the image, what opened is no longer next to its region in reading or tab order,
+      // so focus goes to it. Beside the region it follows its button and needs no help.
+      this.renderRoot.querySelector('.popover--panel')?.focus();
+    }
   }
 
   // ── Saved state ────────────────────────────────────────────────────────────────────────
 
   saveState() {
-    return this.opened;
+    return { opened: this.opened, completed: this.#completed };
   }
 
-  /** Restored regions were reported when the learner opened them: nothing is emitted here. */
-  restoreState(opened) {
+  /**
+   * Restored regions were reported when the learner opened them: nothing is emitted for them.
+   * The one exception is completion that was never reported (see `#reportIfComplete`).
+   */
+  restoreState({ opened, completed }) {
     this.opened = opened;
-    this.#completed = progressOf(opened, regionsOf(this.config).length) >= 1;
+    // The attempt these regions were opened in is still the attempt: no second start.
+    if (opened.length > 0) this.resumeAttempt();
+    this.#completed = completed;
+    this.#reportIfComplete();
+  }
+
+  /**
+   * Report completion that the content, not the learner, brought about: an author removed the
+   * regions a learner had not opened. Without this the host would hold the activity incomplete
+   * for good, because opening a region already opened reports nothing.
+   */
+  #reportIfComplete() {
+    if (this.#completed || this.opened.length === 0) return;
+    if (progressOf(this.opened, regionsOf(this.config).length) < 1) return;
+    this.#completed = true;
+    this.record('progress.changed', { progress: 1 });
+    this.record('result.unscored', {});
+    this.save();
   }
 
   // ── The interaction ────────────────────────────────────────────────────────────────────
@@ -236,6 +309,7 @@ export class WidgetClass extends WebNubsElement {
     }
     const regions = regionsOf(this.config);
     this.openIndex = index;
+    this.#justOpened = true;
     this.noteAction();
     this.announce(
       this.text('announce.opened', {
@@ -288,7 +362,9 @@ export class WidgetClass extends WebNubsElement {
       index,
       title: titleOf(region),
       text: readOwn(region, 'text'),
-      placement: readPlacement(readOwn(region, 'placement')),
+      // Checked already (a region with no usable placement is the error notice). Trimmed, so a
+      // box that runs past the image in content no editor made stops at the image's edge.
+      placement: trimPlacement(readPlacement(readOwn(region, 'placement'))),
       opened: this.opened.includes(index),
     }));
     const total = regions.length;
@@ -325,11 +401,13 @@ export class WidgetClass extends WebNubsElement {
             src=${source}
             alt=${alt}
             decoding="async"
+            @load=${() => this.measureStage()}
             @error=${() => this.onImageError(source)}
           />
           ${look === 'spotlight' ? html`<div class="dim"></div>` : nothing}
           <div class="layer">
             ${regions.map((region) => [
+              look === 'spotlight' ? this.renderWindow(region, source) : nothing,
               this.renderRegion(region, look, source),
               region === open && !inPanel
                 ? this.renderPopover(region, { side, look, total })
@@ -337,7 +415,7 @@ export class WidgetClass extends WebNubsElement {
             ])}
           </div>
         </div>
-        ${open !== undefined && inPanel ? this.renderPopover(open, null) : nothing} ${note}
+        ${open !== undefined && inPanel ? this.renderPopover(open, 'panel') : nothing} ${note}
       </div>
     `;
   }
@@ -346,11 +424,39 @@ export class WidgetClass extends WebNubsElement {
   sideOf(region, look) {
     if (this.narrow) return 'panel';
     const { placement } = region;
-    if (look === 'targets') {
-      const { y } = centreOf(placement);
-      return popoverSide(y, y);
-    }
-    return popoverSide(placement.y, placement.y + placement.height);
+    const onTarget = look === 'targets';
+    const top = onTarget ? centreOf(placement).y : placement.y;
+    const bottom = onTarget ? centreOf(placement).y : placement.y + placement.height;
+    const side = popoverSide(top, bottom);
+    if (side === 'panel' || this.stageHeight === 0) return side;
+    // A share of a short image is not much room. Measured in pixels, less what the popover
+    // keeps clear of its region (a target's radius, about 22) and of the image's edge. The 22
+    // is half the default `--wn-target-min`; a host that changes it shifts this by a few pixels.
+    const share = side === 'below' ? 100 - bottom : top;
+    const room = (share / 100) * this.stageHeight - (onTarget ? 38 : 16);
+    return room < MIN_ROOM ? 'panel' : side;
+  }
+
+  /**
+   * The spotlight's window for one region: the undimmed image, showing through at exactly the
+   * region's box. It is its own element, not the button's background, because a button is kept
+   * at a pressable size and inside the image, and a window that followed it would show the wrong
+   * part of the picture.
+   */
+  renderWindow(region, source) {
+    const { index, placement } = region;
+    const background = spotlightBackground(placement);
+    this.#styles.set(`.layer > .window[data-index="${index}"]`, {
+      left: percent(placement.x),
+      top: percent(placement.y),
+      width: percent(placement.width),
+      height: percent(placement.height),
+      'border-radius': percent(placement.rounding),
+      'background-image': `url(${JSON.stringify(source)})`,
+      'background-size': `${percent(background.sizeX)} ${percent(background.sizeY)}`,
+      'background-position': `${percent(background.posX)} ${percent(background.posY)}`,
+    });
+    return html`<span class="window" data-index=${index}></span>`;
   }
 
   /**
@@ -378,16 +484,7 @@ export class WidgetClass extends WebNubsElement {
           'border-radius': percent(placement.rounding),
         });
       }
-      if (look === 'spotlight') {
-        const background = spotlightBackground(placement);
-        this.#styles.set(`${at} > .window`, {
-          'background-image': `url(${JSON.stringify(source)})`,
-          'background-size': `${percent(background.sizeX)} ${percent(background.sizeY)}`,
-          'background-position': `${percent(background.posX)} ${percent(background.posY)}`,
-        });
-      }
     }
-    const windowed = source !== null && look === 'spotlight';
     // prettier-ignore
     return html`<button
         type="button"
@@ -397,8 +494,9 @@ export class WidgetClass extends WebNubsElement {
         ?data-opened=${opened}
         aria-expanded=${expanded ? 'true' : 'false'}
         aria-describedby=${opened ? 'opened-note' : nothing}
+        aria-controls=${expanded ? 'popover' : nothing}
         @click=${() => this.toggleRegion(index)}
-      >${windowed ? html`<span class="window"></span>` : nothing}<span class="marker" part="marker"><span class="number">${index + 1}</span>${opened ? icon('check') : nothing}</span><span class="region-title"><span class="separator">. </span>${region.title}</span></button>`;
+      ><span class="marker" part="marker"><span class="number">${index + 1}</span>${opened ? icon('check') : nothing}</span><span class="region-title"><span class="separator">. </span>${region.title}</span></button>`;
   }
 
   /**
@@ -408,38 +506,56 @@ export class WidgetClass extends WebNubsElement {
    * it has reached, and a guessed level breaks the page's outline. It names the group instead.
    *
    * @param {object} region
-   * @param {{side: string, look: string, total: number} | null} anchor Where on the image it
-   *   opens, or `null` when it flows in the document (the panel, and the list).
+   * @param {{side: string, look: string, total: number} | 'panel' | null} anchor Where on the
+   *   image it opens; `'panel'` for below the image; `null` in the list, after its button.
    */
   renderPopover(region, anchor) {
     const source = typeof region.text === 'string' ? region.text : '';
-    if (anchor !== null) {
+    const beside = anchor !== null && anchor !== 'panel';
+    if (beside) {
       const { placement } = region;
       const centre = centreOf(placement);
-      const onTarget = anchor.look === 'targets';
       const below = anchor.side === 'below';
-      // The share of the image's height on the far side of the region's near edge, and the
-      // distance kept from that edge: a target's radius as well as the gap, for a target.
-      const edge = below
-        ? onTarget
-          ? centre.y
-          : placement.y + placement.height
-        : 100 - (onTarget ? centre.y : placement.y);
-      const gap = onTarget ? `calc(${HALF_TARGET} + ${GAP})` : GAP;
+      // The region's button as it is really drawn: a target is held inside the image, and a box
+      // is never smaller than a pressable size. The popover keeps clear of that, not of the
+      // numbers in the content.
+      let top;
+      let bottom;
+      let middle;
+      if (anchor.look === 'targets') {
+        const y = `clamp(${HALF_TARGET}, ${centre.y}%, calc(100% - ${HALF_TARGET}))`;
+        top = `calc(${y} - ${HALF_TARGET})`;
+        bottom = `calc(${y} + ${HALF_TARGET})`;
+        middle = `clamp(${HALF_TARGET}, ${centre.x}%, calc(100% - ${HALF_TARGET}))`;
+      } else {
+        top = `min(${placement.y}%, calc(100% - ${MIN_BOX}))`;
+        bottom = `calc(${top} + max(${placement.height}%, ${MIN_BOX}))`;
+        middle = `${centre.x}%`;
+      }
       this.#styles.set('.layer > .popover', {
-        left: `clamp(${GAP}, calc(${centre.x}% - ${POPOVER_SIZE} / 2), calc(100% - ${POPOVER_SIZE} - ${GAP}))`,
+        left: `clamp(${GAP}, calc(${middle} - ${POPOVER_SIZE} / 2), calc(100% - ${POPOVER_SIZE} - ${GAP}))`,
         width: POPOVER_SIZE,
-        [below ? 'top' : 'bottom']: `calc(${edge}% + ${gap})`,
-        'max-height': `calc(${100 - edge}% - ${gap} - ${GAP})`,
+        ...(below
+          ? { top: `calc(${bottom} + ${GAP})`, 'max-height': `calc(100% - ${bottom} - 2 * ${GAP})` }
+          : {
+              bottom: `calc(100% - ${top} + ${GAP})`,
+              'max-height': `calc(${top} - 2 * ${GAP})`,
+            }),
       });
     }
+    const kind = beside
+      ? `popover--${anchor.side}`
+      : anchor === 'panel'
+        ? 'popover--flow popover--panel'
+        : 'popover--flow';
     return html`
       <div
-        class="popover ${anchor === null ? 'popover--flow' : `popover--${anchor.side}`}"
+        class="popover ${kind}"
+        id="popover"
         part="popover"
         role="group"
         aria-labelledby="popover-title"
-        tabindex=${anchor === null ? nothing : '0'}
+        tabindex=${beside ? '0' : anchor === 'panel' ? '-1' : nothing}
       >
         <div class="popover-head">
           <p class="popover-title" part="popover-title" id="popover-title">${region.title}</p>

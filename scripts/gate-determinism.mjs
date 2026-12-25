@@ -109,10 +109,11 @@ function walkSorted(dir, onDir, onFile) {
  * one combination is both built and hashed. The output directory has to be
  * `dist` — `findOutputDirs` snapshots that name and no other, so a sidecar
  * emitting anywhere else is built by this gate and then compared by nothing.
- * And the sidecar has to pass `emptyOutDir: false`, because configurations are
- * built in sorted order and `vite.config.js` sorts before `vite.config.<name>.js`:
- * a sidecar that empties the directory deletes the main artefact it was built
- * beside, and the comparison then succeeds over half the output.
+ * And the sidecar has to pass `emptyOutDir: false`, because within a directory
+ * `vite.config.js` is built first and its sidecars after it (see
+ * `orderBuildConfigs`): a sidecar that empties the directory deletes the main
+ * artefact it was built beside, and the comparison then succeeds over half the
+ * output.
  */
 const BUILD_CONFIG_NAME = /^vite\.config(?:\.[A-Za-z0-9][A-Za-z0-9._-]*)?\.js$/;
 
@@ -127,7 +128,26 @@ function findBuildConfigs() {
       if (BUILD_CONFIG_NAME.test(path.basename(full))) found.push(full);
     },
   );
-  return found.sort();
+  return orderBuildConfigs(found);
+}
+
+/**
+ * Build order: by directory, and within one, `vite.config.js` before every sidecar.
+ *
+ * Not a plain sort. `vite.config.authoring.js` sorts BEFORE `vite.config.js`, so a plain sort
+ * built that sidecar first and let the main build, which empties `dist`, delete it. The gate
+ * then compared both snapshots without the sidecar's output and passed. Measured 2026-12-24
+ * on the first sidecar whose name begins with a letter before `j`.
+ *
+ * @param {string[]} configs Absolute paths.
+ * @returns {string[]}
+ */
+export function orderBuildConfigs(configs) {
+  const rank = (full) => (path.basename(full) === 'vite.config.js' ? 0 : 1);
+  const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  return [...configs].sort(
+    (a, b) => compare(path.dirname(a), path.dirname(b)) || rank(a) - rank(b) || compare(a, b),
+  );
 }
 
 /**

@@ -81,6 +81,11 @@ export default [
       // `vendor/` — the app's authored `scripts/build-studio.mjs` stays under the
       // published rules.
       'apps/php-host/vendor/**',
+      // What the Laravel host has installed locally: widget and authoring files copied from a
+      // distribution's `dist`, and the host's own builds. Gitignored, and built bytes, so
+      // linting them is linting `dist` by another path. It first bit when a widget shipped a
+      // minified authoring module.
+      'apps/php-host/storage/**',
       // The same for the Laravel package's own `composer install` (php/laravel holds no JS).
       'php/laravel/vendor/**',
       // Every line in here is a deliberate violation; ban-rules.test.js lints it

@@ -9,6 +9,7 @@ import {
   popoverSide,
   readPlacement,
   spotlightBackground,
+  trimPlacement,
 } from '../src/geometry.js';
 
 const box = (overrides = {}) => ({
@@ -165,5 +166,27 @@ describe('popoverSide', () => {
     expect(popoverSide(5, 95)).toBe('panel');
     expect(popoverSide(29, 71)).toBe('panel');
     expect(popoverSide(30, 71)).toBe('above');
+  });
+});
+
+describe('trimPlacement', () => {
+  it('leaves a box that fits alone', () => {
+    const box = { x: 10, y: 20, width: 30, height: 40, rounding: 5 };
+    expect(trimPlacement(box)).toEqual(box);
+  });
+
+  it('cuts a box that runs past the image at the edge, without moving it', () => {
+    expect(trimPlacement({ x: 90, y: 80, width: 50, height: 60, rounding: 0 })).toEqual({
+      x: 90,
+      y: 80,
+      width: 10,
+      height: 20,
+      rounding: 0,
+    });
+  });
+
+  it('keeps a box that starts on the far edge at the smallest size', () => {
+    const trimmed = trimPlacement({ x: 100, y: 100, width: 10, height: 10, rounding: 0 });
+    expect(trimmed).toEqual({ x: 99, y: 99, width: MIN_SIZE, height: MIN_SIZE, rounding: 0 });
   });
 });

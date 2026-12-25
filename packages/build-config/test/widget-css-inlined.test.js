@@ -56,6 +56,14 @@ function cssSourceOf(name) {
   return null;
 }
 
+/** The file name of a widget's authoring module in `dist`, from its descriptor, or null. */
+function authoringModuleOf(name) {
+  const descriptor = join(WIDGETS, name, 'grout.json');
+  if (!existsSync(descriptor)) return null;
+  const module = JSON.parse(readFileSync(descriptor, 'utf8')).authoring?.module;
+  return typeof module === 'string' ? module.replace(/^dist\//, '') : null;
+}
+
 const widgets = readdirSync(WIDGETS)
   .filter((name) => cssSourceOf(name) !== null)
   .sort();
@@ -102,10 +110,15 @@ describe('widget stylesheets are inlined into the built module', () => {
       if (!existsSync(dist)) {
         throw new Error(`widgets/${name}/dist is missing: run \`pnpm build\` first`);
       }
-      const modules = readdirSync(dist).filter((f) => f.endsWith('.js') && !f.endsWith('.map'));
+      // The widget module only. A widget with its own editor control ships a second file, its
+      // authoring module, which its descriptor names; that one is not the learner's.
+      const authoring = authoringModuleOf(name);
+      const modules = readdirSync(dist).filter(
+        (f) => f.endsWith('.js') && !f.endsWith('.map') && f !== authoring,
+      );
       if (modules.length !== 1) {
         throw new Error(
-          `widgets/${name}/dist should hold one module, found [${modules.join(', ')}]; run \`pnpm build\``,
+          `widgets/${name}/dist should hold one widget module, found [${modules.join(', ')}]; run \`pnpm build\``,
         );
       }
       return readFileSync(join(dist, modules[0]), 'utf8');

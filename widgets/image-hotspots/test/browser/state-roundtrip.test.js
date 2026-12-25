@@ -9,6 +9,7 @@ import {
   popover,
   recordingHost,
   regionButtons,
+  settle,
   verbs,
 } from './fixture.js';
 
@@ -75,14 +76,55 @@ describe('saved state', () => {
     expect(host.writes.at(-1)).toEqual({ v: 1, o: [0, 1] });
   });
 
-  it('does not report completion again when the content shrank to what was already opened', async () => {
-    host = recordingHost({ stored: { v: 1, o: [0, 1, 2, 3, 4] } });
+  it('reports nothing for re-opening regions when the content shrank to what was already opened', async () => {
+    host = recordingHost({ stored: { v: 1, o: [0, 1, 2, 3, 4], c: 1 } });
     const element = track(await mount(boatConfig()));
     expect(openedFlags(element)).toEqual([true, true, true]);
     await open(element, 0);
     await open(element, 1);
     expect(verbs(host)).not.toContain('result.unscored');
     expect(verbs(host)).not.toContain('progress.changed');
+  });
+
+  it('marks the record once the activity has been reported complete', async () => {
+    host = recordingHost();
+    const element = track(await mount(boatConfig()));
+    await open(element, 0);
+    await open(element, 1);
+    expect(host.writes.at(-1)).toEqual({ v: 1, o: [0, 1] });
+    await open(element, 2);
+    expect(host.writes.at(-1)).toEqual({ v: 1, o: [0, 1, 2], c: 1 });
+  });
+
+  it('reports completion once on return, when the content shrank to what was opened and it never was', async () => {
+    // Two of three were opened, never complete; the author then removed the third region.
+    host = recordingHost({ stored: { v: 1, o: [0, 1] } });
+    const config = boatConfig();
+    config.regions = config.regions.slice(0, 2);
+    const element = track(await mount(config));
+    expect(openedFlags(element)).toEqual([true, true]);
+    expect(
+      host.events.filter((event) => event.verb === 'progress.changed').at(-1).payload.progress,
+    ).toBe(1);
+    expect(verbs(host).filter((verb) => verb === 'result.unscored')).toHaveLength(1);
+    expect(verbs(host)).not.toContain('attempt.started');
+    expect(host.writes.at(-1)).toEqual({ v: 1, o: [0, 1], c: 1 });
+    await open(element, 0);
+    expect(verbs(host).filter((verb) => verb === 'result.unscored')).toHaveLength(1);
+  });
+
+  it('reports completion once when the content shrinks, mid-session, to what was opened', async () => {
+    host = recordingHost();
+    const element = track(await mount(boatConfig()));
+    await open(element, 0);
+    await open(element, 1);
+    expect(verbs(host)).not.toContain('result.unscored');
+    const shorter = boatConfig();
+    shorter.regions = shorter.regions.slice(0, 2);
+    element.config = shorter;
+    await settle(element);
+    expect(verbs(host).filter((verb) => verb === 'result.unscored')).toHaveLength(1);
+    expect(host.writes.at(-1)).toEqual({ v: 1, o: [0, 1], c: 1 });
   });
 
   it('discards a record it cannot read, says so, and starts clean', async () => {

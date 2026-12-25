@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Image hotspots widget module, 6,346 B brotli measured 2026-12-24 on Node 24.19.0. The limit is 6.7 kB, 5.6% above the measurement, the same proportional headroom the other widgets take, for compressor output varying across toolchain versions and not for anything a later change adds. The authoring module is not budgeted: learners never download it.",
+    "path": "dist/webnubs-widget-image-hotspots.js",
+    "limit": "6.7 KB",
+    "brotli": true
+  }
+]

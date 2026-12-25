@@ -130,7 +130,7 @@
             },
             {
               "name": "popover-title",
-              "description": "The region's title, as the popover's heading."
+              "description": "The region's title. It names what opened; it is not a heading element, because a widget cannot know the heading level of the page around it."
             },
             {
               "name": "popover-text",

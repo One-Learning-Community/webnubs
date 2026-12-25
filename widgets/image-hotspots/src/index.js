@@ -404,6 +404,9 @@ export class WidgetClass extends WebNubsElement {
   /**
    * What opens for a region: its title, its text, and a way to close it.
    *
+   * The title is not a heading element. A widget cannot know what heading level the page around
+   * it has reached, and a guessed level breaks the page's outline. It names the group instead.
+   *
    * @param {object} region
    * @param {{side: string, look: string, total: number} | null} anchor Where on the image it
    *   opens, or `null` when it flows in the document (the panel, and the list).
@@ -439,7 +442,7 @@ export class WidgetClass extends WebNubsElement {
         tabindex=${anchor === null ? nothing : '0'}
       >
         <div class="popover-head">
-          <h3 class="popover-title" part="popover-title" id="popover-title">${region.title}</h3>
+          <p class="popover-title" part="popover-title" id="popover-title">${region.title}</p>
           <button
             type="button"
             class="wn-btn wn-btn--icon popover-close"

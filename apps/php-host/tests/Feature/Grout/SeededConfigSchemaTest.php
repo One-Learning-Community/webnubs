@@ -4,6 +4,7 @@ namespace Tests\Feature\Grout;
 
 use App\Models\ContentInstance;
 use Database\Seeders\DemoContentSeeder;
+use Database\Seeders\ImageHotspotsDemoSeeder;
 use Database\Seeders\MixedFrameworksDemoSeeder;
 use Database\Seeders\NestedDemoSeeder;
 use Database\Seeders\TrueFalseDemoSeeder;
@@ -51,7 +52,7 @@ class SeededConfigSchemaTest extends TestCase
         'widgets/webnubs-estimate.js' => 'ships no form schema; FORM-001 obliges one only of a distribution that offers an editor',
     ];
 
-    private const SAMPLE_WIDGETS = ['container', 'fill-blanks', 'flashcard', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
+    private const SAMPLE_WIDGETS = ['container', 'fill-blanks', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
 
     private const SCRIPT = <<<'JS'
         import { readFileSync } from 'node:fs';
@@ -60,7 +61,8 @@ class SeededConfigSchemaTest extends TestCase
         const items = JSON.parse(process.argv[2]);
         process.stdout.write(JSON.stringify(items.map((item) => {
           const schema = JSON.parse(readFileSync(item.schemaPath, 'utf8'));
-          const verdict = validate(JSON.parse(item.config), schema, {});
+          const metadata = typeof item.metadata === 'string' ? JSON.parse(item.metadata) : undefined;
+          const verdict = validate(JSON.parse(item.config), schema, { metadata });
           return {
             content: item.content,
             widgetId: item.widgetId,
@@ -80,6 +82,7 @@ class SeededConfigSchemaTest extends TestCase
         $this->seed(MixedFrameworksDemoSeeder::class);
         $this->seed(VideoDemoSeeder::class);
         $this->seed(NestedDemoSeeder::class);
+        $this->seed(ImageHotspotsDemoSeeder::class);
         $workspace = rtrim((string) config('grout.workspace'), '/');
 
         $items = [];
@@ -108,6 +111,9 @@ class SeededConfigSchemaTest extends TestCase
                     'widgetId' => $entry->widgetId,
                     'schemaPath' => "{$workspace}/widgets/{$m[1]}/form-schema.json",
                     'config' => json_encode($entry->config, self::FLAGS),
+                    // The envelope's metadata: an asset reference is checked against its
+                    // attribution records (FORM-025), so the check needs them.
+                    'metadata' => $content->getRawOriginal('metadata'),
                     'configVersion' => $entry->configVersion,
                     'expectInvalid' => false,
                 ];
@@ -125,6 +131,13 @@ class SeededConfigSchemaTest extends TestCase
             'content' => 'negative-control', 'widgetId' => 'short-answer-without-prompt',
             'schemaPath' => "{$workspace}/widgets/short-answer/form-schema.json",
             'config' => '{}', 'configVersion' => 1, 'expectInvalid' => true,
+        ];
+        // An image with no attribution record is refused: the metadata really is consulted.
+        $items[] = [
+            'content' => 'negative-control', 'widgetId' => 'image-hotspots-unattributed-image',
+            'schemaPath' => "{$workspace}/widgets/image-hotspots/form-schema.json",
+            'config' => '{"image":"https://example.org/a.png","alt":"A","look":"targets","regions":[{"title":"T","placement":{"x":1,"y":1,"width":1,"height":1,"rounding":0}}]}',
+            'metadata' => '{"assets":[]}', 'configVersion' => 1, 'expectInvalid' => true,
         ];
         // And a kit-built widget's required statement is refused empty (F-49's minLength: 1).
         $items[] = [

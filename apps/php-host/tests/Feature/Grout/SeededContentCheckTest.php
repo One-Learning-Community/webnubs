@@ -6,6 +6,7 @@ use App\Grout\Authoring\ContentComposer;
 use App\Models\ContentInstance;
 use Database\Seeders\DemoContentSeeder;
 use Database\Seeders\FillBlanksDemoSeeder;
+use Database\Seeders\ImageHotspotsDemoSeeder;
 use Database\Seeders\MatchingDemoSeeder;
 use Database\Seeders\MixedFrameworksDemoSeeder;
 use Database\Seeders\NestedDemoSeeder;
@@ -31,7 +32,7 @@ class SeededContentCheckTest extends TestCase
     use RefreshDatabase;
 
     /** Every sample widget a seeder names, by its directory under widgets/. */
-    private const WIDGETS = ['container', 'fill-blanks', 'flashcard', 'matching', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
+    private const WIDGETS = ['container', 'fill-blanks', 'flashcard', 'image-hotspots', 'matching', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
 
     protected function setUp(): void
     {
@@ -51,7 +52,7 @@ class SeededContentCheckTest extends TestCase
     public function every_seeded_content_passes_the_hosts_whole_document_check(): void
     {
         foreach ([DemoContentSeeder::class, TrueFalseDemoSeeder::class, TrueFalseSolidDemoSeeder::class, FillBlanksDemoSeeder::class,
-            MatchingDemoSeeder::class, MixedFrameworksDemoSeeder::class, VideoDemoSeeder::class, NestedDemoSeeder::class] as $seeder) {
+            MatchingDemoSeeder::class, ImageHotspotsDemoSeeder::class, MixedFrameworksDemoSeeder::class, VideoDemoSeeder::class, NestedDemoSeeder::class] as $seeder) {
             $this->seed($seeder);
         }
         foreach (self::WIDGETS as $widget) {
@@ -65,7 +66,7 @@ class SeededContentCheckTest extends TestCase
             $this->assertSame([], $problems, "{$content->public_id}: ".json_encode($problems, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
             $checked++;
         }
-        $this->assertGreaterThanOrEqual(8, $checked, 'the demos were seeded');
+        $this->assertGreaterThanOrEqual(9, $checked, 'the demos were seeded');
     }
 
     #[Test]

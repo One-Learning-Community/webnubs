@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="A sailing boat seen from the side">
+  <rect width="800" height="600" fill="#dcecf7"/>
+  <rect y="430" width="800" height="170" fill="#2f6f9f"/>
+  <path d="M0 430 q50 -14 100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 t100 0 v20 H0z" fill="#3b82b5"/>
+  <rect x="392" y="70" width="14" height="340" fill="#5b4632"/>
+  <path d="M410 90 L410 380 L640 380 Z" fill="#fdfdfb" stroke="#16191d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M388 120 L388 380 L220 380 Z" fill="#f2c14e" stroke="#16191d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M170 400 H650 L590 480 H240 Z" fill="#8f1e18" stroke="#16191d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M240 480 L226 540 L262 540 L270 480 Z" fill="#5b4632" stroke="#16191d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M400 480 L380 560 H430 L420 480 Z" fill="#424a57" stroke="#16191d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M399 70 L460 86 L399 100 Z" fill="#154a9e" stroke="#16191d" stroke-width="3" stroke-linejoin="round"/>
+</svg>

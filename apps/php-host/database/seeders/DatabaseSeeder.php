@@ -22,5 +22,6 @@ class DatabaseSeeder extends Seeder
         $this->call(NestedDemoSeeder::class);
         $this->call(FillBlanksDemoSeeder::class);
         $this->call(MatchingDemoSeeder::class);
+        $this->call(ImageHotspotsDemoSeeder::class);
     }
 }

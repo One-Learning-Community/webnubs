@@ -47,8 +47,8 @@ class SampleDistributionInstallTest extends TestCase
     public static function samples(): array
     {
         return array_combine(
-            ['container', 'flashcard', 'mcq', 'ordering', 'rating', 'short-answer'],
-            array_map(fn (string $w) => [$w], ['container', 'flashcard', 'mcq', 'ordering', 'rating', 'short-answer']),
+            ['container', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer'],
+            array_map(fn (string $w) => [$w], ['container', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer']),
         );
     }
 
@@ -77,9 +77,13 @@ class SampleDistributionInstallTest extends TestCase
         $this->assertSame($module, $row->source);
         // Each widget's own revision, from its form schema (the stepper is at 2 since it places its steps with slot fields).
         $this->assertSame(json_decode((string) file_get_contents(config('grout.workspace')."/widgets/{$widget}/form-schema.json"))->configVersion, $row->config_version);
-        $this->assertSame([], $row->custom_field_tags);
+        // Only a widget with its own editor control ships an authoring module, and the tags it
+        // may put in an editor are the ones its descriptor lists (AUTHORING-004).
+        $controls = $widget === 'image-hotspots' ? ['webnubs-image-hotspots-placement'] : [];
+        $this->assertSame($controls, $row->custom_field_tags);
+        $authoring = $controls === [] ? [] : ['authoring-module '];
         // A widget past its first revision ships its upgrade steps too.
-        $migrations = $row->config_version > 1 ? ['migrations '] : [];
+        $migrations = [...($row->config_version > 1 ? ['migrations '] : []), ...$authoring];
         $this->assertEqualsCanonicalizing(
             ['element-manifest ', 'form-schema ', 'catalog en', ...$migrations],
             $row->files->map(fn (InstalledModuleFile $f) => "{$f->role->value} {$f->locale}")->all(),

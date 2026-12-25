@@ -146,23 +146,33 @@ export function firstMessage(verdict) {
 export function fieldMessage(subschema, value, options) {
   const { required = false, resolveLabel, fallbackLabel = '', metadata } = options ?? {};
 
+  // Read through the descriptor, not `subschema['x-grout'].label`. A form schema
+  // is authored data that arrived with a widget, so a bare index resolves
+  // `constructor` and `toString` to something callable and a getter by running it.
+  // `schema/read.js` is where that argument is written down.
+  const annotation = readOwn(subschema, 'x-grout');
+  const label = () => {
+    const declared = readOwn(annotation, 'label');
+    const key = typeof declared === 'string' ? declared : fallbackLabel;
+    // A resolver that was not supplied leaves the key verbatim, which is what
+    // `createResolver`'s own third tier does with a key no catalog carries (I-2).
+    // Blank is the one thing it must never be.
+    return typeof resolveLabel === 'function' ? resolveLabel(key) : key;
+  };
+
   if (value === undefined) {
     if (!required) return null;
-
-    // Read through the descriptor, not `subschema['x-grout'].label`. A form schema
-    // is authored data that arrived with a widget, so a bare index resolves
-    // `constructor` and `toString` to something callable and a getter by running it.
-    // `schema/read.js` is where that argument is written down.
-    const declared = readOwn(readOwn(subschema, 'x-grout'), 'label');
-    const key = typeof declared === 'string' ? declared : fallbackLabel;
-
-    return fill(CHROME_EN['studio.error.required'], {
-      // A resolver that was not supplied leaves the key verbatim, which is what
-      // `createResolver`'s own third tier does with a key no catalog carries (I-2).
-      // Blank is the one thing it must never be.
-      label: typeof resolveLabel === 'function' ? resolveLabel(key) : key,
-    });
+    return fill(CHROME_EN['studio.error.required'], { label: label() });
   }
 
-  return firstMessage(validateField(subschema, value, metadata));
+  const message = firstMessage(validateField(subschema, value, metadata));
+
+  // A custom field holding an object or a list: the validator's sentence names a JSON
+  // property ('Property "width" does not match schema.'), and the author never saw one.
+  // Their control drew something else. The host says only what it can stand behind.
+  if (message !== null && readOwn(annotation, 'field') === 'custom' && typeof value === 'object') {
+    return fill(CHROME_EN['studio.error.customValue'], { label: label() });
+  }
+
+  return message;
 }

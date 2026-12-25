@@ -439,4 +439,7 @@ export const CHROME_EN = Object.freeze({
   'studio.error.assetAttribution':
     '{label} points at an asset with no attribution recorded. Add an attribution entry for this asset before publishing.',
   'studio.error.invalid': '{label} is not valid: {reason}',
+  // A custom field whose value is an object or a list and is not acceptable. The validator's
+  // sentence would name a JSON property the author never saw; the control drew them something else.
+  'studio.error.customValue': '{label} is not valid.',
 });

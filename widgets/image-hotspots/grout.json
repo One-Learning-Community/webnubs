@@ -8,6 +8,10 @@
   "catalogs": {
     "en": "authoring/en.json"
   },
+  "authoring": {
+    "module": "dist/webnubs-widget-image-hotspots-authoring.js",
+    "elements": ["webnubs-image-hotspots-placement"]
+  },
   "externals": [
     "@webnubs/markdown",
     "@webnubs/widget-base",

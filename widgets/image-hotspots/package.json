@@ -27,7 +27,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && vite build --config vite.config.authoring.js",
     "size": "size-limit",
     "workbench": "webnubs-workbench ."
   },

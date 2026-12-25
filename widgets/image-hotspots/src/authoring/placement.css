@@ -1,0 +1,129 @@
+/*
+ * The placement control. System colours throughout: it sits inside an editor whose theme it
+ * cannot know and may not read, and the system colours follow a light, dark or forced-colours
+ * page without a query of its own.
+ */
+:host {
+  display: block;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.canvas {
+  position: relative;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.picture {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  pointer-events: none;
+}
+
+.others {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.other {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  font:
+    600 0.875rem/1 system-ui,
+    sans-serif;
+  color: CanvasText;
+  background-color: color-mix(in srgb, Canvas 45%, transparent);
+  border: 1px dashed CanvasText;
+}
+
+.box {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  background-color: color-mix(in srgb, Highlight 25%, transparent);
+  border: 2px solid Highlight;
+  box-shadow:
+    0 0 0 1px Canvas,
+    inset 0 0 0 1px Canvas;
+  cursor: move;
+}
+
+.box:focus-visible {
+  outline: 3px solid CanvasText;
+  outline-offset: 3px;
+}
+
+.handle {
+  position: absolute;
+  inline-size: 14px;
+  block-size: 14px;
+  background-color: Canvas;
+  border: 2px solid Highlight;
+  border-radius: 50%;
+}
+
+.handle[data-corner='nw'] {
+  left: -8px;
+  top: -8px;
+  cursor: nwse-resize;
+}
+
+.handle[data-corner='ne'] {
+  right: -8px;
+  top: -8px;
+  cursor: nesw-resize;
+}
+
+.handle[data-corner='sw'] {
+  left: -8px;
+  bottom: -8px;
+  cursor: nesw-resize;
+}
+
+.handle[data-corner='se'] {
+  right: -8px;
+  bottom: -8px;
+  cursor: nwse-resize;
+}
+
+.hint {
+  margin: 0.5em 0;
+  font-size: 0.875em;
+}
+
+.hint:empty {
+  display: none;
+}
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 0.75em;
+}
+
+.number {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  font-size: 0.875em;
+}
+
+.number input {
+  inline-size: 6em;
+  min-block-size: 2.25em;
+  padding: 0.25em 0.5em;
+  font: inherit;
+}

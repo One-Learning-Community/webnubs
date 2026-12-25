@@ -396,7 +396,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "widget",
-    "text": "A subschema whose x-grout.field is custom MUST carry a string x-grout.element holding the tag name of the custom element that renders that field.",
+    "text": "A subschema whose x-grout.field is custom MUST carry a string x-grout.element holding the tag name of the custom element that renders that field. A subschema whose x-grout.field is anything else MUST NOT carry x-grout.element.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
       "line": 76
@@ -412,7 +412,7 @@
     "text": "A host MUST resolve the element rendering a custom field only against a set of tag names fixed when the widget was installed.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 103
+      "line": 104
     }
   },
   {
@@ -425,7 +425,7 @@
     "text": "A host MUST NOT derive the element rendering a custom field from a URL, a module specifier, or any other value carried in content or in a form schema other than the tag name of AUTHORING-001.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 110
+      "line": 111
     }
   },
   {
@@ -438,7 +438,7 @@
     "text": "The set of tag names of AUTHORING-002 MUST be the authoring.elements of the installed widget's descriptor (MODULE-041), and the authoring module those names are supplied by MUST be covered by the install manifest's content hashes, verified on the terms INTEGRITY-001 and INTEGRITY-002 establish for a widget module.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 118
+      "line": 119
     }
   },
   {
@@ -451,7 +451,7 @@
     "text": "An element rendering a custom field MUST have been registered by the host, from the customFields export (MODULE-042) of the installed authoring module that the set of AUTHORING-002 came from, and by no other route. A host MAY register it under a name of its own choosing and render that name in place of the tag name of AUTHORING-001.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 128
+      "line": 129
     }
   },
   {
@@ -464,7 +464,7 @@
     "text": "If the element named under AUTHORING-001 is not defined within a bounded wait after the installed widget bundle has resolved, a host MUST render an error state naming both the field and the element tag.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 190
+      "line": 191
     }
   },
   {
@@ -477,7 +477,7 @@
     "text": "A host MUST NOT render an empty region in place of a custom field whose element is not defined.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 198
+      "line": 199
     }
   },
   {
@@ -490,7 +490,7 @@
     "text": "A host MUST NOT block the rendering of the rest of a form on a custom field whose element is not defined.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 205
+      "line": 206
     }
   },
   {
@@ -503,7 +503,7 @@
     "text": "An error state rendered under AUTHORING-006 MUST attribute the fault to the widget's packaging rather than to the content or to the person authoring it.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 212
+      "line": 213
     }
   },
   {
@@ -516,7 +516,7 @@
     "text": "A host MUST NOT impose sizing on a custom field's element beyond making it a block-level box occupying the full inline size available to it.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 262
+      "line": 263
     }
   },
   {
@@ -529,7 +529,7 @@
     "text": "A host MUST supply a custom field's current value to the element as a property.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 287
+      "line": 288
     }
   },
   {
@@ -542,7 +542,7 @@
     "text": "A custom field MUST report a change to its own value by dispatching an event of type webnubs:field-change carrying the new value.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 294
+      "line": 295
     }
   },
   {
@@ -555,7 +555,7 @@
     "text": "A host and a custom field MUST NOT route a custom field's own value, or a change to it, over the authoring channel.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 301
+      "line": 302
     }
   },
   {
@@ -568,7 +568,7 @@
     "text": "A host MUST supply the values of a custom field's sibling fields to the element as a property.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 334
+      "line": 335
     }
   },
   {
@@ -581,7 +581,7 @@
     "text": "A host MUST NOT treat a custom field's visibility of its sibling field values as gated by that field's authoring capability declaration.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 341
+      "line": 342
     }
   },
   {
@@ -594,7 +594,7 @@
     "text": "A host MUST derive a custom field's validity from that field's own subschema, using the same validation it applies to a built-in field.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 407
+      "line": 408
     }
   },
   {
@@ -607,7 +607,7 @@
     "text": "A custom field MUST NOT be the source of a validity verdict for its own value.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 414
+      "line": 415
     }
   },
   {
@@ -620,7 +620,7 @@
     "text": "A host MUST mark its own visible chrome for a custom field as hidden from assistive technology.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 463
+      "line": 464
     }
   },
   {
@@ -633,7 +633,7 @@
     "text": "A host MUST NOT set a label reference or description reference attribute on a custom field's element.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 470
+      "line": 471
     }
   },
   {
@@ -646,7 +646,7 @@
     "text": "A host MUST render its own indication that a custom field's value is invalid on the host's own wrapper for that field, rather than relying on the field reflecting invalidity inside its own root.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 477
+      "line": 478
     }
   },
   {
@@ -659,7 +659,7 @@
     "text": "A host MUST supply the active locale, the reduced-motion preference, and the contrast preference to a custom field's element as properties.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 531
+      "line": 532
     }
   },
   {
@@ -672,7 +672,7 @@
     "text": "A custom field MUST NOT determine the active locale, the reduced-motion preference, or the contrast preference by reading its own environment, including by querying a user preference media feature or by reading a language attribute from the document.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 538
+      "line": 539
     }
   },
   {
@@ -685,7 +685,7 @@
     "text": "A host moving focus to a custom field MUST call the element's focus method and honour its boolean return, placing focus on the host's own wrapper for that field when the return is false.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 561
+      "line": 562
     }
   },
   {
@@ -698,7 +698,7 @@
     "text": "A custom field MUST declare the authoring services it calls through a frozen static export on its element class, readable without instantiating the element.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 590
+      "line": 591
     }
   },
   {
@@ -711,7 +711,7 @@
     "text": "The set of authoring services a custom field may declare and call MUST have exactly one member, named pickAsset.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 615
+      "line": 616
     }
   },
   {
@@ -724,7 +724,7 @@
     "text": "A host MUST refuse a custom field's declaration that names any service other than pickAsset.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 622
+      "line": 623
     }
   },
   {
@@ -737,7 +737,7 @@
     "text": "A service added to the set of AUTHORING-025 MUST be published as a minor revision of this specification.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 629
+      "line": 630
     }
   },
   {
@@ -750,7 +750,7 @@
     "text": "A host granting pickAsset MUST resolve the call with either an absolute URL with the https scheme identifying the chosen asset, or an indication that the person cancelled without choosing one.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 668
+      "line": 669
     }
   },
   {
@@ -763,7 +763,7 @@
     "text": "A host resolving a pickAsset call with an asset URL MUST record an entry in the content envelope's metadata.assets whose source, as ENVELOPE-030 requires, equals that URL.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 676
+      "line": 677
     }
   },
   {
@@ -776,7 +776,7 @@
     "text": "A host MUST refuse a custom field's call naming an authoring service that field did not declare, through the refusal mechanism CHANNEL-011 and CHANNEL-016 establish.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 713
+      "line": 714
     }
   },
   {
@@ -789,7 +789,7 @@
     "text": "A host's refusal under AUTHORING-030 MUST NOT be a silent no-op.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 721
+      "line": 722
     }
   },
   {
@@ -802,7 +802,7 @@
     "text": "A host MUST supply the whole current configuration of the widget a custom field belongs to, as the form holds it, to the element as a property named config, and the field's own location in that configuration, as a JSON Pointer, as a property named path.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 348
+      "line": 378
     }
   },
   {
@@ -815,7 +815,7 @@
     "text": "A custom field MUST NOT change the config value it is given. It reports a change to its own value under AUTHORING-012 and changes nothing else.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 357
+      "line": 387
     }
   },
   {
@@ -4946,7 +4946,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A descriptor's authoring member, where present, MUST be an object with exactly two members: module, the path of the distribution's authoring module, and elements, a non-empty array of unique strings, each a valid custom element name (lowercase, beginning with a letter, containing a hyphen, and not a name the HTML specification reserves). A host MUST refuse a descriptor that breaks any of this, and MUST refuse one whose authoring.module path is also its module path.",
+    "text": "A descriptor's authoring member, where present, MUST be an object with exactly two members: module, the path of the distribution's authoring module, and elements, a non-empty array of unique strings, each a valid custom element name (lowercase, beginning with a letter, containing a hyphen, and not a name the HTML specification reserves). A host MUST refuse a descriptor that breaks any of this, and MUST refuse one whose authoring.module path is also its module path or its migrations path.",
     "source": {
       "file": "spec/protocol/03-module-topology.md",
       "line": 1144

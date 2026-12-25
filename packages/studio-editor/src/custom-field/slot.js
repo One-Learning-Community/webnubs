@@ -168,7 +168,7 @@ export function useCustomFieldSlot(props) {
         value: value.value,
         siblings: siblings.value,
         // AUTHORING-032: the whole document the form holds, and where this field sits in it.
-        config: editor.materialise(''),
+        config: editor.wholeConfig(),
         path: pointer.value,
         // Already resolved through the WIDGET FIELD catalog by the layout adapter, which
         // is the store FORM-039 keeps separate from the studio's own chrome.

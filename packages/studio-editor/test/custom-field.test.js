@@ -389,6 +389,59 @@ describe('a field is given the whole configuration and its own place in it', () 
 
     expect(host().received().config.notes).toBe('a late note');
   });
+
+  it('keeps the form whole when a field writes into the config it was given', async () => {
+    // AUTHORING-033 is the field's duty. This is the host's side of it: what a field is
+    // handed is a copy, so a field that breaks the rule damages its own view and nothing else.
+    const tag = nextStubTag();
+    mount(tag, { config: { title: 'Anatomy', hotspots: [] } });
+    defineStubField(tag);
+    await settle();
+
+    host().config.title = 'overwritten by the field';
+    await page.getByLabelText('Notes').fill('a note');
+    await nextTick();
+
+    expect(host().received().config).toEqual({ title: 'Anatomy', notes: 'a note', hotspots: [] });
+  });
+
+  it('hands every custom field of one form the same copy, made once per change', async () => {
+    // One copy of the document per edit, not one per field per edit: a form with a control
+    // in each of many repeated items would otherwise clone the whole document that many times
+    // on every keystroke.
+    const first = nextStubTag();
+    const second = nextStubTag();
+    const field = (element, order) => ({
+      type: 'string',
+      'x-grout': { field: 'custom', label: 'deck.hotspots.label', element, order },
+    });
+    const Harness = defineComponent({
+      name: 'TwoFieldsHarness',
+      setup: () => () =>
+        h(FormRoot, {
+          formSchema: { type: 'object', properties: { a: field(first, 10), b: field(second, 20) } },
+          ready: true,
+          installedWidget: { customFieldTags: [first, second] },
+          config: { a: 'one', b: 'two' },
+        }),
+    });
+    render(Harness);
+    defineStubField(first);
+    defineStubField(second);
+    await settle();
+
+    const [one, two] = [...document.querySelectorAll('.wn-custom-field__host')];
+    expect(one.config).toEqual({ a: 'one', b: 'two' });
+    expect(two.config).toBe(one.config);
+
+    const before = one.config;
+    one.dispatchEvent(new CustomEvent(FIELD_CHANGE_EVENT, { detail: { value: 'changed' } }));
+    await nextTick();
+
+    expect(one.config).not.toBe(before);
+    expect(one.config).toEqual({ a: 'changed', b: 'two' });
+    expect(two.config).toBe(one.config);
+  });
 });
 
 describe('the host may register a field under a name of its own', () => {
@@ -415,14 +468,34 @@ describe('the host may register a field under a name of its own', () => {
     expect(host().received().value).toBe('here');
   });
 
-  it('ignores a mapping to a name that is not a custom element name', async () => {
+  it('shows the packaging error at once for a tag the host registered nothing for', async () => {
+    // The host said which names it registered, and this tag is not among them: its class was
+    // missing from the authoring module, or the module did not load. There is nothing to wait
+    // for, and an element some other party defined under the declared tag is not this
+    // field's element (AUTHORING-005, "by no other route").
+    const declared = nextStubTag();
+    defineStubField(declared);
+    mount(declared, {
+      installedWidget: { customFieldTags: [declared], customFieldElements: {} },
+    });
+    await nextTick();
+
+    expect(host()).toBeNull();
+    const unavailable = document.querySelector('.wn-custom-field--unavailable');
+    expect(unavailable).not.toBeNull();
+    expect(unavailable.textContent).toContain(declared);
+    expect(unavailable.textContent).toContain('administrator');
+  });
+
+  it('treats a mapping to a name that is not a custom element name as no registration', async () => {
     const declared = nextStubTag();
     mount(declared, {
       installedWidget: { customFieldTags: [declared], customFieldElements: { [declared]: 'div' } },
     });
     await nextTick();
 
-    expect(host().localName).toBe(declared);
+    expect(host()).toBeNull();
+    expect(document.querySelector('.wn-custom-field--unavailable')).not.toBeNull();
   });
 });
 

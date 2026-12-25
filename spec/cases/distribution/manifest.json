@@ -854,6 +854,38 @@
             "code": "bad-integrity"
           }
         ]
+      },
+      {
+        "description": "a module whose own entry is faulty is not also compared with the authoring module",
+        "requirement": ["INTEGRITY-014", "MODULE-041"],
+        "manifest": {
+          "modules": [
+            {
+              "descriptorVersion": 1,
+              "name": "@example/widget-mcq",
+              "title": "Multiple choice question",
+              "module": {
+                "path": "dist/widget-mcq.js",
+                "integrity": "sha512-nope"
+              },
+              "externals": ["lit"],
+              "authoring": {
+                "module": {
+                  "path": "dist/widget-mcq.js",
+                  "integrity": "sha512-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+                },
+                "elements": ["example-mcq-key-field"]
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/modules/0/module/integrity",
+            "code": "bad-integrity"
+          }
+        ]
       }
     ]
   }

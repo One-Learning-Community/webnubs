@@ -81,6 +81,8 @@ export function registerCustomFields(address, tags, deps = {}) {
       fields = (await importModule(href)).customFields;
     } catch (error) {
       console.error(`[webnubs editor] the authoring module at ${href} could not be loaded`, error);
+      // Not kept as the answer: the next form that asks for this address tries again.
+      registered.delete(href);
       return names;
     }
     const mark = shortHash(href);
@@ -97,7 +99,11 @@ export function registerCustomFields(address, tags, deps = {}) {
       }
       const name = `${tag}-${mark}`;
       try {
-        if (customElements.get(name) === undefined) define(name, constructor);
+        const holder = customElements.get(name);
+        if (holder === undefined) define(name, constructor);
+        else if (holder !== constructor) {
+          throw new Error('that name is already defined, by another class');
+        }
         names[tag] = name;
       } catch (error) {
         console.error(`[webnubs editor] <${tag}> could not be registered as <${name}>`, error);

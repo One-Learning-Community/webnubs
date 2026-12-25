@@ -77,7 +77,8 @@ has been told nothing it can act on.
 
 > A subschema whose `x-grout.field` is `custom` **MUST** carry a string
 > `x-grout.element` holding the tag name of the custom element that renders
-> that field.
+> that field. A subschema whose `x-grout.field` is anything else **MUST NOT**
+> carry `x-grout.element`.
 
 **Target:** widget
 
@@ -345,22 +346,6 @@ field must agree on to work at all.
 
 **Target:** host
 
-#### AUTHORING-032
-
-> A host **MUST** supply the whole current configuration of the widget a custom
-> field belongs to, as the form holds it, to the element as a property named
-> `config`, and the field's own location in that configuration, as a JSON
-> Pointer, as a property named `path`.
-
-**Target:** host
-
-#### AUTHORING-033
-
-> A custom field **MUST NOT** change the `config` value it is given. It reports a
-> change to its own value under AUTHORING-012 and changes nothing else.
-
-**Target:** widget
-
 Rationale (non-normative): AUTHORING-014 follows from §5 — a field that has to
 ask for a sibling's value has reintroduced the round trip AUTHORING-013 exists to
 remove, one level out. A field whose presentation depends on what an author typed
@@ -390,17 +375,33 @@ the same audited install as the widget it belongs to. What closing the disclosur
 would cost is the synchronous value contract, which is not a trade this
 specification is willing to make for a boundary that is not a trust boundary.
 
-AUTHORING-032 is the same disclosure one step wider, and it was added because
-siblings turned out not to be enough. A field inside one item of a repeated group
-has that item's other fields as its siblings and nothing else, so a control that
-places one region on an image could see neither the image, which is a field of
-the widget, nor the other regions. Everything said above about siblings holds for
-the whole configuration: it is the same document, by the same author, and the
-field's code came through the same install. `path` is what lets one element class
-serve every item of a repeat and still know which item it is. AUTHORING-033 keeps
-the value contract of §5 the only way anything changes: a field that wrote into
-`config` would be changing fields whose verdicts and chrome the host owns, behind
-the host's back.
+#### AUTHORING-032
+
+> A host **MUST** supply the whole current configuration of the widget a custom
+> field belongs to, as the form holds it, to the element as a property named
+> `config`, and the field's own location in that configuration, as a JSON
+> Pointer, as a property named `path`.
+
+**Target:** host
+
+#### AUTHORING-033
+
+> A custom field **MUST NOT** change the `config` value it is given. It reports a
+> change to its own value under AUTHORING-012 and changes nothing else.
+
+**Target:** widget
+
+Rationale (non-normative): AUTHORING-032 is the same disclosure one step wider,
+and it was added because siblings turned out not to be enough. A field inside
+one item of a repeated group has that item's other fields as its siblings and
+nothing else, so a control that places one region on an image could see neither
+the image, which is a field of the widget, nor the other regions. Everything
+said above about siblings holds for the whole configuration: it is the same
+document, by the same author, and the field's code came through the same
+install. `path` is what lets one element class serve every item of a repeat and
+still know which item it is. AUTHORING-033 keeps the value contract of §5 the
+only way anything changes: a field that wrote into `config` would be changing
+fields whose verdicts and chrome the host owns, behind the host's back.
 
 ## 7. The host owns every verdict
 

@@ -10,6 +10,7 @@ use Throwable;
 use WebNubs\Laravel\Delivery\ExternalsCheck;
 use WebNubs\Laravel\Integrity\HashAlgorithm;
 use WebNubs\Laravel\Integrity\Integrity;
+use WebNubs\Laravel\Validation\FormSchema\Vocabulary;
 use WebNubs\Laravel\Registry\Distribution\Distribution;
 use WebNubs\Laravel\Registry\Distribution\DistributionFile;
 use WebNubs\Laravel\Registry\Distribution\DistributionModule;
@@ -225,6 +226,7 @@ final class Installer
         $owners = [];
         $tags = [];
         $tokens = [];
+        $schemas = [];
         foreach ($modules as $m => $module) {
             foreach ($module->files as $file) {
                 match ($file->role) {
@@ -232,7 +234,7 @@ final class Installer
                         ElementManifest::parse($file->bytes, $file->sourcePath, $module->path),
                     ),
                     FileRole::Catalog => self::checkCatalog($file, $module->path),
-                    FileRole::FormSchema => self::assertSuppliedElements($file, $module),
+                    FileRole::FormSchema => null,
                     FileRole::Migrations => null,
                     FileRole::AuthoringModule => null,
                 };
@@ -240,6 +242,7 @@ final class Installer
                 if ($file->role === FileRole::FormSchema) {
                     $items[] = ['file' => $file->sourcePath, 'module' => $module->path, 'text' => $file->bytes];
                     $owners[] = $m;
+                    $schemas[] = [$file, $module];
                 }
             }
         }
@@ -254,6 +257,12 @@ final class Installer
                 $fields = SlotFields::of(json_decode($items[$i]['text'], true));
                 $slotFields[$owners[$i]] = $fields === [] ? null : $fields;
             }
+        }
+
+        // MODULE-043, after the gate: the gate says what is wrong with a schema itself, and this
+        // is only about a well-formed element name the distribution does not supply.
+        foreach ($schemas as [$file, $module]) {
+            self::assertSuppliedElements($file, $module);
         }
 
         // AUTHORING-004: the tag set is the descriptor's own list, which the install's hashes cover.
@@ -296,24 +305,24 @@ final class Installer
                     );
                 }
             }
-            foreach (['properties', '$defs'] as $map) {
+            // Every position a subschema can sit in, as the form schema gate walks them. Data
+            // positions (`default`, `const`, `enum`, `examples`) are not among them.
+            $escape = fn (string|int $key) => str_replace(['~', '/'], ['~0', '~1'], (string) $key);
+            foreach (Vocabulary::SUBSCHEMA_POSITIONS['map'] as $map) {
                 if (isset($node[$map]) && is_array($node[$map])) {
                     foreach ($node[$map] as $key => $child) {
-                        $walk($child, "{$pointer}/{$map}/".str_replace(['~', '/'], ['~0', '~1'], (string) $key), $depth + 1);
+                        $walk($child, "{$pointer}/{$map}/".$escape($key), $depth + 1);
                     }
                 }
             }
-            if (isset($node['items'])) {
-                $walk($node['items'], "{$pointer}/items", $depth + 1);
-            }
-            foreach (['allOf', 'anyOf', 'oneOf'] as $list) {
+            foreach (Vocabulary::SUBSCHEMA_POSITIONS['array'] as $list) {
                 if (isset($node[$list]) && is_array($node[$list])) {
                     foreach ($node[$list] as $i => $child) {
                         $walk($child, "{$pointer}/{$list}/{$i}", $depth + 1);
                     }
                 }
             }
-            foreach (['if', 'then', 'else', 'not'] as $one) {
+            foreach (Vocabulary::SUBSCHEMA_POSITIONS['single'] as $one) {
                 if (isset($node[$one])) {
                     $walk($node[$one], "{$pointer}/{$one}", $depth + 1);
                 }
@@ -393,6 +402,14 @@ final class Installer
     private function verifyFile(DistributionModule $module, string $modulePath, DistributionFile $file): VerifiedFile
     {
         $label = $file->label($modulePath);
+        // Every file here is one the authoring route serves, and it serves no more than this.
+        // Refused now, by name, rather than installed and then never able to reach an editor.
+        if (strlen($file->bytes) > AuthoringFiles::MAX_BYTES) {
+            throw new InstallRefused(
+                "{$label} is ".strlen($file->bytes).' bytes, over the '.AuthoringFiles::MAX_BYTES
+                .'-byte limit for a file this host serves to the editor.'
+            );
+        }
         $sha256 = hash('sha256', $file->bytes);
 
         if ($file->integrity !== null && ! $file->integrity->matchesBytes($file->bytes)) {

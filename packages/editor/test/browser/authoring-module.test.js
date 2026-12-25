@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import WebNubsEditor from '../../src/WebNubsEditor.vue';
-import { registerCustomFields } from '../../src/open/authoring.js';
+import { registerCustomFields, shortHash } from '../../src/open/authoring.js';
 
 const fixture = (name) => new URL(`../fixtures/${name}`, import.meta.url).href;
 const SWATCH = 'https://cdn.test/swatch.js';
@@ -108,6 +108,36 @@ describe('registerCustomFields', () => {
         },
       },
     );
+
+    expect(names).toEqual({});
+  });
+
+  it('asks again after a load that failed, so a passing fault is not kept for the page', async () => {
+    const address = `${fixture('authoring.js')}?case=retries`;
+    let attempts = 0;
+    const importModule = (href) => {
+      attempts += 1;
+      if (attempts === 1) return Promise.reject(new Error('HTTP 503'));
+      return import(/* @vite-ignore */ href);
+    };
+
+    expect(await registerCustomFields(address, ['acme-swatch-field'], { importModule })).toEqual(
+      {},
+    );
+    const second = await registerCustomFields(address, ['acme-swatch-field'], { importModule });
+
+    expect(attempts).toBe(2);
+    expect(Object.keys(second)).toEqual(['acme-swatch-field']);
+  });
+
+  it('does not hand a tag a name some other class already holds', async () => {
+    // The name is the tag and a short mark of the address. If anything else defined that
+    // exact name first, the element under it is not this widget's class.
+    const address = `${fixture('authoring.js')}?case=taken`;
+    const name = `acme-swatch-field-${shortHash(new URL(address, location.href).href)}`;
+    customElements.define(name, class extends HTMLElement {});
+
+    const names = await registerCustomFields(address, ['acme-swatch-field']);
 
     expect(names).toEqual({});
   });

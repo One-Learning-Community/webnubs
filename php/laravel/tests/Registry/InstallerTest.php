@@ -764,6 +764,86 @@ final class InstallerTest extends PackageTestCase
         $this->assertNothingInstalled();
     }
 
+    /** @return array<string, array{array<string, mixed>, string}> */
+    public static function elementPositions(): array
+    {
+        $field = ['type' => 'string', 'x-grout' => ['label' => 'w.spot', 'field' => 'custom', 'element' => 'acme-other-field']];
+
+        return [
+            'additionalProperties' => [['additionalProperties' => $field], '/additionalProperties/x-grout/element'],
+            'prefixItems' => [['properties' => ['a' => ['type' => 'array', 'prefixItems' => [$field]]]], '/properties/a/prefixItems/0/x-grout/element'],
+            'dependentSchemas' => [['dependentSchemas' => ['a' => ['properties' => ['b' => $field]]]], '/dependentSchemas/a/properties/b/x-grout/element'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('elementPositions')]
+    public function an_unsupplied_element_is_refused_wherever_a_subschema_can_sit(array $extra, string $pointer): void
+    {
+        // MODULE-043 is about the whole schema, so the walk covers every subschema position the
+        // form schema gate walks, not only the ones a form is drawn from today.
+        $this->write('authoring.js', 'export const customFields = {};');
+        $this->write('form-schema.json', json_encode(['configVersion' => 1, 'type' => 'object', ...$extra]));
+
+        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js', ['formSchema' => 'form-schema.json', 'authoring' => self::AUTHORING])]));
+
+        $this->assertStringContainsString("MODULE-043 at {$pointer}:", $e->getMessage());
+        $this->assertNothingInstalled();
+    }
+
+    #[Test]
+    public function an_object_named_x_grout_inside_a_default_is_data_and_is_not_read(): void
+    {
+        $this->write('authoring.js', 'export const customFields = {};');
+        $this->write('form-schema.json', self::schemaJson(1, ['default' => ['x-grout' => ['element' => 'acme-other-field']]]));
+
+        $this->installListed([self::descriptor('@acme/w', 'w.js', ['formSchema' => 'form-schema.json', 'authoring' => self::AUTHORING])]);
+
+        $this->assertSame(1, InstalledModule::count());
+    }
+
+    #[Test]
+    public function an_authoring_module_too_large_to_serve_is_refused_at_install(): void
+    {
+        // The authoring route serves at most AuthoringFiles::MAX_BYTES. A file over that would
+        // install and then never reach an editor, with an error that blames the install record.
+        $this->write('authoring.js', 'export const customFields = {};//'.str_repeat('x', \WebNubs\Laravel\Registry\AuthoringFiles::MAX_BYTES));
+
+        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js', ['authoring' => self::AUTHORING])]));
+
+        $this->assertStringContainsString('authoring.js', $e->getMessage());
+        $this->assertStringContainsString((string) \WebNubs\Laravel\Registry\AuthoringFiles::MAX_BYTES, $e->getMessage());
+        $this->assertNothingInstalled();
+    }
+
+    #[Test]
+    public function a_migrations_entry_too_large_to_serve_is_refused_at_install(): void
+    {
+        $this->write('migrations.js', 'export const migrations = [];//'.str_repeat('x', \WebNubs\Laravel\Registry\AuthoringFiles::MAX_BYTES));
+
+        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js', ['migrations' => 'migrations.js'])]));
+
+        $this->assertStringContainsString('migrations.js', $e->getMessage());
+        $this->assertNothingInstalled();
+    }
+
+    #[Test]
+    public function an_element_that_is_not_a_string_is_the_form_schema_gates_refusal(): void
+    {
+        // The gate says what is wrong with the schema itself; MODULE-043 is only about a
+        // well-formed name the distribution does not supply.
+        $this->write('authoring.js', 'export const customFields = {};');
+        $this->write('form-schema.json', self::schemaJson(1, ['properties' => [
+            'spot' => ['type' => 'string', 'x-grout' => ['label' => 'w.spot', 'field' => 'custom', 'element' => 7]],
+        ]]));
+
+        $e = $this->refused(fn () => $this->installListed([self::descriptor('@acme/w', 'w.js', ['formSchema' => 'form-schema.json', 'authoring' => self::AUTHORING])]));
+
+        $this->assertStringNotContainsString('MODULE-043', $e->getMessage());
+        $this->assertStringContainsString('/properties/spot/x-grout/element', $e->getMessage());
+        $this->assertNothingInstalled();
+    }
+
     #[Test]
     public function an_authoring_module_whose_bytes_do_not_match_is_refused(): void
     {

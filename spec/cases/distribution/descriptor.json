@@ -1914,6 +1914,29 @@
             "code": "bad-element"
           }
         ]
+      },
+      {
+        "description": "module is the migrations entry",
+        "requirement": ["MODULE-041"],
+        "descriptor": {
+          "descriptorVersion": 1,
+          "name": "@example/widget-mcq",
+          "title": "Multiple choice question",
+          "module": "dist/widget-mcq.js",
+          "migrations": "dist/migrations.js",
+          "externals": ["lit", "@example/widget-base"],
+          "authoring": {
+            "module": "dist/migrations.js",
+            "elements": ["example-mcq-key-field"]
+          }
+        },
+        "valid": false,
+        "faults": [
+          {
+            "pointer": "/authoring/module",
+            "code": "bad-path"
+          }
+        ]
       }
     ]
   }

@@ -178,6 +178,17 @@ export function resolveCustomField(tag, registry, field = {}) {
 
   // Only now, with the tag proven to be a member of the install record, is it handed
   // back as something to build with.
+  // The host named what it registered and this tag is not among it: the widget's authoring
+  // module supplied no class for it. A packaging fault, shown now; an element some other
+  // party defined under the declared tag is not this field's element (AUTHORING-005).
+  if (typeof registry.isRegistered === 'function' && !registry.isRegistered(tag)) {
+    return Object.freeze({
+      status: CUSTOM_FIELD_STATUS.absent,
+      tag: null,
+      diagnostic: customFieldDiagnostic(tag, field.labelKey, CUSTOM_FIELD_REASONS.neverDefined),
+    });
+  }
+
   // The name on this page, which is the host's own where it chose one (AUTHORING-005). The
   // membership test above was on the tag the schema declared; this is only what to create.
   const defined = definedName(registry, /** @type {string} */ (tag));
@@ -222,6 +233,9 @@ export function whenCustomFieldDefined(tag, registry, options = {}) {
   // three-second pause before saying so would delay the one error state that is knowable
   // immediately.
   if (!registry.has(tag)) return Promise.resolve(DEFINITION_OUTCOME.absent);
+  if (typeof registry.isRegistered === 'function' && !registry.isRegistered(tag)) {
+    return Promise.resolve(DEFINITION_OUTCOME.absent);
+  }
 
   return new Promise((settle) => {
     let settled = false;

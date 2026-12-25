@@ -90,6 +90,42 @@ function holdToPackage(descriptor, pkg, dir) {
   return dir;
 }
 
+/**
+ * Hold a distribution's authoring module and form schema to each other (MODULE-042, MODULE-043).
+ *
+ * @param {string} dir
+ * @param {Record<string, any>} descriptor
+ * @returns {Set<string>} The authoring module's bare imports; empty when there is none.
+ */
+function holdAuthoring(dir, descriptor) {
+  const imports = new Set();
+  if (descriptor.authoring) {
+    const authoring = join(dir, descriptor.authoring.module);
+    expect(existsSync(authoring), `${descriptor.authoring.module} is not built`).toBe(true);
+    const source = readFileSync(authoring, 'utf8');
+    for (const specifier of bareImports(source)) imports.add(specifier);
+    // One file, which registers nothing. Every way of writing a relative specifier: a `from`
+    // clause, a bare `import './x'`, and a dynamic `import('./x')`.
+    expect(source, 'the authoring module imports by relative specifier').not.toMatch(
+      /\b(?:from|import)\s*\(?\s*['"]\.{1,2}\//,
+    );
+    expect(source, 'the authoring module registers an element').not.toMatch(
+      /customElements\s*\.\s*define\s*\(/,
+    );
+    expect(source, 'the authoring module has no customFields export').toMatch(
+      /export\s+(?:const|let|var)\s+customFields\b|export\s*\{[^}]*\bcustomFields\b/,
+    );
+  }
+  // Every element the form schema names is one the descriptor supplies.
+  if (descriptor.formSchema) {
+    const supplied = descriptor.authoring?.elements ?? [];
+    for (const tag of namedElements(read(join(dir, descriptor.formSchema)))) {
+      expect(supplied, `the form schema names <${tag}>`).toContain(tag);
+    }
+  }
+  return imports;
+}
+
 const widgets = readdirSync(join(ROOT, 'widgets'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
@@ -134,29 +170,38 @@ describe('widgets/*/grout.json', () => {
       // One `externals` list for the distribution: the widget module's bare imports and, where
       // there is one, the authoring module's (MODULE-042).
       const importedBy = new Set(bareImports(readFileSync(built, 'utf8')));
-      if (descriptor.authoring) {
-        const authoring = join(dir, descriptor.authoring.module);
-        expect(existsSync(authoring), `${descriptor.authoring.module} is not built`).toBe(true);
-        const source = readFileSync(authoring, 'utf8');
-        for (const specifier of bareImports(source)) importedBy.add(specifier);
-        // MODULE-042: one file, which registers nothing.
-        expect(source, 'the authoring module imports by relative specifier').not.toMatch(
-          /\bfrom\s*['"]\.{1,2}\//,
-        );
-        expect(source, 'the authoring module registers an element').not.toMatch(
-          /customElements\s*\.\s*define\s*\(/,
-        );
-      }
-      // MODULE-043: every element the form schema names is one the descriptor supplies.
-      if (descriptor.formSchema) {
-        const supplied = descriptor.authoring?.elements ?? [];
-        for (const tag of namedElements(read(join(dir, descriptor.formSchema)))) {
-          expect(supplied, `the form schema names <${tag}>`).toContain(tag);
-        }
-      }
+      for (const specifier of holdAuthoring(dir, descriptor)) importedBy.add(specifier);
       const imported = [...importedBy].sort();
       expect([...descriptor.externals].sort()).toEqual(imported);
       for (const specifier of imported) expect(isExternal(specifier)).toBe(true);
+    });
+  }
+});
+
+describe('apps/php-host/nubs/*/grout.json', () => {
+  // The host's own hand-written sample widgets. One of them, acme-swatch, is the repository's
+  // only distribution with an authoring module, so it is what the checks above are run on.
+  const nubsDir = join(ROOT, 'apps/php-host/nubs');
+  const nubs = readdirSync(nubsDir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && existsSync(join(nubsDir, entry.name, 'grout.json')))
+    .map((entry) => entry.name)
+    .sort();
+
+  it('includes a distribution with an authoring module', () => {
+    expect(nubs.some((nub) => 'authoring' in read(join(nubsDir, nub, 'grout.json')))).toBe(true);
+  });
+
+  for (const nub of nubs) {
+    it(`${nub}: a valid descriptor whose files exist, held to its authoring module`, () => {
+      const dir = join(nubsDir, nub);
+      const descriptor = read(join(dir, 'grout.json'));
+      expect(checkDescriptor(descriptor)).toEqual({ valid: true, faults: [] });
+      for (const path of namedFiles(descriptor)) {
+        expect(existsSync(join(dir, path)), `${path} does not exist`).toBe(true);
+      }
+      const imported = new Set(bareImports(readFileSync(join(dir, descriptor.module), 'utf8')));
+      for (const specifier of holdAuthoring(dir, descriptor)) imported.add(specifier);
+      expect([...descriptor.externals].sort()).toEqual([...imported].sort());
     });
   }
 });

@@ -126,7 +126,10 @@ export function createCustomFieldRegistry(installedWidget) {
   // custom element at all, so a record cannot point a field at an ordinary element.
   const given = readOwn(installedWidget, CUSTOM_FIELD_ELEMENTS_KEY);
   const names = new Map();
-  if (given !== null && typeof given === 'object') {
+  // Whether the host said which names it registered at all. Where it did, a tag it gave no
+  // name for is a tag it registered nothing for, and that is known now rather than after a wait.
+  const told = given !== null && typeof given === 'object';
+  if (told) {
     for (const tag of store) {
       const name = readOwn(given, tag);
       if (isCustomElementName(name)) names.set(tag, name);
@@ -163,6 +166,16 @@ export function createCustomFieldRegistry(installedWidget) {
      * @returns {string}
      */
     definedTag: (tag) => names.get(tag) ?? tag,
+
+    /**
+     * Did the host register an element for this tag? `true` where the install record carries
+     * no names at all (the host registered each class under its own tag, or a caller has
+     * none to give), because then only the wait can tell.
+     *
+     * @param {string} tag A tag `has` has already answered `true` for.
+     * @returns {boolean}
+     */
+    isRegistered: (tag) => !told || names.has(tag),
   });
 }
 

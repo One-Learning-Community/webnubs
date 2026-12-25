@@ -189,8 +189,9 @@ function checkFile(faults, pointer, value, extension, listed, seen) {
  * @param {Record<string, unknown>} doc The descriptor or listed entry holding it.
  * @param {boolean} listed
  * @param {Map<string, string>} [seen]
+ * @param {Record<string, string>} [paths] The one-file members that passed their own check.
  */
-function checkAuthoring(faults, base, doc, listed, seen) {
+function checkAuthoring(faults, base, doc, listed, seen, paths = {}) {
   const authoring = doc.authoring;
   if (!isObject(authoring)) {
     fault(faults, base, 'wrong-type', 'MODULE-041');
@@ -207,10 +208,15 @@ function checkAuthoring(faults, base, doc, listed, seen) {
   if ('module' in authoring) {
     const before = faults.length;
     checkFile(faults, `${base}/module`, authoring.module, '.js', listed, seen);
-    // One file cannot be both modules: a learner's page would then load the editor's code.
-    const pathOf = (/** @type {unknown} */ value) => (isObject(value) ? value.path : value);
-    const own = pathOf(authoring.module);
-    if (faults.length === before && typeof own === 'string' && own === pathOf(doc.module)) {
+    // One file cannot be two modules: a learner's page would then load the editor's code, or
+    // the editor would import upgrade steps as controls. Compared only with a member that
+    // passed its own check, so a faulty `module` is reported once, where it is.
+    const own = isObject(authoring.module) ? authoring.module.path : authoring.module;
+    if (
+      faults.length === before &&
+      typeof own === 'string' &&
+      (own === paths.module || own === paths.migrations)
+    ) {
       fault(faults, `${base}/module`, 'bad-path', 'MODULE-041');
     }
   }
@@ -279,8 +285,14 @@ function checkMembers(faults, base, doc, listed) {
       fault(faults, at('title'), 'bad-title', 'MODULE-036');
     }
   }
+  /** @type {Record<string, string>} Each one-file member that passed its own check, and its path. */
+  const paths = {};
   for (const [key, extension] of Object.entries(FILE_MEMBERS)) {
-    if (key in doc) checkFile(faults, at(key), doc[key], extension, listed, seen);
+    if (!(key in doc)) continue;
+    const before = faults.length;
+    checkFile(faults, at(key), doc[key], extension, listed, seen);
+    const path = isObject(doc[key]) ? doc[key].path : doc[key];
+    if (faults.length === before && typeof path === 'string') paths[key] = path;
   }
   if ('catalogs' in doc) {
     const catalogs = doc.catalogs;
@@ -293,7 +305,7 @@ function checkMembers(faults, base, doc, listed) {
       }
     }
   }
-  if ('authoring' in doc) checkAuthoring(faults, at('authoring'), doc, listed, seen);
+  if ('authoring' in doc) checkAuthoring(faults, at('authoring'), doc, listed, seen, paths);
   if ('externals' in doc) {
     const externals = doc.externals;
     if (!Array.isArray(externals)) fault(faults, at('externals'), 'wrong-type', 'MODULE-034');

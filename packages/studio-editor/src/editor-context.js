@@ -45,7 +45,7 @@
 // This module imports `vue`, `./field-id.js`, `./i18n/resolve.js`, `./i18n/chrome-en.js`
 // and `./schema/read.js`.
 
-import { inject, reactive } from 'vue';
+import { computed, inject, reactive } from 'vue';
 import { createAnnouncer } from './announce.js';
 import { createCustomFieldRegistry } from './custom-field/registry.js';
 import { resolvePreferences } from './custom-field/bindings.js';
@@ -478,6 +478,9 @@ export function createEditorContext(options = {}) {
     return result;
   }
 
+  /** `materialise('')`, recomputed only when the document changes. See `wholeConfig`. */
+  const whole = computed(() => materialise(''));
+
   /**
    * @param {string} pointer
    * @returns {string} The error text, or `''`.
@@ -590,7 +593,10 @@ export function createEditorContext(options = {}) {
       if (!/^(0|[1-9]\d*)$/.test(segment)) continue;
       const target = map(Number(segment));
       if (target === Number(segment)) continue;
-      moved.push([key, target === null ? null : `${prefix}${target}${slash === -1 ? '' : rest.slice(slash)}`]);
+      moved.push([
+        key,
+        target === null ? null : `${prefix}${target}${slash === -1 ? '' : rest.slice(slash)}`,
+      ]);
     }
     const values = moved.map(([key]) => state.errors[key]);
     for (const [key] of moved) delete state.errors[key];
@@ -648,6 +654,13 @@ export function createEditorContext(options = {}) {
     nextId,
     read,
     materialise,
+    /**
+     * The whole document as the form holds it now, for the custom fields (AUTHORING-032).
+     * One copy per change, shared by every field that asks, and never the form's own data.
+     *
+     * @returns {unknown}
+     */
+    wholeConfig: () => whole.value,
     write,
     errorFor,
     validate,

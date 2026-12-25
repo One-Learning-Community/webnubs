@@ -249,9 +249,10 @@ final readonly class Descriptor
                 }
                 if (array_key_exists('module', $am)) {
                     $authoringModule = self::checkFile($faults, "{$ap}/module", $am['module'], '.js', $listed, $integrity);
-                    // One file cannot be both modules: a learner's page would then load the editor's code.
-                    if ($authoringModule !== null && $authoringModule === ($paths['module'] ?? null)) {
-                        $add("{$ap}/module", 'bad-path', 'MODULE-041', 'The authoring module cannot be the widget module.');
+                    // One file cannot be two modules: a learner's page would then load the editor's
+                    // code, or the editor would import upgrade steps as controls.
+                    if ($authoringModule !== null && in_array($authoringModule, [$paths['module'] ?? null, $paths['migrations'] ?? null], true)) {
+                        $add("{$ap}/module", 'bad-path', 'MODULE-041', 'The authoring module cannot be the widget module or the migrations entry.');
                     }
                 }
                 if (array_key_exists('elements', $am)) {

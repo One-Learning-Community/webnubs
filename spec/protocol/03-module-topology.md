@@ -1149,7 +1149,7 @@ holds the install record can say it once, to an administrator, with the names.
 > custom element name (lowercase, beginning with a letter, containing a hyphen,
 > and not a name the HTML specification reserves). A host **MUST** refuse a
 > descriptor that breaks any of this, and **MUST** refuse one whose
-> `authoring.module` path is also its `module` path.
+> `authoring.module` path is also its `module` path or its `migrations` path.
 
 **Target:** host
 

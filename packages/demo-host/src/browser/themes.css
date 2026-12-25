@@ -26,6 +26,7 @@
   --wn-on-danger: #1a0705;
   --wn-success: #2ac5f4;
   --wn-success-tint: #152b32;
+  --wn-hotspot-dim: rgba(0, 0, 0, 0.7);
 
   /* Raised contrast: what this theme becomes when the learner asks for more contrast. Muted
      text and borders already become full-strength text without these; they only push the

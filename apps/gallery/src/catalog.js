@@ -6,6 +6,7 @@ import flashcard from './examples/flashcard.js';
 import matching from './examples/matching.js';
 import mcq from './examples/mcq.js';
 import ordering from './examples/ordering.js';
+import imageHotspots from './examples/image-hotspots.js';
 import rating from './examples/rating.js';
 import shortAnswer from './examples/short-answer.js';
 import trueFalse from './examples/true-false.js';
@@ -36,6 +37,7 @@ export const CATALOG = Object.freeze([
   ordering,
   flashcard,
   rating,
+  imageHotspots,
   container,
   video,
 ]);

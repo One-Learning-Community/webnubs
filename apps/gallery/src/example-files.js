@@ -21,6 +21,9 @@ import orderingFresh from '../../../widgets/ordering/examples/fresh.json' with {
 import orderingRearranged from '../../../widgets/ordering/examples/rearranged.json' with { type: 'json' };
 import flashcardFresh from '../../../widgets/flashcard/examples/fresh.json' with { type: 'json' };
 import flashcardPartWay from '../../../widgets/flashcard/examples/part-way.json' with { type: 'json' };
+import imageHotspotsFresh from '../../../widgets/image-hotspots/examples/fresh.json' with { type: 'json' };
+import imageHotspotsPartViewed from '../../../widgets/image-hotspots/examples/part-viewed.json' with { type: 'json' };
+import imageHotspotsSpotlight from '../../../widgets/image-hotspots/examples/spotlight.json' with { type: 'json' };
 import ratingFresh from '../../../widgets/rating/examples/fresh.json' with { type: 'json' };
 import ratingRated from '../../../widgets/rating/examples/rated.json' with { type: 'json' };
 
@@ -46,6 +49,9 @@ export const EXAMPLE_FILES = Object.freeze({
   'flashcard/part-way': flashcardPartWay,
   'rating/fresh': ratingFresh,
   'rating/rated': ratingRated,
+  'image-hotspots/fresh': imageHotspotsFresh,
+  'image-hotspots/part-viewed': imageHotspotsPartViewed,
+  'image-hotspots/spotlight': imageHotspotsSpotlight,
 });
 
 /**

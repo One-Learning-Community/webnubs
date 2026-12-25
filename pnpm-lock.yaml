@@ -112,6 +112,9 @@ importers:
       '@webnubs/widget-flashcard':
         specifier: workspace:*
         version: link:../../widgets/flashcard
+      '@webnubs/widget-image-hotspots':
+        specifier: workspace:*
+        version: link:../../widgets/image-hotspots
       '@webnubs/widget-matching':
         specifier: workspace:*
         version: link:../../widgets/matching

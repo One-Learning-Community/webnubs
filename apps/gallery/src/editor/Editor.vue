@@ -19,7 +19,7 @@ import { createDraftStore } from './drafts.js';
 import { entryLabel } from './schema-walk.js';
 import { BLANK, editorHref, parseEditorSelection, startingConfig } from './selection.js';
 import { editorStatus } from './status.js';
-import { EDITABLE, findEditable, registerWidget } from './widgets.js';
+import { EDITABLE, findEditable, registerCustomFields, registerWidget } from './widgets.js';
 
 const LOCALE = 'en';
 
@@ -50,7 +50,7 @@ export default defineComponent({
 
     const widget = ref(initial.widget);
     const from = ref(initial.from);
-    const loaded = shallowRef(null); // {name, formSchema, catalog, tag}
+    const loaded = shallowRef(null); // {name, formSchema, catalog, tag, installedWidget}
     const startConfig = shallowRef({});
     const current = shallowRef({});
     const formKey = ref(0);
@@ -90,12 +90,13 @@ export default defineComponent({
      */
     async function open(name, start) {
       const editable = findEditable(name);
-      let formSchema, catalog, element;
+      let formSchema, catalog, element, authoring;
       try {
-        [formSchema, catalog, element] = await Promise.all([
+        [formSchema, catalog, element, authoring] = await Promise.all([
           editable.loadSchema(),
           editable.loadCatalog(),
           editable.loadElement(),
+          editable.loadAuthoring === null ? null : editable.loadAuthoring(),
         ]);
       } catch (error) {
         // A chunk that is gone (say, after a redeploy) or a network failure. Say so,
@@ -106,6 +107,7 @@ export default defineComponent({
       }
       loadFailed.value = false;
       const tag = registerWidget(element);
+      const installedWidget = registerCustomFields(authoring);
 
       widget.value = name;
       conflict.value = null;
@@ -117,11 +119,11 @@ export default defineComponent({
           conflict.value = { from: start, label: labelOf(start) };
         }
         from.value = draft.from ?? start ?? BLANK;
-        loaded.value = { name, formSchema, catalog, tag };
+        loaded.value = { name, formSchema, catalog, tag, installedWidget };
         show(draft.config);
       } else {
         from.value = start ?? BLANK;
-        loaded.value = { name, formSchema, catalog, tag };
+        loaded.value = { name, formSchema, catalog, tag, installedWidget };
         show(startingConfig(name, from.value, globalThis.location.href));
       }
       writeAddress();
@@ -313,6 +315,7 @@ export default defineComponent({
       :catalogs="catalogs"
       :validate-field="validateField"
       :preview-tag="loaded?.tag ?? ''"
+      :installed-widget="loaded?.installedWidget ?? null"
       :metadata="metadata"
       :pick-asset="pickAsset"
       @content="onContent"

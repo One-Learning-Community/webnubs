@@ -22,6 +22,7 @@
     "@webnubs/widget-container": "workspace:*",
     "@webnubs/widget-fill-blanks": "workspace:*",
     "@webnubs/widget-flashcard": "workspace:*",
+    "@webnubs/widget-image-hotspots": "workspace:*",
     "@webnubs/widget-matching": "workspace:*",
     "@webnubs/widget-mcq": "workspace:*",
     "@webnubs/widget-ordering": "workspace:*",

@@ -37,6 +37,8 @@ const DECODERS = {
       seed,
       config.points.map((point) => point.id),
     ),
+  'image-hotspots': async (seed, config) =>
+    (await state('image-hotspots')).decodeState(seed, config.regions.length),
   'fill-blanks': async (seed, config) => {
     const { parsePassage } = await import(repo('widgets/fill-blanks/src/blanks.js').href);
     const { blanks } = parsePassage(config.passage);

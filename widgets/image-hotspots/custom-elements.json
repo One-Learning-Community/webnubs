@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/index.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WidgetClass",
+          "tagName": "webnubs-image-hotspots",
+          "description": "An image with regions a learner opens to read about them. Each region is a button named by its title, placed over the image; opening one shows its title and text. Extends @webnubs/widget-base's Lit base. The tag name is a suggestion: the module registers nothing. There is no question and no score: it reports progress and completion only.",
+          "superclass": {
+            "name": "WebNubsElement",
+            "package": "@webnubs/widget-base"
+          },
+          "customElement": true,
+          "members": [
+            {
+              "kind": "field",
+              "name": "capabilities",
+              "static": true,
+              "type": {
+                "text": "ReadonlyArray<string>"
+              },
+              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift."
+            },
+            {
+              "kind": "field",
+              "name": "config",
+              "type": {
+                "text": "object | null"
+              },
+              "description": "The authored image and regions, checked by the host against this widget's form schema."
+            },
+            {
+              "kind": "field",
+              "name": "contentLanguage",
+              "type": {
+                "text": "string"
+              },
+              "default": "'en'",
+              "description": "Host-supplied content language (A11Y-010). Sets lang and dir inside this widget's own root and nothing outside it. The widget does not read a language attribute from the document. It localises this widget's own chrome only — a scale point's label is the author's content and is never translated by this bundle."
+            },
+            {
+              "kind": "field",
+              "name": "reducedMotion",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Host-supplied (A11Y-011). PUSHED, never queried: A11Y-012 forbids a widget determining this by reading a user preference media feature, because in an embedded deployment the widget's environment is not the learner's. Accepted and applied as a custom property from this widget's first revision, before the stylesheet that reads it exists, because the contract is the host's rather than the stylesheet's."
+            },
+            {
+              "kind": "field",
+              "name": "contrast",
+              "type": {
+                "text": "'normal' | 'more'"
+              },
+              "default": "'normal'",
+              "description": "Host-supplied (A11Y-011). Pushed on the same terms as reducedMotion, and never read from prefers-contrast."
+            },
+            {
+              "kind": "field",
+              "name": "contentInstanceId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "One half of the learner-state key (06-state.md). The tuple rather than either half: a widget-only key makes one learner's answer to a copied survey appear on every other copy of it."
+            },
+            {
+              "kind": "field",
+              "name": "widgetId",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "The other half of the learner-state key. Recorded here as a field a host sets, not as a value the widget invents."
+            },
+            {
+              "kind": "field",
+              "name": "openIndex",
+              "privacy": "protected",
+              "type": {
+                "text": "number | null"
+              },
+              "default": "null",
+              "description": "The widget's own state: which region is open, or none."
+            },
+            {
+              "kind": "field",
+              "name": "imageFailed",
+              "privacy": "protected",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The widget's own state: the image did not load, so regions are listed without it."
+            }
+          ],
+          "events": [
+            {
+              "name": "webnubs-state-discarded",
+              "type": {
+                "text": "CustomEvent<{reason: string}>"
+              },
+              "description": "Dispatched when a stored learner record was refused and every region shows as not yet opened (STATE-006)."
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "stage",
+              "description": "The image and everything placed over it."
+            },
+            {
+              "name": "image",
+              "description": "The image."
+            },
+            {
+              "name": "region",
+              "description": "A region's button: a marker in the targets look, the box in the other two."
+            },
+            {
+              "name": "marker",
+              "description": "The numbered badge on a region."
+            },
+            {
+              "name": "popover",
+              "description": "What opens for a region."
+            },
+            {
+              "name": "popover-title",
+              "description": "The region's title, as the popover's heading."
+            },
+            {
+              "name": "popover-text",
+              "description": "The region's text, rendered from Markdown."
+            },
+            {
+              "name": "image-unavailable",
+              "description": "The line shown when the image did not load."
+            },
+            {
+              "name": "notice",
+              "description": "The empty-state and error-state container."
+            },
+            {
+              "name": "notice-heading",
+              "description": "The notice's heading line."
+            },
+            {
+              "name": "notice-body",
+              "description": "The notice's explanatory body."
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "WidgetClass",
+          "declaration": {
+            "name": "WidgetClass",
+            "module": "src/index.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "suggestedTagName",
+          "declaration": {
+            "name": "suggestedTagName",
+            "module": "src/index.js"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "capabilities",
+          "declaration": {
+            "name": "capabilities",
+            "module": "src/index.js"
+          }
+        }
+      ]
+    }
+  ]
+}

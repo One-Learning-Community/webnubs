@@ -15,7 +15,7 @@ skip the root quietly, but the way to make that error go away under time pressur
 `widgets` from the script, and then the rule matches nothing and reports success forever. That is
 the exact failure `.dependency-cruiser.cjs`'s header exists to prevent.
 
-That is why the directory was committed before it held a package. It now holds eleven widgets. Do
+That is why the directory was committed before it held a package. It now holds twelve widgets. Do
 not narrow the gate's scan to tidy up. Deleting it breaks the gate loudly, which is the good outcome; the bad
 outcome is the follow-up edit that quiets the gate by narrowing what it looks at.
 

@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:image-hotspots",
+  "title": "Image hotspots — config schema, revision 1",
+  "description": "An image, one look for the whole image, and the regions a learner opens. A region is a title, optional Markdown, and a placement: a box in percentages of the image, so it holds at any rendered size. The placement is the one custom field; its control ships in the authoring module. additionalProperties is false in every object, so nothing unnamed travels with the content. No region carries an identifier: a learner's progress is stored by position.",
+  "x-grout": {
+    "name": "hotspots.name"
+  },
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "image",
+    "alt",
+    "look",
+    "regions"
+  ],
+  "properties": {
+    "image": {
+      "$comment": "FORM-024, FORM-025: an absolute https address named by a metadata.assets entry in the envelope. Required: without an image there is nothing to place a region on.",
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "hotspots.image.label",
+        "description": "hotspots.image.description",
+        "field": "asset-ref",
+        "accept": [
+          "image/*"
+        ],
+        "order": 10
+      }
+    },
+    "alt": {
+      "$comment": "Required and non-empty: the image is the subject of the activity, never decoration.",
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "hotspots.alt.label",
+        "description": "hotspots.alt.description",
+        "field": "string",
+        "order": 20
+      }
+    },
+    "look": {
+      "$comment": "One look for the whole image. Every look draws from the same placement, so changing it loses nothing: targets uses the box's centre.",
+      "enum": [
+        "targets",
+        "boxes",
+        "spotlight"
+      ],
+      "default": "targets",
+      "x-grout": {
+        "label": "hotspots.look.label",
+        "description": "hotspots.look.description",
+        "field": "enum",
+        "order": 30
+      }
+    },
+    "regions": {
+      "$comment": "At least one. Order is reading order, tab order and the number each region shows. No maxItems: the honest limit is how many fit on the image, which the author can see.",
+      "type": "array",
+      "minItems": 1,
+      "x-grout": {
+        "label": "hotspots.regions.label",
+        "description": "hotspots.regions.description",
+        "field": "repeat",
+        "order": 40
+      },
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "placement"
+        ],
+        "properties": {
+          "title": {
+            "$comment": "The accessible name of the region's button and the popover's heading. Plain text.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "x-grout": {
+              "label": "hotspots.region.title.label",
+              "description": "hotspots.region.title.description",
+              "field": "string",
+              "order": 10
+            }
+          },
+          "text": {
+            "$comment": "TEXT-005: block Markdown, optional. A region with a title alone still opens.",
+            "type": "string",
+            "x-grout": {
+              "label": "hotspots.region.text.label",
+              "description": "hotspots.region.text.description",
+              "field": "markdown",
+              "order": 20
+            }
+          },
+          "placement": {
+            "$comment": "AUTHORING-001: the custom field. Plain JSON Schema below, because the host owns the verdict. x and y are the box's top-left corner, width and height its size, all percentages of the image; rounding is the corner radius as a percentage of the box's shorter side, so 50 is a circle or an oval. The control keeps x + width and y + height within 100, which JSON Schema cannot say.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height",
+              "rounding"
+            ],
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 100
+              },
+              "rounding": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 50
+              }
+            },
+            "x-grout": {
+              "label": "hotspots.region.placement.label",
+              "description": "hotspots.region.placement.description",
+              "field": "custom",
+              "element": "webnubs-image-hotspots-placement",
+              "order": 30
+            }
+          }
+        }
+      }
+    }
+  }
+}

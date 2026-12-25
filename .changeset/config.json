@@ -25,6 +25,7 @@
     "@webnubs/widget-container",
     "@webnubs/widget-fill-blanks",
     "@webnubs/widget-flashcard",
+    "@webnubs/widget-image-hotspots",
     "@webnubs/widget-matching",
     "@webnubs/widget-mcq",
     "@webnubs/widget-ordering",

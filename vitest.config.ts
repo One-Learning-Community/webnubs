@@ -171,6 +171,7 @@ const BROWSER_INCLUDE = [
   'widgets/ordering/test/browser/**/*.test.js',
   'widgets/container/test/browser/**/*.test.js',
   'widgets/video/test/browser/**/*.test.js',
+  'widgets/image-hotspots/test/browser/**/*.test.js',
   // The kit-generated widgets: see the note above `NODE_INCLUDE`. No apostrophe in a comment
   // inside this array: the mirror tests read it with a quote-pair regex.
   'widgets/fill-blanks/test/browser/**/*.test.js',
@@ -238,6 +239,7 @@ export default defineConfig({
       './widgets/ordering/vitest.config.ts',
       './widgets/container/vitest.config.ts',
       './widgets/video/vitest.config.ts',
+      './widgets/image-hotspots/vitest.config.ts',
       // The kit-generated widgets, each rooted at itself.
       './widgets/fill-blanks/vitest.config.ts',
       './widgets/matching/vitest.config.ts',

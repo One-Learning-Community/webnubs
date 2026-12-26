@@ -64,6 +64,11 @@ audio {
   overflow-wrap: anywhere;
 }
 
+.unavailable:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+}
+
 .transcript-toggle {
   margin-block-start: var(--wn-space-sm, 8px);
 }

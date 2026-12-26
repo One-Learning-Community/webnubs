@@ -179,6 +179,61 @@ describe('createElementPlayer', () => {
     expect(tracks.map((track) => track.mode)).toEqual(['hidden', 'hidden', 'hidden']);
   });
 
+  it('ignores a seek to no time at all, with or without a known length', () => {
+    const element = stubElement({ currentTime: 5 });
+    const player = createElementPlayer(element);
+
+    player.seek(Number.POSITIVE_INFINITY);
+    player.seek(Number.NEGATIVE_INFINITY);
+
+    expect(element.currentTime).toBe(5);
+  });
+
+  it('catches up with an element that already knows its length, and is already playing', async () => {
+    // A widget put back on the page makes a new player for the same element, which will not
+    // read its length a second time.
+    const element = stubElement({ readyState: 1, duration: 30, currentTime: 12, paused: false });
+    const player = createElementPlayer(element);
+    const order = [];
+    for (const type of ['time', 'ready', 'state']) {
+      player.addEventListener(type, (event) => order.push([type, event.detail]));
+    }
+    expect(order).toEqual([]);
+    await Promise.resolve();
+
+    expect(order).toEqual([
+      ['time', { current: 12, duration: 30 }],
+      ['ready', null],
+      ['state', 'playing'],
+    ]);
+  });
+
+  it('says nothing early about an element that has read nothing yet', async () => {
+    const element = stubElement({ readyState: 0, paused: true });
+    const player = createElementPlayer(element);
+    const ready = heard(player, 'ready');
+    await Promise.resolve();
+
+    expect(ready).toEqual([]);
+  });
+
+  it('reports nothing after it is destroyed, not even a play that fails late', async () => {
+    let fail;
+    const element = stubElement({
+      play: vi.fn(() => new Promise((_, reject) => (fail = reject))),
+    });
+    const player = createElementPlayer(element);
+    const errors = heard(player, 'error');
+
+    player.play();
+    player.destroy();
+    fail(new Error('gone'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(errors).toEqual([]);
+  });
+
   it('stops listening once destroyed', () => {
     const element = stubElement();
     const player = createElementPlayer(element);

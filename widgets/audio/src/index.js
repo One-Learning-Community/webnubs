@@ -10,8 +10,10 @@
 // nothing, and the shared player wraps it. A test swaps the player through `static createPlayer`.
 //
 // WHAT COUNTS AS PROGRESS. The furthest point reached while playing, as a share of the
-// recording's length, reported as each quarter is passed. Completion is the recording ending, and
-// only that: dragging the slider to the end is not listening to it. A learner may seek freely.
+// recording's length, reported as each quarter is passed. A learner may seek freely, and one who
+// skips ahead and plays from there is counted from there: this widget does not police listening.
+// Completion is the recording playing to its end. Moving a stopped recording to its end is not:
+// a browser reports that as ended too, and it is not counted.
 //
 // NOTHING HERE IS A LIVE REGION. The one thing announced, that the recording could not be played,
 // goes through the host's `announce` service (A11Y-005).
@@ -139,6 +141,11 @@ export class WidgetClass extends WebNubsElement {
   #restored = 0;
   /** Whether the restored position has been counted against the length. */
   #counted = true;
+  /**
+   * Whether the learner last moved the slider while the recording was stopped. A browser says a
+   * stopped recording moved to its end has ended, and that is not the recording being played.
+   */
+  #movedWhileStopped = false;
 
   constructor() {
     super();
@@ -152,6 +159,11 @@ export class WidgetClass extends WebNubsElement {
   }
 
   disconnectedCallback() {
+    // An element taken off the page stops playing, and nothing tells the widget once its player
+    // is gone. So it stops here, and saves what was listened to since the last save while the
+    // host can still be reached.
+    this.playing = false;
+    if (this.#furthest > this.#saved) this.#save();
     super.disconnectedCallback();
     this.#dropPlayer();
   }
@@ -237,8 +249,11 @@ export class WidgetClass extends WebNubsElement {
   /** Seek to where a returning learner got to, once, as soon as the player can. */
   #resume() {
     if (!this.#ready || this.#resumeTo <= 0 || this.#player === null) return;
+    // Never to the very end: a stopped recording moved there is reported as ended.
     const to =
-      typeof this.duration === 'number' ? Math.min(this.#resumeTo, this.duration) : this.#resumeTo;
+      typeof this.duration === 'number'
+        ? Math.max(0, Math.min(this.#resumeTo, Math.floor(this.duration) - 1))
+        : this.#resumeTo;
     this.#resumeTo = 0;
     this.#player.seek(to);
     this.current = to;
@@ -278,12 +293,14 @@ export class WidgetClass extends WebNubsElement {
   #onState(state) {
     if (state === 'playing') {
       this.playing = true;
+      this.#movedWhileStopped = false;
       return;
     }
     if (state === 'buffering') return;
     this.playing = false;
-    if (state === 'ended') this.#finish();
-    else if (this.#furthest > this.#saved) this.#save();
+    if (state === 'ended') {
+      if (!this.#movedWhileStopped) this.#finish();
+    } else if (this.#furthest > this.#saved) this.#save();
   }
 
   /** The recording played to its end. Reported once, however often it is played again. */
@@ -305,6 +322,13 @@ export class WidgetClass extends WebNubsElement {
   /** @param {string} source */
   #onError(source) {
     if (this.failed) return;
+    // The control that has focus is about to go. Focus follows to what is left, so a keyboard
+    // learner is not dropped at the top of the page.
+    if (this.renderRoot?.activeElement?.closest?.('.controls')) {
+      this.focusAfterRender(
+        transcriptOf(this.config) === '' ? '.unavailable' : 'button.transcript-toggle',
+      );
+    }
     this.failed = true;
     this.playing = false;
     this.announce(this.text('unavailable'));
@@ -328,6 +352,7 @@ export class WidgetClass extends WebNubsElement {
   #seek(seconds) {
     this.noteAction();
     this.#resumeTo = 0;
+    if (!this.playing) this.#movedWhileStopped = true;
     this.#player?.seek(seconds);
     this.current = seconds;
   }
@@ -351,7 +376,9 @@ export class WidgetClass extends WebNubsElement {
         <p class="title" id="title" part="title">${titleOf(config)}</p>
         ${
           this.failed
-            ? html`<p class="unavailable" part="unavailable">${this.text('unavailable')}</p>`
+            ? html`<p class="unavailable" part="unavailable" tabindex="-1">
+                ${this.text('unavailable')}
+              </p>`
             : html`<audio part="media" preload="metadata" src=${source}></audio> ${mediaControls(
                   html,
                   {

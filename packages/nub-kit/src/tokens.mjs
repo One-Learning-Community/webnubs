@@ -12,11 +12,16 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import { TOKEN_TYPES, isSystemColor, isTokenValue } from '@webnubs/content-validate/tokens';
+import { MEDIA_CSS } from '@webnubs/widget-base/media';
 import { UI_CSS } from '@webnubs/widget-base/ui';
 
 /** A source file that adopts the shared UI sheet: it imports it from widget-base's `./ui`. */
 const UI_IMPORT =
   /\bimport\s*\{[^}]*\b(?:uiStyleSheet|UI_CSS)\b[^}]*\}\s*from\s*['"]@webnubs\/widget-base\/ui['"]/;
+
+/** A source file that adopts the shared media controls' sheet, from widget-base's `./media`. */
+const MEDIA_IMPORT =
+  /\bimport\s*\{[^}]*\b(?:mediaStyleSheet|MEDIA_CSS)\b[^}]*\}\s*from\s*['"]@webnubs\/widget-base\/media['"]/;
 
 const isPlainObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -165,7 +170,8 @@ export function checkTokenUse(css, tokens, label = 'the CSS') {
  * `.rozie` view under `src/` (Rozie compiles them into the widget's shadow root), and any stylesheet its source
  * imports with `?inline` from outside `src/` (true-false-solid takes true-false's), and widget-base's
  * shared UI sheet when the source imports `uiStyleSheet` or `UI_CSS` from `@webnubs/widget-base/ui`
- * (labelled `widget-base: UI_CSS`), because every token that sheet reads resolves in this
+ * (labelled `widget-base: UI_CSS`), and its media controls' sheet on the same terms from `./media`
+ * (labelled `widget-base: MEDIA_CSS`), because every token that sheet reads resolves in this
  * widget's shadow root and so must be declared in this widget's tokens.json.
  *
  * @param {string} root The widget's folder.
@@ -177,6 +183,7 @@ export function stylesheetsOf(root) {
   const files = new Set();
   const views = [];
   let adoptsUiSheet = false;
+  let adoptsMediaSheet = false;
   const require = createRequire(join(root, 'package.json'));
   for (const entry of readdirSync(src, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
@@ -191,6 +198,7 @@ export function stylesheetsOf(root) {
     if (!/\.(?:m?js|jsx|ts|tsx)$/.test(entry.name)) continue;
     const source = readFileSync(file, 'utf8');
     if (UI_IMPORT.test(source)) adoptsUiSheet = true;
+    if (MEDIA_IMPORT.test(source)) adoptsMediaSheet = true;
     for (const [, specifier] of source.matchAll(/from\s+['"]([^'"]+)\?inline['"]/g)) {
       try {
         files.add(
@@ -209,5 +217,6 @@ export function stylesheetsOf(root) {
     .concat(views)
     .sort((a, b) => (a.label < b.label ? -1 : 1));
   if (adoptsUiSheet) sheets.push({ label: 'widget-base: UI_CSS', text: UI_CSS });
+  if (adoptsMediaSheet) sheets.push({ label: 'widget-base: MEDIA_CSS', text: MEDIA_CSS });
   return sheets;
 }

@@ -82,15 +82,39 @@ describe('telemetry', () => {
     expect(host.events.at(-1).payload).toEqual({});
   });
 
-  it('does not count dragging the slider to the end as finishing', async () => {
+  it('does not count moving the slider to the end, while stopped, as finishing', async () => {
+    // A browser reports that a recording ended when a stopped one is moved to its end.
     const element = await ready();
     const slider = one(element, 'input.scrubber');
     slider.value = '60';
     slider.dispatchEvent(new Event('input'));
     element.player.time(60, 60);
+    element.player.state('ended');
     await settle(element);
 
     expect(host.events).toEqual([]);
+    expect(host.writes).toEqual([]);
+  });
+
+  it('counts from where a learner skips to, once they play from there', async () => {
+    const element = await ready();
+    const slider = one(element, 'input.scrubber');
+    slider.value = '50';
+    slider.dispatchEvent(new Event('input'));
+    element.player.time(50, 60);
+    await settle(element);
+    expect(progress(host)).toEqual([]);
+
+    await play(element);
+    await listenTo(element, 51);
+    expect(progress(host)).toEqual([0.75]);
+
+    await listenTo(element, 60);
+    element.player.state('paused');
+    element.player.state('ended');
+    await settle(element);
+    expect(progress(host)).toEqual([0.75, 1]);
+    expect(verbs(host).at(-1)).toBe('result.unscored');
   });
 
   it('reports completion once, however often the recording is played again', async () => {

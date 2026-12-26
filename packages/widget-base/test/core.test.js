@@ -36,6 +36,7 @@ function attachHost(element, options = {}) {
     writeState(scope, value, init) {
       host.writes.push({ scope, value });
       host.signals.push(init?.signal);
+      if (typeof options.write === 'function') return options.write(value);
       if (options.write === 'never') return new Promise(() => {});
       if (options.write === 'fail') return Promise.resolve({ ok: false, code: 'quota' });
       return Promise.resolve({ ok: true });
@@ -167,7 +168,10 @@ describe('what to show', () => {
     const throwing = () => {
       throw new Error('cards is not an array');
     };
-    const { core } = await started({ config: { prompt: 'p' } }, definition({ extraChecks: throwing }));
+    const { core } = await started(
+      { config: { prompt: 'p' } },
+      definition({ extraChecks: throwing }),
+    );
     expect(core.view()).toBe('invalid');
     const problems = createConfigCheck(definition({ extraChecks: throwing }))({ prompt: 'p' });
     expect(problems).toHaveLength(1);
@@ -423,6 +427,106 @@ describe('saved state', () => {
     await core.save();
     const signal = host.signals.at(-1);
     expect(signal?.aborted).toBe(false);
+  });
+
+  it('sends a second save only after the first has answered, so the later state lands last', async () => {
+    // Two writes sent together can reach a host in either order. A widget that saves twice in
+    // one moment (a recording pauses and then ends) would lose the later state to the earlier.
+    const answers = [];
+    const write = () => new Promise((resolve) => answers.push(resolve));
+    const { adapter, core, host } = await started({}, definition(), { write });
+
+    adapter.model = { count: 1 };
+    const first = core.save();
+    adapter.model = { count: 2 };
+    const second = core.save();
+    await turns();
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 1 }]);
+
+    answers[0]({ ok: true });
+    await turns();
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 1 }, { count: 2 }]);
+
+    answers[1]({ ok: true });
+    await expect(first).resolves.toEqual({ ok: true });
+    await expect(second).resolves.toEqual({ ok: true });
+  });
+
+  it('folds saves that queue behind a write into one, carrying the newest state', async () => {
+    const answers = [];
+    const write = () => new Promise((resolve) => answers.push(resolve));
+    const { adapter, core, host } = await started({}, definition(), { write });
+
+    adapter.model = { count: 1 };
+    core.save();
+    adapter.model = { count: 2 };
+    const second = core.save();
+    adapter.model = { count: 3 };
+    const third = core.save();
+    answers[0]({ ok: true });
+    await turns();
+
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 1 }, { count: 3 }]);
+    answers[1]({ ok: true });
+    await expect(second).resolves.toEqual({ ok: true });
+    await expect(third).resolves.toEqual({ ok: true });
+  });
+
+  it('reports a failed queued save with the values of the newest save folded into it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const answers = [];
+    const write = () => new Promise((resolve) => answers.push(resolve));
+    const { core } = await started(
+      {},
+      definition({
+        catalog: {
+          ...catalog,
+          'acme-counter.diagnostic.notSaved': 'Round {round}: not saved ({code}).',
+        },
+      }),
+      { write },
+    );
+
+    core.save({ round: 1 });
+    core.save({ round: 2 });
+    const newest = core.save({ round: 3 });
+    answers[0]({ ok: false, code: 'quota' });
+    await turns();
+    answers[1]({ ok: false, code: 'budget' });
+    await newest;
+
+    expect(warn.mock.calls.map(([line]) => line)).toEqual([
+      '[acme-counter] Round 1: not saved (quota).',
+      '[acme-counter] Round 3: not saved (budget).',
+    ]);
+  });
+
+  it('still sends a queued save when the write before it failed', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const answers = [];
+    const write = () => new Promise((resolve) => answers.push(resolve));
+    const { adapter, core, host } = await started({}, definition(), { write });
+
+    core.save();
+    adapter.model = { count: 9 };
+    const second = core.save();
+    answers[0]({ ok: false, code: 'quota' });
+    await turns();
+    answers[1]({ ok: true });
+
+    await expect(second).resolves.toEqual({ ok: true });
+    expect(host.writes.at(-1).value.payload).toEqual({ count: 9 });
+  });
+
+  it('sends a save at once when nothing is in flight, as before', async () => {
+    const { adapter, core, host } = await started();
+    adapter.model = { count: 4 };
+    core.save();
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 4 }]);
+    await turns();
+    adapter.model = { count: 5 };
+    core.save();
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 4 }, { count: 5 }]);
   });
 
   it('a disconnection aborts a write in flight', async () => {

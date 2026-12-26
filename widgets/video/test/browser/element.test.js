@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { capabilities, suggestedTagName } from '../../src/index.js';
-import { mountVideo, settle } from './fixture.js';
+import { FakePlayer, mountVideo, settle } from './fixture.js';
 
 /** @type {Array<() => void>} */
 const cleanups = [];
@@ -84,6 +84,31 @@ describe('the video element', () => {
     await settle(element);
     expect(player.calls).toContainEqual(['rate', 1.5]);
     expect(/** @type {HTMLSelectElement} */ (root.querySelector('select.rate')).value).toBe('1.5');
+  });
+
+  it('sets the chosen speed again each time playback starts', async () => {
+    const { root, player, element } = await mount();
+    const speed = /** @type {HTMLSelectElement} */ (root.querySelector('select.rate'));
+    speed.value = '2';
+    speed.dispatchEvent(new Event('change'));
+    await settle(element);
+    player.calls.length = 0;
+
+    player.state('playing');
+    await settle(element);
+    expect(player.calls).toContainEqual(['rate', 2]);
+  });
+
+  it('draws no speed control for a player that cannot change speed', async () => {
+    const original = FakePlayer.prototype.setRate;
+    delete FakePlayer.prototype.setRate;
+    try {
+      const { root } = await mount();
+      expect(root.querySelector('select.rate')).toBeNull();
+      expect(root.querySelector('button.captions')).not.toBeNull();
+    } finally {
+      FakePlayer.prototype.setRate = original;
+    }
   });
 
   it('accepts a pushed aggregate and shows no score', async () => {

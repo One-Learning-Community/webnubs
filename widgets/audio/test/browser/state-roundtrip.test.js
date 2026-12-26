@@ -54,6 +54,21 @@ describe('saved state', () => {
     expect(host.writes.at(-1)).toEqual({ v: 1, p: 60, c: 1 });
   });
 
+  it('ends with the finished mark saved, as a browser ends a recording: a pause, then the end', async () => {
+    // Found on grout-host: the two saves went out together, the earlier one landed last, and a
+    // learner who finished came back unfinished. The base now sends one write at a time.
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await play(element);
+    await listenTo(element, 60);
+    element.player.state('paused');
+    element.player.state('ended');
+    await settle(element);
+
+    expect(host.writes.at(-1)).toEqual({ v: 1, p: 60, c: 1 });
+    expect(host.stored).toEqual({ v: 1, p: 60, c: 1 });
+  });
+
   it('does not save on a pause that added nothing', async () => {
     const element = track(await mount(clip()));
     element.player.ready(60);
@@ -116,7 +131,8 @@ describe('saved state', () => {
     element.player.ready(60);
     await settle(element);
 
-    expect(element.player.calls).toContainEqual(['seek', 60]);
+    // A second short of the end: moving a stopped recording to its very end ends it.
+    expect(element.player.calls).toContainEqual(['seek', 59]);
   });
 
   it('discards a record it cannot read, and says so', async () => {

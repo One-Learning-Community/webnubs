@@ -390,8 +390,10 @@ describe('attempt-start', () => {
       one(element, '.submit').click();
       await settle(element);
 
+      // One write, not two: the base sends a save only after the one before it has answered, so
+      // the save for the submit waits behind the save for the choice.
       const attemptOneWrites = [...host.pending];
-      expect(attemptOneWrites.length).toBeGreaterThanOrEqual(2);
+      expect(attemptOneWrites).toHaveLength(1);
 
       one(element, '.retry').click();
       await settle(element);

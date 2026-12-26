@@ -450,6 +450,8 @@ export class WidgetClass extends WebNubsElement {
     if (state === 'playing') {
       this.playing = true;
       this.#ended = false;
+      // A player may drop a speed set before it was playing.
+      if (this.rate !== 1) this.#player?.setRate?.(this.rate);
     }
     if (state === 'paused') this.playing = false;
     if (state !== 'ended') return;

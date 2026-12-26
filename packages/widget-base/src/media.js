@@ -250,6 +250,9 @@ const STATE_EVENTS = Object.freeze({
  * `{current, duration}` (duration `null` while unknown or endless); `state` with `playing`,
  * `paused`, `buffering` or `ended`; and `error` when the file cannot be loaded or played.
  *
+ * An element that has already read its length when the player is made is reported the same way,
+ * a moment later.
+ *
  * It does not create the element, set its source or remove it: the widget renders the element and
  * owns it. `destroy()` only stops listening.
  *
@@ -265,7 +268,11 @@ const STATE_EVENTS = Object.freeze({
  */
 export function createElementPlayer(element) {
   const events = new EventTarget();
-  const emit = (type, detail) => events.dispatchEvent(new CustomEvent(type, { detail }));
+  let destroyed = false;
+  const emit = (type, detail) => {
+    // Nothing after `destroy()`: a play that fails late must not reach a widget that has gone.
+    if (!destroyed) events.dispatchEvent(new CustomEvent(type, { detail }));
+  };
 
   const lengthOf = () =>
     Number.isFinite(element.duration) && element.duration > 0 ? element.duration : null;
@@ -290,6 +297,17 @@ export function createElementPlayer(element) {
   ];
   for (const [type, listener] of listeners) element.addEventListener(type, listener);
 
+  // An element that already knows its length will not say so again (a widget put back on the
+  // page makes a new player for the same element), so say it for it, once the caller has had
+  // the chance to listen.
+  if (element.readyState >= 1) {
+    queueMicrotask(() => {
+      emit('time', { current: element.currentTime, duration: lengthOf() });
+      emit('ready');
+      if (element.paused === false) emit('state', 'playing');
+    });
+  }
+
   return Object.assign(events, {
     play: () => {
       // A browser may refuse to play (the file is gone, the page may not make sound). Pausing
@@ -300,7 +318,7 @@ export function createElementPlayer(element) {
     },
     pause: () => element.pause(),
     seek: (seconds) => {
-      if (typeof seconds !== 'number' || Number.isNaN(seconds)) return;
+      if (typeof seconds !== 'number' || !Number.isFinite(seconds)) return;
       const end = lengthOf();
       element.currentTime = Math.max(0, end === null ? seconds : Math.min(seconds, end));
     },
@@ -316,6 +334,7 @@ export function createElementPlayer(element) {
       }
     },
     destroy: () => {
+      destroyed = true;
       for (const [type, listener] of listeners) element.removeEventListener(type, listener);
     },
   });

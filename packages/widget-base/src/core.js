@@ -321,6 +321,52 @@ export function createWidgetCore(element, definition, adapter) {
           },
         });
 
+  /** The write in flight, and the one save waiting behind it. See `save`. */
+  let writing = /** @type {Promise<any> | null} */ (null);
+  let queued = /** @type {Promise<any> | null} */ (null);
+  let queuedValues = /** @type {Record<string, string | number> | undefined} */ (undefined);
+
+  /**
+   * Encode the widget's state as it is now and send it.
+   *
+   * @param {Record<string, string | number>} [values]
+   */
+  function write(values) {
+    const granted = services();
+    if (codec === null || granted === undefined) {
+      return Promise.resolve({ ok: false, code: 'unavailable' });
+    }
+    let record;
+    try {
+      record = codec.write(adapter.save(), element.config);
+    } catch {
+      // A throwing encoder (or saveState) must not land in the learner's click handler: it
+      // costs the same console line as any other failed save, and the page keeps going.
+      console.warn(
+        diagnostic(
+          'diagnostic.notSaved',
+          { ...values, code: 'encode' },
+          FALLBACK.notSaved('encode'),
+        ),
+      );
+      return Promise.resolve({ ok: false, code: 'encode' });
+    }
+    const sent = writeStateBounded(granted, scope(), record, lifetime.signal, deadline()).then(
+      (answer) => {
+        if (writing === sent) writing = null;
+        if (answer.ok !== true) {
+          const code = typeof answer.code === 'string' ? answer.code : 'unknown';
+          console.warn(
+            diagnostic('diagnostic.notSaved', { ...values, code }, FALLBACK.notSaved(code)),
+          );
+        }
+        return answer;
+      },
+    );
+    writing = sent;
+    return sent;
+  }
+
   function noteAction() {
     learnerActed = true;
   }
@@ -434,36 +480,22 @@ export function createWidgetCore(element, definition, adapter) {
 
     save(values) {
       noteAction();
-      const granted = services();
-      if (codec === null || granted === undefined) {
+      if (codec === null || services() === undefined) {
         return Promise.resolve({ ok: false, code: 'unavailable' });
       }
-      let record;
-      try {
-        record = codec.write(adapter.save(), element.config);
-      } catch {
-        // A throwing encoder (or saveState) must not land in the learner's click handler: it
-        // costs the same console line as any other failed save, and the page keeps going.
-        console.warn(
-          diagnostic(
-            'diagnostic.notSaved',
-            { ...values, code: 'encode' },
-            FALLBACK.notSaved('encode'),
-          ),
-        );
-        return Promise.resolve({ ok: false, code: 'encode' });
-      }
-      return writeStateBounded(granted, scope(), record, lifetime.signal, deadline()).then(
-        (answer) => {
-          if (answer.ok !== true) {
-            const code = typeof answer.code === 'string' ? answer.code : 'unknown';
-            console.warn(
-              diagnostic('diagnostic.notSaved', { ...values, code }, FALLBACK.notSaved(code)),
-            );
-          }
-          return answer;
-        },
-      );
+      // ONE WRITE AT A TIME. Two writes sent together can reach a host in either order, and the
+      // earlier state would then overwrite the later one. So a save made while a write is in
+      // flight waits for it, and every save made during that wait is the same one write: it
+      // encodes the state as it is when it is sent, which is the newest.
+      if (writing === null) return write(values);
+      // The queued write carries the newest state, so it carries the newest caller's values too:
+      // a failure is then reported against what was actually being saved.
+      queuedValues = values;
+      queued ??= writing.then(() => {
+        queued = null;
+        return write(queuedValues);
+      });
+      return queued;
     },
 
     beginAttempt() {

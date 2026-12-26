@@ -51,6 +51,35 @@ describe('a recording that cannot be played', () => {
     expect(element.renderRoot.activeElement).toBe(one(element, 'button.transcript-toggle'));
   });
 
+  it('moves focus to the transcript button when the control that had it goes', async () => {
+    const element = track(await mount(clip()));
+    element.player.ready();
+    await play(element);
+    one(element, 'button.play').focus();
+    element.player.fail();
+    await settle(element);
+
+    expect(element.renderRoot.activeElement).toBe(one(element, 'button.transcript-toggle'));
+  });
+
+  it('moves focus to the line itself when there is no transcript', async () => {
+    const element = track(await mount(clip({ transcript: undefined })));
+    element.player.ready();
+    one(element, 'input.scrubber').focus();
+    element.player.fail();
+    await settle(element);
+
+    expect(element.renderRoot.activeElement).toBe(one(element, '[part~="unavailable"]'));
+  });
+
+  it('leaves focus alone when it was somewhere else', async () => {
+    const element = track(await mount(clip()));
+    element.player.fail();
+    await settle(element);
+
+    expect(element.renderRoot.activeElement).toBeNull();
+  });
+
   it('tries again when the author points it at another file', async () => {
     const element = track(await mount(clip()));
     element.player.fail();

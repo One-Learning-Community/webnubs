@@ -38,6 +38,20 @@ describe('with the real player', () => {
     expect(one(element, 'input.scrubber').max).toBe('6');
   });
 
+  it('does not finish a real recording that is moved to its end while stopped', async () => {
+    const element = track(await mount(clip(), { real: true }));
+    await until(() => one(element, '.time')?.textContent.includes('0:06'));
+    const slider = one(element, 'input.scrubber');
+    slider.value = '6';
+    slider.dispatchEvent(new Event('input'));
+    await until(() => one(element, 'audio').currentTime >= 5.9);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settle(element);
+
+    expect(one(element, 'audio').currentTime).toBeGreaterThanOrEqual(5.9);
+    expect(host.events).toEqual([]);
+  });
+
   it('says a recording that is not there could not be played', async () => {
     const element = track(await mount(clip({ audio: MISSING_AUDIO }), { real: true }));
     await until(() => one(element, '[part~="unavailable"]') !== null);

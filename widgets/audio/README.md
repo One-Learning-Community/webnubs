@@ -40,16 +40,28 @@ the arrow keys move the slider, and the slider speaks its time ("0:42 of 2:05").
   playback passes them, and `1` when the recording ends.
 - `result.unscored` once, when the recording plays to its end.
 
-Only playback counts. Dragging the slider to the end reports nothing; the recording has to end.
-While the browser does not know the recording's length (some streams), the quarters cannot be
-worked out and only the end is reported.
+Progress is the furthest point reached while playing. The learner may move the slider freely, and
+one who skips ahead and plays from there is counted from there: this widget does not check that
+every second was heard. Completion is the recording playing to its end. Moving a stopped recording
+to its end is not completion. While the browser does not know the recording's length (some
+streams), the quarters cannot be worked out, the slider has nowhere to go, and only the end is
+reported.
 
 ## Saved state
 
 `{ "v": 1, "p": 42 }`, plus `"c": 1` once finished. `p` is the furthest second reached. A returning
 learner picks up there; a learner who finished starts from the beginning and nothing more is
 reported. The length is not stored, so a replaced, shorter file only moves the pick-up point to
-its end. It is saved at each quarter, on pause and at the end.
+its end, less a second. It is saved at each quarter, on pause, at the end, and when the widget
+leaves the page.
+
+Two limits, both accepted:
+
+- The record belongs to the widget's place in the content, not to the file. If an author points
+  the widget at a different recording, a learner's progress and finished mark carry over to it.
+- A returning learner who presses Play before their saved record has arrived keeps what they do
+  now, as in every widget, so a finished mark can be lost and completion reported a second time.
+  The record usually arrives before anyone can press anything.
 
 ## What a host must allow
 

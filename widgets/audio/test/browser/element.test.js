@@ -128,6 +128,23 @@ describe('the audio widget', () => {
     expect(player.destroyed).toBe(true);
   });
 
+  it('stops showing Pause, and saves what was listened to, when it is taken off the page', async () => {
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await play(element);
+    element.player.time(10, 60);
+    await settle(element);
+    const frame = element.parentElement;
+    element.remove();
+    await settle(element);
+    expect(host.writes.at(-1)).toEqual({ v: 1, p: 10 });
+
+    frame.append(element);
+    await settle(element);
+    expect(one(element, 'button.play').textContent.trim()).toBe('Play');
+    expect(element.players).toHaveLength(2);
+  });
+
   it('puts protocol focus on the play button', async () => {
     const element = track(await mount(clip()));
     element.focus();

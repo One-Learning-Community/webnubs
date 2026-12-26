@@ -6,7 +6,7 @@
 // replace the file.
 //
 // `c` marks that the recording played to its end. It is a mark and not something worked out from
-// `p`, because reaching the last second by dragging the slider is not the recording ending, and
+// `p`, because moving a stopped recording to its last second is not the recording being played, and
 // because a replaced, shorter file must not make a learner who never finished look finished.
 //
 // Nothing here identifies the learner or the recording.

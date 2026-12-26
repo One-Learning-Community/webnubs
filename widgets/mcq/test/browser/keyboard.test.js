@@ -20,7 +20,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
-import { attachMultipleAnswerKeys } from '../../src/keys-multiple.js';
+import { attachMultipleAnswerKeys } from '@webnubs/widget-base/keys-multiple';
 import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
 
 /** The six keys `A11Y-015`, `A11Y-016` and `A11Y-017` give the single-answer group. */

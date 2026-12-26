@@ -28,7 +28,7 @@
 // ── WHAT THIS FILE HAS THAT THE SHORT ANSWER'S DOES NOT, EACH MARKED WHERE IT APPEARS ──
 //
 // A. SCAN A — NO DEAD OR POINTER-ONLY DRAG MECHANISM. The comment-stripped sources of
-//    `src/index.js` and `src/keys-reorder.js` name no `aria-grabbed`, no `aria-dropeffect`, no
+//    `src/index.js` and `@webnubs/widget-base/keys-reorder` name no `aria-grabbed`, no `aria-dropeffect`, no
 //    `draggable`, and no `dragstart` / `dragover` / `drop` handler. THIS IS THE WIDGET WHERE
 //    ONE WOULD ARRIVE, and it would arrive as a kindness: somebody adds pointer dragging on top
 //    of a working keyboard model, because dragging is what a reorder list looks like it should
@@ -58,7 +58,7 @@
 //    it deliberately, because a reorder that left focus behind would strand a keyboard learner
 //    on the item that took the moved one's place. What is asserted is the narrower and true
 //    claim: THE ELEMENT moves focus nowhere on its own initiative. The move belongs to
-//    `src/keys-reorder.js`, and `test/keys-shape.test.js` owns it.
+//    `@webnubs/widget-base/keys-reorder`, and `test/keys-shape.test.js` owns it.
 //
 // THE STRIPPER IS NOT A STYLE CHOICE ON THIS FILE, IT IS LOAD-BEARING, AND IT IS MEASURED.
 // Counted over `src/index.js` while this file was written: `dragstart` appears once in the raw
@@ -81,7 +81,11 @@ import { stripComments } from './strip-comments.js';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = resolve(HERE, '../src');
 const SOURCE = readFileSync(join(SRC, 'index.js'), 'utf8');
-const KEYS_SOURCE = readFileSync(join(SRC, 'keys-reorder.js'), 'utf8');
+// The reorder keys moved to widget-base on 2026-12-25; every scan of them still runs.
+const KEYS_SOURCE = readFileSync(
+  join(SRC, '../../../packages/widget-base/src/keys-reorder.js'),
+  'utf8',
+);
 const SCORE_SOURCE = readFileSync(join(SRC, 'score.js'), 'utf8');
 const STATE_SOURCE = readFileSync(join(SRC, 'state.js'), 'utf8');
 
@@ -310,7 +314,7 @@ describe('the comment stripper the source-level checks depend on', () => {
  *    template literal or an email address in prose cannot match.
  *  - `shadow-root-override` — axe-core cannot traverse a closed root at all (MODULE-020).
  *  - `focus-move` — F-11, AND ITS SUBJECT HERE IS THE ELEMENT AND NOT THE PACKAGE. This widget
- *    genuinely moves focus, from `./keys-reorder.js`, and must: a reorder that left focus behind
+ *    genuinely moves focus, from `@webnubs/widget-base/keys-reorder`, and must: a reorder that left focus behind
  *    would leave a keyboard learner on whichever item took the moved one's place. What the
  *    ELEMENT must not do is move focus on its own initiative — on restore, on render, on a
  *    pushed preference — because each of those lands at a moment the learner did not choose.
@@ -405,7 +409,7 @@ export function environmentReads(code) {
  *
  *   `draggable` IS THE HTML5 ATTRIBUTE, AND THE HTML5 DRAG API IS POINTER-ONLY. It has no
  *   keyboard entry point at all — not one the platform supplies and not one a widget can add
- *   without reimplementing the whole interaction, which is what `./keys-reorder.js` already is.
+ *   without reimplementing the whole interaction, which is what `@webnubs/widget-base/keys-reorder` already is.
  *
  *   `dragstart` / `dragover` / `drop` ARE THE HANDLERS THAT WOULD CARRY IT. Matched as event
  *   names in the three shapes a Lit element would actually write them — a template binding, an
@@ -725,7 +729,7 @@ describe('the disciplines a review cannot see', () => {
   it('moves focus nowhere on its OWN initiative, which is the narrower true claim', () => {
     // DEPARTURE D FROM THIS FILE'S HEADER, ASSERTED RATHER THAN ONLY DESCRIBED. Every earlier
     // widget in this line asserts "no focus move anywhere in the package". That would be FALSE
-    // here and asserting it would be asserting a defect: `./keys-reorder.js` calls `focus()` on
+    // here and asserting it would be asserting a defect: `@webnubs/widget-base/keys-reorder` calls `focus()` on
     // the row that moved, and a reorder that did not would strand a keyboard learner on the item
     // that took its place. So the subject is the ELEMENT — which must not move focus on restore,
     // on render, or on a pushed preference, because none of those is a moment the learner chose.
@@ -790,7 +794,7 @@ describe('SCAN A — no dead or pointer-only drag mechanism', () => {
   it('supplies the keyboard model the drag mechanism would have displaced', () => {
     // THE COMPLEMENT, WITHOUT WHICH "no drag" IS ALSO TRUE OF A WIDGET NOBODY CAN REORDER AT
     // ALL. The controls and the chord both route through one operation, which is
-    // `./keys-reorder.js`'s Choice 1 — a pointer path and a keyboard path wired separately would
+    // `@webnubs/widget-base/keys-reorder`'s Choice 1 — a pointer path and a keyboard path wired separately would
     // drift in the direction nobody tests, because the keyboard path is the one with a test.
     expect(CODE).toContain('performMove');
     expect(CODE).toContain('attachReorderKeys');
@@ -894,8 +898,8 @@ describe('no label reaches a markup sink — the structural half', () => {
     // `markdown` appears exactly once: in the `@webnubs/markdown-dom` import specifier.
     expect(CODE.match(/markdown/g)).toHaveLength(1);
     // `import` appears exactly 11 times: the eleven import lines at the top (lit, markdown-dom,
-    // widget-base, widget-base/lit, widget-base/ui, widget-base/state, en.json, keys-reorder.js,
-    // score.js, state.js, styles.css?inline). A dynamic `import(` or a twelfth import adds one.
+    // widget-base, widget-base/lit, widget-base/ui, widget-base/state, en.json,
+    // widget-base/keys-reorder, score.js, state.js, styles.css?inline). A dynamic `import(` or a twelfth import adds one.
     expect(CODE.match(/\bimport\b/g)).toHaveLength(11);
     // The JavaScript files this module imports carry no route to the renderer: none names
     // Markdown. (The stylesheet is a plain CSS file, which cannot carry one.)

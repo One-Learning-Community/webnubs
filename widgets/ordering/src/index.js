@@ -19,7 +19,7 @@
 //
 // ══ THIS ELEMENT IMPLEMENTS NONE OF THE THREE THINGS IT DOES ══
 //
-// The move is `./keys-reorder.js`'s. The score is `./score.js`'s. The stored arrangement is
+// The move is `@webnubs/widget-base/keys-reorder`'s. The score is `./score.js`'s. The stored arrangement is
 // `./state.js`'s. This file renders, wires and reports, and that division is the reason the
 // package was built in three plans rather than one: each of those modules carries an argument
 // about a decision that has nothing to do with rendering, and each is swept exhaustively by a
@@ -141,7 +141,7 @@ import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import en from './messages/en.json' with { type: 'json' };
-import { attachReorderKeys, performMove } from './keys-reorder.js';
+import { attachReorderKeys, performMove } from '@webnubs/widget-base/keys-reorder';
 import { scoreArrangement } from './score.js';
 import { decodeState, encodeStateValue } from './state.js';
 import STYLES from './styles.css?inline';
@@ -438,7 +438,8 @@ export class WidgetClass extends WebNubsElement {
    * (`duplicateItemId` argues it), reported at the repeat.
    */
   static extraChecks = (config) => {
-    if (!Array.isArray(readOwn(config, 'items'))) return [{ pointer: '/items', key: 'check.invalid' }];
+    if (!Array.isArray(readOwn(config, 'items')))
+      return [{ pointer: '/items', key: 'check.invalid' }];
     const repeat = duplicateItemId(config);
     return repeat === -1
       ? []
@@ -605,7 +606,7 @@ export class WidgetClass extends WebNubsElement {
   /**
    * The operation the keyboard and the move controls BOTH go through.
    *
-   * ONE DEFINITION, TWO CALLERS, AND THAT IS THE WHOLE OF `./keys-reorder.js`'s CHOICE 1. The key
+   * ONE DEFINITION, TWO CALLERS, AND THAT IS THE WHOLE OF `@webnubs/widget-base/keys-reorder`'s CHOICE 1. The key
    * listener is handed these four functions at attach; each move control calls `performMove` with
    * the same object on activation. A pointer path and a keyboard path that were wired separately
    * would drift — and they would drift in the direction nobody tests, because the keyboard path is
@@ -673,7 +674,7 @@ export class WidgetClass extends WebNubsElement {
   /**
    * Apply a move the operation performed.
    *
-   * THE UPDATE IS FLUSHED SYNCHRONOUSLY, AND THAT SINGLE LINE IS WHAT MAKES `./keys-reorder.js`'s
+   * THE UPDATE IS FLUSHED SYNCHRONOUSLY, AND THAT SINGLE LINE IS WHAT MAKES `@webnubs/widget-base/keys-reorder`'s
    * CHOICE 2 WORK. That module re-reads the items after this returns and finds the moved one BY
    * IDENTIFIER, precisely because it cannot know whether the caller has re-rendered. A Lit element
    * schedules its update rather than performing it, so without the flush the re-read would pair the
@@ -687,7 +688,7 @@ export class WidgetClass extends WebNubsElement {
    * the focus exactly where they were. `submitAttempt` also opens one, so a learner who submits
    * the starting order without moving anything still has a real attempt recorded.
    *
-   * IT TAKES THE ORDER AND NOTHING ELSE. `./keys-reorder.js` calls `onMove(order, descriptor)`;
+   * IT TAKES THE ORDER AND NOTHING ELSE. `@webnubs/widget-base/keys-reorder` calls `onMove(order, descriptor)`;
    * this widget wants none of the descriptor, because its whole content reaches it again through
    * `describeMove`, where the announcement is composed.
    *
@@ -745,7 +746,7 @@ export class WidgetClass extends WebNubsElement {
   /**
    * Compose the one sentence a move or a refusal is announced with.
    *
-   * THIS IS THE FORMATTER `./keys-reorder.js` REQUIRES ITS CALLER TO SUPPLY, and the split is that
+   * THIS IS THE FORMATTER `@webnubs/widget-base/keys-reorder` REQUIRES ITS CALLER TO SUPPLY, and the split is that
    * module's Choice 5: it owns WHEN and HOW OFTEN an announcement happens, and the caller owns
    * WHAT IT SAYS. Composing English inside a widget module is what `04-UI-SPEC.md` forbids in as
    * many words, and `A11Y-010` makes it incoherent anyway — the content language is the host's to
@@ -847,7 +848,7 @@ export class WidgetClass extends WebNubsElement {
    * inside each row, and nothing here changes it.
    *
    *   THE TAB-ORDER MODEL ITSELF IS AN OPEN QUESTION AND THIS FILE DOES NOT ANSWER IT.
-   *   `./keys-reorder.js`'s Choice 7 declines to write a tab index precisely because no requirement
+   *   `@webnubs/widget-base/keys-reorder`'s Choice 7 declines to write a tab index precisely because no requirement
    *   fixes the model for this pattern, and it records a RECOMMENDATION to the blocking
    *   specification checkpoint — the independently-tabbable model of `A11Y-014` rather than the single-stop model
    *   of `A11Y-013` — without performing it. What is above is an IMPLEMENTATION CHOICE this element
@@ -864,7 +865,7 @@ export class WidgetClass extends WebNubsElement {
    *   this widget on one engine while passing it on two. The `tabindex="-1"` above is therefore
    *   now CORRECT rather than pending, and the sentence "nothing downstream may assert it" is
    *   unchanged and still holds: what a conformance assertion grades is `A11Y-023`, not this
-   *   element's tab order. See `./keys-reorder.js`'s resolution to Choice 7.
+   *   element's tab order. See `@webnubs/widget-base/keys-reorder`'s resolution to Choice 7.
    *
    * THE CONTROLS STOP BEING RENDERED ONCE THE ATTEMPT IS COMMITTED, and the ROW does not: the
    * learner keeps the arrangement they submitted in front of them, with its positions, and cannot

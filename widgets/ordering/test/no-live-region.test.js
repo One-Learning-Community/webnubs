@@ -60,7 +60,7 @@
 // ── THE SUBJECT IS EVERY MODULE IN `src/`, NOT `index.js`, AND NOT THE THREE THE PLAN NAMED ──
 //
 // The prohibition is about the widget's TREE, so a region introduced from `src/styles.css` would
-// be as much a violation as one from `src/index.js`. `src/keys-reorder.js` is scanned because it
+// be as much a violation as one from `src/index.js`. `@webnubs/widget-base/keys-reorder` is scanned because it
 // COMPOSES THE ANNOUNCEMENT PATH — it builds a descriptor, asks the element to turn it into a
 // sentence, and hands that sentence to `announce` exactly once — so it is the module where
 // somebody would most plausibly decide the sentence deserves a region of its own to live in.
@@ -110,6 +110,18 @@ const CONFORMANCE_ASSERTION = 'packages/conformance/tests/ordering-a11y.spec.js'
 const RENDERING_SOURCES = ['index.js', 'keys-reorder.js', 'score.js', 'state.js', 'styles.css'];
 
 /**
+ * Where a scanned source lives. The reorder keys moved to `@webnubs/widget-base` on 2026-12-25
+ * and are still scanned here, because this widget hands them its group and its sentences.
+ *
+ * @param {string} name
+ * @returns {string}
+ */
+const pathOf = (name) =>
+  name === 'keys-reorder.js'
+    ? join(SRC, '../../../packages/widget-base/src', name)
+    : join(SRC, name);
+
+/**
  * The roles that carry implicit live-region semantics.
  *
  * `alert`, `status`, `log`, `marquee` and `timer` each map to a live region without the attribute
@@ -153,7 +165,7 @@ export function liveRegionForms(code) {
 describe('no live region — the widget creates none anywhere in its tree (A11Y-005)', () => {
   for (const name of RENDERING_SOURCES) {
     it(`carries no live-region attribute and no implicitly live role in ${name}`, () => {
-      const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
+      const code = stripComments(readFileSync(pathOf(name), 'utf8'));
       expect(liveRegionForms(code)).toEqual([]);
     });
   }
@@ -170,7 +182,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
       'styles.css': ':host {',
     };
     for (const [name, marker] of Object.entries(markers)) {
-      const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
+      const code = stripComments(readFileSync(pathOf(name), 'utf8'));
       expect(code, name).toContain(marker);
       expect(code.length, name).toBeGreaterThan(500);
     }
@@ -184,7 +196,8 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     const present = readdirSync(SRC)
       .filter((name) => name.endsWith('.js') || name.endsWith('.css'))
       .sort();
-    expect(present).toEqual([...RENDERING_SOURCES].sort());
+    // The reorder keys are not in `src/` any more; they are scanned from widget-base.
+    expect([...present, 'keys-reorder.js'].sort()).toEqual([...RENDERING_SOURCES].sort());
   });
 
   it('announces through the granted service instead, which is the only channel there is', () => {
@@ -212,7 +225,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // module handed no locale is what `A11Y-010` makes incoherent and `04-UI-SPEC.md` forbids in
     // as many words. A keyboard module that started composing sentences would be one step from a
     // keyboard module that needed somewhere to put them, which is the region this file forbids.
-    const keys = stripComments(readFileSync(join(SRC, 'keys-reorder.js'), 'utf8'));
+    const keys = stripComments(readFileSync(pathOf('keys-reorder.js'), 'utf8'));
     expect(keys).toContain('describeMove');
     expect(keys).toContain('announce');
     expect(liveRegionForms(keys)).toEqual([]);
@@ -353,7 +366,7 @@ describe('the scan reports a live region when there is one — proven, not assum
     // shortest route from "I have a sentence" to "a screen reader says it" is a node with
     // `aria-live` on it, appended to the group this module already holds a reference to — which
     // is a violation written in the module nobody thinks of as a renderer.
-    const real = stripComments(readFileSync(join(SRC, 'keys-reorder.js'), 'utf8'));
+    const real = stripComments(readFileSync(pathOf('keys-reorder.js'), 'utf8'));
     expect(liveRegionForms(real)).toEqual([]);
 
     const damaged = `${real}

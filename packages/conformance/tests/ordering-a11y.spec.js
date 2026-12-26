@@ -8,7 +8,7 @@
 // single-answer selection and `A11Y-014` for a multiple-answer one — and `A11Y-015` through
 // `A11Y-018` elaborate those two. There is no third. Reordering is not selection: nothing is
 // chosen, everything is already chosen, and what the learner changes is a relation between
-// items rather than a property of one. `widgets/ordering/src/keys-reorder.js` argues that
+// items rather than a property of one. `packages/widget-base/src/keys-reorder.js` argues that
 // finding in full and the specification carries the normative text.
 //
 // So this file grades an interaction pattern with NO NORMATIVE TEXT BEHIND IT, which makes two
@@ -1412,7 +1412,7 @@ test.describe('the rendered Ordering list, analysed and measured', () => {
     // THAN THE PACKAGE'S OWN KEYBOARD TEST.
     //
     // Measurement out of band showed that BOTH engine-level claims in
-    // `widgets/ordering/src/keys-reorder.js`'s Choice 6 are FALSE as written. The chord this
+    // `packages/widget-base/src/keys-reorder.js`'s Choice 6 are FALSE as written. The chord this
     // widget claims is NOT unclaimed by the platform: on macOS it is the page-scroll binding, on
     // all three engines, worth roughly a viewport per press. The design survives only because
     // that default is SUPPRESSIBLE and the module happens to call `preventDefault`.

@@ -79,7 +79,7 @@ import {
   renderMarker,
 } from './feedback.js';
 import en from './messages/en.json' with { type: 'json' };
-import { attachMultipleAnswerKeys } from './keys-multiple.js';
+import { attachMultipleAnswerKeys } from '@webnubs/widget-base/keys-multiple';
 import { applyScorePolicy, resolveThreshold, scoreSelection } from './score.js';
 import { decodeState, encodeStateValue } from './state.js';
 import STYLES from './styles.css?inline';

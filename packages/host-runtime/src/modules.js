@@ -74,6 +74,16 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
     resolvedFrom: 'self',
   }),
   Object.freeze({
+    specifier: '@webnubs/widget-base/keys-multiple',
+    file: 'widget-base-keys-multiple.js',
+    resolvedFrom: 'self',
+  }),
+  Object.freeze({
+    specifier: '@webnubs/widget-base/keys-reorder',
+    file: 'widget-base-keys-reorder.js',
+    resolvedFrom: 'self',
+  }),
+  Object.freeze({
     specifier: '@webnubs/widget-base/slots',
     file: 'widget-base-slots.js',
     resolvedFrom: 'self',
@@ -148,6 +158,10 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
  */
 export const OPTIONAL_MODULES = Object.freeze({
   math: Object.freeze([
-    Object.freeze({ specifier: '@webnubs/markdown/math', file: 'markdown-math.js', resolvedFrom: 'self' }),
+    Object.freeze({
+      specifier: '@webnubs/markdown/math',
+      file: 'markdown-math.js',
+      resolvedFrom: 'self',
+    }),
   ]),
 });

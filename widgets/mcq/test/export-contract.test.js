@@ -700,7 +700,18 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
 
   const HELPERS = ['bands.js', 'feedback.js', 'keys-multiple.js', 'score.js', 'state.js'];
   const helperCode = () =>
-    HELPERS.map((name) => [name, stripComments(readFileSync(join(SRC, name), 'utf8'))]);
+    HELPERS.map((name) => [
+      name,
+      // The multiple-answer keys moved to widget-base on 2026-12-25; they are still scanned.
+      stripComments(
+        readFileSync(
+          name === 'keys-multiple.js'
+            ? join(SRC, '../../../packages/widget-base/src', name)
+            : join(SRC, name),
+          'utf8',
+        ),
+      ),
+    ]);
 
   /** The body of one method: from its signature to the next method at the same indent. */
   function methodBody(code, signature) {
@@ -1027,7 +1038,7 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     expect_('markdown tokens', count(code, /markdown/g) === 1);
     // `import` appears 15 times: the fifteen import lines at the top (lit, markdown-dom,
     // widget-base, widget-base/lit, widget-base/ui, widget-base/state, widget-base/attempts,
-    // widget-base/keys-single, bands.js, feedback.js, en.json, keys-multiple.js, score.js,
+    // widget-base/keys-single, bands.js, feedback.js, en.json, widget-base/keys-multiple, score.js,
     // state.js, styles.css?inline). A dynamic `import(` or a sixteenth adds one.
     expect_('import tokens', count(code, /\bimport\b/g) === 15);
 

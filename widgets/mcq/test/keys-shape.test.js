@@ -29,15 +29,18 @@
 // fact about the probe.
 //
 // THE SINGLE-ANSWER MODULE NOW LIVES IN `@webnubs/widget-base/keys-single`, and K-6 is asserted
-// across that package boundary: the multiple-answer module stays this widget's own, and the
-// comparisons below read the moved module's source from its package.
+// beside `@webnubs/widget-base/keys-multiple`, which followed it there on 2026-12-25. K-6 is
+// still asserted: the comparisons below read both modules' sources from that package.
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { attachMultipleAnswerKeys, handledKeys as multipleKeys } from '../src/keys-multiple.js';
+import {
+  attachMultipleAnswerKeys,
+  handledKeys as multipleKeys,
+} from '@webnubs/widget-base/keys-multiple';
 import {
   attachSingleAnswerKeys,
   handledKeys as singleKeys,
@@ -49,7 +52,10 @@ const SINGLE_SOURCE = readFileSync(
   join(HERE, '../../../packages/widget-base/src/keys-single.js'),
   'utf8',
 );
-const MULTIPLE_SOURCE = readFileSync(join(SRC, 'keys-multiple.js'), 'utf8');
+const MULTIPLE_SOURCE = readFileSync(
+  join(HERE, '../../../packages/widget-base/src/keys-multiple.js'),
+  'utf8',
+);
 const ELEMENT_SOURCE = readFileSync(join(SRC, 'index.js'), 'utf8');
 
 /**

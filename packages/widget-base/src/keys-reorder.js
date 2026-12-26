@@ -1,3 +1,6 @@
+// `@webnubs/widget-base/keys-reorder`: the reorder keyboard pattern, host-provided so any
+// widget can use it. It moved here from the ordering widget on 2026-12-25, body unchanged.
+//
 // The third keyboard pattern: a MOVE OPERATION for a list a learner arranges, written against
 // a specification that has no pattern for it.
 //
@@ -5,7 +8,8 @@
 //
 // NOTHING. That sentence is the finding, and it is measured rather than assumed.
 //
-// The two sibling modules in `widgets/mcq/src/` open with a list of the requirements they
+// The two sibling modules beside this one (`keys-single.js`, `keys-multiple.js`) open with a
+// list of the requirements they
 // implement — `A11Y-013` through `A11Y-018`, six identifiers between them. This module can
 // list none, because none exists. What the specification actually fixes, read in full this
 // plan:
@@ -236,7 +240,7 @@
 // THE BEHAVIOUR IS WHAT CONFORMS. THE TECHNIQUE IS NOT NORMATIVE. §5's preamble specifies the
 // keyboard model as behaviour — what a learner presses and what happens — and explicitly not
 // as an implementation, and `A11Y-013`'s rationale names the roving tab index as ONE WAY to
-// reach its behaviour. `widgets/mcq/src/keys-single.js` states the consequence verbatim: a
+// reach its behaviour. `keys-single.js` states the consequence verbatim: a
 // conformance assertion that pinned the technique would fail a correct widget. This module
 // happens to choose the modifier-qualified vertical arrows; NOTHING DOWNSTREAM MAY ASSERT THAT
 // IT DID, and the normative text must not name a key.
@@ -280,7 +284,7 @@
 // early on any modifier, because the keys they answer to are unmodified keys and a chord over
 // one of them is a different key that belongs to somebody else. This module inverts that: the
 // UNMODIFIED key is the one that belongs to somebody else, so the modifier is what
-// distinguishes "move this item" from "read the next line". Same rule, opposite conclusion,
+// tells "move this item" and "read the next line" apart. Same rule, opposite conclusion,
 // because the underlying key has the opposite owner.
 //
 // ── CORRECTION TO CHOICE 6: TWO OF THE CLAIMS ABOVE WERE DOCUMENTARY, WERE MEASURED, AND ARE
@@ -382,7 +386,7 @@
 //
 // ══ THIS MODULE IS A THIRD PATTERN AND MUST NEVER BECOME EITHER SELECTION MODULE'S ══
 //
-// It imports nothing from `widgets/mcq`, shares no extracted helper with either selection
+// It imports nothing from either sibling, shares no extracted helper with either selection
 // module, and implements no selection: there is no activation key here, no chosen option, no
 // `onActivate`. `A11Y-014`'s rationale names a single implementation serving two patterns as
 // the tempting bug rather than as an optimisation, and the temptation is stronger with three
@@ -656,7 +660,7 @@ export function performMove(operation, index, delta, focusHint) {
   //
   // THE HINT IS A FUNCTION AND NOT AN INDEX, BECAUSE THIS MODULE MUST NOT KNOW THE MARKUP. It
   // is handed the re-found row and returns the element inside it that should receive focus;
-  // the caller owns the query because the caller rendered the row. `widgets/mcq/keys-single.js`
+  // the caller owns the query because the caller rendered the row. `keys-single.js`
   // states the general form of this split and Choice 5 states it for the announcement: the
   // module owns WHEN, the caller owns WHAT.
   //

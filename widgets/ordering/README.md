@@ -86,7 +86,7 @@ and `packages/conformance/fixtures/reorder-controls/different-keys/` is the beha
 a conformant widget whose chord set is disjoint from this one's must produce an identical verdict
 vector, and the day it does not, the assertion has started pinning a technique.
 
-**The full argument for the choices themselves is still the header of `src/keys-reorder.js`**,
+**The full argument for the choices themselves is still the header of `@webnubs/widget-base/keys-reorder`**,
 which sets out every decision this module had to make that a specification would have had to make
 instead, each with the alternative it beat: why the operation rather than the key is the exported
 unit, why focus follows the moved item by identity rather than by index, why a boundary refuses and

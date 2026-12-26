@@ -376,6 +376,7 @@ export const NON_ES_FORMAT_MARKERS = [
 const REAL_SPECIFIERS = Object.freeze([
   '@webnubs/markdown',
   '@webnubs/widget-base',
+  '@webnubs/widget-base/keys-reorder',
   '@webnubs/widget-base/lit',
   '@webnubs/widget-base/state',
   '@webnubs/widget-base/ui',

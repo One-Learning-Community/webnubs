@@ -57,17 +57,23 @@ import {
   handledKeys as reorderKeys,
   moveItem,
   performMove,
-} from '../src/keys-reorder.js';
+} from '@webnubs/widget-base/keys-reorder';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const REORDER_SOURCE = readFileSync(join(HERE, '../src/keys-reorder.js'), 'utf8');
+const REORDER_SOURCE = readFileSync(
+  join(HERE, '../../../packages/widget-base/src/keys-reorder.js'),
+  'utf8',
+);
 // Read, never imported. See the header. The single-answer module moved from the MCQ into
 // `@webnubs/widget-base/keys-single` in 260928-tq0, body unchanged; it is read from there.
 const SINGLE_SOURCE = readFileSync(
   join(HERE, '../../../packages/widget-base/src/keys-single.js'),
   'utf8',
 );
-const MULTIPLE_SOURCE = readFileSync(join(HERE, '../../mcq/src/keys-multiple.js'), 'utf8');
+const MULTIPLE_SOURCE = readFileSync(
+  join(HERE, '../../../packages/widget-base/src/keys-multiple.js'),
+  'utf8',
+);
 const MCQ_ELEMENT_SOURCE = readFileSync(join(HERE, '../../mcq/src/index.js'), 'utf8');
 
 /**

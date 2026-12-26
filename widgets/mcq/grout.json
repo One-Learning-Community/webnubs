@@ -12,6 +12,7 @@
     "@webnubs/markdown",
     "@webnubs/widget-base",
     "@webnubs/widget-base/attempts",
+    "@webnubs/widget-base/keys-multiple",
     "@webnubs/widget-base/keys-single",
     "@webnubs/widget-base/lit",
     "@webnubs/widget-base/state",

@@ -16,18 +16,20 @@ measure would have leaked.
 
 ## Exports
 
-| Subpath         | Contents                                                                       |
-| --------------- | ------------------------------------------------------------------------------ |
-| `.`             | The channel, and the pushed-preferences stylesheet; no framework import        |
-| `./lit`         | `WebNubsElement`, the Lit base class, for widgets that want one                |
-| `./state`       | The per-nub state plumbing: bounded calls, the record envelope, discard, gates |
-| `./keys-single` | The single-answer keyboard pattern: one tab stop, wrapping arrows, Home, End   |
-| `./text`        | Catalog text by the pushed language, placeholders, plurals, and direction      |
-| `./slots`       | A slot-and-bank activity: the seeded bank order, move-on-choose, select sync   |
-| `./attempts`    | A multi-item scored attempt: limits, scoring, telemetry, retry, its payload    |
-| `./drag`        | Pointer dragging (mouse, touch, pen) that writes slot selects                  |
-| `./core`        | The widget core: all per-widget protocol wiring, used by the adapters          |
-| `./solid`       | `defineSolidWidget`, which turns a Solid component into a widget element       |
+| Subpath           | Contents                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| `.`               | The channel, and the pushed-preferences stylesheet; no framework import               |
+| `./lit`           | `WebNubsElement`, the Lit base class, for widgets that want one                       |
+| `./state`         | The per-nub state plumbing: bounded calls, the record envelope, discard, gates        |
+| `./keys-single`   | The single-answer keyboard pattern: one tab stop, wrapping arrows, Home, End          |
+| `./keys-multiple` | The multiple-answer keyboard pattern: every option its own tab stop, arrows untouched |
+| `./keys-reorder`  | The reorder keyboard pattern: a chord moves an item, focus follows it                 |
+| `./text`          | Catalog text by the pushed language, placeholders, plurals, and direction             |
+| `./slots`         | A slot-and-bank activity: the seeded bank order, move-on-choose, select sync          |
+| `./attempts`      | A multi-item scored attempt: limits, scoring, telemetry, retry, its payload           |
+| `./drag`          | Pointer dragging (mouse, touch, pen) that writes slot selects                         |
+| `./core`          | The widget core: all per-widget protocol wiring, used by the adapters                 |
+| `./solid`         | `defineSolidWidget`, which turns a Solid component into a widget element              |
 
 Every subpath is host-provided. A widget build externalises it, a host serves it,
 and each subpath costs a host one import-map entry, mapped by its exact name. The
@@ -312,9 +314,8 @@ the roving tab index is only how this module gets it.
 **It must never grow the multiple-answer mode** (UI-SPEC K-6). A11Y-018 forbids a
 multiple-answer group from intercepting the arrow and extremity keys at all, and
 A11Y-014's rationale names one implementation serving both modes as the tempting
-bug. `widgets/mcq/src/keys-multiple.js` therefore stays in the MCQ, sharing no
-code with this module (asserted by `widgets/mcq/test/keys-shape.test.js`), until
-a second nub needs it.
+bug. `./keys-multiple` is therefore a separate module sharing no code with this
+one (asserted by `widgets/mcq/test/keys-shape.test.js`).
 
 ```js
 import { attachSingleAnswerKeys } from '@webnubs/widget-base/keys-single';
@@ -325,6 +326,35 @@ this.detachKeys = attachSingleAnswerKeys(group, () => group.querySelectorAll('[r
   onActivate: (option, index) => this.choose(index),
 });
 ```
+
+## `./keys-multiple`
+
+The multiple-answer keyboard pattern, moved here from the MCQ on 2026-12-25, body
+unchanged, so a second widget can use it.
+
+- `attachMultipleAnswerKeys(group, getOptions, { onActivate })` returns a detach
+  function. Every option stays its own tab stop (A11Y-014). Space activates the
+  option it came from. The arrow, Home and End keys are never intercepted
+  (A11Y-018): there is no handler for them at all.
+- `handledKeys` is the frozen set of keys it answers.
+
+It imports nothing and shares no code with `./keys-single` or `./keys-reorder`.
+
+## `./keys-reorder`
+
+The reorder keyboard pattern, moved here from the ordering widget on 2026-12-25,
+body unchanged. The argument for each of its choices is the header of
+`src/keys-reorder.js`.
+
+- `attachReorderKeys(group, getItems, handlers)` returns a detach function. A
+  modifier-qualified arrow moves the focused item; focus follows the item.
+- `performMove(operation, index, delta, focusHint)` is the one definition of a
+  move, for the keyboard path and for a widget's own buttons.
+- `moveItem(order, index, delta)` returns the new order, or `null` when the move
+  is refused: an index naming no item, a zero step, or a move past either end.
+- `handledKeys` is the frozen set of chords it answers.
+
+It imports nothing and shares no code with either selection module.
 
 ## `./text`
 

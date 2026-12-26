@@ -32,7 +32,7 @@
 // for reading navigation. So the two modes are not a styling difference and not a flag on one
 // implementation: they are incompatible key handlers, and `A11Y-014`'s rationale names a
 // single implementation serving both as the tempting bug rather than as an optimisation. The
-// multiple-answer module, `widgets/mcq/src/keys-multiple.js`, shares no code with this one,
+// multiple-answer module, `keys-multiple.js` beside this one, shares no code with this one,
 // imports nothing from it, and is asserted not to by `widgets/mcq/test/keys-shape.test.js` —
 // because the leak is invisible in review, where the content looks right and the widget looks
 // right.

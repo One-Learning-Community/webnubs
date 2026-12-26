@@ -233,9 +233,9 @@ The protocol plumbing is not copied into each nub. A generated nub imports its b
 (`@webnubs/widget-base/lit` or `/solid`) and, for its saved record, `./state`'s own-property
 reads, so a fix lands once. The base owns what used to be copied: the bounded state calls and
 their deadline, the `{stateVersion, payload}` envelope, the discard report, the config gate, the
-`attempt.started` guard, catalog text by the pushed language, and writing direction. Two more
-subpaths are there for a widget that needs them: `./keys-single`, the single-answer keyboard, and
-`./attempts`, scoring and attempt limits.
+`attempt.started` guard, catalog text by the pushed language, and writing direction. More
+subpaths are there for a widget that needs them: `./keys-single`, `./keys-multiple` and
+`./keys-reorder`, the three keyboard patterns, and `./attempts`, scoring and attempt limits.
 
 The widget-base README ([`packages/widget-base/README.md`](../widget-base/README.md))
 documents each export. What stays in the nub, and why, is what differs between nubs or must stay

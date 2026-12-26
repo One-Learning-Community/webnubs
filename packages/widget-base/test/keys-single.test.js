@@ -5,7 +5,7 @@
 // `contains()` and a group through `addEventListener` and `removeEventListener`, and nothing
 // else, so the whole pattern is graded here against stubs. The stub group, stub option and
 // the `keysAnsweredBy` probe are ported from `widgets/mcq/test/keys-shape.test.js`, which
-// still grades the MCQ's multiple-answer module against the same probe (K-6). What a real
+// still grades the multiple-answer module (`./keys-multiple`) against the same probe (K-6). What a real
 // engine adds, the tab order and real focus, is graded by each adopter's browser tests
 // against its own markup.
 //

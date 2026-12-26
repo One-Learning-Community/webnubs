@@ -1,3 +1,6 @@
+// `@webnubs/widget-base/keys-multiple`: the multiple-answer keyboard pattern, host-provided so
+// any widget can use it. It moved here from the MCQ on 2026-12-25, body unchanged.
+//
 // The multiple-answer keyboard pattern: every option is its own stop in the tab order, and
 // the navigation keys are left entirely alone.
 //
@@ -19,7 +22,8 @@
 // navigation keys — not a no-op handler, not a forwarder, not a logger, not a counter.
 // Intercepting a key in order to do nothing with it is still intercepting it: the learner's
 // reading navigation is taken away and the widget looks correct to everyone who is not using
-// it. That failure mode is why `test/keys-shape.test.js` asserts the absence over the SET of
+// it. That failure mode is why `widgets/mcq/test/keys-shape.test.js` asserts the absence over
+// the SET of
 // keys this module answers to, rather than pressing keys and watching for movement — a
 // behavioural check passes right up until the interception starts doing something.
 //

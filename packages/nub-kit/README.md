@@ -235,7 +235,8 @@ reads, so a fix lands once. The base owns what used to be copied: the bounded st
 their deadline, the `{stateVersion, payload}` envelope, the discard report, the config gate, the
 `attempt.started` guard, catalog text by the pushed language, and writing direction. More
 subpaths are there for a widget that needs them: `./keys-single`, `./keys-multiple` and
-`./keys-reorder`, the three keyboard patterns, and `./attempts`, scoring and attempt limits.
+`./keys-reorder`, the three keyboard patterns, `./attempts`, scoring and attempt limits, and
+`./media`, the controls and player for a recording.
 
 The widget-base README ([`packages/widget-base/README.md`](../widget-base/README.md))
 documents each export. What stays in the nub, and why, is what differs between nubs or must stay

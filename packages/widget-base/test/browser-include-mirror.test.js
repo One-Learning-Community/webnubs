@@ -66,6 +66,7 @@ const ENTRIES = [
   'packages/widget-base/test/rozie-adapter.test.js',
   'packages/widget-base/test/solid-adapter.test.js',
   'packages/widget-base/test/ui-dom.test.js',
+  'packages/widget-base/test/media-dom.test.js',
 ];
 
 /** Two entries from projects this file has nothing to do with, so a wrong parse shows. */

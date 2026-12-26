@@ -16,20 +16,21 @@ measure would have leaked.
 
 ## Exports
 
-| Subpath           | Contents                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `.`               | The channel, and the pushed-preferences stylesheet; no framework import               |
-| `./lit`           | `WebNubsElement`, the Lit base class, for widgets that want one                       |
-| `./state`         | The per-nub state plumbing: bounded calls, the record envelope, discard, gates        |
-| `./keys-single`   | The single-answer keyboard pattern: one tab stop, wrapping arrows, Home, End          |
-| `./keys-multiple` | The multiple-answer keyboard pattern: every option its own tab stop, arrows untouched |
-| `./keys-reorder`  | The reorder keyboard pattern: a chord moves an item, focus follows it                 |
-| `./text`          | Catalog text by the pushed language, placeholders, plurals, and direction             |
-| `./slots`         | A slot-and-bank activity: the seeded bank order, move-on-choose, select sync          |
-| `./attempts`      | A multi-item scored attempt: limits, scoring, telemetry, retry, its payload           |
-| `./drag`          | Pointer dragging (mouse, touch, pen) that writes slot selects                         |
-| `./core`          | The widget core: all per-widget protocol wiring, used by the adapters                 |
-| `./solid`         | `defineSolidWidget`, which turns a Solid component into a widget element              |
+| Subpath           | Contents                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| `.`               | The channel, and the pushed-preferences stylesheet; no framework import                  |
+| `./lit`           | `WebNubsElement`, the Lit base class, for widgets that want one                          |
+| `./state`         | The per-nub state plumbing: bounded calls, the record envelope, discard, gates           |
+| `./keys-single`   | The single-answer keyboard pattern: one tab stop, wrapping arrows, Home, End             |
+| `./keys-multiple` | The multiple-answer keyboard pattern: every option its own tab stop, arrows untouched    |
+| `./keys-reorder`  | The reorder keyboard pattern: a chord moves an item, focus follows it                    |
+| `./media`         | Media controls, their stylesheet, the clock, and a player over an audio or video element |
+| `./text`          | Catalog text by the pushed language, placeholders, plurals, and direction                |
+| `./slots`         | A slot-and-bank activity: the seeded bank order, move-on-choose, select sync             |
+| `./attempts`      | A multi-item scored attempt: limits, scoring, telemetry, retry, its payload              |
+| `./drag`          | Pointer dragging (mouse, touch, pen) that writes slot selects                            |
+| `./core`          | The widget core: all per-widget protocol wiring, used by the adapters                    |
+| `./solid`         | `defineSolidWidget`, which turns a Solid component into a widget element                 |
 
 Every subpath is host-provided. A widget build externalises it, a host serves it,
 and each subpath costs a host one import-map entry, mapped by its exact name. The
@@ -355,6 +356,45 @@ body unchanged. The argument for each of its choices is the header of
 - `handledKeys` is the frozen set of chords it answers.
 
 It imports nothing and shares no code with either selection module.
+
+## `./media`
+
+What a widget needs to play a recording, shared by the video and audio widgets. It imports
+nothing and carries no words.
+
+- `mediaControls(html, model)` returns the control bar as a Lit template: play or pause, a
+  position slider that speaks its time, the time, and a speed control and a captions toggle
+  when the model asks for them. The caller hands in Lit's `html`, so this module stays
+  Lit-free. `model` is `{ text, playing, current, duration, max?, onPlay, onPause, onSeek,
+captions?, rate? }`. `text(key, values)` is the widget's own catalog; it is asked for
+  `play`, `pause`, `position`, `time`, and, when drawn, `captions`, `speed` and
+  `speed.option`. `max` is a seek limit in seconds.
+- `mediaStyleSheet()` is its stylesheet, for `static styles` beside `uiStyleSheet()`.
+  `MEDIA_CSS` and `MEDIA_TOKEN_DEFAULTS` are the text and the token fallbacks.
+- `MEDIA_RATES` is the speeds offered: 0.75, 1, 1.25, 1.5 and 2.
+- `formatTime(seconds)` writes `m:ss`, or `h:mm:ss` once there are hours.
+- `createElementPlayer(element)` wraps an `<audio>` or `<video>` element as an `EventTarget`
+  that dispatches `ready`, `time` (`{current, duration}`), `state` (`playing`, `paused`,
+  `buffering`, `ended`) and `error`, with `play()`, `pause()`, `seek(seconds)`,
+  `setRate(rate)`, `setCaptions(on)` and `destroy()`. The widget renders the element and owns
+  it.
+
+```js
+import { html } from 'lit';
+import { createElementPlayer, mediaControls } from '@webnubs/widget-base/media';
+
+// In render:
+mediaControls(html, {
+  text: (key, values) => this.text(key, values),
+  playing: this.playing,
+  current: this.current,
+  duration: this.duration,
+  onPlay: () => this.player.play(),
+  onPause: () => this.player.pause(),
+  onSeek: (seconds) => this.player.seek(seconds),
+  rate: { value: this.rate, onChange: (rate) => this.player.setRate(rate) },
+});
+```
 
 ## `./text`
 

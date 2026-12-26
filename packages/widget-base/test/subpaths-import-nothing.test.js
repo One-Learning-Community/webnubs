@@ -51,6 +51,7 @@ const BUILT_SO_FAR = [
   './keys-single',
   './keys-multiple',
   './keys-reorder',
+  './media',
   './text',
   './core',
   './icons',

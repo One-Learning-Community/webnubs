@@ -84,6 +84,11 @@ export const HOST_PROVIDED_MODULES = Object.freeze([
     resolvedFrom: 'self',
   }),
   Object.freeze({
+    specifier: '@webnubs/widget-base/media',
+    file: 'widget-base-media.js',
+    resolvedFrom: 'self',
+  }),
+  Object.freeze({
     specifier: '@webnubs/widget-base/slots',
     file: 'widget-base-slots.js',
     resolvedFrom: 'self',

@@ -2,7 +2,7 @@
   "name": "@webnubs/widget-base",
   "version": "0.0.0",
   "type": "module",
-  "description": "The host-services channel as a widget uses it: discovery, the revision check, connect, and the capability grant. The main entry has no runtime dependency and imports no framework, so a plain HTMLElement implementer gets the whole channel without inheriting one — a claim a test checks rather than a sentence asserts. It also carries the pushed preferences as one shared stylesheet and the class names that switch it on. The framework-free subpaths carry the per-nub protocol plumbing (./state, ./keys-single, ./keys-multiple, ./keys-reorder, ./text, ./slots, ./attempts, ./drag) and the widget core (./core), host-provided like the channel itself. ./lit (WebNubsElement) and ./solid (defineSolidWidget) are the two framework adapters over that core.",
+  "description": "The host-services channel as a widget uses it: discovery, the revision check, connect, and the capability grant. The main entry has no runtime dependency and imports no framework, so a plain HTMLElement implementer gets the whole channel without inheriting one — a claim a test checks rather than a sentence asserts. It also carries the pushed preferences as one shared stylesheet and the class names that switch it on. The framework-free subpaths carry the per-nub protocol plumbing (./state, ./keys-single, ./keys-multiple, ./keys-reorder, ./media, ./text, ./slots, ./attempts, ./drag) and the widget core (./core), host-provided like the channel itself. ./lit (WebNubsElement) and ./solid (defineSolidWidget) are the two framework adapters over that core.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -25,6 +25,7 @@
     "./keys-single": "./src/keys-single.js",
     "./keys-multiple": "./src/keys-multiple.js",
     "./keys-reorder": "./src/keys-reorder.js",
+    "./media": "./src/media.js",
     "./text": "./src/text.js",
     "./slots": "./src/slots.js",
     "./attempts": "./src/attempts.js",

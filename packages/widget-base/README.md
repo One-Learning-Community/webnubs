@@ -134,18 +134,18 @@ const core = createWidgetCore(element, definition, adapter);
 What it does without being asked: connects to the host and refuses an incompatible one; asks the
 widget's own rules about each config object once; reads the saved record when the host and a
 valid config exist, ignores it if the learner has already acted, reports a discarded record
-(`webnubs-state-discarded` and a console line); holds a save made before that first read has
-answered and sends it, once, when it does, so a quick learner cannot write over a record the
-widget has not seen; bounds every read and write by the class's
+(`webnubs-state-discarded` and a console line); bounds every read and write by the class's
 `stateDeadlineMs`; renews the call lifetime on reconnect and aborts it on disconnect; applies a
 pending focus after render; draws the host-absent notice. A definition with no `state` reads and
 writes nothing, and one with no `empty` or `extraChecks` accepts any config.
 
 A widget whose record is a running count (time spent, say) sets `restoreAfterAction: true` on its
-`state`. A record that arrives after the learner acted is then still handed to `restore`, which
-adds it to what the widget has, and the held save carries the sum. If such a widget leaves the
-page before the read answers, the held save is not sent: it would be only what was done since the
-page opened, written over everything before.
+`state`. Two things then change. A record that arrives after the learner acted is still handed to
+`restore`, which adds it to what the widget has. And a save made before that first read has
+answered is held and sent once when it does, carrying the sum, so a quick learner cannot write
+over the record. If the widget leaves the page before the read answers, the held save is not
+sent: it would be only what was done since the page opened, written over everything before. Any
+other widget writes at once, and its newer work replaces the record.
 
 The core defines no property on the element, so an adapter keeps it in a private field.
 
@@ -239,21 +239,18 @@ once. It needs no Lit and no DOM beyond an `EventTarget` for the discard report.
   throw (a CHANNEL-015 defect) with one `console.warn` naming the dropped event or
   announcement. Nothing is called without services. The prefix defaults to
   `[@webnubs/widget-base]`.
-- `createRestore(element, {ready, apply})` reads the stored record once when
+- `createRestore(element, {ready, apply, settled?})` reads the stored record once when
   `ready()`, re-reads after a read the lifetime aborted (a move), and drops a read
   issued before `reset()` (F-87). It returns `{request, reset, hostConnected,
 hostUpdated}`, the shape of Lit's `ReactiveController`, so a Lit element calls
   `addController`; a plain element calls `request()`. It reads `services`,
   `stateScope`, `calls.signal` and `constructor.stateDeadlineMs` off the element,
-  and hands `apply` only a found value. It reads nothing while `calls` is aborted,
+  and hands `apply` only a found value. Its `reading` is true from a read being sent
+  until it answers, and `settled()` is called once it has. It reads nothing while `calls` is aborted,
   so renew the lifetime before `hostConnected` runs (before
   `super.connectedCallback()` in Lit).
 - `readOwn`, `isPlainObject` and `hasExactKeys` read untrusted data without
   running a getter or reaching through a prototype.
-
-**The MCQ does not use the envelope.** Its record is `{v, s, a, d, h}`, stored
-inline, decoded by its own `state.js`. That is a divergence from STATE-001 and
-STATE-020, logged as a finding rather than hidden behind this module.
 
 **A host-provided deadline.** Because this subpath is served by the host, the code
 that enforces a widget's CHANNEL-014 deadline is the host's code, as `lit` and the

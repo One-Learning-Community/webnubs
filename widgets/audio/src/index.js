@@ -159,6 +159,11 @@ export class WidgetClass extends WebNubsElement {
     return createPlayMeter({ now: () => /** @type {any} */ (this.constructor).now(), ...had });
   }
 
+  #stopMeter() {
+    this.#listening = false;
+    this.#meter.stop();
+  }
+
   /** What goes beside an event: the two counts, under the namespace a host may ask for. */
   #time() {
     return { [MEDIA_NAMESPACE]: this.#meter.report() };
@@ -173,7 +178,7 @@ export class WidgetClass extends WebNubsElement {
     // is gone. So it stops here, and saves what was listened to since the last save while the
     // host can still be reached.
     this.playing = false;
-    this.#meter.stop();
+    this.#stopMeter();
     if (this.#unsaved()) this.#save();
     super.disconnectedCallback();
     this.#dropPlayer();
@@ -226,7 +231,7 @@ export class WidgetClass extends WebNubsElement {
 
   #dropPlayer() {
     this.#player?.destroy();
-    this.#meter.stop();
+    this.#stopMeter();
     this.#player = null;
     this.#playerFor = '';
     this.#ready = false;
@@ -278,7 +283,7 @@ export class WidgetClass extends WebNubsElement {
    */
   #addRestored({ furthest, completed, spent, played }) {
     const listening = this.#listening;
-    this.#meter.stop();
+    this.#stopMeter();
     this.#meter = this.#newMeter({
       spent: spent + this.#meter.spent,
       played: played + this.#meter.played,
@@ -291,6 +296,8 @@ export class WidgetClass extends WebNubsElement {
     this.#restored = furthest;
     this.#counted = false;
     this.#count();
+    // The sum is not what was last saved, whatever was marked saved before the record came.
+    this.#save();
   }
 
   /** Seek to where a returning learner got to, once, as soon as the player can. */
@@ -348,8 +355,7 @@ export class WidgetClass extends WebNubsElement {
       return;
     }
     // Waiting for more of the file is not listening: the clock stops until it plays again.
-    this.#listening = false;
-    this.#meter.stop();
+    this.#stopMeter();
     if (state === 'buffering') return;
     this.playing = false;
     if (state === 'ended' && !this.#movedWhileStopped) this.#finish();
@@ -389,7 +395,7 @@ export class WidgetClass extends WebNubsElement {
     }
     this.failed = true;
     this.playing = false;
-    this.#meter.stop();
+    this.#stopMeter();
     this.announce(this.text('unavailable'));
     console.warn(`[webnubs-audio] The recording could not be played: ${source}`);
   }

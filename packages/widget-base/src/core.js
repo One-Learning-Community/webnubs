@@ -324,7 +324,12 @@ export function createWidgetCore(element, definition, adapter) {
               return;
             }
             if (learnerActed && !addsLate) return;
-            adapter.restore(decoded.model);
+            try {
+              adapter.restore(decoded.model);
+            } catch (error) {
+              // A widget defect. It costs a console line, and the learner starts as if new.
+              console.warn(`${logPrefix} The saved record could not be applied.`, error);
+            }
             adapter.requestRender();
           },
           settled: () => release(),
@@ -412,13 +417,13 @@ export function createWidgetCore(element, definition, adapter) {
   let answerHeld = /** @type {((answer: any) => void) | null} */ (null);
   let heldValues = /** @type {Record<string, string | number> | undefined} */ (undefined);
 
-  /** Send the held save, or answer it with `instead` and send nothing. */
-  function release(instead) {
+  /** Send the held save, or with `drop` answer it `aborted` and send nothing. */
+  function release(drop = false) {
     if (answerHeld === null) return;
     const answer = answerHeld;
     held = null;
     answerHeld = null;
-    answer(instead ?? send(heldValues));
+    answer(drop ? { ok: false, code: 'aborted' } : send(heldValues));
   }
 
   const core = {
@@ -452,10 +457,9 @@ export function createWidgetCore(element, definition, adapter) {
       // is better than the certainty of losing the newest state.
       if (queued !== null && flushed === null) flushed = write(queuedValues);
       // A save still held for the first read cannot wait for it: the read ends with the
-      // connection. A widget whose work replaces the record sends it now. One that adds a late
-      // record to its own has only what was done since the page opened, and writing that would
-      // put it over everything it had before, so it writes nothing.
-      release(addsLate ? { ok: false, code: 'aborted' } : undefined);
+      // connection. What it holds is only what was done since the page opened, and writing that
+      // would put it over everything the widget had before, so nothing is written.
+      release(true);
       lifetime.abort();
       connection?.close?.();
     },
@@ -542,10 +546,12 @@ export function createWidgetCore(element, definition, adapter) {
       if (codec === null || services() === undefined) {
         return Promise.resolve({ ok: false, code: 'unavailable' });
       }
-      // NOT BEFORE THE FIRST READ HAS ANSWERED. A save written while the host is still fetching
-      // what the learner had would replace that record before the widget ever saw it. It is held,
-      // every save made meanwhile is the same one write, and it goes when the read answers.
-      if (restore?.reading === true) {
+      // A WIDGET THAT ADDS A LATE RECORD TO ITS OWN DOES NOT WRITE BEFORE THE FIRST READ HAS
+      // ANSWERED. Its save would be only what was done since the page opened, and would replace
+      // the record before the widget ever saw it. The save is held, every save made meanwhile is
+      // the same one write, and it goes when the read answers, carrying the sum. Any other
+      // widget's newer work replaces the record whenever it is written, so it is not held.
+      if (addsLate && restore?.reading === true) {
         heldValues = values;
         held ??= new Promise((resolve) => {
           answerHeld = resolve;
@@ -571,7 +577,8 @@ export function createWidgetCore(element, definition, adapter) {
      */
     reset() {
       restore?.reset();
-      release();
+      // A save held under the activity that is ending says nothing of the new one.
+      release(true);
       learnerActed = false;
       attempt.attemptUnderway = false;
       pendingFocus = null;

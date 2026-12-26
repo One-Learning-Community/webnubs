@@ -287,7 +287,8 @@ export function beginAttempt(target, services, logPrefix) {
  * - `reset()` starts over for a new activity: the next request reads, and a read issued before
  *   the reset lands nowhere.
  * - `reading` is true from a read being sent until it answers. `settled()`, when given, is called
- *   once a read has answered and any found value has been applied; not for an aborted read.
+ *   once a read has answered and any found value has been applied (also when `apply` throws),
+ *   and for an aborted read that is not sent again.
  *
  * @param {{services?: object, stateScope: {contentInstanceId: string, widgetId: string}, calls: AbortController, isConnected: boolean}} element
  * @param {{ready: () => boolean, apply: (value: unknown) => void, settled?: () => void}} hooks
@@ -317,11 +318,17 @@ export function createRestore(element, { ready, apply, settled }) {
         started = false;
         reading = false;
         if (element.isConnected) request();
+        // No new read went out (not ready any more): nothing is left to wait for.
+        if (!reading) settled?.();
         return;
       }
-      if (answer.ok === true && answer.found === true) apply(answer.value);
-      reading = false;
-      settled?.();
+      try {
+        if (answer.ok === true && answer.found === true) apply(answer.value);
+      } finally {
+        // Whatever `apply` did, the read has answered: a save waiting on it must not wait forever.
+        reading = false;
+        settled?.();
+      }
     });
   }
 

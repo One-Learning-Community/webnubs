@@ -2,8 +2,8 @@
 '@webnubs/host-runtime': minor
 ---
 
-A widget on the runtime's base no longer writes its state before the first read of it has
-answered. A save made in that window is held and sent once when the read answers, so a returning
-learner who acts at once cannot overwrite the record the widget has not seen yet. A widget whose
-record is a running count can set `restoreAfterAction` on its state to have a late record handed
-to it to add to its own; the audio and video widgets do, for time spent.
+A widget on the runtime's base whose record is a running count can set `restoreAfterAction` on
+its state. A record that arrives after the learner acted is then handed to it to add to its own,
+and a save made before the first read of the record has answered is held and sent once when it
+does. The audio and video widgets do this for time spent, so a returning learner who presses play
+at once no longer writes over what they had. Other widgets are unchanged.

@@ -131,6 +131,13 @@ async function started(inputs, def = definition(), hostOptions, root) {
 }
 
 /** A state read that answers when the test says. */
+/** A widget started against a slow read, once that read has been sent. */
+async function startedReading(def, slow) {
+  const run = await started({}, def, { read: slow.read });
+  await vi.waitFor(() => expect(run.host.reads).toHaveLength(1));
+  return run;
+}
+
 function slowRead() {
   let answer = () => {};
   const answered = new Promise((resolve) => {
@@ -561,11 +568,32 @@ describe('saved state', () => {
     expect(host.writes).toHaveLength(2);
   });
 
-  it('holds a save made before the first read has answered, then sends the newest state once', async () => {
+  const adding = () => definition({ state: { ...counterState, restoreAfterAction: true } });
+  const adds = (adapter) => {
+    adapter.restore = (model) => {
+      adapter.model = { count: adapter.model.count + model.count };
+    };
+  };
+
+  it('a widget whose work replaces the record writes at once, read answered or not', async () => {
+    const slow = slowRead();
+    const { adapter, core, host } = await startedReading(definition(), slow);
+    adapter.model = { count: 1 };
+    core.save();
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 1 }]);
+
+    slow.answer({ ok: true, found: true, value: STORED });
+    await turns();
+    // The learner had acted: what was stored is not put over their work.
+    expect(adapter.restored).toEqual([]);
+  });
+
+  it('a widget that adds a late record holds its save until the read answers, then sends the sum once', async () => {
     // A returning learner acts before the host has said what they had. Written at once, that
     // save would replace the record the read is about to bring back.
     const slow = slowRead();
-    const { adapter, core, host } = await started({}, definition(), { read: slow.read });
+    const { adapter, core, host } = await startedReading(adding(), slow);
+    adds(adapter);
 
     adapter.model = { count: 1 };
     core.save();
@@ -576,9 +604,7 @@ describe('saved state', () => {
 
     slow.answer({ ok: true, found: true, value: STORED });
     expect(await held).toEqual({ ok: true });
-    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 2 }]);
-    // The learner had acted: what was stored is not put over their work.
-    expect(adapter.restored).toEqual([]);
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 5 }]);
   });
 
   it('sends a held save when the first read finds nothing, or fails', async () => {
@@ -587,7 +613,7 @@ describe('saved state', () => {
       { ok: false, code: 'unknown' },
     ]) {
       const slow = slowRead();
-      const { adapter, core, host } = await started({}, definition(), { read: slow.read });
+      const { adapter, core, host } = await startedReading(adding(), slow);
       adapter.model = { count: 7 };
       const held = core.save();
       slow.answer(answer);
@@ -596,39 +622,40 @@ describe('saved state', () => {
     }
   });
 
-  it('a widget that adds a late record to its own gets it, and the held save carries both', async () => {
+  it('sends a held save, and later ones, when applying the record throws', async () => {
     const slow = slowRead();
-    const adding = definition({ state: { ...counterState, restoreAfterAction: true } });
-    const { adapter, core, host } = await started({}, adding, { read: slow.read });
-    adapter.restore = (model) => {
-      adapter.model = { count: adapter.model.count + model.count };
+    const { adapter, core, host } = await startedReading(adding(), slow);
+    adapter.restore = () => {
+      throw new Error('a widget defect');
     };
-
-    adapter.model = { count: 2 };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    adapter.model = { count: 7 };
     const held = core.save();
     slow.answer({ ok: true, found: true, value: STORED });
     await held;
-    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 5 }]);
+    adapter.model = { count: 8 };
+    await core.save();
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 7 }, { count: 8 }]);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
-  it('a held save goes out when the widget leaves the page before the read answers', async () => {
+  it('a held save is not written when the widget leaves the page before the read answers', async () => {
+    // It would be only what was done since the page opened, put over all it had before.
     const slow = slowRead();
-    const { adapter, core, host } = await started({}, definition(), { read: slow.read });
+    const { adapter, core, host } = await startedReading(adding(), slow);
     adapter.model = { count: 4 };
     const held = core.save();
     core.disconnected();
-    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 4 }]);
-    await held;
+    expect(await held).toEqual({ ok: false, code: 'aborted' });
+    expect(host.writes).toEqual([]);
   });
 
-  it('a widget that adds a late record writes nothing on leaving before the read answers', async () => {
-    // Its save would be only what was done since the page opened, put over all it had before.
+  it('a held save is not written when the activity starts over', async () => {
     const slow = slowRead();
-    const adding = definition({ state: { ...counterState, restoreAfterAction: true } });
-    const { adapter, core, host } = await started({}, adding, { read: slow.read });
+    const { adapter, core, host } = await startedReading(adding(), slow);
     adapter.model = { count: 4 };
     const held = core.save();
-    core.disconnected();
+    core.reset();
     expect(await held).toEqual({ ok: false, code: 'aborted' });
     expect(host.writes).toEqual([]);
   });

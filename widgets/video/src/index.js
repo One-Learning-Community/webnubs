@@ -291,8 +291,11 @@ export class WidgetClass extends WebNubsElement {
     });
     this.#meter.rate(this.rate);
     if (watching) this.#startMeter();
+    const added = this.#meter.spent > spent || this.#reported > reported;
     this.#reported = Math.max(this.#reported, reported);
     this.#saved = { reported: this.#reported, spent: this.#meter.report().secondsSpent };
+    // Something watched before the record came makes a sum that has not been saved.
+    if (added) this.save();
   }
 
   /** Save, when a report was made or a whole second more was watched since the last save. */

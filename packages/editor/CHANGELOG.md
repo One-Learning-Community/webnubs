@@ -1,5 +1,29 @@
 # @webnubs/editor
 
+## 0.4.0
+
+### Minor Changes
+
+- 8998441: A widget can ship its own editor control. When `loadWidget` answers with `files.authoring`, the
+  address of the widget's installed authoring module, the editor imports it (same origin only) and
+  registers the classes its `customFields` export holds for the widget's `customFieldTags`. A custom
+  field's element is also given the widget's whole config (`config`) and its own JSON Pointer in it
+  (`path`), so a control inside a repeated item can see the rest of the form.
+
+  The host runtime announces protocol revision `0.10.0-draft`.
+
+- 6e06c6f: A widget can mark an optional field as recommended (`x-grout.recommended: true`, spec FORM-061 to
+  FORM-063). While such a field is empty the editor shows "Recommended. You can still save and
+  publish without it." under it, read with the field and never as an error. Nothing is refused
+  because of it. The fields that hold one value show it: string, text, both Markdown tiers, url,
+  asset-ref, number and enum. A boolean, group, repeat, slot or custom field does not. The string is `studio.field.recommended` in the chrome catalog.
+
+### Patch Changes
+
+- aca9582: A custom field whose value is an object or a list now shows "<label> is not valid." when the
+  value fails its schema, in place of the validator's sentence about a JSON property the author
+  never saw.
+
 ## 0.3.0
 
 ### Minor Changes

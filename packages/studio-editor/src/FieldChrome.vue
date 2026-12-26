@@ -12,7 +12,8 @@
 // every widget on the page cannot be audited at all.
 //
 // THE DESCRIPTION REFERENCE ORDER IS A FIXED RULE AND NOT A CONVENTION. The list
-// names the description first and the error second, always. The two orders read
+// names the description first and the error second, always. Advice about a recommended
+// field, when shown, sits between them, and never appears with an error. The two orders read
 // differently — one announces what the field is for and then what is wrong with it,
 // the other announces the complaint and then explains the field — and only the
 // first is right. It is written as a rule here because a later edit that reorders
@@ -76,7 +77,7 @@
 // the studio draws the indication where the studio owns the pixels.
 
 import { computed, defineComponent } from 'vue';
-import { descriptionIdFor, errorIdFor } from './field-id.js';
+import { adviceIdFor, descriptionIdFor, errorIdFor } from './field-id.js';
 import { IconError } from './icons.js';
 import { useChrome } from './editor-context.js';
 
@@ -91,6 +92,8 @@ export default defineComponent({
     description: { type: String, default: '' },
     /** Already resolved through the chrome catalog by whoever produced the verdict. */
     error: { type: String, default: '' },
+    // Advice about a recommended field left empty (FORM-063). Shown only when there is no error.
+    advice: { type: String, default: '' },
     required: { type: Boolean, default: false },
     /** Custom-field mode. See this file's header. */
     hideChrome: { type: Boolean, default: false },
@@ -107,12 +110,16 @@ export default defineComponent({
      * unrepresentable rather than merely discouraged.
      */
     const invalid = computed(() => props.error !== '');
+    const adviceId = computed(() => adviceIdFor(props.controlId));
+    const advised = computed(() => props.advice !== '' && !invalid.value);
 
     return {
       chrome: useChrome(),
       descriptionId,
       errorId,
       invalid,
+      adviceId,
+      advised,
       describedBy: computed(() => {
         // Absent in custom-field mode, because the elements it would name carry no
         // identifier there and AUTHORING-019 forbids the reference in any case.
@@ -120,6 +127,7 @@ export default defineComponent({
         const ids = [];
         // Description first. Always. See this file's header.
         if (props.description !== '') ids.push(descriptionId.value);
+        if (advised.value) ids.push(adviceId.value);
         if (invalid.value) ids.push(errorId.value);
         return ids.length === 0 ? undefined : ids.join(' ');
       }),
@@ -167,6 +175,20 @@ export default defineComponent({
       :on-blur="onBlur"
       :on-input="onInput"
     />
+
+    <!--
+      ADVICE, NOT AN ERROR AND NOT A LIVE REGION. It is read with the control through
+      `aria-describedby`, in the muted foreground, and carries no role: FORM-062 forbids refusing
+      anything on a recommended field, and a status message would be a verdict by delivery.
+    -->
+    <p
+      v-if="advised"
+      :id="hideChrome ? undefined : adviceId"
+      class="wn-field__advice"
+      :aria-hidden="hideChrome ? 'true' : undefined"
+    >
+      {{ advice }}
+    </p>
 
     <p
       v-if="invalid"
@@ -243,6 +265,15 @@ export default defineComponent({
 }
 
 .wn-field__description {
+  margin: 0;
+  font-size: var(--wn-font-size-label);
+  font-weight: var(--wn-font-weight-regular);
+  line-height: var(--wn-line-height-label);
+  color: var(--wn-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.wn-field__advice {
   margin: 0;
   font-size: var(--wn-font-size-label);
   font-weight: var(--wn-font-weight-regular);

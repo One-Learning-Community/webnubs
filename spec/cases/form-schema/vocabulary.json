@@ -1272,5 +1272,75 @@
         ]
       }
     ]
+  },
+  {
+    "description": "x-grout.recommended is a boolean, on any field",
+    "tests": [
+      {
+        "description": "a field marked recommended",
+        "requirement": ["FORM-061"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.a",
+                "field": "markdown",
+                "recommended": true
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "recommended written as false, which says the same as leaving it out",
+        "requirement": ["FORM-061"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.a",
+                "field": "markdown",
+                "recommended": false
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "recommended that is not a boolean",
+        "requirement": ["FORM-061"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.a",
+                "field": "markdown",
+                "recommended": "yes"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/x-grout/recommended"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -113,3 +113,13 @@ export function descriptionIdFor(controlId) {
 export function errorIdFor(controlId) {
   return `${controlId}-error`;
 }
+
+/**
+ * The identifier of a field's advice text (a recommended field left empty). Same derivation.
+ *
+ * @param {string} controlId
+ * @returns {string}
+ */
+export function adviceIdFor(controlId) {
+  return `${controlId}-advice`;
+}

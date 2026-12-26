@@ -116,6 +116,7 @@ export default defineComponent({
     :description="description"
     :required="required"
     :error="error"
+    :advice="advice"
     @validate="onValidate"
     @field-input="onInput"
   >

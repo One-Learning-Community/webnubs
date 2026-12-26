@@ -59,6 +59,10 @@
       "type": "string",
       "minLength": 1
     },
+    "recommended": {
+      "$comment": "FORM-061, FORM-062: true says the field is better filled in, and nothing more. An authoring tool may tell the author so while it is empty; no host refuses a value, a save or a publish because of it. False says the same as leaving it out. Allowed on any field.",
+      "type": "boolean"
+    },
     "element": {
       "$comment": "AUTHORING-001: the tag name of the element that renders a custom field. Only on `custom`, and required there, by the `allOf` below. That the tag is one the distribution supplies is checked at install, where the descriptor is in reach (MODULE-043).",
       "type": "string",

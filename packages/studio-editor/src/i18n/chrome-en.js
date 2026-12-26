@@ -52,6 +52,10 @@ export const CHROME_EN = Object.freeze({
   // "footnote" to about half the people who see it.
   'studio.field.required': 'Required',
 
+  // Under an empty field the widget marked as recommended (FORM-063). Advice, not an error: it
+  // says in the same breath that nothing is stopped.
+  'studio.field.recommended': 'Recommended. You can still save and publish without it.',
+
   // E1 empty.
   'studio.empty.heading': 'No editable fields',
   'studio.empty.body':
@@ -112,7 +116,8 @@ export const CHROME_EN = Object.freeze({
   'studio.asset.top': 'Widgets in this content',
   'studio.asset.open': 'Open',
   'studio.asset.breadcrumb': 'Where you are',
-  'studio.asset.tooDeep': 'This is more than three containers deep. It still works, but scores this far down are hard to predict.',
+  'studio.asset.tooDeep':
+    'This is more than three containers deep. It still works, but scores this far down are hard to predict.',
   'studio.asset.loading': 'Loading the widgets in this content…',
   'studio.slot.unavailable': 'A widget placed here is edited where the whole content is open.',
   'studio.slot.choose': 'Choose a widget',
@@ -120,7 +125,8 @@ export const CHROME_EN = Object.freeze({
   'studio.slot.holds': 'Holds: {name}',
   'studio.slot.missing': 'This place points at a widget that is not in this content.',
   'studio.slot.failed': 'This widget could not be loaded, so its settings cannot be shown.',
-  'studio.slot.addFailed': '{name} could not be loaded, so it was not added. Try again, or choose another widget.',
+  'studio.slot.addFailed':
+    '{name} could not be loaded, so it was not added. Try again, or choose another widget.',
   'studio.slot.open': 'Open {name}',
   'studio.slot.remove': 'Remove',
   'studio.slot.confirm.question': 'Remove this widget and everything in it?',
@@ -184,7 +190,8 @@ export const CHROME_EN = Object.freeze({
   'studio.repeat.announce.dropped': 'Dropped {label} at position {position} of {total}',
   'studio.repeat.announce.atStart': '{label} is already first',
   'studio.repeat.announce.atEnd': '{label} is already last',
-  'studio.repeat.announce.cancelled': 'Cancelled. {label} is back at position {position} of {total}',
+  'studio.repeat.announce.cancelled':
+    'Cancelled. {label} is back at position {position} of {total}',
   'studio.repeat.remove': 'Remove',
   // The two-step confirmation. Shown only when the item holds a value.
   'studio.repeat.confirm.question': 'Remove this item?',

@@ -441,6 +441,13 @@ a `default` (`false` counts), or, where the author has to decide and no answer i
 an `enum` of two values with no `default`. Widgets that carry migrations then need a record that
 converts the old value. No migration to run.
 
+**Upgrading to the release after 0.6.0.** Two loosenings, nothing to migrate. The install check
+accepts a new field hint, `x-grout.recommended` (FORM-061), which earlier releases refuse as an
+unknown member, so a widget that uses it installs only from this release on. The runtime supplies
+two more modules, `@webnubs/widget-base/keys-multiple` and `@webnubs/widget-base/keys-reorder`:
+install the new runtime (`webnubs:runtime`) before a widget that lists either as an external, or
+the externals check refuses the widget.
+
 ## Learner delivery
 
 Learner delivery puts published content on a page and keeps what the learner does there. It has

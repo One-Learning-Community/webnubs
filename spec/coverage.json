@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 301,
+  "notYetAssertedCeiling": 303,
   "entries": [
     {
       "id": "A11Y-001",
@@ -1650,6 +1650,16 @@
       "id": "AUTHORING-033",
       "reason": "target-not-yet-asserted",
       "citation": "No assertion in the conformance suite emits this identifier, and none can from the host side: it is a requirement on the field. No widget in this repository is yet tested for it. What exists today is the host's half, in packages/studio-editor/test/custom-field.test.js: a field is handed a copy, so one that writes into it cannot change the form — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/12-authoring-channel.md:387."
+    },
+    {
+      "id": "FORM-061",
+      "reason": "target-not-yet-asserted",
+      "citation": "NOT ASSERTED by the conformance suite: it has no form-schema tier and no authoring-tool tier. The ceiling rose from 301 to 303 for FORM-061 and FORM-062 together, on purpose (2026-12-25, pending Dan's confirmation). The evidence that exists today is spec/cases/form-schema/vocabulary.json (the x-grout.recommended group), run by packages/form-schema/test/cases.test.js and by php/laravel/tests/Cases/FormSchemaCasesTest.php — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1229."
+    },
+    {
+      "id": "FORM-062",
+      "reason": "target-not-yet-asserted",
+      "citation": "NOT ASSERTED by the conformance suite: it has no form-schema tier and no authoring-tool tier. The ceiling rose from 301 to 303 for FORM-061 and FORM-062 together, on purpose (2026-12-25, pending Dan's confirmation). The evidence that exists today is packages/studio-editor/test/recommended.test.js, which publishes with a recommended field left empty — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1245."
     }
   ]
 }

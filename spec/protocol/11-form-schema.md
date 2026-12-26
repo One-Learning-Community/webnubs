@@ -1125,7 +1125,7 @@ name widgets.
 
 **Target:** host
 
-Rationale (non-normative): `accept` is presentation, like `label`. FORM-006 keeps
+Rationale (non-normative): `accept` is presentation, like `label`. FORM-005 keeps
 all of `x-grout` inert to validation, so it changes no verdict on any value, and
 that is why this is only a permission. Narrowing what may be stored by media
 type is not done here: a URL does not reliably carry its media type, so a check on
@@ -1223,3 +1223,46 @@ true/false statement, where any default would publish a guess, a widget should
 write the field as an `enum` of two values with no `default` and not as a boolean.
 Only the `required` beside the `properties` it names is read, so a `required`
 reached through `allOf` or `if`/`then` is not checked.
+
+## 19. Recommended fields
+
+#### FORM-061
+
+> A subschema's `x-grout.recommended` **MUST** be a boolean wherever it is
+> present.
+
+**Target:** widget
+
+Rationale (non-normative): some fields are optional and still better filled in,
+such as a transcript for a recording. `required` cannot say that, because it
+refuses the content, and a sentence in the description cannot say it either,
+because an authoring tool cannot tell that sentence from any other. `true` marks
+the field. `false` says the same as leaving the member out, and is allowed so a
+schema written by a program does not have to drop the key. The member may sit on
+any field type, because which fields are worth recommending is the widget's
+business.
+
+#### FORM-062
+
+> A host **MUST NOT** refuse a value, or refuse to save, accept or publish
+> content, because a field carrying `x-grout.recommended` is empty or absent.
+
+**Target:** host
+
+Rationale (non-normative): `recommended` is presentation, like `label`, and
+FORM-005 keeps all of `x-grout` out of validation. A host that refused on it would
+have made the field required by another name, and content one host accepted
+would be refused by the next. A field that must be present says so with
+`required`.
+
+#### FORM-063
+
+> A host **MAY** tell an author that a field carrying `x-grout.recommended: true`
+> is empty.
+
+**Target:** host
+
+Rationale (non-normative): this is what the member is for. How and when to say it
+is the authoring tool's choice. A tool that does say it should say it as advice
+beside the field, and not in the place or the words it uses for an error, so an
+author can tell at a glance what stops a publish and what does not.

@@ -44,6 +44,8 @@ export const FIELD_PROPS = Object.freeze({
   label: { type: String, default: '' },
   descriptionKey: { type: String, default: null },
   description: { type: String, default: '' },
+  // The widget marked the field as better filled in (FORM-061). Never true on a required field.
+  recommended: { type: Boolean, default: false },
   accept: { type: Array, default: () => [] },
   // A slot field's: whether a container may be placed in it (FORM-057).
   containers: { type: Boolean, default: true },
@@ -98,12 +100,25 @@ export function useField(props) {
   const value = computed(() => editor.read(pointer.value));
   const error = computed(() => editor.errorFor(pointer.value));
 
+  // What to tell the author about a recommended field (FORM-063): something while it is empty,
+  // nothing once it has a value. Advice, not a verdict: it is never an error and stops nothing.
+  const advice = computed(() => {
+    if (!props.recommended) return '';
+    const now = value.value;
+    // Only the fields that hold one value show advice (string, text, both Markdown tiers, url,
+    // asset-ref, number, enum). A boolean is never empty, and a group, repeat, slot or custom
+    // field does not show it. A string of spaces counts as filled.
+    const empty = now === undefined || now === null || now === '';
+    return empty ? editor.chrome('studio.field.recommended') : '';
+  });
+
   return {
     editor,
     controlId,
     pointer,
     value,
     error,
+    advice,
     /** The wrapper emits this on blur; the editor decides what it means. */
     onValidate: () => editor.validate(pointer.value),
     /** The wrapper emits this on input; the editor never adds an error from it. */

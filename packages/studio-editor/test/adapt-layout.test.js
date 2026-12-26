@@ -383,6 +383,29 @@ describe('labels resolve through the context and fall back loudly', () => {
   });
 });
 
+describe('x-grout.recommended', () => {
+  const schemaWith = (recommended, required = []) => ({
+    configVersion: 1,
+    type: 'object',
+    required,
+    properties: {
+      note: { type: 'string', 'x-grout': { label: 'k.label', field: 'text', recommended } },
+    },
+  });
+  const carried = (schema) =>
+    fieldsOf(adapt(schema, {})).map((node) => node.props[`${RAW}recommended`]);
+
+  it('reaches the field as a prop when it is true (FORM-061)', () => {
+    expect(carried(schemaWith(true))).toEqual([true]);
+  });
+
+  it('is absent for false, for anything that is not a boolean, and on a required field', () => {
+    expect(carried(schemaWith(false))).toEqual([undefined]);
+    expect(carried(schemaWith('yes'))).toEqual([undefined]);
+    expect(carried(schemaWith(true, ['note']))).toEqual([undefined]);
+  });
+});
+
 describe('x-grout.accept', () => {
   const schemaWith = (field, accept) => ({
     configVersion: 1,

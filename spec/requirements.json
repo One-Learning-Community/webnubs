@@ -3107,6 +3107,45 @@
     }
   },
   {
+    "id": "FORM-061",
+    "section": "FORM",
+    "ordinal": 61,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema's x-grout.recommended MUST be a boolean wherever it is present.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1229
+    }
+  },
+  {
+    "id": "FORM-062",
+    "section": "FORM",
+    "ordinal": 62,
+    "keyword": "MUST NOT",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST NOT refuse a value, or refuse to save, accept or publish content, because a field carrying x-grout.recommended is empty or absent.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1245
+    }
+  },
+  {
+    "id": "FORM-063",
+    "section": "FORM",
+    "ordinal": 63,
+    "keyword": "MAY",
+    "normative": false,
+    "target": "host",
+    "text": "A host MAY tell an author that a field carrying x-grout.recommended: true is empty.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1258
+    }
+  },
+  {
     "id": "INTEGRITY-001",
     "section": "INTEGRITY",
     "ordinal": 1,

@@ -370,12 +370,17 @@ function fieldProps(schema, annotation, field, pointer, propertyKey, required, s
     props[`${RAW}accept`] = [...accept];
   }
 
+  // Recommended (FORM-061): only an explicit `true`, and never on a required field, which already
+  // says more. Advice for the author, never a check (FORM-062).
+  if (readOwn(annotation, 'recommended') === true && !required) props[`${RAW}recommended`] = true;
+
   // Whether a slot field admits a container (FORM-057). Only an explicit `false` keeps one out.
   if (field === 'slot') props[`${RAW}containers`] = readOwn(annotation, 'containers') !== false;
 
   // The item property a repeat is kept in order of (FORM-059), carried when it is a string.
   const sortBy = readOwn(annotation, 'sortBy');
-  if (field === 'repeat' && typeof sortBy === 'string' && sortBy !== '') props[`${RAW}sortBy`] = sortBy;
+  if (field === 'repeat' && typeof sortBy === 'string' && sortBy !== '')
+    props[`${RAW}sortBy`] = sortBy;
 
   // The legal values of an `enum` field, carried verbatim.
   //

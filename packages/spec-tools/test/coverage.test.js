@@ -389,7 +389,8 @@ describe('the coverage join', () => {
     // 449 with FORM-060, a required boolean needs a default.
     // 454 in 0.10.0-draft: the authoring module (`MODULE-041`..`-043`) and a custom field's
     // whole config (`AUTHORING-032`, `-033`).
-    expect(run.stdout).toContain('454 normative');
+    // 456 with FORM-061 and FORM-062, the recommended field hint (FORM-063 is a MAY).
+    expect(run.stdout).toContain('456 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

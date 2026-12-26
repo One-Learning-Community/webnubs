@@ -476,13 +476,13 @@ describe('no-context-in-payload', () => {
       expect(scanForContextFields(ordinary, 'ordinary')).toEqual([]);
     });
 
-    it('scans all thirteen widget packages, both containers included (CONTAINER-024)', () => {
+    it('scans all fourteen widget packages, both containers included (CONTAINER-024)', () => {
       const dirs = widgetSourceDirs();
       const files = widgetSourceFiles(dirs);
 
       // A read that found nothing would make both assertions below pass having scanned
       // nothing, and would look exactly like a clean widget line.
-      expect(dirs).toHaveLength(13);
+      expect(dirs).toHaveLength(14);
       expect(files.length).toBeGreaterThan(10);
       expect(dirs.some((dir) => dir.endsWith(join('widgets', 'container', 'src')))).toBe(true);
       expect(files.some((file) => file.includes(join('widgets', 'container', 'src')))).toBe(true);

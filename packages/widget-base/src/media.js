@@ -58,17 +58,33 @@ export const MEDIA_CSS = `
   color: var(--wn-fg-muted-strong, #424a57);
   font-variant-numeric: tabular-nums;
 }
-/* The speed control: a native select, as tall as a button. */
+/* The speed control: a native select, as tall as a button. Its own appearance is dropped,
+   because WebKit will not make the native one taller, and the arrow is drawn from two
+   gradients: no image to load, and it takes the text colour. */
 .rate {
+  appearance: none;
   box-sizing: border-box;
   min-block-size: var(--wn-target-min, 44px);
   padding-block: var(--wn-space-xs, 4px);
-  padding-inline: var(--wn-space-sm, 8px);
+  padding-inline: var(--wn-space-sm, 8px) 2em;
   font: inherit;
   color: var(--wn-fg, #16191d);
   background-color: var(--wn-surface, #ffffff);
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.05em) 50%,
+    calc(100% - 0.7em) 50%;
+  background-size: 0.35em 0.35em;
+  background-repeat: no-repeat;
   border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
   border-radius: var(--wn-radius, 8px);
+}
+.rate:dir(rtl) {
+  background-position:
+    0.7em 50%,
+    1.05em 50%;
 }
 .scrubber:focus-visible,
 .rate:focus-visible {

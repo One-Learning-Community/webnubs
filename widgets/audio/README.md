@@ -56,6 +56,9 @@ its end. It is saved at each quarter, on pause and at the end.
 The page's content policy must let media load from wherever the file lives (`media-src`). A page
 that blocks it gets the "could not be played" line, not a broken player.
 
+The file server should answer byte-range requests, as nearly all do. A browser seeks in a recording
+by asking for a range, and one that is sent the whole file again may go back to the start.
+
 ## Not built
 
 - No captions track and no waveform. Audio has no picture to caption; the transcript is the text

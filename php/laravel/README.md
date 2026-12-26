@@ -444,9 +444,11 @@ converts the old value. No migration to run.
 **Upgrading to the release after 0.6.0.** Two loosenings, nothing to migrate. The install check
 accepts a new field hint, `x-grout.recommended` (FORM-061), which earlier releases refuse as an
 unknown member, so a widget that uses it installs only from this release on. The runtime supplies
-two more modules, `@webnubs/widget-base/keys-multiple` and `@webnubs/widget-base/keys-reorder`:
-install the new runtime (`webnubs:runtime`) before a widget that lists either as an external, or
-the externals check refuses the widget.
+three more modules, `@webnubs/widget-base/keys-multiple`, `@webnubs/widget-base/keys-reorder` and
+`@webnubs/widget-base/media`: install the new runtime (`webnubs:runtime`) before a widget that
+lists any of them as an external, or the externals check refuses the widget. In frame mode the
+frame document's policy now carries `media-src`, the same sources as `img-src`, so a recording
+plays there; the inline page already allowed media from this host.
 
 ## Learner delivery
 

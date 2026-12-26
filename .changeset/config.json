@@ -21,6 +21,7 @@
     "@webnubs/studio-editor",
     "@webnubs/telemetry-scorm12",
     "@webnubs/viewer",
+    "@webnubs/widget-audio",
     "@webnubs/widget-base",
     "@webnubs/widget-container",
     "@webnubs/widget-fill-blanks",

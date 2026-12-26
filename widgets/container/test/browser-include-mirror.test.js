@@ -222,9 +222,9 @@ describe('the container project and the root browser list carry one identical st
         entry.startsWith('widgets/') &&
         !kitWidgets.some((kit) => entry.startsWith(`widgets/${kit}/`)),
     );
-    // Eight since image hotspots; seven since the video widget. Both are rooted at the
-    // repository like this one.
-    expect(repoRooted).toHaveLength(8);
+    // Nine since the audio widget; eight since image hotspots; seven since the video widget. All
+    // are rooted at the repository like this one.
+    expect(repoRooted).toHaveLength(9);
   });
 });
 

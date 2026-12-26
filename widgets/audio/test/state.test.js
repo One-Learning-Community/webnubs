@@ -15,17 +15,41 @@ describe('encodeState', () => {
   });
 });
 
+describe('the two counts of time', () => {
+  it('are written in whole seconds, and left out while they are nothing', () => {
+    expect(encodeState(12, false, 30.4, 45.6)).toEqual({ v: 1, p: 12, t: 30, l: 46 });
+    expect(encodeState(12, true, 0.2, 0)).toEqual({ v: 1, p: 12, c: 1 });
+    expect(encodeState(12, false, Number.NaN, -4)).toEqual({ v: 1, p: 12 });
+  });
+
+  it('are read back, and are nothing in a record written before they existed', () => {
+    expect(decodeState({ v: 1, p: 12, t: 30, l: 46 })).toMatchObject({ spent: 30, played: 46 });
+    expect(decodeState({ v: 1, p: 12 })).toMatchObject({ spent: 0, played: 0 });
+  });
+
+  it('discard a record in which either is not a whole number of seconds from zero up', () => {
+    for (const count of [-1, 1.5, '3', null, Number.NaN]) {
+      expect(decodeState({ v: 1, p: 3, t: count }).discarded, `t ${count}`).toBe(true);
+      expect(decodeState({ v: 1, p: 3, l: count }).discarded, `l ${count}`).toBe(true);
+    }
+  });
+});
+
 describe('decodeState', () => {
   it('reads back what was written', () => {
     expect(decodeState({ v: 1, p: 12 })).toEqual({
       discarded: false,
       furthest: 12,
       completed: false,
+      spent: 0,
+      played: 0,
     });
     expect(decodeState({ v: 1, p: 12, c: 1 })).toEqual({
       discarded: false,
       furthest: 12,
       completed: true,
+      spent: 0,
+      played: 0,
     });
   });
 

@@ -47,9 +47,49 @@ to its end is not completion. While the browser does not know the recording's le
 streams), the quarters cannot be worked out, the slider has nowhere to go, and only the end is
 reported.
 
+### Time spent
+
+Each `progress.changed` and the `result.unscored` also carry two counts, in the event's
+`extensions` under the namespace `webnubs.media`:
+
+```json
+{
+  "verb": "result.unscored",
+  "payload": {},
+  "extensions": { "webnubs.media": { "secondsSpent": 95, "secondsPlayed": 125 } }
+}
+```
+
+- `secondsSpent` is the clock time the recording has been playing. Time spent waiting for more
+  of the file is not counted.
+- `secondsPlayed` is how much of the recording has gone by.
+
+Both are totals for the learner, across visits, and both count a second listen again. They differ
+when the learner changes speed: a two-minute recording heard at double speed is 60 spent and 120
+played. A learner who skips to the last ten seconds and lets it end is finished, with 10 and 10.
+That is what the counts are for: the widget does not police listening, and a host that cares can
+see it.
+
+They are extension data, not part of the Grout telemetry vocabulary. A host stores or forwards
+them only if it has chosen to recognise `webnubs.media`; one that has not drops the entry and
+loses nothing else.
+
+What to know before building a report on them:
+
+- The counts ride on the events above and no others. A learner who never reaches a quarter sends
+  none, and listening again after finishing is saved but not reported.
+- A page that hears nothing from its player for more than five seconds does not trust the clock.
+  If the recording moved on meanwhile (a phone with its screen locked), the time is worked out
+  from how far it moved at the speed chosen. If it did not (a closed laptop), at most five seconds are added.
+- They belong to the widget's place in the content, as the saved record does. An author who
+  points the widget at a different recording does not reset them.
+- A returning learner who presses Play before their saved record has arrived starts both counts
+  again from nothing, so a total can go down. The record usually arrives first.
+
 ## Saved state
 
-`{ "v": 1, "p": 42 }`, plus `"c": 1` once finished. `p` is the furthest second reached. A returning
+`{ "v": 1, "p": 42 }`, plus `"c": 1` once finished, plus `"t"` and `"l"`, the two counts above in
+whole seconds, once there is any. `p` is the furthest second reached. A returning
 learner picks up there; a learner who finished starts from the beginning and nothing more is
 reported. The length is not stored, so a replaced, shorter file only moves the pick-up point to
 its end, less a second. It is saved at each quarter, on pause, at the end, and when the widget

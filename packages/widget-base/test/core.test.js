@@ -602,6 +602,18 @@ describe('telemetry and announcements', () => {
     expect(host.announcements).toEqual(['Done.']);
   });
 
+  it('sends an extensions envelope when the widget gives one, and none otherwise', async () => {
+    const { core, host } = await started();
+    core.record('progress.changed', { progress: 1 }, { 'acme.x': { n: 1 } });
+    core.record('result.unscored', {}, undefined);
+    core.record('result.unscored', {}, {});
+    expect(host.events).toEqual([
+      { verb: 'progress.changed', payload: { progress: 1 }, extensions: { 'acme.x': { n: 1 } } },
+      { verb: 'result.unscored', payload: {} },
+      { verb: 'result.unscored', payload: {} },
+    ]);
+  });
+
   it('a throwing host costs a warning, never an exception', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { core } = await started({}, definition(), { throws: true });

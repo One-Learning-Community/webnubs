@@ -9,6 +9,11 @@
 // `p`, because moving a stopped recording to its last second is not the recording being played, and
 // because a replaced, shorter file must not make a learner who never finished look finished.
 //
+// `t` and `l` are two counts of time, in whole seconds, each left out while it is nothing: `t` the
+// clock time the recording has been playing, `l` how much of the recording has gone by. Both count
+// a second listen again, so neither can be worked out from `p`. They are kept so a learner who
+// comes back goes on from what they had; a record written before they existed reads as none.
+//
 // Nothing here identifies the learner or the recording.
 
 import { readOwn } from '@webnubs/widget-base/state';
@@ -18,23 +23,38 @@ const VERSION = 1;
 /** The shares of the recording at which progress is reported, before the end. */
 export const QUARTERS = Object.freeze([0.25, 0.5, 0.75]);
 
+/** @param {unknown} value */
+const positive = (value) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+
 /**
  * @param {unknown} furthest Seconds.
  * @param {boolean} [completed]
- * @returns {{v: 1, p: number, c?: 1}}
+ * @param {unknown} [spent] Seconds of the clock.
+ * @param {unknown} [played] Seconds of the recording.
+ * @returns {{v: 1, p: number, c?: 1, t?: number, l?: number}}
  */
-export function encodeState(furthest, completed = false) {
-  const seconds =
-    typeof furthest === 'number' && Number.isFinite(furthest) && furthest > 0
-      ? Math.floor(furthest)
-      : 0;
-  const record = { v: VERSION, p: seconds };
-  return completed ? { ...record, c: 1 } : record;
+export function encodeState(furthest, completed = false, spent = 0, played = 0) {
+  /** @type {{v: 1, p: number, c?: 1, t?: number, l?: number}} */
+  const record = { v: VERSION, p: Math.floor(positive(furthest)) };
+  if (completed) record.c = 1;
+  const t = Math.round(positive(spent));
+  const l = Math.round(positive(played));
+  if (t > 0) record.t = t;
+  if (l > 0) record.l = l;
+  return record;
 }
+
+/** A count that is absent is none; one that is present must be a count. */
+const countIn = (/** @type {unknown} */ value, /** @type {string} */ key) => {
+  if (!Object.hasOwn(/** @type {object} */ (value), key)) return 0;
+  const count = readOwn(value, key);
+  return Number.isInteger(count) && count >= 0 ? count : null;
+};
 
 /**
  * @param {unknown} value
- * @returns {{discarded: true, reason: string} | {discarded: false, furthest: number, completed: boolean}}
+ * @returns {{discarded: true, reason: string} | {discarded: false, furthest: number, completed: boolean, spent: number, played: number}}
  */
 export function decodeState(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -45,7 +65,10 @@ export function decodeState(value) {
   if (!Number.isInteger(furthest) || furthest < 0) {
     return { discarded: true, reason: 'uninterpretable' };
   }
-  return { discarded: false, furthest, completed: readOwn(value, 'c') === 1 };
+  const spent = countIn(value, 't');
+  const played = countIn(value, 'l');
+  if (spent === null || played === null) return { discarded: true, reason: 'uninterpretable' };
+  return { discarded: false, furthest, completed: readOwn(value, 'c') === 1, spent, played };
 }
 
 /**

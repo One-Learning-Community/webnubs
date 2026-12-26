@@ -524,8 +524,16 @@ export function createWidgetCore(element, definition, adapter) {
       attempt.attemptUnderway = true;
     },
 
-    record(verb, payload) {
-      recordEventOrWarn(services(), { verb, payload }, logPrefix);
+    /**
+     * `extensions` is the envelope for what the specification does not define, keyed by a
+     * namespace its owner chose (TELEMETRY-032). An empty one is not sent.
+     */
+    record(verb, payload, extensions) {
+      const event =
+        extensions !== undefined && Object.keys(extensions).length > 0
+          ? { verb, payload, extensions }
+          : { verb, payload };
+      recordEventOrWarn(services(), event, logPrefix);
     },
 
     announce(text) {

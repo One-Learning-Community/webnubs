@@ -57,7 +57,7 @@ the host checks the config against `form-schema.json` when it accepts the conten
 Its methods are the widget: `saveState()` and `restoreState()` for the learner's work, and
 `renderActivity()`, which returns a Lit template and runs only once the config is present and
 passes the widget's own rules. The `config` property, `this.text(key)`,
-`this.record(verb, payload)`, `this.announce(text)`, `this.save()` and `this.memo(key, source,
+`this.record(verb, payload, extensions?)`, `this.announce(text)`, `this.save()` and `this.memo(key, source,
 make)` are the base's. Authored Markdown goes through `@webnubs/markdown-dom`, memoised by its
 source text so an unrelated re-render does not rebuild it.
 

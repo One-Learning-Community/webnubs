@@ -4,9 +4,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   MEDIA_CSS,
+  MEDIA_NAMESPACE,
   MEDIA_RATES,
   MEDIA_TOKEN_DEFAULTS,
   createElementPlayer,
+  createPlayMeter,
   formatTime,
   mediaStyleSheet,
 } from '../src/media.js';
@@ -266,5 +268,161 @@ describe('MEDIA_CSS', () => {
 
   it('is a plain record of the text where there is no CSSStyleSheet', () => {
     expect(mediaStyleSheet().cssText ?? MEDIA_CSS).toBeDefined();
+  });
+});
+
+describe('createPlayMeter', () => {
+  function metered(initial = {}) {
+    let at = 0;
+    const meter = createPlayMeter({ now: () => at, ...initial });
+    return {
+      meter,
+      /** Let `ms` of the clock pass. */
+      wait(ms) {
+        at += ms;
+      },
+    };
+  }
+
+  it('counts nothing before it is started', () => {
+    const { meter, wait } = metered();
+    wait(4000);
+    meter.tick(4);
+    meter.stop();
+    expect(meter.report()).toEqual({ secondsSpent: 0, secondsPlayed: 0 });
+  });
+
+  it('counts the clock and the recording alike at normal speed', () => {
+    const { meter, wait } = metered();
+    meter.start(0);
+    for (const second of [1, 2, 3]) {
+      wait(1000);
+      meter.tick(second);
+    }
+    meter.stop();
+    expect(meter.report()).toEqual({ secondsSpent: 3, secondsPlayed: 3 });
+  });
+
+  it('tells a fast listener from the recording they covered', () => {
+    const { meter, wait } = metered();
+    meter.start(10);
+    for (const second of [12, 14, 16]) {
+      wait(1000);
+      meter.tick(second);
+    }
+    expect(meter.report()).toEqual({ secondsSpent: 3, secondsPlayed: 6 });
+  });
+
+  it('does not count a jump as recording played', () => {
+    const { meter, wait } = metered();
+    meter.start(0);
+    wait(1000);
+    meter.tick(1);
+    meter.jump(50);
+    wait(1000);
+    meter.tick(51);
+    expect(meter.report()).toEqual({ secondsSpent: 2, secondsPlayed: 2 });
+  });
+
+  it('does not count a leap it was not told about, forwards or back', () => {
+    const { meter, wait } = metered();
+    meter.start(0);
+    wait(1000);
+    meter.tick(40);
+    wait(1000);
+    meter.tick(5);
+    wait(1000);
+    meter.tick(6);
+    expect(meter.report()).toEqual({ secondsSpent: 3, secondsPlayed: 1 });
+  });
+
+  it('counts the time between the last report and the stop', () => {
+    const { meter, wait } = metered();
+    meter.start(0);
+    wait(1000);
+    meter.tick(1);
+    wait(400);
+    meter.stop();
+    wait(60000);
+    meter.tick(2);
+    expect(meter.report()).toEqual({ secondsSpent: 1, secondsPlayed: 1 });
+    expect(meter.spent).toBeCloseTo(1.4);
+  });
+
+  it('counts a replay again', () => {
+    const { meter, wait } = metered();
+    for (let pass = 0; pass < 2; pass += 1) {
+      meter.start(0);
+      wait(2000);
+      meter.tick(2);
+      meter.stop();
+    }
+    expect(meter.report()).toEqual({ secondsSpent: 4, secondsPlayed: 4 });
+  });
+
+  it('counts a recording that went on playing while nothing reported it', () => {
+    // A phone with its screen locked: the sound goes on, the page hears nothing until it wakes.
+    const { meter, wait } = metered();
+    meter.start(0);
+    wait(10 * 60 * 1000);
+    meter.tick(600);
+    expect(meter.report()).toEqual({ secondsSpent: 600, secondsPlayed: 600 });
+  });
+
+  it('counts that silence by the speed it was played at', () => {
+    const { meter, wait } = metered();
+    meter.rate(2);
+    meter.start(0);
+    wait(5 * 60 * 1000);
+    meter.tick(600);
+    expect(meter.report()).toEqual({ secondsSpent: 300, secondsPlayed: 600 });
+  });
+
+  it('counts a long silence in which the recording stood still as what it moved', () => {
+    // A laptop lid closed mid-play: the next report arrives hours later, a second further on.
+    const { meter, wait } = metered();
+    meter.start(0);
+    wait(8 * 60 * 60 * 1000);
+    meter.tick(1);
+    expect(meter.report()).toEqual({ secondsSpent: 1, secondsPlayed: 1 });
+  });
+
+  it('counts a long silence that ends in a stop, or in a jump, as a few seconds', () => {
+    const stopped = metered();
+    stopped.meter.start(0);
+    stopped.wait(60 * 60 * 1000);
+    stopped.meter.stop();
+    expect(stopped.meter.report()).toEqual({ secondsSpent: 5, secondsPlayed: 0 });
+
+    const jumped = metered();
+    jumped.meter.start(0);
+    jumped.wait(60 * 1000);
+    jumped.meter.tick(3000);
+    expect(jumped.meter.report()).toEqual({ secondsSpent: 5, secondsPlayed: 0 });
+  });
+
+  it('starts from what a returning learner had, and ignores what is not a count', () => {
+    expect(metered({ spent: 30, played: 45 }).meter.report()).toEqual({
+      secondsSpent: 30,
+      secondsPlayed: 45,
+    });
+    expect(metered({ spent: -1, played: Number.NaN }).meter.report()).toEqual({
+      secondsSpent: 0,
+      secondsPlayed: 0,
+    });
+  });
+
+  it('a second start while running changes nothing', () => {
+    const { meter, wait } = metered();
+    meter.start(0);
+    wait(1000);
+    meter.start(30);
+    wait(1000);
+    meter.tick(2);
+    expect(meter.report()).toEqual({ secondsSpent: 2, secondsPlayed: 2 });
+  });
+
+  it('names the namespace its report travels under', () => {
+    expect(MEDIA_NAMESPACE).toBe('webnubs.media');
   });
 });

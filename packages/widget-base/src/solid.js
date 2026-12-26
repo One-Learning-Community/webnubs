@@ -213,7 +213,7 @@ export function defineSolidWidget(definition, Component, options = {}) {
           after();
         },
         save: (values) => core.save(values),
-        record: (verb, payload) => core.record(verb, payload),
+        record: (verb, payload, extensions) => core.record(verb, payload, extensions),
         announce: (text) => core.announce(text),
         beginAttempt: () => core.beginAttempt(),
         endAttempt: () => core.endAttempt(),

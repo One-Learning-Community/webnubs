@@ -339,3 +339,99 @@ export function createElementPlayer(element) {
     },
   });
 }
+
+/**
+ * The namespace a play meter's report travels under, in a telemetry event's `extensions`
+ * (TELEMETRY-032). A host that wants the numbers registers this name; one that does not never
+ * sees them (TELEMETRY-034).
+ */
+export const MEDIA_NAMESPACE = 'webnubs.media';
+
+/** The longest silence between reports, in seconds, that is taken as it stands. */
+const LONGEST_GAP = 5;
+/**
+ * How much faster than the clock a recording may go by and still count as played. Twice the top
+ * speed offered: anything quicker is a jump, whoever made it.
+ */
+const FASTEST = 4;
+
+const countOf = (/** @type {unknown} */ value) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+
+/**
+ * Two counts of what a learner did with a recording, both in seconds and both counting a replay
+ * again: `spent`, the clock time it was playing, and `played`, how much of the recording went
+ * by. They differ at any speed but normal, and a learner who skips has little of either.
+ *
+ * It measures and judges nothing. The widget says when playing starts and stops, hands over each
+ * position the player reports, and says when the learner jumps or changes speed.
+ *
+ * @param {{now?: () => number, spent?: number, played?: number}} [options] `now` is a clock in
+ *   milliseconds; `spent` and `played` are what a returning learner already had.
+ */
+export function createPlayMeter(options = {}) {
+  const now = options.now ?? (() => performance.now());
+  let spent = countOf(options.spent);
+  let played = countOf(options.played);
+  let running = false;
+  let mark = 0;
+  let last = 0;
+  let speed = 1;
+
+  /** The clock time since the last mark, in seconds, as it is. */
+  const gap = () => {
+    const at = now();
+    const seconds = Math.max(0, at - mark) / 1000;
+    mark = at;
+    return seconds;
+  };
+
+  return {
+    /** Playing began, at this position. */
+    start(position) {
+      if (running) return;
+      running = true;
+      mark = now();
+      last = countOf(position);
+    },
+    /** The speed the learner chose, which turns recording into clock through a long silence. */
+    rate(value) {
+      speed = countOf(value) || 1;
+    },
+    /** The player reported this position. */
+    tick(position) {
+      if (!running) return;
+      const seconds = gap();
+      const step = position - last;
+      const playing = step > 0 && step <= seconds * FASTEST;
+      if (playing) played += step;
+      // A LONG SILENCE IS NOT TRUSTED AS IT STANDS. A page that heard nothing for minutes was
+      // asleep with its laptop, and the recording stood still, or was behind a locked screen
+      // with the sound going on. The recording says which: the clock gets what it moved, at
+      // the speed chosen, and never more than the silence.
+      if (seconds <= LONGEST_GAP) spent += seconds;
+      else spent += playing ? Math.min(seconds, step / speed) : LONGEST_GAP;
+      last = position;
+    },
+    /** The learner moved to this position: what lies between was not played. */
+    jump(position) {
+      last = countOf(position);
+    },
+    /** Playing stopped. */
+    stop() {
+      if (!running) return;
+      spent += Math.min(gap(), LONGEST_GAP);
+      running = false;
+    },
+    get spent() {
+      return spent;
+    },
+    get played() {
+      return played;
+    },
+    /** Both counts in whole seconds, as they go under `MEDIA_NAMESPACE`. */
+    report() {
+      return { secondsSpent: Math.round(spent), secondsPlayed: Math.round(played) };
+    },
+  };
+}

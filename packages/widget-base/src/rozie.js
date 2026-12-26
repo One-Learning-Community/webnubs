@@ -109,9 +109,9 @@ export function defineRozieWidget(definition, View, options = {}) {
         // What the view reports, as one argument each so a view can declare them in `<emits>`.
         // A record begins the attempt first, so `attempt.started` leads even for a nub that
         // records without saving.
-        onRecord: ({ verb, payload }) => {
+        onRecord: ({ verb, payload, extensions }) => {
           w.beginAttempt();
-          w.record(verb, payload);
+          w.record(verb, payload, extensions);
         },
         onAnnounce: (message) => w.announce(message),
         onFinish: () => w.endAttempt(),

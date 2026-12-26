@@ -127,7 +127,7 @@ const core = createWidgetCore(element, definition, adapter);
   `view()` what to draw: `'refused'`, `'blank'`, `'empty'`, `'invalid'` or `'ready'`.
 - The adapter calls `renderFailed(error)` when drawing the activity throws: the view becomes
   `'invalid'` for that config, with one console line.
-- The widget calls `save()`, `record(verb, payload)`, `announce(text)`, `beginAttempt()`,
+- The widget calls `save()`, `record(verb, payload, extensions?)`, `announce(text)`, `beginAttempt()`,
   `endAttempt()`, `noteAction()`, `focusAfterRender(selector)` and `text(key, values)`, and reads
   `language`, `dir`, `rootClass` and `services`.
 
@@ -378,6 +378,20 @@ captions?, rate? }`. `text(key, values)` is the widget's own catalog; it is aske
   `buffering`, `ended`) and `error`, with `play()`, `pause()`, `seek(seconds)`,
   `setRate(rate)`, `setCaptions(on)` and `destroy()`. The widget renders the element and owns
   it.
+- `createPlayMeter({ now?, spent?, played? })` keeps two counts in seconds, both counting a
+  replay again: `spent`, the clock time the recording was playing, and `played`, how much of the
+  recording went by. The widget calls `start(position)` and `stop()` as playing starts and
+  stops (a stop while it waits for more of the file, too), `tick(position)` for each position
+  the player reports, `jump(position)` when the learner moves and `rate(value)` when they change
+  speed. `report()` gives `{ secondsSpent, secondsPlayed }` in whole seconds, to send beside an
+  event as `record(verb, payload, { [MEDIA_NAMESPACE]: meter.report() })`. It judges nothing. A
+  position that moves more than four times faster than the clock is a jump. A silence of more
+  than five seconds between reports is not taken as it stands: if the recording moved on (a
+  locked phone) the clock gets what it moved at the speed chosen, and otherwise at most five
+  seconds.
+- `MEDIA_NAMESPACE` is `webnubs.media`, the name those counts travel under in an event's
+  `extensions`. A host or adapter that wants them registers that name; any other drops the
+  entry, as the telemetry specification requires.
 
 ```js
 import { html } from 'lit';

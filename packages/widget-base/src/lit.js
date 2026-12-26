@@ -220,8 +220,8 @@ export class WebNubsElement extends LitElement {
   }
 
   /** Send a telemetry event; a throwing host costs a console line, never an exception. */
-  record(verb, payload) {
-    this.#core.record(verb, payload);
+  record(verb, payload, extensions) {
+    this.#core.record(verb, payload, extensions);
   }
 
   /** Announce through the host's live region (A11Y-005). */

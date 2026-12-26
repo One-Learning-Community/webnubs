@@ -64,6 +64,12 @@ export class FakePlayer extends EventTarget {
   }
 }
 
+/**
+ * The clock the widget times listening by. It stands still unless a test moves it, so a test
+ * that is not about time sees none pass.
+ */
+export const clock = { at: 0 };
+
 export function recordingHost(options = {}) {
   const host = {
     events: [],
@@ -119,6 +125,7 @@ export async function settle(element) {
  */
 export async function mount(config, options = {}) {
   defined += 1;
+  clock.at = 0;
   const tag = `webnubs-audio-case-${defined}`;
   const players = [];
   customElements.define(
@@ -126,6 +133,7 @@ export async function mount(config, options = {}) {
     options.real
       ? class extends WidgetClass {}
       : class extends WidgetClass {
+          static now = () => clock.at;
           static createPlayer = (element) => {
             const player = new FakePlayer(element);
             players.push(player);
@@ -176,3 +184,18 @@ export async function listenTo(element, seconds, duration = 60) {
   element.player.time(seconds, duration);
   await settle(element);
 }
+
+/**
+ * Listen from `from` to `to` as a player reports it, a report for each second of the recording,
+ * each `ms` of the clock after the last: 1000 is normal speed, 500 is double.
+ */
+export async function hear(element, from, to, ms = 1000, duration = 60) {
+  for (let second = from + 1; second <= to; second += 1) {
+    clock.at += ms;
+    element.player.time(second, duration);
+  }
+  await settle(element);
+}
+
+/** What an event says of the learner's time, or undefined when it says nothing. */
+export const timeOf = (event) => event.extensions?.['webnubs.media'];

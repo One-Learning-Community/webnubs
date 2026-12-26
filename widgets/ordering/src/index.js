@@ -135,7 +135,7 @@
 // and this file is where the debt is recorded because this is the file that incurred it.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { block } from '@webnubs/markdown-dom';
+import { block, httpsOnly } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -229,47 +229,6 @@ const ITEM_ID = 'question';
  * the maximum-inversion count is zero and the score would be a quotient of nothing.
  */
 const MINIMUM_ITEMS = 2;
-
-/**
- * The schemes an address may carry before this widget will emit it (TEXT-009, TEXT-010).
- *
- * MEMBERSHIP OF THE FULLY DECODED SCHEME, NEVER A SEARCH FOR A FORBIDDEN ONE. A denylist of
- * schemes is a list somebody has to keep complete; a two-member allowlist is complete by
- * construction.
- *
- * This widget has no asset field, so the only address that can reach the policy is a link an
- * author wrote inside the prompt. That is a small surface and it is not a reason to omit the
- * policy: a prompt is a block Markdown field, block Markdown has links, and a renderer handed no
- * URL policy applies none.
- */
-const PERMITTED_SCHEMES = new Set(['https:', 'http:']);
-
-/**
- * Whether an address may be emitted (TEXT-009, TEXT-010, TEXT-011).
- *
- * The platform URL parser does the decoding and the case normalisation the requirement asks for,
- * and it is used rather than a hand-written scheme extractor for exactly that reason. A value it
- * cannot parse is refused: the one thing known about it is that it is not a URL with a permitted
- * scheme.
- *
- * A relative reference is refused here too, and that is a decision rather than an omission.
- * `TEXT-009` resolves one against the content's asset base; a widget rendering standalone has no
- * asset base to resolve against, so emitting the reference unresolved would produce an address
- * relative to whatever page the widget happens to be on.
- *
- * @param {string} url
- * @returns {boolean}
- */
-function isPermittedUrl(url) {
-  if (typeof url !== 'string') return false;
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase());
-}
 
 /**
  * The configuration's items, as an array, without trusting the configuration to have one.
@@ -821,7 +780,7 @@ export class WidgetClass extends WebNubsElement {
     return html`
       <fieldset class="arrangement" part="arrangement">
         <legend class="prompt" part="prompt">
-          ${this.memo('prompt', source, () => block(source, { urlPolicy: isPermittedUrl }))}
+          ${this.memo('prompt', source, () => block(source, { urlPolicy: httpsOnly }))}
         </legend>
         <p class="instruction" part="instruction">${this.text('instruction')}</p>
         <ol class="items" part="items">

@@ -588,6 +588,14 @@ describe('ordering-authored-text', () => {
   const linkedPrompt = () =>
     orderingConfig({ prompt: 'Order the **steps**; see [the guide](https://example.org/guide).' });
 
+  it('draws a link in the prompt only for an https address', async () => {
+    const element = track(
+      await mount(orderingConfig({ prompt: 'See [the guide](http://example.org/guide).' })),
+    );
+    expect(one(element, '.prompt a')).toBeNull();
+    expect(one(element, '.prompt').textContent).toContain('the guide');
+  });
+
   it('keeps the prompt nodes across moves and a pushed preference change', async () => {
     const element = track(await mount(linkedPrompt()));
     const strong = one(element, '.prompt strong');

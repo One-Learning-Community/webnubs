@@ -2,7 +2,7 @@
 //
 // The recording host is `widgets/rating/test/browser/fixture.js`'s, unchanged in behaviour.
 // The image is this package's own example drawing, served by the test server, so a test can
-// measure real layout. `http:` on purpose: the widget permits `https:` and `http:` addresses.
+// measure real layout. It is an `http:` address on this machine, which the widget permits beside `https:`.
 import { PROTOCOL_REVISION } from '@webnubs/widget-base';
 import { WidgetClass } from '../../src/index.js';
 import boatUrl from '../../examples/media/sailing-boat.svg?no-inline';

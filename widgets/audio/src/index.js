@@ -24,8 +24,8 @@
 // goes through the host's `announce` service (A11Y-005).
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { block } from '@webnubs/markdown-dom';
-import { preferenceStyleSheet } from '@webnubs/widget-base';
+import { block, httpsOnly } from '@webnubs/markdown-dom';
+import { assetAddress, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   MEDIA_NAMESPACE,
@@ -48,26 +48,6 @@ export const suggestedTagName = 'webnubs-audio';
 /** The host services this widget calls (CHANNEL-007). */
 export const capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
 
-/**
- * The schemes a recording or a transcript link may use. The host has already held the recording
- * to https and an attribution entry (FORM-024, FORM-025); this is the widget not trusting that.
- */
-const PERMITTED_SCHEMES = new Set(['https:', 'http:']);
-
-/** @param {unknown} url */
-function permittedUrl(url) {
-  if (typeof url !== 'string') return null;
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-  return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase()) ? parsed.href : null;
-}
-
-const isPermittedUrl = (/** @type {unknown} */ url) => permittedUrl(url) !== null;
-
 /** @param {unknown} config */
 const titleOf = (config) => {
   const title = readOwn(config, 'title');
@@ -88,7 +68,7 @@ const transcriptOf = (/** @type {unknown} */ config) => {
  */
 function checks(config) {
   const problems = [];
-  if (!isPermittedUrl(readOwn(config, 'audio'))) {
+  if (assetAddress(readOwn(config, 'audio')) === null) {
     problems.push({ pointer: '/audio', key: 'check.audio' });
   }
   if (titleOf(config) === '') problems.push({ pointer: '/title', key: 'check.title' });
@@ -419,7 +399,7 @@ export class WidgetClass extends WebNubsElement {
   renderActivity() {
     const config = this.config;
     // Checked already: a recording with no usable address is the error notice.
-    const source = permittedUrl(readOwn(config, 'audio')) ?? '';
+    const source = assetAddress(readOwn(config, 'audio')) ?? '';
     const transcript = transcriptOf(config);
 
     return html`
@@ -474,7 +454,7 @@ export class WidgetClass extends WebNubsElement {
         ?hidden=${!open}
       >
         <p class="transcript-heading" id="transcript-heading">${this.text('transcript.heading')}</p>
-        ${this.memo('transcript', source, () => block(source, { urlPolicy: isPermittedUrl }))}
+        ${this.memo('transcript', source, () => block(source, { urlPolicy: httpsOnly }))}
       </div>
     `;
   }

@@ -1027,7 +1027,7 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     expect_(
       'exact import',
       (code.match(/^import .*@webnubs\/markdown-dom.*$/gm) ?? []).join() ===
-        "import { block, inline } from '@webnubs/markdown-dom';",
+        "import { block, httpsOnly, inline } from '@webnubs/markdown-dom';",
     );
     expect_('no renamed sink', !/\b(?:block|inline)\s+as\b/.test(code));
     // `block`: the import specifier and its two calls. `inline`: the specifier and its one call,
@@ -1135,11 +1135,11 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
 
   it('catches the sink aliased, re-imported, imported dynamically or by namespace', () => {
     for (const damaged of [
-      CODE.replace('import { block, inline }', 'import { block as run, inline }'),
+      CODE.replace('import { block, httpsOnly, inline }', 'import { block as run, httpsOnly, inline }'),
       wrapped('const sink = block;'),
       wrapped("const lazy = import('@webnubs/markdown-dom');"),
       CODE.replace(
-        "import { block, inline } from '@webnubs/markdown-dom';",
+        "import { block, httpsOnly, inline } from '@webnubs/markdown-dom';",
         "import * as dom from '@webnubs/markdown-dom';",
       ),
     ]) {

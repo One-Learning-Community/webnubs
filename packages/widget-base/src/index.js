@@ -38,6 +38,9 @@ export {
 
 export { createConfigCheck } from './check.js';
 
+// The rule for an address a widget loads an image or a recording from.
+export { assetAddress } from './address.js';
+
 export { isCompatible, parseRevision } from './version.js';
 
 export { buildGrant } from './grant.js';

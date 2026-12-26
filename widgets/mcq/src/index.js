@@ -63,7 +63,7 @@
 // it has no loading state and no spinner.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { block, inline } from '@webnubs/markdown-dom';
+import { block, httpsOnly, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -138,52 +138,8 @@ export const capabilities = Object.freeze(['readState', 'writeState', 'recordEve
 /** This widget's console prefix on the one line it writes itself (the band diagnostic). */
 const LOG_PREFIX = '[webnubs-mcq]';
 
-/**
- * The permitted URL schemes, as a SET rather than a pattern (TEXT-009, TEXT-011).
- *
- * The closed list is `packages/content-validate`'s and is restated here rather than imported
- * because that package publishes no entry point for it, and because `@webnubs/markdown-dom`
- * deliberately does not know what a permitted scheme is — it takes the policy as an argument
- * so that the renderer has no second answer to diverge from. One member, and adding one is a
- * specification minor rather than an edit to this file.
- *
- * @type {ReadonlySet<string>}
- */
-const PERMITTED_SCHEMES = Object.freeze(new Set(['https:']));
-
-/**
- * Whether an address may be emitted (TEXT-009, TEXT-010, TEXT-011).
- *
- * MEMBERSHIP OF THE FULLY DECODED SCHEME, NEVER A SEARCH FOR A FORBIDDEN ONE. The platform
- * URL parser does the decoding and the case normalisation the requirement asks for, and it is
- * used rather than a hand-written scheme extractor for exactly that reason. A value it cannot
- * parse is refused: the one thing known about it is that it is not a URL with a permitted
- * scheme.
- *
- * A relative reference is refused here too, and that is a decision rather than an omission.
- * `TEXT-009` resolves one against the content's asset base; a widget rendering standalone has
- * no asset base to resolve against, so emitting the reference unresolved would produce an
- * address relative to whatever page the widget happens to be on.
- *
- * Answers with a strict boolean, because the renderer refuses anything else — a policy that
- * answered with a truthy non-boolean would be a policy nobody could tell was working.
- *
- * @param {string} url
- * @returns {boolean}
- */
-function isPermittedUrl(url) {
-  if (typeof url !== 'string') return false;
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase());
-}
-
 /** The one option set every authored-Markdown call passes: the URL policy, and nothing else. */
-const LINKS = Object.freeze({ urlPolicy: isPermittedUrl });
+const LINKS = Object.freeze({ urlPolicy: httpsOnly });
 
 /**
  * Whether a configuration has an options list with nothing in it.

@@ -31,6 +31,7 @@ describe('notices', () => {
       { audio: '' },
       { audio: ['java', 'script:alert(1)'].join('') },
       { audio: 'media/three-notes.wav' },
+      { audio: 'http://cdn.example.org/three-notes.wav' },
       { title: undefined },
       { title: '' },
       { title: 7 },

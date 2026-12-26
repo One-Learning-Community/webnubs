@@ -121,6 +121,14 @@ describe('a card with no recording', () => {
 });
 
 describe('a card with a recording', () => {
+  it('offers no recording from plain http anywhere but this machine', async () => {
+    const element = await mount({
+      cards: [{ front: 'hola', back: 'hello', frontAudio: 'http://cdn.example.org/hola.mp3' }],
+    });
+    expect(all(element, '[part~="clip"]')).toEqual([]);
+    expect(element.players).toEqual([]);
+  });
+
   it('draws one button on the side that has one, under its words', async () => {
     const element = await mount(deck());
     const button = clip(element);

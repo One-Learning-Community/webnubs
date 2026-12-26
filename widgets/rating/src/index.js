@@ -36,7 +36,7 @@
 // catalog. A point's LABEL is not an exception: it is the author's content.
 
 import { html, unsafeCSS } from 'lit';
-import { block } from '@webnubs/markdown-dom';
+import { block, httpsOnly } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -69,24 +69,7 @@ const MINIMUM_POINTS = 2;
  */
 const ITEM_ID = 'question';
 
-/**
- * The schemes an address in the prompt may carry (TEXT-009, TEXT-010). Membership of the fully
- * decoded scheme, never a search for a forbidden one. A relative reference is refused: a widget
- * rendering standalone has no asset base to resolve it against.
- */
-const PERMITTED_SCHEMES = new Set(['https:', 'http:']);
-
 /** @param {string} url */
-function isPermittedUrl(url) {
-  if (typeof url !== 'string') return false;
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase());
-}
 
 /** The scale's points as an array, without trusting the configuration to have one. */
 function pointsOf(config) {
@@ -192,7 +175,7 @@ export class WidgetClass extends WebNubsElement {
     return html`
       <fieldset class="scale" part="scale">
         <legend class="prompt" part="prompt">
-          ${this.memo('prompt', source, () => block(source, { urlPolicy: isPermittedUrl }))}
+          ${this.memo('prompt', source, () => block(source, { urlPolicy: httpsOnly }))}
         </legend>
         <div class="points" part="points">
           ${points.map((point, index) => this.renderPoint(point, index, points.length))}

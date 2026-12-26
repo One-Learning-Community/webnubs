@@ -358,7 +358,7 @@ export function blockTierDeck(overrides = {}) {
  * fixture that conflated them would make either answer satisfy both cases.
  *
  * IT IS AN `ftp:` ADDRESS RATHER THAN THE SCRIPT-URL SPELLING, and that is not squeamishness.
- * The permitted set is `https:` and `http:`, so every other scheme takes the same branch — the
+ * The permitted set is `https:`, and `http:` on this machine, so every other scheme takes the same branch — the
  * widget's refusal is a set-membership test and has no special case for the dangerous one. The
  * shared lint configuration bans the script-URL form outright, and writing one into a fixture
  * to prove a refusal would mean suppressing one of this project's own security rules in order

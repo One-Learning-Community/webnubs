@@ -864,7 +864,7 @@ describe('no label reaches a markup sink — the structural half', () => {
     ]);
     // (c) the sink call itself is one exact expression, memoised under its own key;
     expect(CODE.match(/this\.memo\([^\n]*block\([^\n]*/g)).toEqual([
-      "this.memo('prompt', source, () => block(source, { urlPolicy: isPermittedUrl }))}",
+      "this.memo('prompt', source, () => block(source, { urlPolicy: httpsOnly }))}",
     ]);
     // (d) NO CALLABLE ROUTE: nothing is named `renderPrompt`, and no computed member access
     // exists in the module (`this['render' + 'Prompt'](...)` is how a helper is reached without
@@ -887,7 +887,7 @@ describe('no label reaches a markup sink — the structural half', () => {
     expect(CODE.match(/\bvalue\b/g)).toHaveLength(3);
     // The sink cannot be aliased: it is imported by this exact line and never renamed.
     expect(CODE.match(/^import .*@webnubs\/markdown-dom.*$/gm)).toEqual([
-      "import { block } from '@webnubs/markdown-dom';",
+      "import { block, httpsOnly } from '@webnubs/markdown-dom';",
     ]);
     expect(CODE).not.toMatch(/\b(?:block|inline)\s+as\b/);
     // (d) THE RENDERER ITSELF IS PINNED BY COUNTING TOKENS, so it cannot be reached by a route

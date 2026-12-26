@@ -18,8 +18,8 @@
 // author's content comes from the catalog.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { block } from '@webnubs/markdown-dom';
-import { preferenceStyleSheet } from '@webnubs/widget-base';
+import { block, httpsOnly } from '@webnubs/markdown-dom';
+import { assetAddress, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { readOwn } from '@webnubs/widget-base/state';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -49,29 +49,6 @@ const NARROW_BELOW = 480;
 
 /** With less room than this beside a region, in CSS pixels, it opens below the image too. */
 const MIN_ROOM = 160;
-
-/**
- * The schemes this widget will load: the image's, and any in a region's text (TEXT-009,
- * TEXT-010). A host accepts only https for an asset (FORM-024); http is tolerated here, as in
- * the flashcard, for content that reached the widget by another route.
- * Membership of the parsed scheme, never a search for a forbidden one. A relative reference is
- * refused: a widget rendering standalone has no base to resolve it against.
- */
-const PERMITTED_SCHEMES = new Set(['https:', 'http:']);
-
-/** The normalised address when it is one this widget will load, else `null`. */
-function permittedUrl(url) {
-  if (typeof url !== 'string') return null;
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-  return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase()) ? parsed.href : null;
-}
-
-const isPermittedUrl = (url) => permittedUrl(url) !== null;
 
 /** The regions as an array, without trusting the configuration to have one. */
 function regionsOf(config) {
@@ -106,7 +83,7 @@ function checks(config) {
   if (!Array.isArray(readOwn(config, 'regions')))
     return [{ pointer: '/regions', key: 'check.invalid' }];
   const problems = [];
-  if (!isPermittedUrl(readOwn(config, 'image')))
+  if (assetAddress(readOwn(config, 'image')) === null)
     problems.push({ pointer: '/image', key: 'check.image' });
   const alt = readOwn(config, 'alt');
   if (typeof alt !== 'string' || alt === '') problems.push({ pointer: '/alt', key: 'check.alt' });
@@ -356,7 +333,7 @@ export class WidgetClass extends WebNubsElement {
     this.#styles.clear();
     const config = this.config;
     const look = lookOf(config);
-    const source = permittedUrl(readOwn(config, 'image'));
+    const source = assetAddress(readOwn(config, 'image'));
     const alt = String(readOwn(config, 'alt'));
     const regions = regionsOf(config).map((region, index) => ({
       index,
@@ -572,7 +549,7 @@ export class WidgetClass extends WebNubsElement {
           source === ''
             ? nothing
             : html`<div class="popover-text" part="popover-text">
-                ${this.memo(`text-${region.index}`, source, () => block(source, { urlPolicy: isPermittedUrl }))}
+                ${this.memo(`text-${region.index}`, source, () => block(source, { urlPolicy: httpsOnly }))}
               </div>`
         }
       </div>

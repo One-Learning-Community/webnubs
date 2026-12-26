@@ -18,7 +18,7 @@ measure would have leaked.
 
 | Subpath           | Contents                                                                                 |
 | ----------------- | ---------------------------------------------------------------------------------------- |
-| `.`               | The channel, and the pushed-preferences stylesheet; no framework import                  |
+| `.`               | The channel, the pushed-preferences stylesheet, and the asset address rule; no framework |
 | `./lit`           | `WebNubsElement`, the Lit base class, for widgets that want one                          |
 | `./state`         | The per-nub state plumbing: bounded calls, the record envelope, discard, gates           |
 | `./keys-single`   | The single-answer keyboard pattern: one tab stop, wrapping arrows, Home, End             |
@@ -176,6 +176,20 @@ and borders become full-strength text, and borders take the strong width. A them
 tune it with `--wn-contrast-more-fg`, `-surface`, `-accent` and `-danger`. With no theme,
 text is black on white. Reduced motion zeroes `--wn-motion-duration` and
 `--wn-motion-duration-flip`. See `docs/design/04-UI-SPEC.md` A-19.
+
+## Addresses (in `.`)
+
+`assetAddress(url)` is the one rule for an address a widget loads a file from, such as an image
+or a recording. It returns the normalised address, or `null` when the widget must not load it:
+
+- `https` is allowed.
+- Plain `http` is allowed only on this machine (`localhost`, `*.localhost`, `127.x.x.x`, `[::1]`),
+  which is where a development server and a test runner serve from.
+- Everything else is refused: other schemes, `data:` and `blob:`, and a relative address.
+
+A host has already held the address to `https` when the content was saved; this is the widget not
+relying on that. For a link in a learner's text, hand `httpsOnly` from `@webnubs/markdown-dom` to
+the renderer as its `urlPolicy`.
 
 ## `./state`
 

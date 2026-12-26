@@ -66,6 +66,7 @@ describe('notices', () => {
       { alt: '' },
       { image: ['java', 'script:alert(1)'].join('') },
       { image: 'media/boat.svg' },
+      { image: 'http://cdn.example.org/boat.svg' },
     ]) {
       const element = track(await mount(boatConfig(overrides)));
       expect(one(element, '.notice'), JSON.stringify(overrides)).not.toBeNull();

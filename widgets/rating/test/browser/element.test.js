@@ -260,6 +260,14 @@ describe('rating-focus-and-markdown', () => {
     expect(element.shadowRoot.activeElement).toBe(inputs[3]);
   });
 
+  it('draws a link in the prompt only for an https address', async () => {
+    const element = track(
+      await mount(scaleConfig({ prompt: 'Read [the brief](http://example.org/brief) first.' })),
+    );
+    expect(one(element, '.prompt a')).toBeNull();
+    expect(one(element, '.prompt').textContent).toContain('the brief');
+  });
+
   it('rating-markdown keeps focus on a link in the prompt across an unrelated re-render', async () => {
     const element = track(
       await mount(scaleConfig({ prompt: 'Read [the brief](https://example.org/brief) first.' })),

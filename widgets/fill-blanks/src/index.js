@@ -32,7 +32,7 @@
 //   into nodes, at exactly two places in `renderActivity`, each fed from the authored config.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { inline } from '@webnubs/markdown-dom';
+import { httpsOnly, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -67,31 +67,11 @@ export const suggestedTagName = 'webnubs-fill-blanks';
 export const capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
 
 /** Permitted link schemes, as a set (TEXT-009, TEXT-011). */
-const PERMITTED_SCHEMES = Object.freeze(new Set(['https:']));
 
 /** The id of the element that names the activity group, unique within this shadow root. */
 const LABEL_ID = 'fill-blanks-label';
 
-/**
- * Whether an address in authored Markdown may be emitted: membership of the parsed scheme,
- * never a search for a forbidden one (TEXT-009). A relative reference is refused, because a
- * nub has no asset base to resolve it against.
- *
- * @param {string} url
- * @returns {boolean}
- */
-function isPermittedUrl(url) {
-  if (typeof url !== 'string') return false;
-  let address;
-  try {
-    address = new URL(url);
-  } catch {
-    return false;
-  }
-  return PERMITTED_SCHEMES.has(address.protocol.toLowerCase());
-}
-
-const LINKS = Object.freeze({ urlPolicy: isPermittedUrl });
+const LINKS = Object.freeze({ urlPolicy: httpsOnly });
 
 // ── What the config says ─────────────────────────────────────────────────────────────────
 

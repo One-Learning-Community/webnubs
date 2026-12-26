@@ -416,6 +416,14 @@ describe('short-answer-focus-and-markdown', () => {
     expect(element.shadowRoot.activeElement).toBe(one(element, 'input.field'));
   });
 
+  it('draws a link in the prompt only for an https address', async () => {
+    const element = track(
+      await mount(questionConfig({ prompt: 'Read [the brief](http://example.org/brief) first.' })),
+    );
+    expect(one(element, '.prompt a')).toBeNull();
+    expect(one(element, '.prompt').textContent).toContain('the brief');
+  });
+
   it('short-answer-markdown keeps focus on a link in the prompt across an unrelated re-render', async () => {
     const element = track(
       await mount(questionConfig({ prompt: 'Read [the brief](https://example.org/brief) first.' })),

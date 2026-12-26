@@ -69,8 +69,8 @@
 // what typing the words does.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { block, inline } from '@webnubs/markdown-dom';
-import { preferenceStyleSheet } from '@webnubs/widget-base';
+import { block, httpsOnly, inline } from '@webnubs/markdown-dom';
+import { assetAddress, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { clipButton, createElementPlayer, mediaStyleSheet } from '@webnubs/widget-base/media';
 import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -136,15 +136,6 @@ export const suggestedTagName = 'webnubs-flashcard';
 export const capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
 
 /**
- * The schemes an address may carry before this widget will emit it (TEXT-009, TEXT-010).
- *
- * MEMBERSHIP OF THE FULLY DECODED SCHEME, NEVER A SEARCH FOR A FORBIDDEN ONE. A denylist of
- * schemes is a list somebody has to keep complete; a two-member allowlist is a list that is
- * complete by construction.
- */
-const PERMITTED_SCHEMES = new Set(['https:', 'http:']);
-
-/**
  * The two face states, named rather than written as booleans at the call sites.
  *
  * The swap module takes an OPAQUE target and hands it back to the applier, so the meaning is
@@ -154,35 +145,6 @@ const PERMITTED_SCHEMES = new Set(['https:', 'http:']);
  */
 const FRONT = 'front';
 const BACK = 'back';
-
-/**
- * Whether an address may be emitted (TEXT-009, TEXT-010, TEXT-011).
- *
- * The platform URL parser does the decoding and the case normalisation the requirement asks
- * for, and it is used rather than a hand-written scheme extractor for exactly that reason. A
- * value it cannot parse is refused: the one thing known about it is that it is not a URL with
- * a permitted scheme.
- *
- * A relative reference is refused here too, and that is a decision rather than an omission.
- * `TEXT-009` resolves one against the content's asset base; a widget rendering standalone has
- * no asset base to resolve against, so emitting the reference unresolved would produce an
- * address relative to whatever page the widget happens to be on.
- *
- * Answers with a strict boolean, because the renderer refuses anything else.
- *
- * @param {string} url
- * @returns {boolean}
- */
-function isPermittedUrl(url) {
-  if (typeof url !== 'string') return false;
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase());
-}
 
 /**
  * Whether a configuration has a cards list with nothing in it.
@@ -221,7 +183,9 @@ function hasNoCards(config) {
  */
 function clipOf(card, face) {
   const source = readOwn(card, face === BACK ? 'backAudio' : 'frontAudio');
-  return typeof source === 'string' && source !== '' && isPermittedUrl(source) ? source : null;
+  return typeof source === 'string' && source !== '' && assetAddress(source) !== null
+    ? source
+    : null;
 }
 
 function cardsOf(config) {
@@ -598,7 +562,7 @@ export class WidgetClass extends WebNubsElement {
     const description = readOwn(card, 'alt');
     const text = typeof description === 'string' ? description : '';
 
-    if (!isPermittedUrl(source)) return this.renderImageStandIn(text);
+    if (assetAddress(source) === null) return this.renderImageStandIn(text);
     if (this.imageFailedAt === this.cardIndex) {
       return this.renderImageStandIn(this.text('image.unavailable'));
     }
@@ -864,8 +828,8 @@ export class WidgetClass extends WebNubsElement {
     const source = typeof value === 'string' ? value : '';
     return this.memo(`${face}:${index}`, source, () =>
       face === FRONT
-        ? inline(source, { urlPolicy: isPermittedUrl })
-        : block(source, { urlPolicy: isPermittedUrl }),
+        ? inline(source, { urlPolicy: httpsOnly })
+        : block(source, { urlPolicy: httpsOnly }),
     );
   }
 

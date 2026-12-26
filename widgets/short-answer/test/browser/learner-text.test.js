@@ -323,7 +323,7 @@ describe('short-answer-no-markdown-path', () => {
     expect(ELEMENT_CODE.match(/\bprompt\b/g)).toHaveLength(9);
     // The sink cannot be aliased: it is imported by this exact line and never renamed.
     expect(ELEMENT_CODE.match(/^import .*@webnubs\/markdown-dom.*$/gm)).toEqual([
-      "import { block } from '@webnubs/markdown-dom';",
+      "import { block, httpsOnly } from '@webnubs/markdown-dom';",
     ]);
     expect(ELEMENT_CODE).not.toMatch(/\b(?:block|inline)\s+as\b/);
     // (d) THE RENDERER ITSELF IS PINNED BY COUNTING TOKENS, so it cannot be reached by a route that

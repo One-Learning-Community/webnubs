@@ -495,7 +495,7 @@ describe('matching-no-markdown-path', () => {
     expect_(
       'exact import',
       (code.match(/^import .*@webnubs\/markdown-dom.*$/gm) ?? []).join() ===
-        "import { inline } from '@webnubs/markdown-dom';",
+        "import { httpsOnly, inline } from '@webnubs/markdown-dom';",
     );
     expect_('no renamed sink', !/\b(?:block|inline)\s+as\b/.test(code));
     // `inline`: the import specifier and its two calls, plus the `?inline` query on the stylesheet import.
@@ -613,9 +613,9 @@ describe('matching-no-markdown-path', () => {
   });
 
   it('catches the sink aliased, re-imported, imported dynamically or by namespace', () => {
-    const imported = "import { inline } from '@webnubs/markdown-dom';";
+    const imported = "import { httpsOnly, inline } from '@webnubs/markdown-dom';";
     for (const replacement of [
-      "import { inline as render } from '@webnubs/markdown-dom';",
+      "import { httpsOnly, inline as render } from '@webnubs/markdown-dom';",
       `${imported}\nimport { block } from '@webnubs/markdown-dom';`,
       "import * as dom from '@webnubs/markdown-dom';",
       `${imported}\nconst late = await import('@webnubs/markdown-dom');`,
@@ -702,7 +702,7 @@ describe('matching-no-markdown-path', () => {
 
   it('catches a helper module that reaches the renderer', () => {
     const helpers = [
-      ['pairs.js', "import { inline } from '@webnubs/markdown-dom';"],
+      ['pairs.js', "import { httpsOnly, inline } from '@webnubs/markdown-dom';"],
       ['state.js', "export { inline } from '@webnubs/markdown-dom';"],
     ];
     const violations = closedSetViolations(ELEMENT_CODE, helpers);

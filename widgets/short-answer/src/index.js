@@ -150,7 +150,7 @@
 // real deployment.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { block } from '@webnubs/markdown-dom';
+import { block, httpsOnly } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -218,49 +218,6 @@ const ITEM_KIND = 'text-entry';
  * already knows, so asking the author to invent a name here bought nothing.
  */
 const ITEM_ID = 'question';
-
-/**
- * The schemes an address may carry before this widget will emit it (TEXT-009, TEXT-010).
- *
- * MEMBERSHIP OF THE FULLY DECODED SCHEME, NEVER A SEARCH FOR A FORBIDDEN ONE. A denylist of
- * schemes is a list somebody has to keep complete; a two-member allowlist is a list that is
- * complete by construction.
- *
- * This widget has no asset field, so the only address that can reach the policy is a link an
- * author wrote inside the prompt. That is a small surface and it is not a reason to omit the
- * policy: a prompt is a block Markdown field, block Markdown has links, and a renderer handed
- * no URL policy applies none.
- */
-const PERMITTED_SCHEMES = new Set(['https:', 'http:']);
-
-/**
- * Whether an address may be emitted (TEXT-009, TEXT-010, TEXT-011).
- *
- * The platform URL parser does the decoding and the case normalisation the requirement asks
- * for, and it is used rather than a hand-written scheme extractor for exactly that reason. A
- * value it cannot parse is refused: the one thing known about it is that it is not a URL with
- * a permitted scheme.
- *
- * A relative reference is refused here too, and that is a decision rather than an omission.
- * `TEXT-009` resolves one against the content's asset base; a widget rendering standalone has
- * no asset base to resolve against, so emitting the reference unresolved would produce an
- * address relative to whatever page the widget happens to be on.
- *
- * Answers with a strict boolean, because the renderer refuses anything else.
- *
- * @param {string} url
- * @returns {boolean}
- */
-function isPermittedUrl(url) {
-  if (typeof url !== 'string') return false;
-  let parsed;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return false;
-  }
-  return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase());
-}
 
 /**
  * Whether a submitted value is an answer at all.
@@ -379,7 +336,7 @@ export class WidgetClass extends WebNubsElement {
     const source = typeof prompt === 'string' ? prompt : '';
     return html`
       <div class="prompt" part="prompt" id="question">
-        ${this.memo('prompt', source, () => block(source, { urlPolicy: isPermittedUrl }))}
+        ${this.memo('prompt', source, () => block(source, { urlPolicy: httpsOnly }))}
       </div>
       <form class="entry" part="entry" @submit=${(event) => this.onSubmit(event)}>
         <label class="field-label" part="field-label" for="answer">

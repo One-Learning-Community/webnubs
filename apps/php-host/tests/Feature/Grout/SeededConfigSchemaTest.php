@@ -4,6 +4,7 @@ namespace Tests\Feature\Grout;
 
 use App\Models\ContentInstance;
 use Database\Seeders\DemoContentSeeder;
+use Database\Seeders\AudioDemoSeeder;
 use Database\Seeders\ImageHotspotsDemoSeeder;
 use Database\Seeders\MixedFrameworksDemoSeeder;
 use Database\Seeders\NestedDemoSeeder;
@@ -52,7 +53,7 @@ class SeededConfigSchemaTest extends TestCase
         'widgets/webnubs-estimate.js' => 'ships no form schema; FORM-001 obliges one only of a distribution that offers an editor',
     ];
 
-    private const SAMPLE_WIDGETS = ['container', 'fill-blanks', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
+    private const SAMPLE_WIDGETS = ['audio', 'container', 'fill-blanks', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
 
     private const SCRIPT = <<<'JS'
         import { readFileSync } from 'node:fs';
@@ -83,6 +84,7 @@ class SeededConfigSchemaTest extends TestCase
         $this->seed(VideoDemoSeeder::class);
         $this->seed(NestedDemoSeeder::class);
         $this->seed(ImageHotspotsDemoSeeder::class);
+        $this->seed(AudioDemoSeeder::class);
         $workspace = rtrim((string) config('grout.workspace'), '/');
 
         $items = [];

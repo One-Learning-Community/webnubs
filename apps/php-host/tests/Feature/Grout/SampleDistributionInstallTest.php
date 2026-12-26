@@ -47,8 +47,8 @@ class SampleDistributionInstallTest extends TestCase
     public static function samples(): array
     {
         return array_combine(
-            ['container', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer'],
-            array_map(fn (string $w) => [$w], ['container', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer']),
+            ['audio', 'container', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer'],
+            array_map(fn (string $w) => [$w], ['audio', 'container', 'flashcard', 'image-hotspots', 'mcq', 'ordering', 'rating', 'short-answer']),
         );
     }
 

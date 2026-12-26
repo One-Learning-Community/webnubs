@@ -519,7 +519,9 @@ a learner will see. The host's own values are set on the Widgets page.
   this host draws, `/placeholder/{width}x{height}` (each side 1 to 4000), a grey box with its size
   written on it. The page hands the editor the image's address with its attribution record
   (`resources/studio/placeholder.js`), and the editor writes the record into the document's
-  `metadata.assets`, so content that uses it saves and publishes.
+  `metadata.assets`, so content that uses it saves and publishes. On an audio field it fills in
+  this host's one demo recording, `public/demo-media/three-notes.wav`, the same way and without
+  asking anything.
 - An image address an author types is refused unless the document already carries its record:
   nothing here can say who made it. The pages' policy takes images from this host only, so an
   address at an outside placeholder service would not load in any case.

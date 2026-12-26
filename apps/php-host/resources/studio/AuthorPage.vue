@@ -8,7 +8,7 @@
 import { defineComponent, nextTick, ref } from 'vue';
 import WebNubsEditor from '@webnubs/editor';
 import '@webnubs/editor/style.css';
-import { placeholderAsset } from './placeholder.js';
+import { placeholderAsset, sampleRecording } from './placeholder.js';
 import { discardContent, publishContent, saveContent } from './save.js';
 
 function hostSentence(outcome) {
@@ -64,7 +64,16 @@ export default defineComponent({
       data.placeholder === null || data.placeholder === undefined
         ? null
         : (request) => {
-            // Nothing here is audio, video or a document.
+            // An audio field gets this host's one recording, with nothing to ask.
+            if (request?.kind === 'audio') {
+              const asset = sampleRecording(data.placeholder);
+              return Promise.resolve(
+                asset === null
+                  ? { outcome: 'cancelled' }
+                  : { outcome: 'chosen', source: asset.source, asset },
+              );
+            }
+            // Nothing here is video or a document.
             if (request?.kind !== 'image' && request?.kind !== null && request?.kind !== undefined) {
               return Promise.resolve({ outcome: 'cancelled' });
             }

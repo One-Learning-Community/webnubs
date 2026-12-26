@@ -45,3 +45,16 @@ export function placeholderAsset(placeholder, width, height) {
     license: 'Apache-2.0',
   };
 }
+
+/**
+ * This host's one recording, for an audio field: its own demo clip, with the record that vouches
+ * for it. Null where the host offers none (the page is not served over https).
+ *
+ * @param {{recording?: unknown} | null | undefined} placeholder
+ * @returns {{source: string, title: string, author: string, license: string} | null}
+ */
+export function sampleRecording(placeholder) {
+  const source = placeholder?.recording;
+  if (typeof source !== 'string' || source === '') return null;
+  return { source, title: 'Three notes', author: 'WebNubs contributors', license: 'Apache-2.0' };
+}

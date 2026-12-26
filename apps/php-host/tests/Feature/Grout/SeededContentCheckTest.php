@@ -6,6 +6,7 @@ use App\Grout\Authoring\ContentComposer;
 use App\Models\ContentInstance;
 use Database\Seeders\DemoContentSeeder;
 use Database\Seeders\FillBlanksDemoSeeder;
+use Database\Seeders\AudioDemoSeeder;
 use Database\Seeders\ImageHotspotsDemoSeeder;
 use Database\Seeders\MatchingDemoSeeder;
 use Database\Seeders\MixedFrameworksDemoSeeder;
@@ -32,7 +33,7 @@ class SeededContentCheckTest extends TestCase
     use RefreshDatabase;
 
     /** Every sample widget a seeder names, by its directory under widgets/. */
-    private const WIDGETS = ['container', 'fill-blanks', 'flashcard', 'image-hotspots', 'matching', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
+    private const WIDGETS = ['audio', 'container', 'fill-blanks', 'flashcard', 'image-hotspots', 'matching', 'mcq', 'ordering', 'rating', 'short-answer', 'true-false', 'true-false-solid', 'video'];
 
     protected function setUp(): void
     {
@@ -52,7 +53,7 @@ class SeededContentCheckTest extends TestCase
     public function every_seeded_content_passes_the_hosts_whole_document_check(): void
     {
         foreach ([DemoContentSeeder::class, TrueFalseDemoSeeder::class, TrueFalseSolidDemoSeeder::class, FillBlanksDemoSeeder::class,
-            MatchingDemoSeeder::class, ImageHotspotsDemoSeeder::class, MixedFrameworksDemoSeeder::class, VideoDemoSeeder::class, NestedDemoSeeder::class] as $seeder) {
+            MatchingDemoSeeder::class, ImageHotspotsDemoSeeder::class, AudioDemoSeeder::class, MixedFrameworksDemoSeeder::class, VideoDemoSeeder::class, NestedDemoSeeder::class] as $seeder) {
             $this->seed($seeder);
         }
         foreach (self::WIDGETS as $widget) {

@@ -154,7 +154,12 @@ class AuthorPageTest extends TestCase
         $this->assertNull($this->authorData($this->get('/author/content/unit-review')->assertOk()->getContent())->placeholder);
 
         $secure = $this->authorData($this->get('https://localhost/author/content/unit-review')->assertOk()->getContent());
-        $this->assertEquals((object) ['url' => 'https://localhost/placeholder', 'maxSide' => 4000], $secure->placeholder);
+        $this->assertEquals((object) [
+            'url' => 'https://localhost/placeholder',
+            'maxSide' => 4000,
+            // The one recording this host has: its own demo clip, for an audio field.
+            'recording' => 'https://localhost/demo-media/three-notes.wav',
+        ], $secure->placeholder);
     }
 
     #[Test]

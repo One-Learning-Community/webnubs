@@ -61,7 +61,7 @@ class FrameModeTest extends TestCase
         $o = self::ORIGIN;
         $this->assertSame(
             "sandbox allow-scripts; default-src 'none'; script-src {$o} blob: 'nonce-{$nonce[1]}'; "
-            ."style-src {$o} 'nonce-{$nonce[1]}'; img-src {$o} data:; connect-src {$o}; "
+            ."style-src {$o} 'nonce-{$nonce[1]}'; img-src {$o} data:; media-src {$o}; connect-src {$o}; "
             ."base-uri 'none'; form-action 'none'; frame-ancestors {$o}",
             $csp,
         );

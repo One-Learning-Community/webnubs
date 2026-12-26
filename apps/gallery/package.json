@@ -20,6 +20,7 @@
     "@webnubs/viewer": "workspace:*",
     "@webnubs/widget-base": "workspace:*",
     "@webnubs/widget-container": "workspace:*",
+    "@webnubs/widget-audio": "workspace:*",
     "@webnubs/widget-fill-blanks": "workspace:*",
     "@webnubs/widget-flashcard": "workspace:*",
     "@webnubs/widget-image-hotspots": "workspace:*",

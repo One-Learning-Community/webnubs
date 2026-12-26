@@ -1,11 +1,14 @@
 import { EXAMPLE_FILES } from './example-files.js';
 
-// Images in example content are written as paths under `media/` and resolved against the
+// Images and recordings in example content are written as paths under `media/` and resolved against the
 // page's own address when an example boots, because a widget's form schema wants an absolute
 // address and no address is written down in this application.
 
+/** The config properties that hold a media path: an image, or the audio widget's recording. */
+const MEDIA_KEYS = new Set(['image', 'audio']);
+
 /**
- * A deep copy of `config` with every `image` path resolved against `href`.
+ * A deep copy of `config` with every media path (`image`, `audio`) resolved against `href`.
  *
  * @template T
  * @param {T} config
@@ -20,7 +23,7 @@ export function resolveMedia(config, href) {
     Object.fromEntries(
       Object.entries(config).map(([key, value]) => [
         key,
-        key === 'image' && typeof value === 'string'
+        MEDIA_KEYS.has(key) && typeof value === 'string'
           ? new URL(value, href).href
           : resolveMedia(value, href),
       ]),
@@ -29,7 +32,7 @@ export function resolveMedia(config, href) {
 }
 
 /**
- * Every image address in a resolved config, for the content's attribution records.
+ * Every image or recording address in a resolved config, for the content's attribution records.
  *
  * @param {unknown} config
  * @returns {string[]}
@@ -38,7 +41,7 @@ export function imagesIn(config) {
   if (Array.isArray(config)) return config.flatMap(imagesIn);
   if (config === null || typeof config !== 'object') return [];
   return Object.entries(config).flatMap(([key, value]) =>
-    key === 'image' && typeof value === 'string' ? [value] : imagesIn(value),
+    MEDIA_KEYS.has(key) && typeof value === 'string' ? [value] : imagesIn(value),
   );
 }
 
@@ -71,4 +74,47 @@ export function assetRecords(resolved, href) {
     }
     return { source, ...credit };
   });
+}
+
+/** The kinds of file the gallery bundles, by the end of their name. */
+const TYPES_BY_EXTENSION = Object.freeze({
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  wav: 'audio/wav',
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  m4a: 'audio/mp4',
+});
+
+/**
+ * The media type of a bundled file, read from its name, or `''` for a name it does not know.
+ *
+ * @param {string} path
+ * @returns {string}
+ */
+export function mediaTypeOf(path) {
+  const dot = path.lastIndexOf('.');
+  if (dot === -1) return '';
+  return TYPES_BY_EXTENSION[path.slice(dot + 1).toLowerCase()] ?? '';
+}
+
+/**
+ * The files a field accepts (FORM-053): each entry of `accept` is `type/subtype` or `type/*`. A
+ * field that says nothing is offered everything.
+ *
+ * @template {{type: string}} T
+ * @param {T[]} files
+ * @param {string[] | undefined} accept
+ * @returns {T[]}
+ */
+export function offeredFor(files, accept) {
+  if (!Array.isArray(accept) || accept.length === 0) return files;
+  return files.filter((file) =>
+    accept.some((entry) =>
+      entry.endsWith('/*') ? file.type.startsWith(entry.slice(0, -1)) : file.type === entry,
+    ),
+  );
 }

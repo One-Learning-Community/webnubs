@@ -189,6 +189,12 @@ a {
   height: auto;
 }
 
+/* Beside the picture; a recording has none, and its words keep to the same column. */
+.asset-picker__title,
+.asset-picker__credit {
+  grid-column: 2;
+}
+
 .asset-picker__credit {
   color: var(--wn-fg-muted, #4a525c);
   font-size: 0.875em;

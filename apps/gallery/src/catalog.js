@@ -1,5 +1,6 @@
 // Every example in the gallery, in sidebar order.
 
+import audio from './examples/audio.js';
 import container from './examples/container.js';
 import fillBlanks from './examples/fill-blanks.js';
 import flashcard from './examples/flashcard.js';
@@ -38,6 +39,7 @@ export const CATALOG = Object.freeze([
   flashcard,
   rating,
   imageHotspots,
+  audio,
   container,
   video,
 ]);

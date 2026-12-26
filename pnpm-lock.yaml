@@ -100,6 +100,9 @@ importers:
       '@webnubs/viewer':
         specifier: workspace:*
         version: link:../../packages/viewer
+      '@webnubs/widget-audio':
+        specifier: workspace:*
+        version: link:../../widgets/audio
       '@webnubs/widget-base':
         specifier: workspace:*
         version: link:../../packages/widget-base

@@ -216,7 +216,7 @@ export default defineComponent({
       metadata,
       catalogs: computed(() => ({ field: { bundle: loaded.value?.catalog ?? {} } })),
       validateField: (pointer, value) => seam.value?.(pointer, value) ?? null,
-      pickAsset: () => picker.value.open(),
+      pickAsset: (request) => picker.value.open(request),
       documentText: computed(() =>
         envelope.value === null ? '' : JSON.stringify(envelope.value, null, 2),
       ),

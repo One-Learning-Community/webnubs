@@ -31,6 +31,11 @@ const LOADERS = {
     catalog: () => import('../../../../widgets/fill-blanks/authoring/en.json'),
     element: () => import('../../../../widgets/fill-blanks/src/index.js'),
   },
+  audio: {
+    schema: () => import('../../../../widgets/audio/form-schema.json'),
+    catalog: () => import('../../../../widgets/audio/authoring/en.json'),
+    element: () => import('../../../../widgets/audio/src/index.js'),
+  },
   matching: {
     schema: () => import('../../../../widgets/matching/form-schema.json'),
     catalog: () => import('../../../../widgets/matching/authoring/en.json'),

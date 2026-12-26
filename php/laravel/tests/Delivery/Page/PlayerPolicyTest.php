@@ -131,11 +131,29 @@ final class PlayerPolicyTest extends PackageTestCase
             'script-src' => [$this->host, 'blob:', "'nonce-NONCE'"],
             'style-src' => [$this->host, "'nonce-NONCE'"],
             'img-src' => [$this->host, 'data:'],
+            'media-src' => [$this->host],
             'connect-src' => [$this->host],
             'base-uri' => ["'none'"],
             'form-action' => ["'none'"],
             'frame-ancestors' => [$this->host],
         ], $this->policy()->frameDirectives());
+    }
+
+    #[Test]
+    public function a_recording_plays_from_wherever_an_image_loads_from(): void
+    {
+        config(['webnubs.delivery.assets_url' => 'https://cdn.example/grout']);
+
+        // Inline: media falls back to default-src, which is this host.
+        $inline = $this->policy()->directives();
+        $this->assertSame(["'self'"], $inline['default-src']);
+        $this->assertArrayNotHasKey('media-src', $inline);
+
+        // The frame document starts from 'none', so it has to say so.
+        $frame = $this->policy()->frameDirectives();
+        $this->assertSame(["'none'"], $frame['default-src']);
+        $this->assertSame([$this->host, 'https://cdn.example'], $frame['media-src']);
+        $this->assertSame(array_values(array_diff($frame['img-src'], ['data:'])), $frame['media-src']);
     }
 
     #[Test]

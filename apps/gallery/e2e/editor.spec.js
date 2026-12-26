@@ -169,6 +169,8 @@ test('a description cleared from an image names the card and says it is required
   page,
 }) => {
   await editFromGallery(page, 'flashcard/fresh');
+  // A long list shows one item's form at a time: pick the second card first.
+  await field(page, '/cards').locator('.wn-repeat__pick').nth(1).click();
   await control(page, '/cards/1/alt').fill('');
   await control(page, '/cards/1/alt').press('Tab');
   await expect(status(page).locator('li')).toHaveText([

@@ -19,6 +19,8 @@ import matchingFresh from '../../../widgets/matching/examples/fresh.json' with {
 import matchingCheckedRight from '../../../widgets/matching/examples/checked-right.json' with { type: 'json' };
 import orderingFresh from '../../../widgets/ordering/examples/fresh.json' with { type: 'json' };
 import orderingRearranged from '../../../widgets/ordering/examples/rearranged.json' with { type: 'json' };
+import audioFresh from '../../../widgets/audio/examples/fresh.json' with { type: 'json' };
+import audioPartListened from '../../../widgets/audio/examples/part-listened.json' with { type: 'json' };
 import flashcardFresh from '../../../widgets/flashcard/examples/fresh.json' with { type: 'json' };
 import flashcardPartWay from '../../../widgets/flashcard/examples/part-way.json' with { type: 'json' };
 import imageHotspotsFresh from '../../../widgets/image-hotspots/examples/fresh.json' with { type: 'json' };
@@ -52,6 +54,8 @@ export const EXAMPLE_FILES = Object.freeze({
   'image-hotspots/fresh': imageHotspotsFresh,
   'image-hotspots/part-viewed': imageHotspotsPartViewed,
   'image-hotspots/spotlight': imageHotspotsSpotlight,
+  'audio/fresh': audioFresh,
+  'audio/part-listened': audioPartListened,
 });
 
 /**

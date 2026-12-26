@@ -37,6 +37,7 @@ const DECODERS = {
       seed,
       config.points.map((point) => point.id),
     ),
+  audio: async (seed) => (await state('audio')).decodeState(seed),
   'image-hotspots': async (seed, config) =>
     (await state('image-hotspots')).decodeState(seed, config.regions.length),
   'fill-blanks': async (seed, config) => {

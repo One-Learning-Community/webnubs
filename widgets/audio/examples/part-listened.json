@@ -9,6 +9,13 @@
     "v": 1,
     "p": 3
   },
+  "expect": {
+    "present": ["[part~=\"play\"]", "[part~=\"transcript-toggle\"]"],
+    "absent": ["[part~=\"unavailable\"]"],
+    "text": {
+      "[part~=\"title\"]": "Three notes"
+    }
+  },
   "credits": {
     "media/three-notes.wav": {
       "title": "Three notes",

@@ -66,6 +66,10 @@
     "v": 1,
     "o": [1]
   },
+  "expect": {
+    "present": ["[part~=\"image\"]", "[part~=\"region\"]"],
+    "absent": ["[part~=\"image-unavailable\"]"]
+  },
   "credits": {
     "media/sailing-boat.svg": {
       "title": "A sailing boat seen from the side",

@@ -11,7 +11,7 @@
 
 import { defineComponent, ref } from 'vue';
 import { PICK_OUTCOME } from '@webnubs/studio-editor';
-import { MEDIA_CREDITS } from '../media.js';
+import { MEDIA_CREDITS, mediaTypeOf, offeredFor } from '../media.js';
 
 export default defineComponent({
   name: 'EditorAssetPicker',
@@ -19,11 +19,14 @@ export default defineComponent({
     const dialog = ref(null);
     let settle = null;
 
-    const images = Object.entries(MEDIA_CREDITS).map(([path, credit]) => ({
+    const files = Object.entries(MEDIA_CREDITS).map(([path, credit]) => ({
       path,
+      type: mediaTypeOf(path),
       source: new URL(path, globalThis.location.href).href,
       ...credit,
     }));
+    // The files the field being filled accepts (FORM-053), set each time the picker opens.
+    const offered = ref(files);
 
     const finish = (answer) => {
       const done = settle;
@@ -34,9 +37,11 @@ export default defineComponent({
 
     return {
       dialog,
-      images,
-      open() {
+      offered,
+      /** @param {{accept?: string[]}} [request] What the field accepts. */
+      open(request) {
         finish({ outcome: PICK_OUTCOME.cancelled });
+        offered.value = offeredFor(files, request?.accept);
         return new Promise((resolve) => {
           settle = resolve;
           dialog.value.showModal();
@@ -51,12 +56,13 @@ export default defineComponent({
 
 <template>
   <dialog ref="dialog" class="asset-picker" aria-labelledby="asset-picker-heading" @close="cancel">
-    <h2 id="asset-picker-heading">Choose an image</h2>
-    <p>The images bundled with the gallery. Each comes with its credit.</p>
+    <h2 id="asset-picker-heading">Choose a file</h2>
+    <p>The files bundled with the gallery that this field accepts. Each comes with its credit.</p>
+    <p v-if="offered.length === 0">The gallery has no file of the kind this field accepts.</p>
     <ul class="asset-picker__list">
-      <li v-for="image in images" :key="image.path">
+      <li v-for="image in offered" :key="image.path">
         <button type="button" class="asset-picker__choice" @click="choose(image.source)">
-          <img :src="image.source" alt="" />
+          <img v-if="image.type.startsWith('image/')" :src="image.source" alt="" />
           <span class="asset-picker__title">{{ image.title }}</span>
           <span class="asset-picker__credit">{{ image.author }}, {{ image.license }}</span>
         </button>

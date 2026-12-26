@@ -81,6 +81,9 @@ final class PlayerPolicy
             'script-src' => [$origin, 'blob:', $nonce, ...$cdn],
             'style-src' => [$origin, $nonce, ...$cdn],
             'img-src' => [$origin, 'data:', ...$cdn],
+            // A recording plays from wherever an image loads from (the audio widget). The inline
+            // page needs no such line: its default-src is 'self'.
+            'media-src' => [$origin, ...$cdn],
             'connect-src' => [$origin, ...$cdn],
             'base-uri' => ["'none'"],
             'form-action' => ["'none'"],

@@ -87,8 +87,8 @@ describe('the editor page', () => {
     expect(policies(html)).toEqual([EDITOR_POLICY]);
     expect(EDITOR_POLICY).toBe(
       "default-src 'none'; script-src 'self'; style-src 'self'; " +
-        "img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; " +
-        "form-action 'none'; object-src 'none'",
+        "img-src 'self' data:; media-src 'self'; connect-src 'self'; font-src 'self'; " +
+        "base-uri 'none'; form-action 'none'; object-src 'none'",
     );
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>\s*\S/);
   });

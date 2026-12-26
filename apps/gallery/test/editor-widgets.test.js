@@ -9,13 +9,13 @@ import {
 } from '../src/editor/widgets.js';
 
 describe('EDITABLE', () => {
-  it('is the nine widgets in catalog order, without the two containers and the Solid build', () => {
+  it('is the ten widgets in catalog order, without the two containers and the Solid build', () => {
     expect(EDITABLE.map((entry) => entry.name)).toEqual(
       CATALOG.map((entry) => entry.module).filter(
         (name) => name !== 'container' && name !== 'video' && name !== 'true-false-solid',
       ),
     );
-    expect(EDITABLE).toHaveLength(9);
+    expect(EDITABLE).toHaveLength(10);
   });
 
   it('titles each with the catalog title', () => {

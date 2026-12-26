@@ -3,8 +3,9 @@
 // Read by `scripts/prepare-artifacts.mjs` in Node and by the page in the browser, so it holds
 // data only: no Node import, no DOM.
 
-/** The eleven widgets, in the order the install record lists them. */
+/** The widgets, in the order the install record lists them. */
 const NAMES = [
+  'audio',
   'container',
   'fill-blanks',
   'flashcard',
@@ -20,6 +21,7 @@ const NAMES = [
 ];
 
 const TITLES = {
+  audio: 'Audio',
   container: 'Container',
   'fill-blanks': 'Fill in the blanks',
   flashcard: 'Flashcard deck',
@@ -54,7 +56,7 @@ export const WIDGET_MODULES = Object.freeze(
 
 export const INSTALL_RECORD_PATH = 'install-record.json';
 
-/** Where the page serves the images example content names, copied from each widget's `examples/media/`. */
+/** Where the page serves the images and recordings example content names, copied from each widget's `examples/media/`. */
 export const MEDIA_DIR = 'media';
 
 /**
@@ -79,6 +81,8 @@ export const GALLERY_POLICY = [
   "script-src 'self' blob: '{{IMPORTMAP_HASH}}'",
   "style-src 'self'",
   "img-src 'self' data:",
+  // The audio widget's recordings, served by the page itself.
+  "media-src 'self'",
   "connect-src 'self'",
   // The video widget's player frame (widgets/video/README.md): the one origin it frames.
   'frame-src https://www.youtube-nocookie.com',
@@ -100,6 +104,7 @@ export const EDITOR_POLICY = [
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data:",
+  "media-src 'self'",
   "connect-src 'self'",
   "font-src 'self'",
   "base-uri 'none'",

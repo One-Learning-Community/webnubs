@@ -35,6 +35,8 @@ const IDS_BEFORE = [
   'image-hotspots/fresh',
   'image-hotspots/part-viewed',
   'image-hotspots/spotlight',
+  'audio/fresh',
+  'audio/part-listened',
   'container/fresh',
   'container/first-step-answered',
   'video/fresh',

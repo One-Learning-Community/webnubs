@@ -3,7 +3,7 @@
 //
 // ── THE SUBJECT IS THE ELEMENT'S USE OF THE CODEC, NOT THE CODEC ──
 //
-// `widgets/rating/test/state.test.js` already tests `decodeState` and `encodeStateValue` as
+// `widgets/rating/test/state.test.js` already tests `decodeState` and `encodeState` as
 // pure functions, at every shape, with the unknown-point case checked against every surviving
 // point rather than only against the stored one. Repeating that here would be a second copy of
 // an argument that is already made. What is NOT settled there is whether the ELEMENT reads
@@ -124,7 +124,7 @@ describe('rating-state-roundtrip', () => {
     // The record the SECOND element reads is the one the FIRST element's encoder wrote, taken
     // off the host that stored it — never a literal typed into this file.
     const stored = host.stored;
-    expect(stored).toEqual({ v: 1, p: 'agree' });
+    expect(stored).toEqual({ stateVersion: 1, payload: { p: 'agree' } });
 
     const second = track(await mount(config));
 
@@ -182,7 +182,10 @@ describe('rating-state-roundtrip', () => {
 
     expect(host.stored).toEqual(shortRecord);
     expect(storedBytes(host.stored)).toBe(storedBytes(shortRecord));
-    expect(storedBytes(host.stored)).toBeLessThan(4096 / 100);
+    // 42 bytes for `agree` in the `{stateVersion, payload}` envelope (the flat record before
+    // it was 20, under a bound of a hundredth). Still about a hundredth of the budget.
+    expect(storedBytes(host.stored)).toBe(42);
+    expect(storedBytes(host.stored)).toBeLessThan(4096 / 50);
   });
 
   it('rating-state-roundtrip leaves the answer showing when the write fails', async () => {
@@ -209,7 +212,7 @@ describe('rating-state-discard', () => {
     // published a three-point scale that does not contain it.
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: { v: 1, p: 'agree-strong' } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { p: 'agree-strong' } } });
 
     const survivors = [
       { id: 'disagree', label: 'Disagree' },
@@ -230,11 +233,11 @@ describe('rating-state-discard', () => {
 
   it('rating-state-discard reports the discard with the reason that tells the two causes apart', async () => {
     // STATE-006. "Something was discarded" is a report nobody can act on: `unknown-point` says
-    // the author edited the scale, and `unrecognised-version` says the record predates a shape
-    // change. Those are different conversations.
+    // the author edited the scale, and `unknown-version` says the record is of another
+    // version. Those are different conversations.
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: { v: 1, p: 'agree-strong' } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { p: 'agree-strong' } } });
 
     track(
       await mount(
@@ -253,12 +256,12 @@ describe('rating-state-discard', () => {
   it('rating-state-discard discards a record at an unrecognised version, under its own reason', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: { v: 999, p: 'agree' } });
+    host = recordingHost({ stored: { stateVersion: 999, payload: { p: 'agree' } } });
 
     const element = track(await mount(scaleConfig()));
 
     expect(checkedPointId(element)).toBeNull();
-    expect(discards).toEqual(['unrecognised-version']);
+    expect(discards).toEqual(['unknown-version']);
   });
 
   it('rating-state-discard renders the scale rather than a notice when a record is thrown away', async () => {
@@ -275,7 +278,7 @@ describe('rating-state-discard', () => {
     expect(one(element, '.notice')).toBeNull();
     expect(one(element, '.scale')).not.toBeNull();
     expect(all(element, 'input[type="radio"]')).toHaveLength(5);
-    expect(discards).toEqual(['not-a-record']);
+    expect(discards).toEqual(['uninterpretable']);
   });
 
   it('rating-state-discard lets the learner answer again after a discard, and stores that answer', async () => {
@@ -284,7 +287,7 @@ describe('rating-state-discard', () => {
     // above and fail the learner at the first click.
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: { v: 1, p: 'gone' } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { p: 'gone' } } });
 
     const element = track(await mount(scaleConfig()));
     expect(checkedPointId(element)).toBeNull();
@@ -292,7 +295,7 @@ describe('rating-state-discard', () => {
     await choose(element, 1);
 
     expect(checkedPointId(element)).toBe('disagree');
-    expect(host.stored).toEqual({ v: 1, p: 'disagree' });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { p: 'disagree' } });
   });
 
   it('rating-state-roundtrip does not overwrite a live answer with a slow read', async () => {
@@ -310,7 +313,10 @@ describe('rating-state-discard', () => {
     // Both siblings guard the same race and both are tested for it; this widget was the one
     // the template's guard did not travel to.
     host.detach();
-    host = recordingHost({ stored: { v: 1, p: 'disagree-strong' }, read: 'held' });
+    host = recordingHost({
+      stored: { stateVersion: 1, payload: { p: 'disagree-strong' } },
+      read: 'held',
+    });
 
     // The read is held open by the host for as long as this test says, so the in-flight window
     // is one this test opens and closes rather than one it races.
@@ -329,6 +335,6 @@ describe('rating-state-discard', () => {
     // ...and it still agrees with what was reported and stored. Asserted separately because a
     // restore that replaced only the screen would satisfy neither the learner nor the report,
     // and asserting one of them would leave the other free to drift.
-    expect(host.stored).toEqual({ v: 1, p: 'agree' });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { p: 'agree' } });
   });
 });

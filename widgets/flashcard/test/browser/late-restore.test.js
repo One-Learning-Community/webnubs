@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PROTOCOL_REVISION } from '@webnubs/widget-base';
 
-import { encodeStateValue } from '../../src/state.js';
+import { encodeState } from '../../src/state.js';
 import { mount, one, settle, threeCardDeck } from './fixture.js';
 
 /** A host whose read is held until the test releases it. The grant is frozen, so it is built here. */
@@ -47,7 +47,7 @@ afterEach(() => {
 
 /** Mount a three-card deck whose stored record, still in flight, points at card three. */
 async function mountWithHeldRead() {
-  host = heldHost(encodeStateValue(2));
+  host = heldHost(encodeState(2));
   const element = await mount(threeCardDeck(), {}, { deadlineMs: 60_000 });
   mounted.push(element);
   return element;

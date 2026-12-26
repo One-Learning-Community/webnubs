@@ -4,8 +4,10 @@
     "prompt": "In a sentence or two, explain what your browser does **before** it can ask a server for a page."
   },
   "savedState": {
-    "v": 1,
-    "a": "It looks up the site’s name with DNS to get the server’s IP address, then opens a connection to that server."
+    "stateVersion": 1,
+    "payload": {
+      "a": "It looks up the site’s name with DNS to get the server’s IP address, then opens a connection to that server."
+    }
   },
   "expect": {
     "value": {

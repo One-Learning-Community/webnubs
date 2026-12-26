@@ -3,7 +3,7 @@
 //
 // ── THE SUBJECT IS THE ELEMENT'S USE OF THE CODEC, NOT THE CODEC ──
 //
-// `widgets/flashcard/test/state.test.js` already tests `decodeState` and `encodeStateValue` as
+// `widgets/flashcard/test/state.test.js` already tests `decodeState` and `encodeState` as
 // pure functions, at every shape, with the out-of-range index checked against the last card as
 // well as the first. Repeating that here would be a second copy of an argument that is already
 // made. What is NOT settled there is whether the ELEMENT reads storage, hands the codec the
@@ -179,7 +179,7 @@ describe('state-roundtrip', () => {
     expect(host.events).toEqual([]);
   });
 
-  it('writes exactly two keys and no card content, flip state or scroll position', async () => {
+  it('writes the envelope around one index and no card content, flip state or scroll position', async () => {
     // The three things this record deliberately does not carry are each the thing somebody
     // will eventually add, so each is asserted absent by name rather than by a size bound: a
     // record that grew with the author's prose would fit in one deployment and not in another
@@ -194,7 +194,9 @@ describe('state-roundtrip', () => {
     const written = host.stored;
     expect(typeof written).toBe('object');
     expect(written).not.toBeNull();
-    expect(Object.keys(written).sort()).toEqual(['i', 'v']);
+    expect(Object.keys(written).sort()).toEqual(['payload', 'stateVersion']);
+    expect(written.stateVersion).toBe(1);
+    expect(written.payload).toEqual({ i: 6 });
 
     const encoded = JSON.stringify(written);
     expect(encoded).not.toContain('Prompt');
@@ -269,11 +271,11 @@ describe('state-discard', () => {
     // it happens to parse is the first step of the guessing this refuses to do.
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: { v: 99, i: 3 } });
+    host = recordingHost({ stored: { stateVersion: 99, payload: { i: 3 } } });
 
     const element = track(await mount(deckOf(10)));
 
-    expect(discards).toEqual(['unrecognised-version']);
+    expect(discards).toEqual(['unknown-version']);
     expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(showingLabel(element)).toBe('Front');
 
@@ -291,7 +293,7 @@ describe('state-discard', () => {
     // a deck short enough for them to coincide.
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: { v: 1, i: 14 } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { i: 14 } } });
 
     const element = track(await mount(deckOf(5)));
 
@@ -314,7 +316,7 @@ describe('state-discard', () => {
 
     const element = track(await mount(deckOf(10)));
 
-    expect(discards).toEqual(['not-a-record']);
+    expect(discards).toEqual(['uninterpretable']);
     expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(one(element, '.notice')).toBeNull();
   });
@@ -326,11 +328,11 @@ describe('state-discard', () => {
     // inside it is exactly the repair STATE-005 forbids.
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: '{"v":1,"i":3}' });
+    host = recordingHost({ stored: '{"stateVersion":1,"payload":{"i":3}}' });
 
     const element = track(await mount(deckOf(10)));
 
-    expect(discards).toEqual(['not-a-record']);
+    expect(discards).toEqual(['uninterpretable']);
     expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(one(element, '.notice')).toBeNull();
   });
@@ -338,13 +340,26 @@ describe('state-discard', () => {
   it('starts at the first card when the record carries a version but no index', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: { v: 1 } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: {} } });
 
     const element = track(await mount(deckOf(10)));
 
     expect(discards).toEqual(['uninterpretable']);
     expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(showingLabel(element)).toBe('Front');
+    expect(one(element, '.notice')).toBeNull();
+  });
+
+  it('starts at the first card when the record is of the earlier flat shape', async () => {
+    // `{v: 1, i: 3}` addressed card 4 of this deck in earlier versions. It is not read now.
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    host.detach();
+    host = recordingHost({ stored: { v: 1, i: 3 } });
+
+    const element = track(await mount(deckOf(10)));
+
+    expect(discards).toEqual(['uninterpretable']);
+    expect(one(element, '.position').textContent.trim()).toBe('1 of 10');
     expect(one(element, '.notice')).toBeNull();
   });
 });

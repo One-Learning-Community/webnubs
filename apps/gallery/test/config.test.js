@@ -49,7 +49,7 @@ describe('buildExampleConfig', () => {
         configVersion: 1,
       },
     ]);
-    expect(seeds).toEqual(new Map([['rated', { v: 1, p: 'mostly' }]]));
+    expect(seeds).toEqual(new Map([['rated', { stateVersion: 1, payload: { p: 'mostly' } }]]));
   });
 
   it('seeds nothing for a fresh example', () => {

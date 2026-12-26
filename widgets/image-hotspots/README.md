@@ -72,9 +72,10 @@ error: the host owns those.
 
 ## What is remembered and reported
 
-- **Saved state:** `{ "v": 1, "o": [0, 2] }`, the positions of the regions opened, with
-  `"c": 1` added once completion has been reported. A position the content no longer has is
-  dropped. If an author removes the regions a learner had not opened, completion is reported
+- **Saved state:** `{ "stateVersion": 1, "payload": { "o": [0, 2] } }`, the positions of the
+  regions opened, with `"c": 1` added to the payload once completion has been reported. A
+  position the content no longer has is dropped. A record of any other shape or version,
+  including one saved before the `{ stateVersion, payload }` shape, is discarded. If an author removes the regions a learner had not opened, completion is reported
   the next time that learner comes back.
 - **Telemetry:** `attempt.started` on the first open; `progress.changed` with the share of
   regions opened, each time it grows; `result.unscored` once, when every region has been opened.

@@ -143,7 +143,7 @@ import { readOwn } from '@webnubs/widget-base/state';
 import en from './messages/en.json' with { type: 'json' };
 import { attachReorderKeys, performMove } from '@webnubs/widget-base/keys-reorder';
 import { scoreArrangement } from './score.js';
-import { decodeState, encodeStateValue } from './state.js';
+import { decodeState, encodeState } from './state.js';
 import STYLES from './styles.css?inline';
 
 const styles = unsafeCSS(STYLES);
@@ -324,15 +324,15 @@ function hasTooFewItems(config) {
  * Every module downstream assumes uniqueness and each breaks differently, all of it silent to
  * the author. Measured on the shipped modules:
  *
- *   `decodeState(encodeStateValue(['b','a','a']), ['a','a','b'])`
+ *   `decodeState(encodeState(['b','a','a']), ['a','a','b'])`
  *     → `{discarded: true, reason: 'duplicate-item'}`
  *   `scoreArrangement(['a','a','b'], ['a','a','b'])`
  *     → `1`, having silently collapsed two items into one
  *
  * The first is the one that decides the question. A learner's saved arrangement is discarded on
  * EVERY restore, so their work never survives a reload — and the reason reported is
- * `duplicate-item`, which `src/state.js` documents as "a statement about the record alone
- * [that] does not depend on the content at all". So the operator is sent to look for a corrupt
+ * `duplicate-item`, which `src/state.js` documents as a fact about the record alone, not about
+ * the author's edits. So the operator is sent to look for a corrupt
  * record while the fault is in the author's list, which is the misattribution that makes this
  * unfindable rather than merely broken. `labelFor` also renders the first match's label for
  * both rows, and `keys-reorder.js` reports the wrong `to` position — which is the number read
@@ -415,17 +415,13 @@ export class WidgetClass extends WebNubsElement {
   static emptyPointer = '/items';
 
   /**
-   * The widget keeps its own record, `{v: 1, o: [ids]}`, byte for byte as before the core: the
-   * decoder needs the item identifiers, which the current config supplies. A discard passes
-   * through with its reason.
+   * The record is the envelope `{stateVersion, payload: {o: [ids]}}`. It is read against the
+   * current config, which supplies the item identifiers, so the widget owns both directions.
    */
   static state = {
-    write: (order) => encodeStateValue(order),
+    write: (order) => encodeState(order),
     read(value, config) {
-      const result = decodeState(value, targetOrder(config));
-      return result.discarded === true
-        ? { discarded: true, reason: result.reason }
-        : { discarded: false, model: result.value };
+      return decodeState(value, targetOrder(config));
     },
   };
 
@@ -1060,9 +1056,9 @@ export class WidgetClass extends WebNubsElement {
     // NO WRITE HERE, AND THE ABSENCE IS DELIBERATE. Committing changes no identifier and no
     // position, so the record on the host is already the arrangement that was just submitted, and
     // a write of identical bytes is a service call made for nothing. The commit itself is NOT
-    // stored: `./state.js`'s record carries an arrangement and its header argues that shape at
-    // length, so a learner who submits, leaves and returns is restored to their arrangement with a
-    // fresh attempt in front of them. Both attempts are genuine under TELEMETRY-024 and a host may
+    // stored: `./state.js`'s record carries an arrangement and nothing else, so a learner who
+    // submits, leaves and returns is restored to their arrangement with a fresh attempt in front
+    // of them. Both attempts are genuine under TELEMETRY-024 and a host may
     // not tidy the second away under TELEMETRY-025. Recorded here rather than treated as a gap: the
     // alternative is a second field in a record whose whole argument is what it refuses to carry.
   }

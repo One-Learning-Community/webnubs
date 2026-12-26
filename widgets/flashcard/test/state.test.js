@@ -2,25 +2,26 @@
 //
 // THREE CLAIMS ARE UNDER TEST AND EACH ONE IS A DIFFERENT KIND OF CLAIM.
 //
-//   1. THE SHAPE. The record is a version stamp and a card index and nothing else (D-12).
-//      Asserted over the SET of keys rather than by reading two of them, so a third key
-//      appearing is a failure rather than an unnoticed addition.
+//   1. THE SHAPE. The record is `{stateVersion, payload: {i}}`: a version stamp and a card
+//      index and nothing else (D-12). Asserted over the SET of keys rather than by reading two
+//      of them, so a third key appearing is a failure rather than an unnoticed addition.
 //   2. THE COST. A five-card deck and a five-hundred-card deck produce byte-identical
 //      records at the same position. That is the whole of D-12's "O(1) regardless of deck
 //      size, so the whole-attempt shared budget is never a factor" — and it is measured in
 //      ENCODED BYTES through the shared helper, never `.length`, because `STATE-008` fixes
 //      the unit and `STATE-009` forbids the character count with no exception clause.
-//   3. THE REFUSAL. Every malformed shape discards to a clean start at the FIRST card
+//   3. THE REFUSAL. Every malformed shape is discarded with a reason and no model
 //      (`STATE-003`, `STATE-004`, `STATE-005`), including the one that looks most like a
 //      value worth saving: an index past the end of a deck an author has since shortened.
+//      The earlier flat shape `{v: 1, i}` is one of the refused shapes.
 //
 // THE OUT-OF-RANGE CASE IS THE ONE THIS FILE EXISTS FOR. Clamping to the last card is the
 // obvious, friendly, wrong answer: it is a second undocumented behaviour sitting beside a
 // documented one, both of which look like they work, and the learner it affects is returned
 // to a card they never reached with nothing anywhere saying so. UI-SPEC E5's `partial` row
-// and `SPEC-08` both say discard. The assertion below therefore checks the index is the
-// first card AND separately that it is not the last one, because `toBe(0)` alone would
-// still pass on a one-card deck where the two answers coincide.
+// and `SPEC-08` both say discard. The assertion below therefore checks that the discard
+// carries NO model at all: there is no index on it for a caller to land the learner on, so a
+// clamp has nowhere to come from. The browser cases assert the first card is what is shown.
 //
 // THE SIZE CASE HAS A NEGATIVE FIXTURE FOR THE SAME REASON THE MCQ'S DOES. "These two
 // numbers are equal" is a sentence satisfied by a measurement that always returns the same
@@ -34,7 +35,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { measureStateBytes } from '../../../packages/protocol-types/src/state.js';
-import { STATE_VERSION, decodeState, encodeState, encodeStateValue } from '../src/state.js';
+import { STATE_VERSION, decodeState, encodeState } from '../src/state.js';
 
 /**
  * A deck of `count` cards, shaped like the published form schema's card item.
@@ -60,6 +61,12 @@ const SHARED_POSITION = 3;
 
 const bytesOf = (serialised) => measureStateBytes(serialised).bytes;
 
+/** The record as the host will encode it: the bytes that get stored. */
+const stored = (index) => JSON.stringify(encodeState(index));
+
+/** A record of this version around a payload. */
+const record = (payload) => ({ stateVersion: STATE_VERSION, payload });
+
 /**
  * The shape D-12 rejected: a record that carries the deck it is a position in.
  *
@@ -71,117 +78,144 @@ const bytesOf = (serialised) => measureStateBytes(serialised).bytes;
  * @returns {string}
  */
 const encodeRejectedDeckCarryingShape = (deck, index) =>
-  JSON.stringify({ v: STATE_VERSION, i: index, cards: deck });
+  JSON.stringify({ stateVersion: STATE_VERSION, payload: { i: index, cards: deck } });
 
 describe('the record shape', () => {
-  it('carries a version stamp and a card index and nothing else', () => {
-    const value = encodeStateValue(7);
+  it('is the shared envelope around a card index and nothing else', () => {
+    const value = encodeState(7);
     expect(typeof value).toBe('object');
     expect(Array.isArray(value)).toBe(false);
     // The SET, not two lookups: a third key appearing is what this fails on.
-    expect(Object.keys(value).sort()).toEqual(['i', 'v']);
-    expect(value.v).toBe(STATE_VERSION);
-    expect(value.i).toBe(7);
+    expect(Object.keys(value).sort()).toEqual(['payload', 'stateVersion']);
+    expect(value.stateVersion).toBe(STATE_VERSION);
+    expect(Object.keys(value.payload)).toEqual(['i']);
+    expect(value.payload.i).toBe(7);
   });
 
   it('restores the index it encoded', () => {
-    const restored = decodeState(encodeStateValue(7), 20);
-    expect(restored).toEqual({ restored: true, discarded: false, index: 7, reason: null });
+    expect(decodeState(encodeState(7), 20)).toEqual({ discarded: false, model: 7 });
   });
 
-  it('measures the same string it hands across the boundary', () => {
-    // `toBe` on the strings rather than on their byte counts: two different encodings of one
-    // record can have equal lengths, so a byte comparison passes for the divergence this is
-    // asserting against.
-    expect(encodeState(7)).toBe(JSON.stringify(encodeStateValue(7)));
+  it('restores the first and the last card of a deck', () => {
+    expect(decodeState(record({ i: 0 }), 5)).toEqual({ discarded: false, model: 0 });
+    expect(decodeState(record({ i: 4 }), 5)).toEqual({ discarded: false, model: 4 });
   });
 
   it('throws on an index this widget could not have produced', () => {
-    // The asymmetry is deliberate and is the MCQ's: the index comes from this widget's own
-    // code, so a bad one is a programming error that should surface at the developer who
-    // wrote it. A malformed RECORD is a learner's Tuesday and must not take the page out.
-    expect(() => encodeStateValue(-1)).toThrow(TypeError);
-    expect(() => encodeStateValue(1.5)).toThrow(TypeError);
-    expect(() => encodeStateValue('3')).toThrow(TypeError);
+    // The asymmetry is deliberate: the index comes from this widget's own code, so a bad one
+    // is a programming error that should surface at the developer who wrote it. A malformed
+    // RECORD is a learner's Tuesday and must not take the page out.
+    expect(() => encodeState(-1)).toThrow(TypeError);
+    expect(() => encodeState(1.5)).toThrow(TypeError);
+    expect(() => encodeState('3')).toThrow(TypeError);
   });
 });
 
-describe('discard to a clean start, never a partial read and never a clamp', () => {
-  it('discards an unrecognised version stamp without throwing (STATE-003)', () => {
-    const result = decodeState({ v: 999, i: 3 }, 10);
-    expect(result.discarded).toBe(true);
-    expect(result.restored).toBe(false);
-    expect(result.index).toBe(0);
-    expect(result.reason).toBe('unrecognised-version');
+describe('discard whole, never a partial read and never a clamp', () => {
+  it('discards an unknown version stamp without throwing (STATE-003)', () => {
+    const result = decodeState({ stateVersion: 999, payload: { i: 3 } }, 10);
+    expect(result).toEqual({ discarded: true, reason: 'unknown-version' });
   });
 
   it('discards an index beyond the deck rather than clamping to the last card', () => {
-    const result = decodeState({ v: STATE_VERSION, i: 12 }, SMALL_DECK.length);
-    expect(result.discarded).toBe(true);
-    expect(result.index).toBe(0);
-    // Checked separately from `toBe(0)`, which on a one-card deck is also the last card and
-    // would therefore pass for a clamp.
-    expect(result.index).not.toBe(SMALL_DECK.length - 1);
-    expect(result.reason).toBe('index-out-of-range');
+    const result = decodeState(record({ i: 12 }), SMALL_DECK.length);
+    // The whole result: a discard carries no model, so there is no index to clamp to.
+    expect(result).toEqual({ discarded: true, reason: 'index-out-of-range' });
+    expect(Object.hasOwn(result, 'model')).toBe(false);
+    // One past the last card is out of range too.
+    expect(decodeState(record({ i: SMALL_DECK.length }), SMALL_DECK.length)).toEqual({
+      discarded: true,
+      reason: 'index-out-of-range',
+    });
   });
 
   it('discards an index into an empty deck, where no position is addressable', () => {
-    const result = decodeState({ v: STATE_VERSION, i: 0 }, 0);
-    expect(result.discarded).toBe(true);
-    expect(result.index).toBe(0);
-    expect(result.reason).toBe('index-out-of-range');
+    for (const cardCount of [0, -1, 2.5, Number.NaN, undefined, '5']) {
+      expect(decodeState(record({ i: 0 }), cardCount), String(cardCount)).toEqual({
+        discarded: true,
+        reason: 'index-out-of-range',
+      });
+    }
   });
 
   it('discards anything that is not a record at all', () => {
-    for (const record of [null, undefined, 'card 3', 3, true, [], [1, 2]]) {
-      const result = decodeState(record, 10);
-      expect(result.discarded, String(record)).toBe(true);
-      expect(result.index).toBe(0);
-      expect(result.reason).toBe('not-a-record');
+    for (const value of [null, undefined, 'card 3', 3, true, [], [1, 2]]) {
+      expect(decodeState(value, 10), String(value)).toEqual({
+        discarded: true,
+        reason: 'uninterpretable',
+      });
     }
   });
 
-  it('discards a recognised version whose structure does not fit (STATE-004)', () => {
-    for (const record of [
-      { v: STATE_VERSION },
-      { v: STATE_VERSION, i: -1 },
-      { v: STATE_VERSION, i: 1.5 },
-      { v: STATE_VERSION, i: '3' },
-      { v: STATE_VERSION, i: null },
-      { v: STATE_VERSION, i: 3, seen: [1, 2] },
-      { v: STATE_VERSION, i: 3, scroll: 240 },
+  it('discards a known version whose structure does not fit (STATE-004)', () => {
+    for (const value of [
+      { stateVersion: STATE_VERSION },
+      { stateVersion: STATE_VERSION, payload: null },
+      { stateVersion: STATE_VERSION, payload: [3] },
+      { stateVersion: STATE_VERSION, payload: 3 },
+      { stateVersion: '1', payload: { i: 3 } },
+      { stateVersion: STATE_VERSION, payload: { i: 3 }, i: 3 },
+      record({}),
+      record({ i: -1 }),
+      record({ i: 1.5 }),
+      record({ i: '3' }),
+      record({ i: null }),
+      record({ i: 3, seen: [1, 2] }),
+      record({ i: 3, scroll: 240 }),
     ]) {
-      const result = decodeState(record, 10);
-      expect(result.discarded, JSON.stringify(record)).toBe(true);
-      expect(result.index).toBe(0);
-      expect(result.reason).toBe('uninterpretable');
+      expect(decodeState(value, 10), JSON.stringify(value)).toEqual({
+        discarded: true,
+        reason: 'uninterpretable',
+      });
     }
   });
 
-  it('always answers with both flags and a reason, so a caller cannot forget the failure', () => {
-    const restored = decodeState({ v: STATE_VERSION, i: 2 }, 10);
-    const discarded = decodeState({ v: 999 }, 10);
-    for (const result of [restored, discarded]) {
-      expect(Object.keys(result).sort()).toEqual(['discarded', 'index', 'reason', 'restored']);
-      expect(result.restored).toBe(!result.discarded);
-      expect(Number.isInteger(result.index)).toBe(true);
-    }
-    expect(restored.reason).toBeNull();
-    expect(typeof discarded.reason).toBe('string');
+  it('does not read an index the payload only inherits', () => {
+    const inherited = Object.create({ i: 3 });
+    expect(decodeState(record(inherited), 10)).toEqual({
+      discarded: true,
+      reason: 'uninterpretable',
+    });
   });
 
-  it('reports every discard under a reason from the closed set', () => {
-    // A reason outside the set would render as blank at exactly the moment somebody is
-    // trying to find out what happened to a learner's attempt.
+  it('discards the earlier flat record, which nothing reads any more', () => {
+    // `{v: 1, i: 2}` restored card 3 in earlier versions.
+    for (const value of [
+      { v: 1, i: 2 },
+      { v: 1, i: 0 },
+      { v: 999, i: 1 },
+      { v: 1, i: 2, stateVersion: 1, payload: { i: 2 } },
+    ]) {
+      expect(decodeState(value, 10), JSON.stringify(value)).toEqual({
+        discarded: true,
+        reason: 'uninterpretable',
+      });
+    }
+  });
+
+  it('answers with exactly a model or exactly a reason', () => {
+    const restored = decodeState(record({ i: 2 }), 10);
+    expect(Object.keys(restored).sort()).toEqual(['discarded', 'model']);
+    for (const discarded of [
+      decodeState('not a record', 10),
+      decodeState({ stateVersion: 999, payload: { i: 1 } }, 10),
+      decodeState(record({ i: 40 }), 10),
+    ]) {
+      expect(Object.keys(discarded).sort()).toEqual(['discarded', 'reason']);
+      expect(discarded.discarded).toBe(true);
+    }
+  });
+
+  it('reports every discard under one of three reasons', () => {
     const reasons = [
       decodeState('not a record', 10),
-      decodeState({ v: 999, i: 1 }, 10),
-      decodeState({ v: STATE_VERSION, i: 3, mystery: true }, 10),
-      decodeState({ v: STATE_VERSION, i: 40 }, 10),
+      decodeState({ stateVersion: 999, payload: { i: 1 } }, 10),
+      decodeState(record({ i: 3, mystery: true }), 10),
+      decodeState(record({ i: 40 }), 10),
     ].map((result) => result.reason);
     expect(reasons).toEqual([
-      'not-a-record',
-      'unrecognised-version',
+      'uninterpretable',
+      'unknown-version',
       'uninterpretable',
       'index-out-of-range',
     ]);
@@ -190,10 +224,10 @@ describe('discard to a clean start, never a partial read and never a clamp', () 
 
 describe('the record costs the same at every deck size', () => {
   it('encodes a five-card deck and a five-hundred-card deck to identical bytes', () => {
-    const small = encodeState(SHARED_POSITION);
-    const large = encodeState(SHARED_POSITION);
-    expect(decodeState(JSON.parse(small), SMALL_DECK.length).index).toBe(SHARED_POSITION);
-    expect(decodeState(JSON.parse(large), LARGE_DECK.length).index).toBe(SHARED_POSITION);
+    const small = stored(SHARED_POSITION);
+    const large = stored(SHARED_POSITION);
+    expect(decodeState(JSON.parse(small), SMALL_DECK.length).model).toBe(SHARED_POSITION);
+    expect(decodeState(JSON.parse(large), LARGE_DECK.length).model).toBe(SHARED_POSITION);
     // Byte-EQUALITY, not a bound. A bound is satisfied by a record that grows and happens to
     // still fit, which is the shape the budget question comes back through.
     expect(bytesOf(large)).toBe(bytesOf(small));
@@ -201,8 +235,11 @@ describe('the record costs the same at every deck size', () => {
   });
 
   it('stays under a small ceiling at every index a five-hundred-card deck has', () => {
+    // The envelope's two key names cost 26 bytes over the earlier flat record: index 499 is
+    // 38 bytes where it was 15, so the ceiling moved from 20 to 40.
+    expect(bytesOf(stored(499))).toBe(38);
     for (let index = 0; index < LARGE_DECK.length; index += 1) {
-      expect(bytesOf(encodeState(index))).toBeLessThan(20);
+      expect(bytesOf(stored(index))).toBeLessThan(40);
     }
   });
 
@@ -210,6 +247,7 @@ describe('the record costs the same at every deck size', () => {
     const rejectedSmall = encodeRejectedDeckCarryingShape(SMALL_DECK, SHARED_POSITION);
     const rejectedLarge = encodeRejectedDeckCarryingShape(LARGE_DECK, SHARED_POSITION);
     expect(bytesOf(rejectedLarge)).toBeGreaterThan(bytesOf(rejectedSmall));
-    expect(bytesOf(rejectedLarge)).toBeGreaterThan(bytesOf(encodeState(SHARED_POSITION)) * 1000);
+    // 33,330 bytes against 36: the factor was 1000 when the record was 13 bytes.
+    expect(bytesOf(rejectedLarge)).toBeGreaterThan(bytesOf(stored(SHARED_POSITION)) * 900);
   });
 });

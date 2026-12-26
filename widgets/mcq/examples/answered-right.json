@@ -40,11 +40,8 @@
     "scorePolicy": "highest"
   },
   "savedState": {
-    "v": 1,
-    "s": ["ip"],
-    "a": 1,
-    "d": 1,
-    "h": 1
+    "stateVersion": 1,
+    "payload": { "s": ["ip"], "a": 1, "d": 1, "h": 1 }
   },
   "expect": {
     "text": {

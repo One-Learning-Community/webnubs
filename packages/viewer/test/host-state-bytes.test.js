@@ -53,7 +53,10 @@ import { describe, expect, it } from 'vitest';
 
 import { measureStateBytes } from '@webnubs/protocol-types/state';
 import { measureStateFraming, serialiseState } from '../../telemetry-scorm12/src/suspend.js';
-import { encodeState, encodeStateValue } from '../../../widgets/mcq/src/state.js';
+import { encodeState as encodeStateValue } from '../../../widgets/mcq/src/state.js';
+
+/** The record as the text a host measures. The widget's encoder returns the record itself. */
+const encodeState = (model, policy) => JSON.stringify(encodeStateValue(model, policy));
 import { createAllocator } from '../src/allocator.js';
 import { createContextTable } from '../src/context.js';
 import { createHostServices } from '../src/host.js';
@@ -64,13 +67,13 @@ const CANONICAL = Object.freeze([
     name: 'unsubmitted, single-answer',
     model: { selectedIds: ['b'], attempt: 1 },
     policy: 'highest',
-    expected: 23,
+    expected: 46,
   },
   {
     name: 'submitted, single-answer, retained score present',
     model: { selectedIds: ['b'], attempt: 1, scored: true, retainedScore: 0.75 },
     policy: 'highest',
-    expected: 38,
+    expected: 61,
   },
   {
     name: 'submitted, five of eight selected, retained score present',
@@ -81,7 +84,7 @@ const CANONICAL = Object.freeze([
       retainedScore: 0.75,
     },
     policy: 'highest',
-    expected: 54,
+    expected: 77,
   },
 ]);
 
@@ -285,19 +288,16 @@ describe('the store’s figure is larger, and by exactly its own framing', () =>
   });
 
   it('reorders keys without changing the count, which is not a defect to chase', () => {
-    // `stableClone` sorts object keys recursively, so the adapter's string orders `payload`
-    // sorts the record's keys — `a,d,h,s,v` — which is a different order from the widget's
-    // insertion order and the same number of bytes. Asserted so the next reader who diffs
-    // the two strings has already been told why they differ.
-    //
-    // THE SHAPE CHANGED ON 2026-09-15. This widget wrote `{stateVersion, payload:{…}}` and
-    // now writes `{v, …}` inline, matching the four widgets built after it. The key-ORDER
-    // property this case exists for is unchanged; only the names it names have moved.
+    // `stableClone` sorts object keys recursively, so the adapter's string puts `payload`
+    // before `stateVersion` and sorts the payload's keys, `a,d,h,s`: a different order from the
+    // widget's insertion order and the same number of bytes. Asserted so the next reader who
+    // diffs the two strings has already been told why they differ.
     const record = JSON.parse(encodeState(CANONICAL[2].model, CANONICAL[2].policy));
     const key = stateKey(CONTENT_INSTANCE, 'q1');
     const mapString = serialiseState(new Map([[key, record]]));
 
-    expect(mapString.indexOf('"a"')).toBeLessThan(mapString.indexOf('"v"'));
+    expect(mapString.indexOf('"payload"')).toBeLessThan(mapString.indexOf('"stateVersion"'));
+    expect(mapString.indexOf('"a"')).toBeLessThan(mapString.indexOf('"s"'));
     expect(mapString).toContain('"a":1');
     // Same information, same bytes, different order.
     expect(measureStateBytes(mapString).bytes - measureStateBytes(key).bytes).toBe(

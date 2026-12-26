@@ -1,5 +1,6 @@
-// The saved record: `{v: 1, o: [<region index>, ...]}`, the regions a learner has opened, with
-// `c: 1` added once the activity has been reported complete.
+// The saved record: `{stateVersion: 1, payload: {o: [<region index>, ...]}}`, the regions a
+// learner has opened, with `c: 1` in the payload once the activity has been reported complete.
+// The envelope and its checks are `@webnubs/widget-base/state`'s.
 //
 // THE MARK IS NOT DERIVABLE. "Every region opened" is true of a record the moment an author
 // removes the one region a learner had not opened, and nothing was reported then. Without the
@@ -13,41 +14,38 @@
 // An index the content no longer has is dropped (STATE-005: never snapped to a neighbour). A
 // record of another shape or version is discarded whole, with a reason.
 
-import { readOwn } from '@webnubs/widget-base/state';
+import { decodeStateRecord, encodeStateRecord, readOwn } from '@webnubs/widget-base/state';
 
-const VERSION = 1;
+/** The one record version this widget reads and writes. */
+export const STATE_VERSION = 1;
+
+const sortedUnique = (indexes) => [...new Set(indexes)].sort((a, b) => a - b);
 
 /**
- * @param {number[]} opened
- * @param {boolean} [completed] Whether completion has been reported.
+ * The record for a model.
+ *
+ * @param {{opened: number[], completed?: boolean}} model `completed`: whether completion has
+ *   been reported.
  */
-export function encodeState(opened, completed = false) {
-  const record = { v: VERSION, o: [...new Set(opened)].sort((a, b) => a - b) };
-  return completed ? { ...record, c: 1 } : record;
+export function encodeState({ opened, completed = false }) {
+  const payload = { o: sortedUnique(opened) };
+  return encodeStateRecord(STATE_VERSION, completed ? { ...payload, c: 1 } : payload);
 }
 
 /**
  * @param {unknown} value The stored record.
  * @param {number} regionCount How many regions the content has now.
- * @returns {{discarded: false, opened: number[], completed: boolean} | {discarded: true, opened: number[], reason: string}}
+ * @returns {{discarded: false, model: {opened: number[], completed: boolean}} | {discarded: true, reason: string}}
  */
 export function decodeState(value, regionCount) {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
-    return { discarded: true, opened: [], reason: 'not-a-record' };
-  }
-  if (readOwn(value, 'v') !== VERSION) {
-    return { discarded: true, opened: [], reason: 'unrecognised-version' };
-  }
-  const stored = readOwn(value, 'o');
-  if (!Array.isArray(stored)) return { discarded: true, opened: [], reason: 'uninterpretable' };
-  const opened = stored.filter(
-    (index) => Number.isInteger(index) && index >= 0 && index < regionCount,
-  );
-  return {
-    discarded: false,
-    opened: [...new Set(opened)].sort((a, b) => a - b),
-    completed: readOwn(value, 'c') === 1,
-  };
+  return decodeStateRecord(value, STATE_VERSION, (payload) => {
+    const stored = readOwn(payload, 'o');
+    if (!Array.isArray(stored)) return undefined;
+    const opened = stored.filter(
+      (index) => Number.isInteger(index) && index >= 0 && index < regionCount,
+    );
+    return { opened: sortedUnique(opened), completed: readOwn(payload, 'c') === 1 };
+  });
 }
 
 /** The share of regions opened, 0 to 1. */

@@ -44,11 +44,8 @@
     "scorePolicy": "highest"
   },
   "savedState": {
-    "v": 1,
-    "s": ["request", "render"],
-    "a": 1,
-    "d": 1,
-    "h": 0.5
+    "stateVersion": 1,
+    "payload": { "s": ["request", "render"], "a": 1, "d": 1, "h": 0.5 }
   },
   "expect": {
     "present": ["[part~=\"verdict\"]", "[part~=\"feedback\"]"],

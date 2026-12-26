@@ -30,8 +30,8 @@
 //   THE ABSENT `maxItems`. It reads exactly like a missing validation, and the first thing a
 //   well-meaning editor does with a missing validation is add one. The argument is a MEASUREMENT
 //   — the record's cost is per CHARACTER and not per item, so a count cap would constrain the
-//   wrong variable and would admit twelve items with 300-character identifiers (3,649 bytes) while
-//   refusing two hundred with 8-character ones (2,213). Deleting that paragraph deletes the only
+//   wrong variable and would admit twelve items with 300-character identifiers (3,672 bytes) while
+//   refusing two hundred with 8-character ones (2,236). Deleting that paragraph deletes the only
 //   record that the numbers were computed.
 //
 // So both `$comment` blocks are asserted PRESENT and asserted to be substantial, and their length
@@ -92,7 +92,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate } from '@webnubs/content-validate';
 import { verifyFormSchema } from '@webnubs/form-schema';
-import { decodeState, encodeStateValue } from '../src/state.js';
+import { decodeState, encodeState } from '../src/state.js';
 import { scoreArrangement } from '../src/score.js';
 import {
   FIELD_TYPES,
@@ -789,8 +789,8 @@ describe('authored content at the tier that renders it', () => {
     // `$comment` where the argument for not having one is written down.
     //
     // Two hundred is the number the measurement in that `$comment` names: at an 8-character
-    // identifier the record costs 2,213 bytes, comfortably inside `06-state.md` §5's 4,096-byte
-    // whole-attempt budget — while twelve items with 300-character identifiers cost 3,649. A
+    // identifier the record costs 2,236 bytes, comfortably inside `06-state.md` §5's 4,096-byte
+    // whole-attempt budget — while twelve items with 300-character identifiers cost 3,672. A
     // `maxItems` of twenty would admit the second and refuse the first, backwards by 1,436 bytes,
     // which is the whole argument for constraining nothing.
     const many = Array.from({ length: 200 }, (_, index) => ({
@@ -912,7 +912,7 @@ describe('authored content at the tier that renders it', () => {
     // It said the gap was "caught" by `src/state.js`, which discards a record naming a duplicate,
     // and `src/score.js`, which drops the repeat before counting. NEITHER CATCHES IT. Measured:
     //
-    //   decodeState(encodeStateValue(['b','a','a']), ['a','a','b'])
+    //   decodeState(encodeState(['b','a','a']), ['a','a','b'])
     //     → {discarded: true, reason: 'duplicate-item'}
     //   scoreArrangement(['a','a','b'], ['a','a','b'])
     //     → 1, having collapsed two items into one
@@ -948,10 +948,8 @@ describe('authored content at the tier that renders it', () => {
     // above says what duplicate identifiers do downstream; these two lines are that claim, run.
     // If either ever stops being true, the refusal above is guarding against something that no
     // longer happens and the next reader deserves to be told so here rather than to discover it.
-    expect(decodeState(encodeStateValue(['b', 'a', 'a']), ['a', 'a', 'b'])).toEqual({
-      restored: false,
+    expect(decodeState(encodeState(['b', 'a', 'a']), ['a', 'a', 'b'])).toEqual({
       discarded: true,
-      value: null,
       reason: 'duplicate-item',
     });
     // Three items in, three identical items back, and a perfect score — computed over two.

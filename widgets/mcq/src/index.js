@@ -81,7 +81,7 @@ import {
 import en from './messages/en.json' with { type: 'json' };
 import { attachMultipleAnswerKeys } from '@webnubs/widget-base/keys-multiple';
 import { applyScorePolicy, resolveThreshold, scoreSelection } from './score.js';
-import { decodeState, encodeStateValue } from './state.js';
+import { decodeState, encodeState } from './state.js';
 import STYLES from './styles.css?inline';
 
 const styles = unsafeCSS(STYLES);
@@ -239,18 +239,14 @@ export class WidgetClass extends WebNubsElement {
       : [{ pointer: '/options', key: 'check.invalid' }];
 
   /**
-   * The widget keeps its own inline record, `{v, s?, a, d?, h?}`, around `./state.js`. Both
-   * halves need the configuration: the decoder judges a stored selection against the options
-   * that exist now, and the encoder omits the retained score under the keep-the-latest policy.
+   * The record is the envelope `{stateVersion, payload}` with the payload `{s?, a, d?, h?}`,
+   * from `./state.js`. Both halves need the configuration: the decoder judges a stored selection
+   * against the options that exist now, and the encoder omits the retained score under the
+   * keep-the-latest policy.
    */
   static state = {
-    write: (model, config) => encodeStateValue(model, policyOf(config)),
-    read(value, config) {
-      const result = decodeState(value, optionsOf(config));
-      return result.discarded === true
-        ? { discarded: true, reason: result.reason }
-        : { discarded: false, model: result.model };
-    },
+    write: (model, config) => encodeState(model, policyOf(config)),
+    read: (value, config) => decodeState(value, optionsOf(config)),
   };
 
   /**

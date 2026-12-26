@@ -83,7 +83,7 @@ import {
   scheduleFaceSwap,
 } from './flip.js';
 import en from './messages/en.json' with { type: 'json' };
-import { decodeState, encodeStateValue } from './state.js';
+import { decodeState, encodeState } from './state.js';
 import STYLES from './styles.css?inline';
 
 const styles = unsafeCSS(STYLES);
@@ -231,17 +231,12 @@ export class WidgetClass extends WebNubsElement {
    */
   static extraChecks = (config) =>
     Array.isArray(readOwn(config, 'cards')) ? [] : [{ pointer: '/cards', key: 'check.invalid' }];
-  // The record is `{v: 1, i: <index>}`, kept as it was saved. A restored index that no longer
+  // The record is `{stateVersion: 1, payload: {i: <index>}}`. A restored index that no longer
   // addresses a card is a discard to a clean start, never a clamp to the last card (E5
   // `partial`); `state.js` carries the argument.
   static state = {
-    write: (index) => encodeStateValue(index),
-    read(value, config) {
-      const result = decodeState(value, cardsOf(config).length);
-      return result.discarded
-        ? { discarded: true, reason: result.reason }
-        : { discarded: false, model: result.index };
-    },
+    write: (index) => encodeState(index),
+    read: (value, config) => decodeState(value, cardsOf(config).length),
   };
   // The flip control is the widget's primary action and the only control meaningful on every
   // card, including the first and the last, where a navigation control is dimmed and does

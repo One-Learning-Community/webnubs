@@ -80,6 +80,26 @@ const CODE = stripComments(SOURCE);
 /** The comment-stripped state codec. Scanned beside `CODE` wherever the rule is about the answer. */
 const STATE_CODE = stripComments(STATE_SOURCE);
 
+/**
+ * The shared decoder this widget's codec decodes through, comment-stripped: the one function,
+ * so the reasons read off it are the ones a stored record can be discarded under.
+ */
+const SHARED_STATE_CODE = stripComments(
+  readFileSync(join(HERE, '../../../packages/widget-base/src/state.js'), 'utf8'),
+);
+const SHARED_DECODER_CODE =
+  SHARED_STATE_CODE.match(/export function decodeStateRecord\([\s\S]*?\n}\n/)?.[0] ?? '';
+
+/**
+ * Every discard reason written as a `reason: '…'` literal in a source, sorted, once each.
+ *
+ * @param {string} code Comment-stripped source.
+ * @returns {string[]}
+ */
+function reasonLiterals(code) {
+  return [...new Set([...code.matchAll(/\breason: '([\w-]+)'/g)].map((match) => match[1]))].sort();
+}
+
 const CATALOG = JSON.parse(readFileSync(join(SRC, 'messages/en.json'), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(resolve(HERE, '../custom-elements.json'), 'utf8'));
 
@@ -136,12 +156,12 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
 
   it('exports exactly the three names, so nothing internal leaked into the surface', () => {
     // `state.js` IS NOT RE-EXPORTED, WHICH IS THE HALF THIS WIDGET HAS TO CHECK AND THE OTHERS
-    // DO NOT NOTICE. `encodeStateValue` and `decodeState` are this module's own business; a
+    // DO NOT NOTICE. `encodeState` and `decodeState` are this module's own business; a
     // module that re-exported them would publish a codec a host could call directly, and a host
     // that called it would be encoding learner state outside the widget that owns the shape.
     expect(Object.keys(widget).sort()).toEqual(['WidgetClass', 'capabilities', 'suggestedTagName']);
     expect(Object.keys(widget)).not.toContain('decodeState');
-    expect(Object.keys(widget)).not.toContain('encodeStateValue');
+    expect(Object.keys(widget)).not.toContain('encodeState');
   });
 });
 
@@ -675,8 +695,12 @@ describe('no learner value reaches a markup sink — the structural half', () =>
 
   it('keeps the state codec out of the markup tier entirely', () => {
     // The record holds a learner's prose, so `state.js` is the second file where a "preview"
-    // could be written. It imports nothing at all, which is asserted in `test/state.test.js`;
-    // what is asserted here is the narrower and more direct thing — no sink is named in it.
+    // could be written. Its one import is the shared record helpers, pinned here as the exact
+    // line, and no sink is named in it.
+    expect(STATE_CODE.match(/^import [\s\S]*?;$/gm)).toEqual([
+      "import { decodeStateRecord, encodeStateRecord, readOwn } from '@webnubs/widget-base/state';",
+    ]);
+    expect(STATE_CODE.match(/\bimport\b/g)).toHaveLength(1);
     expect(sinkCalls(STATE_CODE)).toEqual([]);
     for (const sink of MARKUP_SINKS) expect(STATE_CODE).not.toContain(sink);
   });
@@ -1369,8 +1393,10 @@ describe('the custom elements manifest agrees with the module', () => {
     // cannot help, because a manifest description is prose all the way down.
     //
     // So the subject is the ENUMERATION rather than the prose around it, and the enumeration is
-    // compared against `state.js`'s own `DISCARD_REASONS` read off the source. A fourth reason
-    // added to the codec now fails here rather than being quietly undescribed.
+    // compared against the reasons read off the source: every `reason: '…'` literal in this
+    // widget's `state.js` (its own, `compressed`) and in the shared `decodeStateRecord` it
+    // decodes through (`unknown-version`, `uninterpretable`). A reason added to either now fails
+    // here rather than being quietly undescribed.
     const [event] = declaration.events;
     expect(event.type.text).toBe('CustomEvent<{reason: string}>');
 
@@ -1384,15 +1410,13 @@ describe('the custom elements manifest agrees with the module', () => {
       .map((reason) => reason.trim())
       .sort();
 
-    const [, declared] = STATE_CODE.match(/DISCARD_REASONS = Object\.freeze\(\[([^\]]*)\]/) ?? [];
-    expect(declared, 'the codec must declare its reasons as one frozen literal').toBeTypeOf(
-      'string',
-    );
-    const codecReasons = [...declared.matchAll(/'([\w-]+)'/g)].map((match) => match[1]).sort();
+    expect(STATE_CODE).toContain('decodeStateRecord(value, STATE_VERSION, decodePayload)');
+    const ownReasons = reasonLiterals(STATE_CODE);
+    const sharedReasons = reasonLiterals(SHARED_DECODER_CODE);
+    expect(ownReasons).toEqual(['compressed']);
+    expect(sharedReasons).toEqual(['uninterpretable', 'unknown-version']);
+    const codecReasons = [...ownReasons, ...sharedReasons].sort();
 
-    expect(codecReasons).toEqual(
-      ['not-a-record', 'unrecognised-version', 'uninterpretable', 'compressed'].sort(),
-    );
     expect(described).toEqual(codecReasons);
   });
 
@@ -1400,16 +1424,10 @@ describe('the custom elements manifest agrees with the module', () => {
     // Anti-vacuity for the pair above. Both extractors return arrays, and two extractors that
     // both returned nothing would agree forever. Each is damaged separately, so a failure names
     // which side stopped working.
-    const damagedCodec = STATE_CODE.replace(
-      /DISCARD_REASONS = Object\.freeze\(\[([^\]]*)\]/,
-      "DISCARD_REASONS = Object.freeze(['not-a-record', 'unknown-point']",
-    );
+    const damagedCodec = `${STATE_CODE}\nconst gone = { discarded: true, reason: 'unknown-point' };\n`;
     expect(damagedCodec).not.toBe(STATE_CODE);
-    const [, redeclared] = damagedCodec.match(/DISCARD_REASONS = Object\.freeze\(\[([^\]]*)\]/);
-    expect([...redeclared.matchAll(/'([\w-]+)'/g)].map((m) => m[1])).toEqual([
-      'not-a-record',
-      'unknown-point',
-    ]);
+    expect(reasonLiterals(damagedCodec)).toEqual(['compressed', 'unknown-point']);
+    expect(reasonLiterals('const x = 1;')).toEqual([]);
 
     const damagedManifest = 'The reasons are a closed set: a, b, c, d. And then prose.';
     expect(

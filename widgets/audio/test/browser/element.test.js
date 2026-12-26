@@ -137,7 +137,7 @@ describe('the audio widget', () => {
     const frame = element.parentElement;
     element.remove();
     await settle(element);
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 10 });
+    expect(host.writes.at(-1)).toEqual({ stateVersion: 1, payload: { p: 10 } });
 
     frame.append(element);
     await settle(element);

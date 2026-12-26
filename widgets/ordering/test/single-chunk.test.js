@@ -543,13 +543,13 @@ describe('single chunk — the artifact a host would actually serve', () => {
     expect(SOURCE_MANIFEST_TEXT.trimStart().startsWith('{\n  "schemaVersion"')).toBe(true);
   });
 
-  it('carries the discard event and all six of its reasons into the EMITTED manifest', () => {
+  it('carries the discard event and all five of its reasons into the EMITTED manifest', () => {
     // THE CASE THAT MAKES THE PARAGRAPH ABOVE A CHECK RATHER THAN A CLAIM. What a registry
     // publishes is the copy in `dist`, and the copy in `dist` is whatever the factory picked up
     // at build time. A manifest edited in the package root and a build that emitted a cached
     // older one would leave the export-contract assertions green over a file nobody serves.
     //
-    // DEPARTURE C: SIX REASONS RATHER THAN THE SHORT ANSWER'S THREE. An arrangement is a
+    // DEPARTURE C: THE ENVELOPE'S TWO REASONS AND THREE OF THIS WIDGET'S OWN. An arrangement is a
     // permutation, so it can fail against current content in three ways a single stored
     // identifier cannot — a repeated identifier, an item the author deleted, an item the author
     // added. Each sends an operator somewhere different, which is why the set is part of the
@@ -572,9 +572,8 @@ describe('single chunk — the artifact a host would actually serve', () => {
       [
         'duplicate-item',
         'missing-item',
-        'not-a-record',
         'unknown-item',
-        'unrecognised-version',
+        'unknown-version',
         'uninterpretable',
       ].sort(),
     );

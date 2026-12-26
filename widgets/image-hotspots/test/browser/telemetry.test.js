@@ -80,7 +80,7 @@ describe('telemetry', () => {
 
   it('does not start the attempt again for a learner who comes back', async () => {
     host.detach();
-    host = recordingHost({ stored: { v: 1, o: [0] } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { o: [0] } } });
     const element = track(await mount(boatConfig()));
     await open(element, 1);
     expect(verbs(host)).toEqual(['progress.changed']);

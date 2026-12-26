@@ -193,7 +193,7 @@
             {
               "name": "webnubs-state-discarded",
               "type": { "text": "CustomEvent<{reason: string}>" },
-              "description": "Dispatched when a stored learner record was refused and the deck started at the first card (STATE-006). Composed and bubbling, so it crosses the shadow boundary to the host that mounted the element. THE REASON TRAVELS WITH IT because a caller maps a reason to operator-facing copy, and \"something was discarded\" is a report nobody can act on. The reasons are a closed set: not-a-record, unrecognised-version, uninterpretable, index-out-of-range. The discard is the CONFORMANT behaviour rather than a fault; what the report buys is an answer to \"the learner says their place vanished\", which otherwise has two indistinguishable ones. A console diagnostic accompanies it so the report survives on a page with no listener, and neither substitutes for the other."
+              "description": "Dispatched when a stored learner record was refused and the deck started at the first card (STATE-006). Composed and bubbling, so it crosses the shadow boundary to the host that mounted the element. THE REASON TRAVELS WITH IT because a caller maps a reason to operator-facing copy, and \"something was discarded\" is a report nobody can act on. The reasons are unknown-version, uninterpretable and index-out-of-range. The discard is the CONFORMANT behaviour rather than a fault; what the report buys is an answer to \"the learner says their place vanished\", which otherwise has two indistinguishable ones. A console diagnostic accompanies it so the report survives on a page with no listener, and neither substitutes for the other."
             }
           ]
         }

@@ -40,19 +40,19 @@ describe('saved state', () => {
     element.player.ready(60);
     await play(element);
     await listenTo(element, 16);
-    expect(host.writes).toEqual([{ v: 1, p: 16 }]);
+    expect(host.writes).toEqual([{ stateVersion: 1, payload: { p: 16 } }]);
 
     await listenTo(element, 20);
     one(element, 'button.play').click();
     element.player.state('paused');
     await settle(element);
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 20 });
+    expect(host.writes.at(-1)).toEqual({ stateVersion: 1, payload: { p: 20 } });
 
     await play(element);
     await listenTo(element, 60);
     element.player.state('ended');
     await settle(element);
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 60, c: 1 });
+    expect(host.writes.at(-1)).toEqual({ stateVersion: 1, payload: { p: 60, c: 1 } });
   });
 
   it('ends with the finished mark saved, as a browser ends a recording: a pause, then the end', async () => {
@@ -66,8 +66,8 @@ describe('saved state', () => {
     element.player.state('ended');
     await settle(element);
 
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 60, c: 1 });
-    expect(host.stored).toEqual({ v: 1, p: 60, c: 1 });
+    expect(host.writes.at(-1)).toEqual({ stateVersion: 1, payload: { p: 60, c: 1 } });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { p: 60, c: 1 } });
   });
 
   it('does not save on a pause that added nothing', async () => {
@@ -81,7 +81,7 @@ describe('saved state', () => {
   });
 
   it('picks up where a returning learner got to, without starting the attempt again', async () => {
-    returning({ v: 1, p: 20 });
+    returning({ stateVersion: 1, payload: { p: 20 } });
     const element = track(await mount(clip()));
     element.player.ready(60);
     await settle(element);
@@ -101,7 +101,7 @@ describe('saved state', () => {
     const gate = new Promise((resolve) => {
       release = resolve;
     });
-    host = recordingHost({ stored: { v: 1, p: 20 }, gate });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { p: 20 } }, gate });
     const element = track(await mount(clip()));
     element.player.ready(60);
     await settle(element);
@@ -119,7 +119,7 @@ describe('saved state', () => {
     const gate = new Promise((resolve) => {
       release = resolve;
     });
-    host = recordingHost({ stored: { v: 1, p: 40, t: 300, l: 280 }, gate });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { p: 40, t: 300, l: 280 } }, gate });
     const element = track(await mount(clip()));
     element.player.ready(60);
     await play(element);
@@ -132,13 +132,13 @@ describe('saved state', () => {
 
     release();
     await settle(element);
-    expect(host.writes).toEqual([{ v: 1, p: 40, t: 302, l: 282 }]);
+    expect(host.writes).toEqual([{ stateVersion: 1, payload: { p: 40, t: 302, l: 282 } }]);
     // Nothing moved under the learner.
     expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([]);
   });
 
   it('starts a finished recording from the beginning, and reports nothing more', async () => {
-    returning({ v: 1, p: 60, c: 1 });
+    returning({ stateVersion: 1, payload: { p: 60, c: 1 } });
     const element = track(await mount(clip()));
     element.player.ready(60);
     await play(element);
@@ -151,7 +151,7 @@ describe('saved state', () => {
   });
 
   it('keeps a saved position inside a shorter recording', async () => {
-    returning({ v: 1, p: 500 });
+    returning({ stateVersion: 1, payload: { p: 500 } });
     const element = track(await mount(clip()));
     element.player.ready(60);
     await settle(element);
@@ -160,13 +160,29 @@ describe('saved state', () => {
     expect(element.player.calls).toContainEqual(['seek', 59]);
   });
 
-  it('discards a record it cannot read, and says so', async () => {
-    returning({ v: 9, p: 20 });
-    const element = track(await mount(clip()));
-    element.player.ready(60);
-    await settle(element);
+  it.for([
+    ['legacy-record: the flat shape an earlier version saved', { v: 1, p: 20 }, 'uninterpretable'],
+    ['a record of another version', { stateVersion: 9, payload: { p: 20 } }, 'unknown-version'],
+    [
+      'a payload with a key it does not know',
+      { stateVersion: 1, payload: { p: 20, x: 1 } },
+      'uninterpretable',
+    ],
+  ])('discards %s, and says so', async ([, stored, reason]) => {
+    returning(stored);
+    const reasons = [];
+    const heard = (event) => reasons.push(event.detail.reason);
+    document.addEventListener('webnubs-state-discarded', heard);
+    try {
+      const element = track(await mount(clip()));
+      element.player.ready(60);
+      await settle(element);
 
-    expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([]);
-    expect(one(element, '.time').textContent.trim()).toBe('0:00 of 1:00');
+      expect(reasons).toEqual([reason]);
+      expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([]);
+      expect(one(element, '.time').textContent.trim()).toBe('0:00 of 1:00');
+    } finally {
+      document.removeEventListener('webnubs-state-discarded', heard);
+    }
   });
 });

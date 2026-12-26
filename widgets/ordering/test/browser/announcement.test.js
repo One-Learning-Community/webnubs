@@ -335,7 +335,7 @@ describe('reorder-announcement', () => {
     // from somebody else having rearranged their answer.
     const config = orderingConfig();
     host.detach();
-    host = recordingHost({ stored: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] } } });
 
     const element = track(await mount(config));
     await settle(element);

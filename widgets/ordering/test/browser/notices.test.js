@@ -199,7 +199,7 @@ describe('ordering-notices', () => {
     //
     // ── WHY IT IS REFUSED RATHER THAN COPED WITH, MEASURED ──
     //
-    //   decodeState(encodeStateValue(['b','a','a']), ['a','a','b'])
+    //   decodeState(encodeState(['b','a','a']), ['a','a','b'])
     //     → {discarded: true, reason: 'duplicate-item'}
     //   scoreArrangement(['a','a','b'], ['a','a','b'])
     //     → 1, having collapsed two items into one

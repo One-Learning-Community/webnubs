@@ -6,8 +6,10 @@
     "transcript": "Three notes played one after another, each for two seconds:\n\n1. a **low** note (C);\n2. a middle note (E);\n3. a high note (G).\n\nNobody speaks."
   },
   "savedState": {
-    "v": 1,
-    "p": 3
+    "stateVersion": 1,
+    "payload": {
+      "p": 3
+    }
   },
   "expect": {
     "present": ["[part~=\"play\"]", "[part~=\"transcript-toggle\"]"],

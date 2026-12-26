@@ -42,7 +42,7 @@ import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import en from './messages/en.json' with { type: 'json' };
-import { decodeState, encodeStateValue } from './state.js';
+import { decodeState, encodeState } from './state.js';
 import STYLES from './styles.css?inline';
 
 const styles = unsafeCSS(STYLES);
@@ -112,14 +112,11 @@ export class WidgetClass extends WebNubsElement {
    */
   static extraChecks = (config) =>
     Array.isArray(readOwn(config, 'points')) ? [] : [{ pointer: '/points', key: 'check.invalid' }];
-  // The record is `{v: 1, p: <pointId>}`, kept as it was saved. A point the scale no longer has
-  // is a discard, never a snap to a neighbour (STATE-005); `state.js` carries the argument.
+  // The record is `{stateVersion: 1, payload: {p: <pointId>}}`, decoded against the scale as it
+  // is now. A point the scale no longer has is a discard, never a snap to a neighbour (STATE-005).
   static state = {
-    write: (pointId) => encodeStateValue(pointId),
-    read(value, config) {
-      const result = decodeState(value, pointIdsOf(config));
-      return result.discarded ? result : { discarded: false, model: result.value };
-    },
+    write: (pointId) => encodeState(pointId),
+    read: (value, config) => decodeState(value, pointIdsOf(config)),
   };
   static focusTarget = (root) =>
     root.querySelector('input[type="radio"]:checked') ?? root.querySelector('input[type="radio"]');

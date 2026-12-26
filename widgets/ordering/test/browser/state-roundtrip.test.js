@@ -3,7 +3,7 @@
 //
 // ── THE SUBJECT IS THE ELEMENT'S USE OF THE CODEC, NOT THE CODEC ──
 //
-// `widgets/ordering/test/state.test.js` already sweeps `decodeState` and `encodeStateValue` as
+// `widgets/ordering/test/state.test.js` already sweeps `decodeState` and `encodeState` as
 // pure functions, at every shape, with each discard reason checked against its own case.
 // Repeating that here would be a second copy of an argument already made. What is NOT settled
 // there is whether the ELEMENT reads storage, hands the codec the items it actually has, and
@@ -159,8 +159,8 @@ describe('ordering-state-roundtrip', () => {
     // the host that stored it — never a literal typed into this file.
     const stored = host.stored;
     expect(stored).toEqual({
-      v: 1,
-      o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'],
+      stateVersion: 1,
+      payload: { o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
     });
 
     const second = track(await mount(config));
@@ -200,7 +200,10 @@ describe('ordering-state-roundtrip', () => {
     const config = orderingConfig();
     host.detach();
     host = recordingHost({
-      stored: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      stored: {
+        stateVersion: 1,
+        payload: { o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      },
     });
 
     const element = track(await mount(config));
@@ -215,8 +218,8 @@ describe('ordering-state-roundtrip', () => {
       'Pour it over the leaves',
     ]);
     expect(host.stored).toEqual({
-      v: 1,
-      o: ['step-boil', 'step-wait', 'step-strain', 'step-pour'],
+      stateVersion: 1,
+      payload: { o: ['step-boil', 'step-wait', 'step-strain', 'step-pour'] },
     });
   });
 
@@ -228,7 +231,10 @@ describe('ordering-state-roundtrip', () => {
     const config = orderingConfig();
     host.detach();
     host = recordingHost({
-      stored: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      stored: {
+        stateVersion: 1,
+        payload: { o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      },
       read: 'held',
     });
 
@@ -257,7 +263,10 @@ describe('ordering-state-roundtrip', () => {
     const config = orderingConfig();
     host.detach();
     host = recordingHost({
-      stored: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      stored: {
+        stateVersion: 1,
+        payload: { o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      },
       read: 'held',
     });
 
@@ -286,7 +295,10 @@ describe('ordering-state-race', () => {
     // arrangement the learner has already committed to.
     host.detach();
     host = recordingHost({
-      stored: { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      stored: {
+        stateVersion: 1,
+        payload: { o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      },
       read: 'held',
     });
     const element = track(await mount(orderingConfig()));
@@ -312,8 +324,8 @@ describe('ordering-state-discard', () => {
     // THE CASE THIS FILE EXISTS FOR: an author edited the content between terms. The stored
     // arrangement names `step-steep`, which no longer exists.
     const element = await mountWithStored({
-      v: 1,
-      o: ['step-boil', 'step-steep', 'step-wait', 'step-strain'],
+      stateVersion: 1,
+      payload: { o: ['step-boil', 'step-steep', 'step-wait', 'step-strain'] },
     });
 
     // ASSERTED AS THE WHOLE STARTING ORDER, not merely as "the stored order is absent". The
@@ -326,7 +338,10 @@ describe('ordering-state-discard', () => {
   it('ordering-state-discard renders the STARTING order for a record that omits an item the content has', async () => {
     // The other half of an author's edit, and the other friendly wrong answer: appending the new
     // item to one end is a position the learner never chose, presented as one they did.
-    const element = await mountWithStored({ v: 1, o: ['step-boil', 'step-pour', 'step-wait'] });
+    const element = await mountWithStored({
+      stateVersion: 1,
+      payload: { o: ['step-boil', 'step-pour', 'step-wait'] },
+    });
 
     expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
     expect(discards).toEqual(['missing-item']);
@@ -335,8 +350,8 @@ describe('ordering-state-discard', () => {
   it('ordering-state-discard renders the STARTING order for a record naming one item twice', async () => {
     // Not something a reorder control can produce, so the record did not come from this widget.
     const element = await mountWithStored({
-      v: 1,
-      o: ['step-boil', 'step-boil', 'step-wait', 'step-strain'],
+      stateVersion: 1,
+      payload: { o: ['step-boil', 'step-boil', 'step-wait', 'step-strain'] },
     });
 
     expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
@@ -359,16 +374,16 @@ describe('ordering-state-discard', () => {
     //   * five members drawn only from the four the content has, which must repeat ->
     //     `duplicate-item`, which points at the record rather than at the content.
     const withStranger = await mountWithStored({
-      v: 1,
-      o: ['step-boil', 'step-pour', 'step-wait', 'step-strain', 'step-extra'],
+      stateVersion: 1,
+      payload: { o: ['step-boil', 'step-pour', 'step-wait', 'step-strain', 'step-extra'] },
     });
     expect(renderedLabels(withStranger)).toEqual([...STARTING_LABELS]);
     expect(discards).toEqual(['unknown-item']);
 
     discards.length = 0;
     const withRepeat = await mountWithStored({
-      v: 1,
-      o: ['step-boil', 'step-pour', 'step-wait', 'step-strain', 'step-boil'],
+      stateVersion: 1,
+      payload: { o: ['step-boil', 'step-pour', 'step-wait', 'step-strain', 'step-boil'] },
     });
     expect(renderedLabels(withRepeat)).toEqual([...STARTING_LABELS]);
     expect(discards).toEqual(['duplicate-item']);
@@ -377,7 +392,10 @@ describe('ordering-state-discard', () => {
     // was given rather than one of its own.
     expect(
       decodeState(
-        { v: 1, o: ['step-boil', 'step-pour', 'step-wait', 'step-strain', 'step-extra'] },
+        {
+          stateVersion: 1,
+          payload: { o: ['step-boil', 'step-pour', 'step-wait', 'step-strain', 'step-extra'] },
+        },
         targetIds(),
       ).reason,
     ).toBe('unknown-item');
@@ -385,28 +403,44 @@ describe('ordering-state-discard', () => {
 
   it('ordering-state-discard discards a record at an unrecognised version, under its own reason', async () => {
     // STATE-003. "Something was discarded" is a report nobody can act on: `unknown-item` says the
-    // author edited the content, and `unrecognised-version` says the record predates a shape
+    // author edited the content, and `unknown-version` says the record predates a shape
     // change. Those are different conversations.
-    const element = await mountWithStored({ v: 999, o: [...STARTING_IDS] });
+    const element = await mountWithStored({ stateVersion: 999, payload: { o: [...STARTING_IDS] } });
 
     expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
-    expect(discards).toEqual(['unrecognised-version']);
+    expect(discards).toEqual(['unknown-version']);
   });
 
   it('ordering-state-discard discards a value that is not a record at all', async () => {
     const element = await mountWithStored('not a record at all');
 
     expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
-    expect(discards).toEqual(['not-a-record']);
+    expect(discards).toEqual(['uninterpretable']);
   });
 
   it('ordering-state-discard discards a record carrying a key this version does not know', async () => {
     // STATE-005. Ignoring the unknown key is how a record written by a newer shape gets
     // half-adopted at the old version: the keys the old widget knows are read, the ones carrying
     // the new meaning are dropped, and nothing says the meaning changed.
-    const element = await mountWithStored({ v: 1, o: [...STARTING_IDS], pinned: 'step-boil' });
+    const element = await mountWithStored({
+      stateVersion: 1,
+      payload: { o: [...STARTING_IDS], pinned: 'step-boil' },
+    });
 
     expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
+    expect(discards).toEqual(['uninterpretable']);
+  });
+
+  it('ordering-state-discard discards a record of the earlier flat shape, good arrangement and all', async () => {
+    // The shape stored before the shared envelope is not read. The arrangement in it is a valid
+    // one, and a widget that restored it would show Boil first.
+    const element = await mountWithStored({
+      v: 1,
+      o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'],
+    });
+
+    expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
+    expect(renderedLabels(element)[0]).not.toBe('Boil the water');
     expect(discards).toEqual(['uninterpretable']);
   });
 
@@ -415,7 +449,7 @@ describe('ordering-state-discard', () => {
     // arrangement was unreadable, and the correct outcome is a question they can answer again. A
     // widget that showed the error notice here would tell an author their content is faulty
     // because somebody else's stored state went stale.
-    const element = await mountWithStored({ v: 1, o: ['step-gone'] });
+    const element = await mountWithStored({ stateVersion: 1, payload: { o: ['step-gone'] } });
 
     expect(one(element, '.notice')).toBeNull();
     expect(one(element, 'ol.items')).not.toBeNull();
@@ -426,7 +460,10 @@ describe('ordering-state-discard', () => {
   it('ordering-state-discard lets the learner arrange again after a discard, and stores that arrangement', async () => {
     // The discard is only harmless if the list is operable afterwards, and if what the learner
     // does next is stored as a clean record rather than merged into the one that was thrown away.
-    const element = await mountWithStored({ v: 1, o: ['step-boil', 'step-gone'] });
+    const element = await mountWithStored({
+      stateVersion: 1,
+      payload: { o: ['step-boil', 'step-gone'] },
+    });
 
     expect(renderedLabels(element)).toEqual([...STARTING_LABELS]);
 
@@ -439,8 +476,8 @@ describe('ordering-state-discard', () => {
       'Pour it over the leaves',
     ]);
     expect(host.stored).toEqual({
-      v: 1,
-      o: ['step-strain', 'step-wait', 'step-boil', 'step-pour'],
+      stateVersion: 1,
+      payload: { o: ['step-strain', 'step-wait', 'step-boil', 'step-pour'] },
     });
   });
 });

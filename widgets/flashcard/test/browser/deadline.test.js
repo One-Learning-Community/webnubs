@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { mount, one, recordingHost, settle, threeCardDeck } from './fixture.js';
-import { encodeStateValue } from '../../src/state.js';
+import { encodeState } from '../../src/state.js';
 
 const DEADLINE_MS = 50;
 const DISCARD_EVENT = 'webnubs-state-discarded';
@@ -117,7 +117,7 @@ describe('the widget lifetime (CHANNEL-013, LIFECYCLE-014)', () => {
     // A MOVE IS A DISCONNECT AND A CONNECT. The disconnect aborts the pending read; the
     // reconnected element must read again, or the learner meets a blank activity and their
     // first action overwrites the record they came back for. The host answers from here on.
-    const options = { read: 'never', stored: encodeStateValue(1) };
+    const options = { read: 'never', stored: encodeState(1) };
     host = recordingHost(options);
     const element = track(await mount(threeCardDeck()));
     expect(host.reads.length).toBe(1);

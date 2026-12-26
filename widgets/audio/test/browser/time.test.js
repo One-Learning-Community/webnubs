@@ -110,7 +110,7 @@ describe('time spent', () => {
     await hear(element, 8, 10);
     await pause(element);
 
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 10, t: 8, l: 7 });
+    expect(host.writes.at(-1)).toEqual({ stateVersion: 1, payload: { p: 10, t: 8, l: 7 } });
   });
 
   it('does not count the clock while the recording waits for more of the file', async () => {
@@ -169,7 +169,7 @@ describe('time spent', () => {
     await play(element);
     await hear(element, 0, 20);
     await pause(element);
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 20, t: 20, l: 20 });
+    expect(host.writes.at(-1)).toEqual({ stateVersion: 1, payload: { p: 20, t: 20, l: 20 } });
     const stored = host.stored;
     element.parentElement.remove();
     mounted.length = 0;
@@ -195,7 +195,7 @@ describe('time spent', () => {
     await pause(element);
 
     expect(host.writes).toHaveLength(writes + 1);
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 20, t: 30, l: 30 });
+    expect(host.writes.at(-1)).toEqual({ stateVersion: 1, payload: { p: 20, t: 30, l: 30 } });
   });
 
   it('saves what was heard when the element is taken off the page mid-play', async () => {
@@ -207,7 +207,7 @@ describe('time spent', () => {
     mounted.length = 0;
     await settle();
 
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 10, t: 11, l: 10 });
+    expect(host.writes.at(-1)).toEqual({ stateVersion: 1, payload: { p: 10, t: 11, l: 10 } });
   });
 
   it('saves a second listen right through, and reports nothing more for it', async () => {
@@ -225,6 +225,9 @@ describe('time spent', () => {
     await settle(element);
 
     expect(host.events).toHaveLength(events);
-    expect(host.writes.at(-1)).toEqual({ v: 1, p: 60, c: 1, t: 120, l: 120 });
+    expect(host.writes.at(-1)).toEqual({
+      stateVersion: 1,
+      payload: { p: 60, c: 1, t: 120, l: 120 },
+    });
   });
 });

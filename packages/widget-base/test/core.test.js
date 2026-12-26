@@ -769,7 +769,7 @@ describe('focus', () => {
   });
 });
 
-// A widget that owns its stored record: rating's shape, `{v: 1, p: '<pointId>'}`, decoded
+// A widget that owns its stored record, here `{v: 1, p: '<pointId>'}`, decoded
 // against the points the current config has.
 const pointsOf = (config) => (Array.isArray(config?.points) ? config.points : []);
 const ownedState = {

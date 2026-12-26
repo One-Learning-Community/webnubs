@@ -152,7 +152,7 @@ describe('no live region — the widget creates none anywhere in its tree (A11Y-
     // The event is dispatched by the widget core (`@webnubs/widget-base`) when the declared
     // `state.read` answers a discard, so the element's source declares the codec and the event
     // itself is asserted in `test/browser/state-roundtrip.test.js`.
-    expect(code).toMatch(/static state = \{[^}]*?\bread\(/);
+    expect(code).toMatch(/static state = \{[^}]*?\bread[:(]/);
     expect(liveRegionForms(code)).toEqual([]);
   });
 

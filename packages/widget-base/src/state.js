@@ -22,11 +22,9 @@
 // do anything to the page it serves. A widget that wants the deadline inside its own
 // hash-covered bytes can carry its own race instead, as webnubs-estimate does.
 //
-// THE `{stateVersion, payload}` ENVELOPE (STATE-001, STATE-020) has two adopters, the kit
-// template and webnubs-true-false, which is what earns it a place here. The MCQ's record is not
-// this envelope: since f05ddb7 it stores `{v, s, a, d, h}` inline, and its own `state.js`
-// decodes it, so it does not use `encodeStateRecord` or `decodeStateRecord`. That divergence
-// from STATE-001/020 is a logged finding, not something this module papers over.
+// THE `{stateVersion, payload}` ENVELOPE (STATE-001, STATE-020) is every widget's stored record:
+// each one writes it with `encodeStateRecord` and reads it with `decodeStateRecord`, and keeps
+// only its own payload checks.
 //
 // THE DISCARD EVENT'S NAME IS THIS REFERENCE IMPLEMENTATION'S CONVENTION, NOT THE PROTOCOL'S.
 // STATE-006 obliges a widget to report a discarded record; it does not name an event (F-10).

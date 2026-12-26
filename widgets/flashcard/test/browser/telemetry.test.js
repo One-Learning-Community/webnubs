@@ -419,7 +419,7 @@ describe('telemetry-delivery-independent', () => {
     // the learner's position, and it is the only fact in this list that is not also on screen.
     expect(one(element, '.position').textContent.trim()).toBe('2 of 3');
     expect(host.announcements).toHaveLength(1);
-    expect(host.writes).toEqual([{ v: 1, i: 1 }]);
+    expect(host.writes).toEqual([{ stateVersion: 1, payload: { i: 1 } }]);
     expect(verbs()).toEqual([START_VERB, PROGRESS_VERB]);
   });
 
@@ -441,8 +441,8 @@ describe('telemetry-delivery-independent', () => {
     expect(verbs().filter((verb) => verb === START_VERB)).toEqual([START_VERB]);
     expect(progressEvents()).toHaveLength(2);
     expect(host.writes).toEqual([
-      { v: 1, i: 1 },
-      { v: 1, i: 2 },
+      { stateVersion: 1, payload: { i: 1 } },
+      { stateVersion: 1, payload: { i: 2 } },
     ]);
   });
 });

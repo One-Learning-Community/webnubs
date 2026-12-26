@@ -116,14 +116,10 @@ export class WidgetClass extends WebNubsElement {
   static empty = hasNoRegions;
   static emptyPointer = '/regions';
   static extraChecks = checks;
-  // The record is `{v: 1, o: [<index>, ...]}`; `state.js` says why it is by position.
+  // The record's payload is `{o: [<index>, ...]}`; `state.js` says why it is by position.
   static state = {
-    write: ({ opened, completed }) => encodeState(opened, completed),
-    read(value, config) {
-      const result = decodeState(value, regionsOf(config).length);
-      if (result.discarded) return result;
-      return { discarded: false, model: { opened: result.opened, completed: result.completed } };
-    },
+    write: encodeState,
+    read: (value, config) => decodeState(value, regionsOf(config).length),
   };
   static focusTarget = (root) =>
     root.querySelector('button.region[aria-expanded="true"]') ??

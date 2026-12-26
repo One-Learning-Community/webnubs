@@ -217,11 +217,10 @@ describe('attempt-start', () => {
     // The case TELEMETRY-007's rationale is written about: a widget restoring saved state has
     // CONNECTED and has not started a new attempt. Treating the two as one inflates every
     // attempt count in every report built on this stream, invisibly, because nothing failed.
-    // A VALUE RATHER THAN A STRING NOW: the host performs the only encoding on
-    // the path, so what a widget reads back is a parsed record. A string fixture
-    // here would be discarded as `not-a-record` and this case would then pass for the wrong
-    // reason — no attempt-start event, because nothing was restored at all.
-    host = recordingHost({ stored: { v: 1, s: ['b'], a: 1 } });
+    // The record must be one the widget restores: a discarded one would pass for the wrong
+    // reason, no attempt-start event because nothing was restored at all. The selection
+    // below proves it was.
+    host = recordingHost({ stored: { stateVersion: 1, payload: { s: ['b'], a: 1 } } });
     const element = track(await mount(singleAnswerConfig()));
 
     expect(chosenIndexes(element)).toEqual([1]);

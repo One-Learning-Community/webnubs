@@ -252,7 +252,7 @@ describe('announcement-silence', () => {
     // position — which is why the position indicator is asserted here too: "silent" has to
     // mean "silent and correct", not "silent because nothing happened".
     host.detach();
-    host = recordingHost({ stored: { v: 1, i: 2 } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { i: 2 } } });
     const element = track(await mountWithMotion(threeCardDeck(), NO_MOTION));
 
     expect(host.reads).toHaveLength(1);
@@ -347,6 +347,6 @@ describe('announcement-delivery-independent', () => {
 
     expect(one(element, '.position').textContent.trim()).toBe('2 of 3');
     expect(host.events.map((event) => event.verb)).toEqual(['attempt.started', 'progress.changed']);
-    expect(host.writes).toEqual([{ v: 1, i: 1 }]);
+    expect(host.writes).toEqual([{ stateVersion: 1, payload: { i: 1 } }]);
   });
 });

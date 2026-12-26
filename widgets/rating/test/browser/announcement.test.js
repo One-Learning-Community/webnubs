@@ -208,7 +208,7 @@ describe('rating-announcement', () => {
     const checked = all(element, 'input[type="radio"]').find((input) => input.checked);
     expect(checked.value).toBe('agree');
     expect(host.events.some((event) => event.verb === 'item.responded')).toBe(true);
-    expect(host.stored).toEqual({ v: 1, p: 'agree' });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { p: 'agree' } });
   });
 
   it('rating-announcement announces nothing for a restoration', async () => {
@@ -217,7 +217,7 @@ describe('rating-announcement', () => {
     // screen reader, indistinguishable from an answer somebody else gave.
     const config = scaleConfig();
     host.detach();
-    host = recordingHost({ stored: { v: 1, p: 'agree' } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { p: 'agree' } } });
 
     const element = track(await mount(config));
     await settle(element);

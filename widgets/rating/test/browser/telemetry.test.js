@@ -167,7 +167,7 @@ describe('rating-progress-only', () => {
 
     const checked = all(element, 'input[type="radio"]').find((input) => input.checked);
     expect(checked.value).toBe('agree');
-    expect(host.stored).toEqual({ v: 1, p: 'agree' });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { p: 'agree' } });
   });
 
   it('rating-progress-only does not retry an event a defective host already took', async () => {

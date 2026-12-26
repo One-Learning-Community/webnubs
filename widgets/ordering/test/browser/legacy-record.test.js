@@ -1,16 +1,18 @@
-// A record a learner saved before the widget core still restores. Each record is built with the
-// encoder in `src/state.js` (unchanged by the core), seeded into the recording host, and the
-// visible state is read off the mounted element: the order of the rows and whether the list is
-// still open for arranging.
+// A record the widget saved restores, and a record of the shape it stored before the shared
+// envelope is discarded cleanly. Each current record is built with the encoder in `src/state.js`,
+// seeded into the recording host, and the visible state is read off the mounted element: the
+// order of the rows and whether the list is still open for arranging.
 //
-// THE RECORD IS `{v: 1, o: [ids]}` AND CARRIES NOTHING ELSE. In particular it carries no
+// THE RECORD IS `{stateVersion: 1, payload: {o: [ids]}}` AND CARRIES NOTHING ELSE. The earlier
+// flat `{v: 1, o: [ids]}` is not read: it is discarded as `uninterpretable`.
+// In particular it carries no
 // "checked" flag: a learner who pressed submit saved the same record as one who stopped one move
 // earlier, because every move is saved and the submit saves nothing further. So a record saved
 // after a submit restores the arrangement the learner submitted, with the list open again. The
 // case below pins that, so a widget that started to infer "already submitted" from a full record
 // would fail it.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { encodeStateValue } from '../../src/state.js';
+import { encodeState } from '../../src/state.js';
 import {
   all,
   mount,
@@ -53,7 +55,7 @@ describe('records the widget has saved', () => {
   ];
   for (const [name, ids] of arrangements) {
     it(`restores ${name}, silently and with the list open`, async () => {
-      host.stored = encodeStateValue(ids);
+      host.stored = encodeState(ids);
       const element = await mount(config);
       mounted.push(element);
       expect(renderedLabels(element)).toEqual(labelsFor(ids));
@@ -85,7 +87,8 @@ describe('records the widget has saved', () => {
     expect(one(first, '.recorded')).not.toBeNull();
     const submitted = renderedLabels(first);
     const saved = host.stored;
-    expect(saved).toEqual(encodeStateValue(saved.o));
+    expect(Object.keys(saved).sort()).toEqual(['payload', 'stateVersion']);
+    expect(saved).toEqual(encodeState(saved.payload.o));
     first.remove();
 
     host.stored = saved;
@@ -106,30 +109,46 @@ describe('records the widget has saved', () => {
   const discarded = [
     [
       'an item the content does not have',
-      encodeStateValue(['step-boil', 'step-pour', 'step-wait', 'step-gone']),
+      encodeState(['step-boil', 'step-pour', 'step-wait', 'step-gone']),
       'unknown-item',
     ],
     [
       'an arrangement missing an item',
-      encodeStateValue(['step-boil', 'step-pour', 'step-wait']),
+      encodeState(['step-boil', 'step-pour', 'step-wait']),
       'missing-item',
     ],
     [
       'an arrangement naming one item twice',
-      { v: 1, o: ['step-boil', 'step-boil', 'step-wait', 'step-pour'] },
+      { stateVersion: 1, payload: { o: ['step-boil', 'step-boil', 'step-wait', 'step-pour'] } },
       'duplicate-item',
     ],
     [
       'a version this widget does not know',
-      { v: 999, o: targetIds(config) },
-      'unrecognised-version',
+      { stateVersion: 999, payload: { o: targetIds(config) } },
+      'unknown-version',
+    ],
+    [
+      'a payload with a key it never wrote',
+      { stateVersion: 1, payload: { o: targetIds(config), extra: true } },
+      'uninterpretable',
     ],
     [
       'a record with a key it never wrote',
-      { v: 1, o: targetIds(config), extra: true },
+      { stateVersion: 1, payload: { o: targetIds(config) }, extra: true },
       'uninterpretable',
     ],
-    ['a record that is not an object', 'a b c d', 'not-a-record'],
+    ['a record that is not an object', 'a b c d', 'uninterpretable'],
+    // The shape stored before the shared envelope. A good arrangement, and still not read.
+    [
+      'a record of the earlier flat shape',
+      { v: 1, o: ['step-boil', 'step-strain', 'step-wait', 'step-pour'] },
+      'uninterpretable',
+    ],
+    [
+      'a record of the earlier flat shape at another version',
+      { v: 2, o: targetIds(config) },
+      'uninterpretable',
+    ],
   ];
   for (const [name, record, reason] of discarded) {
     it(`discards ${name} and shows the starting order`, async () => {

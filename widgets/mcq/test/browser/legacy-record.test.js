@@ -1,13 +1,14 @@
-// A record a learner saved before the widget core still restores. Each record is built with the
-// encoder in `src/state.js` (unchanged by the core), seeded into the recording host, and the
-// visible state is read off the mounted element: which options are chosen, whether the verdict
-// is showing, which attempt the counter names, and whether the options still answer.
+// What the widget does with a stored record. Each good record is built with the encoder in
+// `src/state.js`, seeded into the recording host, and the visible state is read off the mounted
+// element: which options are chosen, whether the verdict is showing, which attempt the counter
+// names, and whether the options still answer.
 //
-// THE RECORD IS `{v: 1, s?, a, d?, h?}`: the chosen ids, the attempt number, a `1` once the
-// attempt was committed, and the retained score under the keep-the-best policy only. The
-// widget stores it inline and the host performs the only encoding on the path.
+// THE RECORD IS `{stateVersion: 1, payload: {s?, a, d?, h?}}`: the chosen ids, the attempt
+// number, a `1` once the attempt was committed, and the retained score under the keep-the-best
+// policy only. The flat `{v: 1, s?, a, d?, h?}` record an earlier version wrote is not read any
+// more: it is discarded whole and the learner starts clean.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { encodeStateValue } from '../../src/state.js';
+import { encodeState } from '../../src/state.js';
 import {
   DISCARD_EVENT,
   all,
@@ -48,8 +49,8 @@ const ariaDisabled = (element) =>
 describe('records the widget has saved', () => {
   it('restores a multiple-answer selection that was not committed, silently', async () => {
     const config = multipleAnswerConfig({ maxAttempts: 3 });
-    host.stored = encodeStateValue({ selectedIds: ['a', 'c'], attempt: 1 }, 'highest');
-    expect(host.stored).toEqual({ v: 1, s: ['a', 'c'], a: 1 });
+    host.stored = encodeState({ selectedIds: ['a', 'c'], attempt: 1 }, 'highest');
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { s: ['a', 'c'], a: 1 } });
 
     const element = track(await mount(config));
 
@@ -66,11 +67,11 @@ describe('records the widget has saved', () => {
 
   it('restores a committed multiple-answer attempt with its verdict and a closed group', async () => {
     const config = multipleAnswerConfig({ passThreshold: 0.5, maxAttempts: 3 });
-    host.stored = encodeStateValue(
+    host.stored = encodeState(
       { selectedIds: ['a', 'b'], attempt: 1, scored: true, retainedScore: 1 },
       'highest',
     );
-    expect(host.stored).toEqual({ v: 1, s: ['a', 'b'], a: 1, d: 1, h: 1 });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { s: ['a', 'b'], a: 1, d: 1, h: 1 } });
 
     const element = track(await mount(config));
 
@@ -87,11 +88,11 @@ describe('records the widget has saved', () => {
 
   it('restores a checked single-answer attempt that failed', async () => {
     const config = singleAnswerConfig({ passThreshold: 1, maxAttempts: 2 });
-    host.stored = encodeStateValue(
+    host.stored = encodeState(
       { selectedIds: ['b'], attempt: 2, scored: true, retainedScore: 0 },
       'highest',
     );
-    expect(host.stored).toEqual({ v: 1, s: ['b'], a: 2, d: 1, h: 0 });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { s: ['b'], a: 2, d: 1, h: 0 } });
 
     const element = track(await mount(config));
 
@@ -108,11 +109,11 @@ describe('records the widget has saved', () => {
   it('restores a checked single-answer attempt written under the keep-the-latest policy', async () => {
     // Under `latest` the record carries no retained score; the verdict is recomputed.
     const config = singleAnswerConfig({ scorePolicy: 'latest', passThreshold: 1 });
-    host.stored = encodeStateValue(
+    host.stored = encodeState(
       { selectedIds: ['a'], attempt: 1, scored: true, retainedScore: 1 },
       'latest',
     );
-    expect(host.stored).toEqual({ v: 1, s: ['a'], a: 1, d: 1 });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { s: ['a'], a: 1, d: 1 } });
 
     const element = track(await mount(config));
 
@@ -124,8 +125,8 @@ describe('records the widget has saved', () => {
 
   it('restores a retry that the learner has not acted in yet, as a fresh attempt', async () => {
     const config = singleAnswerConfig({ maxAttempts: 3 });
-    host.stored = encodeStateValue({ selectedIds: [], attempt: 2, retainedScore: 0.5 }, 'highest');
-    expect(host.stored).toEqual({ v: 1, a: 2, h: 0.5 });
+    host.stored = encodeState({ selectedIds: [], attempt: 2, retainedScore: 0.5 }, 'highest');
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { a: 2, h: 0.5 } });
 
     const element = track(await mount(config));
 
@@ -142,15 +143,24 @@ describe('records the widget has saved', () => {
     expect(discards).toEqual([]);
   });
 
+  const stored = (payload, stateVersion = 1) => ({ stateVersion, payload });
   const discarded = [
-    ['an option the content does not have', { v: 1, s: ['a', 'gone'], a: 1 }, 'unknown-option'],
-    ['a version this widget does not know', { v: 999, s: ['a'], a: 1 }, 'unrecognised-version'],
-    ['a key it never wrote', { v: 1, s: ['a'], a: 1, extra: true }, 'uninterpretable'],
-    ['a commit flag that is not 1', { v: 1, s: ['a'], a: 1, d: 0 }, 'uninterpretable'],
-    ['an attempt number below 1', { v: 1, s: ['a'], a: 0 }, 'uninterpretable'],
-    ['a selection naming one option twice', { v: 1, s: ['a', 'a'], a: 1 }, 'uninterpretable'],
-    ['a retained score above 1', { v: 1, a: 1, h: 2 }, 'uninterpretable'],
-    ['a record that is not an object', 'a b c', 'not-a-record'],
+    ['an option the content does not have', stored({ s: ['a', 'gone'], a: 1 }), 'unknown-option'],
+    ['a version this widget does not know', stored({ s: ['a'], a: 1 }, 999), 'unknown-version'],
+    ['a key it never wrote', stored({ s: ['a'], a: 1, extra: true }), 'uninterpretable'],
+    ['a commit flag that is not 1', stored({ s: ['a'], a: 1, d: 0 }), 'uninterpretable'],
+    ['an attempt number below 1', stored({ s: ['a'], a: 0 }), 'uninterpretable'],
+    ['a selection naming one option twice', stored({ s: ['a', 'a'], a: 1 }), 'uninterpretable'],
+    ['a retained score above 1', stored({ a: 1, h: 2 }), 'uninterpretable'],
+    ['a record that is not an object', 'a b c', 'uninterpretable'],
+    // The flat record of an earlier version: every field valid then, discarded whole now.
+    ['the earlier flat record, uncommitted', { v: 1, s: ['a', 'c'], a: 1 }, 'uninterpretable'],
+    [
+      'the earlier flat record, committed',
+      { v: 1, s: ['a', 'b'], a: 1, d: 1, h: 1 },
+      'uninterpretable',
+    ],
+    ['the earlier flat record with no selection', { v: 1, a: 2, h: 0.5 }, 'uninterpretable'],
   ];
   for (const [name, record, reason] of discarded) {
     it(`discards ${name} and starts clean`, async () => {

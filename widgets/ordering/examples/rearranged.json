@@ -30,8 +30,8 @@
     ]
   },
   "savedState": {
-    "v": 1,
-    "o": ["dns", "type", "connect", "request", "response", "render"]
+    "stateVersion": 1,
+    "payload": { "o": ["dns", "type", "connect", "request", "response", "render"] }
   },
   "expect": {
     "text": {

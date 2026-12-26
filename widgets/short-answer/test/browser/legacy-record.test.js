@@ -1,10 +1,10 @@
-// A record a learner saved before the widget core still restores. The record is built with the
-// encoder in `src/state.js` (unchanged by the core), seeded into the recording host, and the
-// visible state is read off the mounted element: what is in the field, and that nothing was
-// submitted.
+// Saved records, seeded into the recording host and read off the mounted element: what is in the
+// field, and that nothing was submitted. A record built with the encoder in `src/state.js`
+// restores. A record of the old flat shape `{v: 1, a}`, which earlier versions wrote, is not read
+// any more: it is discarded whole and the field is empty.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { encodeStateValue } from '../../src/state.js';
-import { mount, one, questionConfig, recordingHost } from './fixture.js';
+import { encodeState } from '../../src/state.js';
+import { mount, one, questionConfig, recordingHost, type } from './fixture.js';
 
 const DISCARD_EVENT = 'webnubs-state-discarded';
 
@@ -37,7 +37,7 @@ describe('records the widget has saved', () => {
     ['multi-byte text', 'température 100 °C, 水は沸騰する'],
   ]) {
     it(`restores ${name} into the field, with no event and no submission`, async () => {
-      host.stored = encodeStateValue(draft);
+      host.stored = encodeState(draft);
       const element = await mount(questionConfig());
       mounted.push(element);
       expect(fieldValue(element)).toBe(draft);
@@ -55,15 +55,15 @@ describe('records the widget has saved', () => {
   });
 
   it('discards a record of another version, and shows an empty field', async () => {
-    host.stored = { ...encodeStateValue('old words'), v: 999 };
+    host.stored = { ...encodeState('old words'), stateVersion: 999 };
     const element = await mount(questionConfig());
     mounted.push(element);
     expect(fieldValue(element)).toBe('');
-    expect(discards).toEqual(['unrecognised-version']);
+    expect(discards).toEqual(['unknown-version']);
   });
 
   it('discards a compressed record, and shows an empty field', async () => {
-    host.stored = { v: 1, a: 'x', z: 1 };
+    host.stored = { stateVersion: 1, payload: { a: 'x', z: 1 } };
     const element = await mount(questionConfig());
     mounted.push(element);
     expect(fieldValue(element)).toBe('');
@@ -71,10 +71,37 @@ describe('records the widget has saved', () => {
   });
 
   it('discards a record whose answer is not text', async () => {
-    host.stored = { v: 1, a: 42 };
+    host.stored = { stateVersion: 1, payload: { a: 42 } };
     const element = await mount(questionConfig());
     mounted.push(element);
     expect(fieldValue(element)).toBe('');
     expect(discards).toEqual(['uninterpretable']);
+  });
+});
+
+describe('records an earlier version saved', () => {
+  for (const [name, stored] of [
+    ['the old flat record', { v: 1, a: 'old words' }],
+    ['the old flat record with an empty draft', { v: 1, a: '' }],
+    ['the old flat record with the compression flag', { v: 1, a: 'eJzL', z: 1 }],
+    ['the old flat record of another version', { v: 999, a: 'old words' }],
+  ]) {
+    it(`discards ${name} as uninterpretable, and shows an empty field`, async () => {
+      host.stored = stored;
+      const element = await mount(questionConfig());
+      mounted.push(element);
+      expect(fieldValue(element)).toBe('');
+      expect(one(element, '.recorded')).toBeNull();
+      expect(host.events).toEqual([]);
+      expect(discards).toEqual(['uninterpretable']);
+    });
+  }
+
+  it('lets the learner write again after the old record is discarded, in the new shape', async () => {
+    host.stored = { v: 1, a: 'old words' };
+    const element = await mount(questionConfig());
+    mounted.push(element);
+    await type(element, 'new words');
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { a: 'new words' } });
   });
 });

@@ -63,8 +63,10 @@
     ]
   },
   "savedState": {
-    "v": 1,
-    "o": [0, 2]
+    "stateVersion": 1,
+    "payload": {
+      "o": [0, 2]
+    }
   },
   "expect": {
     "present": ["[part~=\"image\"]", "[part~=\"region\"]"],

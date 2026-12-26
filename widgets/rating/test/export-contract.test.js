@@ -69,6 +69,7 @@ const SOURCE = readFileSync(join(SRC, 'index.js'), 'utf8');
 
 /** The comment-stripped element source. EVERY source-level scan below reads this, never `SOURCE`. */
 const CODE = stripComments(SOURCE);
+const STATE_SOURCE = stripComments(readFileSync(join(SRC, 'state.js'), 'utf8'));
 
 const CATALOG = JSON.parse(readFileSync(join(SRC, 'messages/en.json'), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(resolve(HERE, '../custom-elements.json'), 'utf8'));
@@ -295,7 +296,7 @@ export function dispatchedEventNames(code) {
   // answers a discard is what makes the core report it, so declaring one is this module
   // dispatching the runtime's event. Its name is read from the runtime's one definition rather
   // than restated here.
-  if (/static state = \{[^}]*?\bread\(/.test(code)) resolved.add(STATE_DISCARDED_EVENT);
+  if (/static state = \{[^}]*?\bread[:(]/.test(code)) resolved.add(STATE_DISCARDED_EVENT);
   return [...resolved].sort();
 }
 
@@ -1088,19 +1089,21 @@ describe('the custom elements manifest agrees with the module', () => {
   });
 
   it('describes the discard event’s payload and its closed reason set', () => {
-    // A host maps a reason to operator-facing copy, so the set is part of the contract. The
-    // four are `state.js`'s `DISCARD_REASONS`, and they are named here rather than counted so
-    // a fifth has to be described rather than merely allowed.
+    // A host maps a reason to operator-facing copy, so the set is part of the contract. Two
+    // are the shared helper's (`decodeStateRecord`) and `unknown-point` is `state.js`'s own.
+    // They are named here rather than counted so a fourth has to be described rather than
+    // merely allowed, and the two names the earlier flat record used must be gone.
     const [event] = declaration.events;
     expect(event.type.text).toBe('CustomEvent<{reason: string}>');
-    for (const reason of [
-      'not-a-record',
-      'unrecognised-version',
-      'uninterpretable',
-      'unknown-point',
-    ]) {
+    for (const reason of ['unknown-version', 'uninterpretable', 'unknown-point']) {
       expect(event.description).toContain(reason);
     }
+    for (const retired of ['not-a-record', 'unrecognised-version']) {
+      expect(event.description).not.toContain(retired);
+    }
+    // Every reason `state.js` itself names is described.
+    const own = [...STATE_SOURCE.matchAll(/reason: '([a-z-]+)'/g)].map((match) => match[1]);
+    expect(own).toEqual(['unknown-point']);
   });
 
   it('describes no method, because the module defines none', () => {

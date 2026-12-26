@@ -101,6 +101,31 @@ const SCORE_CODE = stripComments(SCORE_SOURCE);
 /** The comment-stripped state codec, on the same terms. */
 const STATE_CODE = stripComments(STATE_SOURCE);
 
+/**
+ * The shared record decoder, comment-stripped: `decodeStateRecord`'s own body, which is where
+ * the envelope's two discard reasons are written.
+ */
+const RECORD_DECODER_CODE = (() => {
+  const code = stripComments(
+    readFileSync(join(SRC, '../../../packages/widget-base/src/state.js'), 'utf8'),
+  );
+  const start = code.indexOf('export function decodeStateRecord');
+  const end = code.indexOf('export function', start + 1);
+  return start === -1 ? '' : code.slice(start, end === -1 ? undefined : end);
+})();
+
+/**
+ * Every discard reason a piece of source can give: its `reason: '…'` literals, sorted.
+ *
+ * @param {string} code Comment-stripped source.
+ * @returns {string[]}
+ */
+function reasonLiterals(code) {
+  return [
+    ...new Set([...code.matchAll(/\breason:\s*'([\w-]+)'/g)].map((match) => match[1])),
+  ].sort();
+}
+
 const CATALOG = JSON.parse(readFileSync(join(SRC, 'messages/en.json'), 'utf8'));
 const MANIFEST = JSON.parse(readFileSync(resolve(HERE, '../custom-elements.json'), 'utf8'));
 
@@ -173,7 +198,6 @@ describe('export contract — the exports MODULE-011 and CHANNEL-007 require', (
       'scoreArrangement',
       'SCORE_TOLERANCE',
       'encodeState',
-      'encodeStateValue',
       'decodeState',
       'STATE_VERSION',
       'attachReorderKeys',
@@ -459,8 +483,10 @@ export function dragMechanisms(code) {
  *                            writes when they reimplement the count without naming it.
  *   `max-inversion-formula`— `n * (n - 1) / 2`, the denominator. It has no other use in a widget
  *                            that renders a list.
- *   `state-record-codec`   — `JSON.parse` or `JSON.stringify`, or the record's own two literal
- *                            keys. `./state.js` returns `{v, o}` and the HOST performs the only
+ *   `state-record-codec`   — `JSON.parse` or `JSON.stringify`, the shared envelope helpers
+ *                            called by name, or the record's own literal keys (`stateVersion`,
+ *                            `payload`, and the payload's `o`). `./state.js` returns
+ *                            `{stateVersion, payload: {o}}` and the HOST performs the only
  *                            encoding on the write path; an element that stringified first would
  *                            produce a record every participant measured differently.
  *
@@ -481,7 +507,9 @@ export function duplicatedArithmetic(code) {
   if (/\*\s*\(\s*[\w.]+\s*-\s*1\s*\)\s*\)?\s*\/\s*2/.test(code))
     found.push('max-inversion-formula');
   if (/JSON\s*\.\s*(parse|stringify)\s*\(/.test(code)) found.push('state-record-codec');
-  if (/\{\s*v\s*:[^}]*\bo\s*:/.test(code)) found.push('state-record-codec');
+  if (/\b(?:encode|decode)StateRecord\b/.test(code)) found.push('state-record-codec');
+  if (/\b(?:stateVersion|payload)\s*:/.test(code)) found.push('state-record-codec');
+  if (/\{\s*o\s*:/.test(code)) found.push('state-record-codec');
   return [...new Set(found)];
 }
 
@@ -811,12 +839,16 @@ describe('SCAN B — the score and state arithmetic is not duplicated into the e
   });
 
   it('neither encodes nor decodes a state record in the element', () => {
-    // The element calls `encodeStateValue` and hands the RESULT to `writeState`; the host
-    // performs the only encoding on the path. An element that stringified first would produce a
-    // record every participant measured differently, and none of them measured what was stored.
-    expect(CODE).toContain('encodeStateValue(');
-    expect(CODE).toContain('decodeState(');
+    // The element's `static state` hands the codec's own results to the core: `encodeState` on
+    // the way out, `decodeState` against the configured items on the way in. The host performs
+    // the only encoding on the path.
+    expect(CODE).toContain('write: (order) => encodeState(order)');
+    expect(CODE).toContain('return decodeState(value, targetOrder(config));');
     expect(duplicatedArithmetic(CODE)).not.toContain('state-record-codec');
+    // And the codec is the shared envelope's, not a second hand-written one.
+    expect(STATE_CODE).toContain('encodeStateRecord(STATE_VERSION,');
+    expect(STATE_CODE).toContain('decodeStateRecord(value, STATE_VERSION,');
+    expect(STATE_CODE).not.toMatch(/JSON\s*\.\s*(parse|stringify)/);
   });
 
   it('finds the arithmetic where it belongs, so its absence above is a location and not a gap', () => {
@@ -882,9 +914,9 @@ describe('no label reaches a markup sink — the structural half', () => {
     // configuration, the two uses in the `source` line (`typeof prompt`, `? prompt`), the
     // template's `class="prompt"` and `part="prompt"`, and the `this.memo('prompt', ...)` key.
     expect(CODE.match(/\bprompt\b/g)).toHaveLength(7);
-    // `value` appears exactly 3 times, all in the stored-record reader: `read(value, config)`,
-    // `decodeState(value,` and `result.value`. A fourth is a new parameter that could carry text.
-    expect(CODE.match(/\bvalue\b/g)).toHaveLength(3);
+    // `value` appears exactly 2 times, both in the stored-record reader: `read(value, config)`
+    // and `decodeState(value,`. A third is a new parameter that could carry text.
+    expect(CODE.match(/\bvalue\b/g)).toHaveLength(2);
     // The sink cannot be aliased: it is imported by this exact line and never renamed.
     expect(CODE.match(/^import .*@webnubs\/markdown-dom.*$/gm)).toEqual([
       "import { block, httpsOnly } from '@webnubs/markdown-dom';",
@@ -1094,7 +1126,14 @@ describe('those scans report a violation when there is one — proven, not assum
     expect(duplicatedArithmetic('const record = JSON.parse(stored);')).toEqual([
       'state-record-codec',
     ]);
-    expect(duplicatedArithmetic('const r = { v: 1, o: [...order] };')).toEqual([
+    expect(duplicatedArithmetic('const r = { stateVersion: 1, payload };')).toEqual([
+      'state-record-codec',
+    ]);
+    expect(duplicatedArithmetic('const p = { o: [...order] };')).toEqual(['state-record-codec']);
+    expect(duplicatedArithmetic('const r = encodeStateRecord(1, order);')).toEqual([
+      'state-record-codec',
+    ]);
+    expect(duplicatedArithmetic('decodeStateRecord(value, 1, read);')).toEqual([
       'state-record-codec',
     ]);
   });
@@ -1126,11 +1165,13 @@ describe('those scans report a violation when there is one — proven, not assum
 
   it('SCAN B: injects a second copy of the RECORD into the REAL element and reports it', () => {
     // The other half, and the one that would arrive as a convenience: an element that builds the
-    // stored shape itself so it can "just write it". `./state.js`'s own docstring carries the
-    // account of what happened the one time a widget stringified before handing over.
-    const damaged = `${CODE}\nconst record = JSON.stringify({ v: 1, o: [...this.currentOrder()] });\n`;
+    // stored shape itself so it can "just write it".
+    const damaged = `${CODE}\nconst record = JSON.stringify({ stateVersion: 1, payload: { o: [...this.currentOrder()] } });\n`;
     expect(damaged).not.toBe(CODE);
     expect(duplicatedArithmetic(damaged)).toEqual(['state-record-codec']);
+    // And without the stringify, so the literal keys alone are what is seen.
+    const literal = `${CODE}\nconst record = { stateVersion: 1, payload: { o: [...this.currentOrder()] } };\n`;
+    expect(duplicatedArithmetic(literal)).toEqual(['state-record-codec']);
   });
 
   it('SCAN B: does not report the shapes the element genuinely contains', () => {
@@ -1139,9 +1180,7 @@ describe('those scans report a violation when there is one — proven, not assum
     expect(duplicatedArithmetic('if (score === 1) judgement = "correct";')).toEqual([]);
     expect(duplicatedArithmetic('const label = this.labelFor(id);')).toEqual([]);
     expect(duplicatedArithmetic('const half = total / 2;')).toEqual([]);
-    expect(duplicatedArithmetic('const record = encodeStateValue(this.currentOrder());')).toEqual(
-      [],
-    );
+    expect(duplicatedArithmetic('const record = encodeState(this.currentOrder());')).toEqual([]);
   });
 
   it('reports an item label handed to a markup sink, in each shape it would be written', () => {
@@ -1765,13 +1804,15 @@ describe('the custom elements manifest agrees with the module', () => {
     // description is prose all the way down.
     //
     // So the subject is the ENUMERATION rather than the prose around it, and the enumeration is
-    // compared against `state.js`'s own `DISCARD_REASONS` read off the source. A seventh reason
-    // added to the codec now fails here rather than being quietly undescribed.
+    // compared against the reasons the code can give, read off the source: the `reason: '…'`
+    // literals in `state.js` (this widget's own three) and those in the shared helper's
+    // `decodeStateRecord` (the envelope's two). A sixth reason added to either now fails here
+    // rather than being quietly undescribed.
     //
-    // SIX RATHER THAN THE SIBLINGS' THREE, AND THE THREE IT ADDS ARE A PROPERTY OF WHAT IS
-    // STORED. An arrangement is a PERMUTATION, so it can fail against current content in ways a
-    // single stored identifier cannot: it can repeat an identifier, name an item the author
-    // deleted, or omit one the author added.
+    // THE THREE THIS WIDGET ADDS ARE A PROPERTY OF WHAT IS STORED. An arrangement is a
+    // PERMUTATION, so it can fail against current content in ways a single stored identifier
+    // cannot: it can repeat an identifier, name an item the author deleted, or omit one the
+    // author added.
     const [event] = declaration.events;
     expect(event.type.text).toBe('CustomEvent<{reason: string}>');
 
@@ -1785,39 +1826,28 @@ describe('the custom elements manifest agrees with the module', () => {
       .map((reason) => reason.trim())
       .sort();
 
-    const [, declared] = STATE_CODE.match(/DISCARD_REASONS = Object\.freeze\(\[([^\]]*)\]/) ?? [];
-    expect(declared, 'the codec must declare its reasons as one frozen literal').toBeTypeOf(
-      'string',
-    );
-    const codecReasons = [...declared.matchAll(/'([\w-]+)'/g)].map((match) => match[1]).sort();
+    const own = reasonLiterals(STATE_CODE);
+    const shared = reasonLiterals(RECORD_DECODER_CODE);
+    expect(own).toEqual(['duplicate-item', 'missing-item', 'unknown-item']);
+    expect(shared).toEqual(['uninterpretable', 'unknown-version']);
+    // The widget's decoder passes the helper's result through and adds only its own.
+    expect(STATE_CODE).toContain('if (result.discarded) return result;');
 
-    expect(codecReasons).toEqual(
-      [
-        'not-a-record',
-        'unrecognised-version',
-        'uninterpretable',
-        'duplicate-item',
-        'unknown-item',
-        'missing-item',
-      ].sort(),
-    );
-    expect(described).toEqual(codecReasons);
+    expect(described).toEqual([...own, ...shared].sort());
   });
 
-  it('would notice a seventh reason added to the codec and left undescribed', () => {
-    // Anti-vacuity for the pair above. Both extractors return arrays, and two extractors that
+  it('would notice a sixth reason added to the codec and left undescribed', () => {
+    // Anti-vacuity for the case above. Both extractors return arrays, and two extractors that
     // both returned nothing would agree forever. Each is damaged separately, so a failure names
     // which side stopped working.
-    const damagedCodec = STATE_CODE.replace(
-      /DISCARD_REASONS = Object\.freeze\(\[([^\]]*)\]/,
-      "DISCARD_REASONS = Object.freeze(['not-a-record', 'wrong-length']",
-    );
-    expect(damagedCodec).not.toBe(STATE_CODE);
-    const [, redeclared] = damagedCodec.match(/DISCARD_REASONS = Object\.freeze\(\[([^\]]*)\]/);
-    expect([...redeclared.matchAll(/'([\w-]+)'/g)].map((m) => m[1])).toEqual([
-      'not-a-record',
+    const damagedCodec = `${STATE_CODE}\nreturn { reason: 'wrong-length' };\n`;
+    expect(reasonLiterals(damagedCodec)).toEqual([
+      'duplicate-item',
+      'missing-item',
+      'unknown-item',
       'wrong-length',
     ]);
+    expect(reasonLiterals('const reason = 1;')).toEqual([]);
 
     const damagedManifest = 'The reasons are a closed set: a, b, c, d. And then prose.';
     expect(

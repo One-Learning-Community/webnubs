@@ -3,7 +3,7 @@
 //
 // ── THE SUBJECT IS THE ELEMENT'S USE OF THE CODEC, NOT THE CODEC ──
 //
-// `widgets/short-answer/test/state.test.js` already tests `decodeState` and `encodeStateValue`
+// `widgets/short-answer/test/state.test.js` already tests `decodeState` and `encodeState`
 // as pure functions, at every shape, with the prefix case checked against every cut of the
 // stored draft rather than only against the whole of it. Repeating that here would be a second
 // copy of an argument that is already made. What is NOT settled there is whether the ELEMENT
@@ -134,7 +134,10 @@ describe('short-answer-state-roundtrip', () => {
     // The record the SECOND element reads is the one the FIRST element's encoder wrote, taken
     // off the host that stored it — never a literal typed into this file.
     const stored = host.stored;
-    expect(stored).toEqual({ v: 1, a: 'because the air pressure is lower up there' });
+    expect(stored).toEqual({
+      stateVersion: 1,
+      payload: { a: 'because the air pressure is lower up there' },
+    });
 
     const second = track(await mount(config));
 
@@ -178,10 +181,17 @@ describe('short-answer-state-roundtrip', () => {
     mounted.pop();
 
     const stored = host.stored;
-    expect(stored).toEqual({ v: 1, a: MULTIBYTE_DRAFT });
-    // `STATE-008`/`STATE-009` in the place they actually bite: this record is roughly three
-    // times bigger in the unit the host enforces than in the unit it is forbidden to use.
-    expect(storedBytes(stored)).toBeGreaterThan(JSON.stringify(stored).length * 2);
+    expect(stored).toEqual({ stateVersion: 1, payload: { a: MULTIBYTE_DRAFT } });
+    // `STATE-008`/`STATE-009` in the place they actually bite: the draft is three times bigger
+    // in the unit the host enforces than in the unit it is forbidden to use, and the record
+    // carries every one of those bytes. Measured: 23 characters, 69 bytes; the record is 60
+    // characters and 106 bytes. (The record as a whole was more than twice its character count
+    // while the envelope was 14 ASCII bytes. At 37 it is not, so the claim is stated on the
+    // draft, exactly.)
+    const draftCharacters = MULTIBYTE_DRAFT.length;
+    expect(storedBytes(MULTIBYTE_DRAFT) - 2).toBe(draftCharacters * 3);
+    expect(storedBytes(stored)).toBe(JSON.stringify(stored).length + draftCharacters * 2);
+    expect(storedBytes(stored)).toBe(106);
 
     const second = track(await mount(config));
 
@@ -247,7 +257,7 @@ describe('short-answer-state-roundtrip', () => {
     const first = track(await mount(config));
     await type(first, 'a first attempt they thought better of');
     await type(first, '');
-    expect(host.stored).toEqual({ v: 1, a: '' });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { a: '' } });
     first.remove();
     mounted.pop();
 
@@ -278,7 +288,10 @@ describe('short-answer-state-roundtrip', () => {
     // have their sentence replaced by the one they wrote last week. That is the widget
     // overwriting the learner's work with the learner's older work.
     host.detach();
-    host = recordingHost({ stored: { v: 1, a: 'the draft from last week' }, read: 'held' });
+    host = recordingHost({
+      stored: { stateVersion: 1, payload: { a: 'the draft from last week' } },
+      read: 'held',
+    });
 
     // The read is held open by the host for as long as this test says, so the in-flight window
     // is one this test opens and closes rather than one it races.
@@ -299,7 +312,7 @@ describe('short-answer-state-roundtrip', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const stale = 'water boils at a lower temperature because the air pressure is lower';
     host.detach();
-    host = recordingHost({ stored: { v: 999, a: stale } });
+    host = recordingHost({ stored: { stateVersion: 999, payload: { a: stale } } });
 
     const element = track(await mount(questionConfig()));
 
@@ -310,7 +323,7 @@ describe('short-answer-state-roundtrip', () => {
     for (let cut = 1; cut <= stale.length; cut += 1) {
       expect(fieldValue(element), `prefix of length ${cut}`).not.toBe(stale.slice(0, cut));
     }
-    expect(discards).toEqual(['unrecognised-version']);
+    expect(discards).toEqual(['unknown-version']);
   });
 
   it('short-answer-state-roundtrip renders the question rather than a notice when a record is thrown away', async () => {
@@ -327,7 +340,7 @@ describe('short-answer-state-roundtrip', () => {
     expect(one(element, '.notice')).toBeNull();
     expect(one(element, 'input.field')).not.toBeNull();
     expect(fieldValue(element)).toBe('');
-    expect(discards).toEqual(['not-a-record']);
+    expect(discards).toEqual(['uninterpretable']);
   });
 
   it('short-answer-state-roundtrip lets the learner write again after a discard, and stores that', async () => {
@@ -336,7 +349,7 @@ describe('short-answer-state-roundtrip', () => {
     // learner at the first keystroke.
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     host.detach();
-    host = recordingHost({ stored: { v: 1, a: 42 } });
+    host = recordingHost({ stored: { stateVersion: 1, payload: { a: 42 } } });
 
     const element = track(await mount(questionConfig()));
     expect(fieldValue(element)).toBe('');
@@ -345,6 +358,6 @@ describe('short-answer-state-roundtrip', () => {
     await type(element, 'a fresh answer');
 
     expect(fieldValue(element)).toBe('a fresh answer');
-    expect(host.stored).toEqual({ v: 1, a: 'a fresh answer' });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { a: 'a fresh answer' } });
   });
 });

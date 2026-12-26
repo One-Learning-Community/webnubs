@@ -37,7 +37,7 @@ import {
 import { readOwn } from '@webnubs/widget-base/state';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import en from './messages/en.json' with { type: 'json' };
-import { decodeState, encodeState, progressOf, quarterOf } from './state.js';
+import { audioState, progressOf, quarterOf } from './state.js';
 import STYLES from './styles.css?inline';
 
 const styles = unsafeCSS(STYLES);
@@ -82,16 +82,11 @@ export class WidgetClass extends WebNubsElement {
   static catalogPrefix = 'audio.';
   static unconfigured = 'blank';
   static extraChecks = checks;
-  // The record is `{v: 1, p: <seconds>, c?: 1, t?: <seconds>, l?: <seconds>}`; `state.js` says why.
+  // The record is `{stateVersion: 1, payload: {p, c?, t?, l?}}`; `state.js` says what each is.
   static state = {
+    ...audioState,
     // A record that arrives after the learner pressed play is added to what they have done since.
     restoreAfterAction: true,
-    write: ({ furthest, completed, spent, played }) =>
-      encodeState(furthest, completed, spent, played),
-    read(value) {
-      const { discarded, ...model } = decodeState(value);
-      return discarded ? { discarded, ...model } : { discarded, model };
-    },
   };
   // The play button; when the recording cannot be played, the one control left.
   static focusTarget = (/** @type {ShadowRoot} */ root) =>

@@ -156,7 +156,7 @@ import { WebNubsElement } from '@webnubs/widget-base/lit';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import en from './messages/en.json' with { type: 'json' };
-import { decodeState, encodeStateValue } from './state.js';
+import { decodeState, encodeState } from './state.js';
 import STYLES from './styles.css?inline';
 
 const styles = unsafeCSS(STYLES);
@@ -254,12 +254,12 @@ export class WidgetClass extends WebNubsElement {
       ? []
       : [{ pointer: '/prompt', key: 'check.invalid' }];
   };
-  // The record is `{v: 1, a: <draft>}`, kept as it was saved. Its decoder needs no configuration.
+  // The record is `{stateVersion: 1, payload: {a: <draft>}}`. The widget keeps both directions
+  // because its decoder has a discard reason of its own, `compressed`.
   static state = {
-    write: (draft) => encodeStateValue(draft),
-    read(value) {
-      const result = decodeState(value);
-      return result.discarded ? result : { discarded: false, model: result.value };
+    write: (draft) => encodeState(draft),
+    read(stored) {
+      return decodeState(stored);
     },
   };
   static focusTarget = (root) => root.querySelector('input.field');

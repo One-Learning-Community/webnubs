@@ -670,7 +670,7 @@ describe('the plumbing the widget core replaced is gone, not merely unused', () 
   it('reaches every capability through the base, at a real call site', () => {
     // A declared `state.read` is what makes the core read the stored record; `this.save()`
     // writes it, `this.record(` sends telemetry and `this.announce(` speaks.
-    expect(CODE).toMatch(/static state = \{[^}]*?\bread\(/);
+    expect(CODE).toMatch(/static state = \{[^}]*?\bread: \(value, config\) => decodeState\(/);
     expect(CODE).toContain('this.save({ attempt: this.attempt })');
     expect(CODE).toMatch(/this\.record\('/);
     expect(CODE).toMatch(/this\.announce\(/);
@@ -749,10 +749,8 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
   ];
 
   const LEARNER_LINES = [
-    'write: (model, config) => encodeStateValue(model, policyOf(config)),',
-    'read(value, config) {',
-    'const result = decodeState(value, optionsOf(config));',
-    ': { discarded: false, model: result.model };',
+    'write: (model, config) => encodeState(model, policyOf(config)),',
+    'read: (value, config) => decodeState(value, optionsOf(config)),',
     'selection: { state: true },',
     'attempt: { state: true },',
     'attemptScore: { state: true },',
@@ -806,9 +804,8 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     "const authored = readOwn(config, 'options');",
     'function policyOf(config) {',
     "const policy = readOwn(config, 'scorePolicy');",
-    'write: (model, config) => encodeStateValue(model, policyOf(config)),',
-    'read(value, config) {',
-    'const result = decodeState(value, optionsOf(config));',
+    'write: (model, config) => encodeState(model, policyOf(config)),',
+    'read: (value, config) => decodeState(value, optionsOf(config)),',
     'return optionsOf(this.config);',
     "return readOwn(this.config, 'multipleAnswer') === true;",
     'return policyOf(this.config);',
@@ -950,7 +947,7 @@ describe('no learner-chosen text reaches a markup sink — the closed set', () =
     // memo input and the `inline` argument (2), the `option-label` class (1), and the two
     // `check.label` and `retry.label` catalog keys (2).
     expect_('label tokens', count(code, /\blabel\b/g) === 10);
-    // `value` appears only in the stored-record reader: `read(value, config)` and
+    // `value` appears only in the stored-record reader: `read: (value, config)` and
     // `decodeState(value,`. A third is a new parameter that could carry text.
     expect_('value tokens', count(code, /\bvalue\b/g) === 2);
     // The band and feedback names, counted for the same reason: `band` 7, `bands` 8, `authored` 7,

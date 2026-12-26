@@ -88,8 +88,10 @@ What to know before building a report on them:
 
 ## Saved state
 
-`{ "v": 1, "p": 42 }`, plus `"c": 1` once finished, plus `"t"` and `"l"`, the two counts above in
-whole seconds, once there is any. `p` is the furthest second reached. A returning
+`{ "stateVersion": 1, "payload": { "p": 42 } }`. The payload gains `"c": 1` once finished, and
+`"t"` and `"l"`, the two counts above in whole seconds, once there is any. `p` is the furthest
+second reached. A record of any other shape, one saved by an earlier version of this widget
+included, is discarded and the learner starts fresh. A returning
 learner picks up there; a learner who finished starts from the beginning and nothing more is
 reported. The length is not stored, so a replaced, shorter file only moves the pick-up point to
 its end, less a second. It is saved at each quarter, on pause, at the end, and when the widget

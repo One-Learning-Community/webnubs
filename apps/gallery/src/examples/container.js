@@ -51,7 +51,7 @@ export default {
       config: steps,
       // The container keeps no state of its own and always opens on its first step, so the
       // answered step goes first to be seen on load.
-      children: children({ v: 1, s: ['ip'], a: 1, d: 1, h: 1 }),
+      children: children({ stateVersion: 1, payload: { s: ['ip'], a: 1, d: 1, h: 1 } }),
       expect: {
         text: { '[part~="verdict"]': 'Passed' },
         present: ['[part~="step-heading"]', '[part~="verdict"]'],

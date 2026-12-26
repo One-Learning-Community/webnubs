@@ -406,7 +406,7 @@ describe('short-answer-focus-and-markdown', () => {
     expect(element.shadowRoot.activeElement).toBe(field);
     expect(field.value).toBe('abc');
     expect(one(element, 'input.field')).toBe(field);
-    expect(host.stored).toEqual({ v: 1, a: 'abc' });
+    expect(host.stored).toEqual({ stateVersion: 1, payload: { a: 'abc' } });
   });
 
   it('short-answer-focus: the protocol focus() lands on the answer field', async () => {

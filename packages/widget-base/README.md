@@ -134,10 +134,18 @@ const core = createWidgetCore(element, definition, adapter);
 What it does without being asked: connects to the host and refuses an incompatible one; asks the
 widget's own rules about each config object once; reads the saved record when the host and a
 valid config exist, ignores it if the learner has already acted, reports a discarded record
-(`webnubs-state-discarded` and a console line); bounds every read and write by the class's
+(`webnubs-state-discarded` and a console line); holds a save made before that first read has
+answered and sends it, once, when it does, so a quick learner cannot write over a record the
+widget has not seen; bounds every read and write by the class's
 `stateDeadlineMs`; renews the call lifetime on reconnect and aborts it on disconnect; applies a
 pending focus after render; draws the host-absent notice. A definition with no `state` reads and
 writes nothing, and one with no `empty` or `extraChecks` accepts any config.
+
+A widget whose record is a running count (time spent, say) sets `restoreAfterAction: true` on its
+`state`. A record that arrives after the learner acted is then still handed to `restore`, which
+adds it to what the widget has, and the held save carries the sum. If such a widget leaves the
+page before the read answers, the held save is not sent: it would be only what was done since the
+page opened, written over everything before.
 
 The core defines no property on the element, so an adapter keeps it in a private field.
 

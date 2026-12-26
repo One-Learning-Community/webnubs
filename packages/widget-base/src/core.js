@@ -96,6 +96,9 @@ const FALLBACK = Object.freeze({
  * @property {(model: unknown) => unknown} encode The payload for a model.
  * @property {(payload: object) => unknown} decode The model for a payload, or `undefined` when it
  *   cannot be read.
+ * @property {boolean} [restoreAfterAction] True for a widget whose record is a running count: a
+ *   record that arrives after the learner acted is still handed to `restore`, which adds it to
+ *   what the widget has. Without it, a late record is dropped and the learner's newer work stands.
  */
 
 /**
@@ -108,6 +111,7 @@ const FALLBACK = Object.freeze({
  * @property {(value: unknown, config: unknown) => ({discarded: false, model: unknown} | {discarded: true, reason: string})} read
  *   The model for a stored value, read against the current config, or the reason it was
  *   discarded. A read that throws is a discard as `uninterpretable`.
+ * @property {boolean} [restoreAfterAction] As for an envelope state.
  */
 
 /** What a widget may show before a host sets a config. */
@@ -296,6 +300,10 @@ export function createWidgetCore(element, definition, adapter) {
 
   // A record is read only against a config the activity is drawn from: present, with something
   // to do, and valid. Reading earlier would judge it against content that is not there.
+  // A widget whose record is a running count takes a record that arrives after the learner acted
+  // and adds it to its own, where any other widget's newer work stands instead.
+  const addsLate = /** @type {any} */ (definition.state)?.restoreAfterAction === true;
+
   const restore =
     codec === null
       ? null
@@ -315,10 +323,11 @@ export function createWidgetCore(element, definition, adapter) {
               );
               return;
             }
-            if (learnerActed) return;
+            if (learnerActed && !addsLate) return;
             adapter.restore(decoded.model);
             adapter.requestRender();
           },
+          settled: () => release(),
         });
 
   /** The write in flight, and the one save waiting behind it. See `save`. */
@@ -373,6 +382,45 @@ export function createWidgetCore(element, definition, adapter) {
     learnerActed = true;
   }
 
+  /**
+   * Send a save: now, or behind the write in flight.
+   *
+   * ONE WRITE AT A TIME. Two writes sent together can reach a host in either order, and the
+   * earlier state would then overwrite the later one. So a save made while a write is in flight
+   * waits for it, and every save made during that wait is the same one write: it encodes the
+   * state as it is when it is sent, which is the newest.
+   *
+   * @param {Record<string, string | number>} [values]
+   */
+  function send(values) {
+    if (writing === null) return write(values);
+    // The queued write carries the newest state, so it carries the newest caller's values too:
+    // a failure is then reported against what was actually being saved.
+    queuedValues = values;
+    queued ??= writing.then(() => {
+      queued = null;
+      // Sent already, if the widget left the page while this waited.
+      const sent = flushed;
+      flushed = null;
+      return sent ?? write(queuedValues);
+    });
+    return queued;
+  }
+
+  /** A save held until the first read answers, the promise its callers hold, and its values. */
+  let held = /** @type {Promise<any> | null} */ (null);
+  let answerHeld = /** @type {((answer: any) => void) | null} */ (null);
+  let heldValues = /** @type {Record<string, string | number> | undefined} */ (undefined);
+
+  /** Send the held save, or answer it with `instead` and send nothing. */
+  function release(instead) {
+    if (answerHeld === null) return;
+    const answer = answerHeld;
+    held = null;
+    answerHeld = null;
+    answer(instead ?? send(heldValues));
+  }
+
   const core = {
     connected() {
       // A reconnect: disconnection aborted the lifetime every call runs under (LIFECYCLE-014),
@@ -403,6 +451,11 @@ export function createWidgetCore(element, definition, adapter) {
       // It goes now, behind the write still in flight: a small chance the two land out of order
       // is better than the certainty of losing the newest state.
       if (queued !== null && flushed === null) flushed = write(queuedValues);
+      // A save still held for the first read cannot wait for it: the read ends with the
+      // connection. A widget whose work replaces the record sends it now. One that adds a late
+      // record to its own has only what was done since the page opened, and writing that would
+      // put it over everything it had before, so it writes nothing.
+      release(addsLate ? { ok: false, code: 'aborted' } : undefined);
       lifetime.abort();
       connection?.close?.();
     },
@@ -489,22 +542,17 @@ export function createWidgetCore(element, definition, adapter) {
       if (codec === null || services() === undefined) {
         return Promise.resolve({ ok: false, code: 'unavailable' });
       }
-      // ONE WRITE AT A TIME. Two writes sent together can reach a host in either order, and the
-      // earlier state would then overwrite the later one. So a save made while a write is in
-      // flight waits for it, and every save made during that wait is the same one write: it
-      // encodes the state as it is when it is sent, which is the newest.
-      if (writing === null) return write(values);
-      // The queued write carries the newest state, so it carries the newest caller's values too:
-      // a failure is then reported against what was actually being saved.
-      queuedValues = values;
-      queued ??= writing.then(() => {
-        queued = null;
-        // Sent already, if the widget left the page while this waited.
-        const sent = flushed;
-        flushed = null;
-        return sent ?? write(queuedValues);
-      });
-      return queued;
+      // NOT BEFORE THE FIRST READ HAS ANSWERED. A save written while the host is still fetching
+      // what the learner had would replace that record before the widget ever saw it. It is held,
+      // every save made meanwhile is the same one write, and it goes when the read answers.
+      if (restore?.reading === true) {
+        heldValues = values;
+        held ??= new Promise((resolve) => {
+          answerHeld = resolve;
+        });
+        return held;
+      }
+      return send(values);
     },
 
     beginAttempt() {
@@ -523,6 +571,7 @@ export function createWidgetCore(element, definition, adapter) {
      */
     reset() {
       restore?.reset();
+      release();
       learnerActed = false;
       attempt.attemptUnderway = false;
       pendingFocus = null;

@@ -288,20 +288,24 @@ export function beginAttempt(target, services, logPrefix) {
  *   (LIFECYCLE-019).
  * - `reset()` starts over for a new activity: the next request reads, and a read issued before
  *   the reset lands nowhere.
+ * - `reading` is true from a read being sent until it answers. `settled()`, when given, is called
+ *   once a read has answered and any found value has been applied; not for an aborted read.
  *
  * @param {{services?: object, stateScope: {contentInstanceId: string, widgetId: string}, calls: AbortController, isConnected: boolean}} element
- * @param {{ready: () => boolean, apply: (value: unknown) => void}} hooks
- * @returns {{request: () => void, reset: () => void, hostConnected: () => void, hostUpdated: () => void}}
+ * @param {{ready: () => boolean, apply: (value: unknown) => void, settled?: () => void}} hooks
+ * @returns {{request: () => void, reset: () => void, reading: boolean, hostConnected: () => void, hostUpdated: () => void}}
  */
-export function createRestore(element, { ready, apply }) {
+export function createRestore(element, { ready, apply, settled }) {
   let started = false;
   let generation = 0;
+  let reading = false;
 
   function request() {
     // A dead lifetime answers `aborted` at once, and re-reading on that would never yield. It
     // waits for the lifetime the next connection brings.
     if (started || element.calls.signal.aborted || !ready()) return;
     started = true;
+    reading = true;
     const issued = generation;
     const owner = /** @type {{stateDeadlineMs?: number}} */ (element.constructor);
     void readStateBounded(
@@ -313,11 +317,13 @@ export function createRestore(element, { ready, apply }) {
       if (issued !== generation) return;
       if (answer.ok !== true && answer.code === 'aborted') {
         started = false;
+        reading = false;
         if (element.isConnected) request();
         return;
       }
-      if (answer.ok !== true || answer.found !== true) return;
-      apply(answer.value);
+      if (answer.ok === true && answer.found === true) apply(answer.value);
+      reading = false;
+      settled?.();
     });
   }
 
@@ -325,7 +331,12 @@ export function createRestore(element, { ready, apply }) {
     request,
     reset() {
       started = false;
+      reading = false;
       generation += 1;
+    },
+    /** Whether a read has been sent and has not answered. */
+    get reading() {
+      return reading;
     },
     hostConnected: request,
     hostUpdated: request,

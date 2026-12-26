@@ -78,7 +78,7 @@ export const clock = { at: 0 };
 /**
  * A host that records announcements, events and state writes.
  *
- * @param {{stored?: unknown}} [options]
+ * @param {{stored?: unknown, gate?: Promise<unknown>}} [options] `gate` holds the state read.
  */
 export function recordingHost(options = {}) {
   const host = {
@@ -90,6 +90,7 @@ export function recordingHost(options = {}) {
   };
   const services = {
     async readState() {
+      if (options.gate !== undefined) await options.gate;
       if (host.stored === undefined) return { ok: true, found: false };
       return { ok: true, found: true, value: host.stored };
     },
@@ -168,7 +169,7 @@ export function withTimes(timed, config = CONFIG) {
 /**
  * Mount one video with two slotted children, and its fake player.
  *
- * @param {{config?: unknown, slots?: unknown, slotAvailability?: unknown, stored?: unknown}} [pushed]
+ * @param {{config?: unknown, slots?: unknown, slotAvailability?: unknown, stored?: unknown, gate?: Promise<unknown>}} [pushed]
  */
 export async function mountVideo(pushed = {}) {
   /** @type {{player: FakePlayer | null}} */
@@ -192,7 +193,7 @@ export async function mountVideo(pushed = {}) {
   const tag = `test-video-${defined}`;
   customElements.define(tag, TestVideo);
 
-  const host = recordingHost({ stored: pushed.stored });
+  const host = recordingHost({ stored: pushed.stored, gate: pushed.gate });
   const element = /** @type {any} */ (document.createElement(tag));
   // A slot list written with times is split into pushed slots and settings (`withTimes`), so the
   // tests read as they did when a slot carried its own time.

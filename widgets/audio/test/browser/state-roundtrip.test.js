@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   clip,
+  hear,
   listenTo,
   mount,
   one,
@@ -110,6 +111,30 @@ describe('saved state', () => {
     await settle(element);
     expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([['seek', 20]]);
     expect(one(element, '.time').textContent.trim()).toBe('0:20 of 1:00');
+  });
+
+  it('keeps what a returning learner had when they play and pause before the host has answered', async () => {
+    host.detach();
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    host = recordingHost({ stored: { v: 1, p: 40, t: 300, l: 280 }, gate });
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await play(element);
+    await hear(element, 0, 2);
+    one(element, 'button.play').click();
+    element.player.state('paused');
+    await settle(element);
+    // Nothing is written over a record the widget has not seen yet.
+    expect(host.writes).toEqual([]);
+
+    release();
+    await settle(element);
+    expect(host.writes).toEqual([{ v: 1, p: 40, t: 302, l: 282 }]);
+    // Nothing moved under the learner.
+    expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([]);
   });
 
   it('starts a finished recording from the beginning, and reports nothing more', async () => {

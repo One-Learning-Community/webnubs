@@ -84,6 +84,8 @@ export class WidgetClass extends WebNubsElement {
   static extraChecks = checks;
   // The record is `{v: 1, p: <seconds>, c?: 1, t?: <seconds>, l?: <seconds>}`; `state.js` says why.
   static state = {
+    // A record that arrives after the learner pressed play is added to what they have done since.
+    restoreAfterAction: true,
     write: ({ furthest, completed, spent, played }) =>
       encodeState(furthest, completed, spent, played),
     read(value) {
@@ -139,6 +141,10 @@ export class WidgetClass extends WebNubsElement {
   #movedWhileStopped = false;
   /** The two counts of time: the clock while playing, and the recording gone by. */
   #meter = this.#newMeter();
+  /** Whether the learner has pressed play or moved the slider since the page opened. */
+  #acted = false;
+  /** Whether the meter is counting: the player said it is playing and has not said otherwise. */
+  #listening = false;
   /** The clock count at the last save, in whole seconds: a second listen is worth saving. */
   #savedSpent = 0;
 
@@ -249,6 +255,10 @@ export class WidgetClass extends WebNubsElement {
    * @param {{furthest: number, completed: boolean, spent: number, played: number}} model
    */
   restoreState({ furthest, completed, spent, played }) {
+    if (this.#acted) {
+      this.#addRestored({ furthest, completed, spent, played });
+      return;
+    }
     this.#meter = this.#newMeter({ spent, played });
     this.#meter.rate(this.rate);
     this.#savedSpent = this.#meter.report().secondsSpent;
@@ -263,6 +273,29 @@ export class WidgetClass extends WebNubsElement {
     if (furthest > 0 || completed) this.resumeAttempt();
     this.#count();
     this.#resume();
+  }
+
+  /**
+   * The record arrived after the learner pressed play or moved the slider. It is added to what
+   * they have done since, and nothing moves under them: no seek, and the position stays theirs.
+   *
+   * @param {{furthest: number, completed: boolean, spent: number, played: number}} had
+   */
+  #addRestored({ furthest, completed, spent, played }) {
+    const listening = this.#listening;
+    this.#meter.stop();
+    this.#meter = this.#newMeter({
+      spent: spent + this.#meter.spent,
+      played: played + this.#meter.played,
+    });
+    this.#meter.rate(this.rate);
+    if (listening) this.#meter.start(this.current);
+    this.#furthest = Math.max(this.#furthest, furthest);
+    this.#completed ||= completed;
+    if (this.#completed) this.#reported = 1;
+    this.#restored = furthest;
+    this.#counted = false;
+    this.#count();
   }
 
   /** Seek to where a returning learner got to, once, as soon as the player can. */
@@ -315,10 +348,12 @@ export class WidgetClass extends WebNubsElement {
     if (state === 'playing') {
       this.playing = true;
       this.#movedWhileStopped = false;
+      this.#listening = true;
       this.#meter.start(this.current);
       return;
     }
     // Waiting for more of the file is not listening: the clock stops until it plays again.
+    this.#listening = false;
     this.#meter.stop();
     if (state === 'buffering') return;
     this.playing = false;
@@ -367,6 +402,7 @@ export class WidgetClass extends WebNubsElement {
   // ── What the learner does ──────────────────────────────────────────────────────────────
 
   #play() {
+    this.#acted = true;
     this.noteAction();
     this.beginAttempt();
     this.#resumeTo = 0;
@@ -379,6 +415,7 @@ export class WidgetClass extends WebNubsElement {
 
   /** @param {number} seconds */
   #seek(seconds) {
+    this.#acted = true;
     this.noteAction();
     this.#resumeTo = 0;
     if (!this.playing) this.#movedWhileStopped = true;

@@ -81,6 +81,8 @@ const isCount = (/** @type {unknown} */ value) => Number.isInteger(value) && Num
  */
 const videoState = Object.freeze({
   version: 1,
+  // A record that arrives after the learner pressed play is added to what they watched since.
+  restoreAfterAction: true,
   /** @param {{reported: number, spent: number, played: number}} model */
   encode: ({ reported, spent, played }) => ({
     q: reported,
@@ -275,10 +277,8 @@ export class WidgetClass extends WebNubsElement {
   }
 
   /**
-   * What a returning learner had is added to anything watched before the answer came, unless the
-   * widget saved first (a pause, a quarter passed): the base class then takes the learner to have
-   * moved on and drops the answer, as it does for every widget. Nothing is reported for what was
-   * restored: each quarter was reported when it was passed.
+   * What a returning learner had is added to anything watched before the answer came. Nothing is
+   * reported for what was restored: each quarter was reported when it was passed.
    *
    * @param {{reported: number, spent: number, played: number}} model
    */

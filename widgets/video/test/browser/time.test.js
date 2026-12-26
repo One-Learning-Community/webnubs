@@ -166,6 +166,26 @@ describe('time spent on the video', () => {
     expect(video.host.events).toEqual([]);
   });
 
+  it('keeps what a returning learner had when they pause before the host has answered', async () => {
+    let open = () => {};
+    const gate = new Promise((resolve) => {
+      open = resolve;
+    });
+    await playing({
+      slots: [],
+      gate,
+      stored: { stateVersion: 1, payload: { q: 4, t: 3000, l: 2900 } },
+    });
+    await watch(video, 0, 2);
+    video.root.querySelector('button.play').click();
+    await settle(video.element);
+    expect(video.host.writes).toEqual([]);
+
+    open();
+    await settle(video.element);
+    expect(video.host.writes).toEqual([{ stateVersion: 1, payload: { q: 4, t: 3002, l: 2902 } }]);
+  });
+
   it('discards a saved record it cannot read, and counts from nothing', async () => {
     await playing({ slots: [], stored: { stateVersion: 1, payload: { q: 9, t: -1, l: 0 } } });
     await watch(video, 0, 93);

@@ -185,7 +185,8 @@ export class WebNubsElement extends LitElement {
   }
 
   /**
-   * Apply a restored model. Called at most once per read, and never after the learner acted.
+   * Apply a restored model. Called at most once per read, and never after the learner acted,
+   * unless the state declares `restoreAfterAction`.
    *
    * @param {unknown} model
    */

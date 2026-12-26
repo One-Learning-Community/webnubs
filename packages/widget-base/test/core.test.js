@@ -27,6 +27,7 @@ function attachHost(element, options = {}) {
   const services = {
     readState(scope) {
       host.reads.push(scope);
+      if (typeof options.read === 'function') return options.read();
       return Promise.resolve(
         options.stored === undefined
           ? { ok: true, found: false }
@@ -127,6 +128,15 @@ async function started(inputs, def = definition(), hostOptions, root) {
   core.rendered();
   await turns();
   return { element, host, adapter, core };
+}
+
+/** A state read that answers when the test says. */
+function slowRead() {
+  let answer = () => {};
+  const answered = new Promise((resolve) => {
+    answer = resolve;
+  });
+  return { read: () => answered, answer };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -549,6 +559,78 @@ describe('saved state', () => {
     await leaving;
     await turns();
     expect(host.writes).toHaveLength(2);
+  });
+
+  it('holds a save made before the first read has answered, then sends the newest state once', async () => {
+    // A returning learner acts before the host has said what they had. Written at once, that
+    // save would replace the record the read is about to bring back.
+    const slow = slowRead();
+    const { adapter, core, host } = await started({}, definition(), { read: slow.read });
+
+    adapter.model = { count: 1 };
+    core.save();
+    adapter.model = { count: 2 };
+    const held = core.save();
+    await turns();
+    expect(host.writes).toEqual([]);
+
+    slow.answer({ ok: true, found: true, value: STORED });
+    expect(await held).toEqual({ ok: true });
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 2 }]);
+    // The learner had acted: what was stored is not put over their work.
+    expect(adapter.restored).toEqual([]);
+  });
+
+  it('sends a held save when the first read finds nothing, or fails', async () => {
+    for (const answer of [
+      { ok: true, found: false },
+      { ok: false, code: 'unknown' },
+    ]) {
+      const slow = slowRead();
+      const { adapter, core, host } = await started({}, definition(), { read: slow.read });
+      adapter.model = { count: 7 };
+      const held = core.save();
+      slow.answer(answer);
+      await held;
+      expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 7 }]);
+    }
+  });
+
+  it('a widget that adds a late record to its own gets it, and the held save carries both', async () => {
+    const slow = slowRead();
+    const adding = definition({ state: { ...counterState, restoreAfterAction: true } });
+    const { adapter, core, host } = await started({}, adding, { read: slow.read });
+    adapter.restore = (model) => {
+      adapter.model = { count: adapter.model.count + model.count };
+    };
+
+    adapter.model = { count: 2 };
+    const held = core.save();
+    slow.answer({ ok: true, found: true, value: STORED });
+    await held;
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 5 }]);
+  });
+
+  it('a held save goes out when the widget leaves the page before the read answers', async () => {
+    const slow = slowRead();
+    const { adapter, core, host } = await started({}, definition(), { read: slow.read });
+    adapter.model = { count: 4 };
+    const held = core.save();
+    core.disconnected();
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 4 }]);
+    await held;
+  });
+
+  it('a widget that adds a late record writes nothing on leaving before the read answers', async () => {
+    // Its save would be only what was done since the page opened, put over all it had before.
+    const slow = slowRead();
+    const adding = definition({ state: { ...counterState, restoreAfterAction: true } });
+    const { adapter, core, host } = await started({}, adding, { read: slow.read });
+    adapter.model = { count: 4 };
+    const held = core.save();
+    core.disconnected();
+    expect(await held).toEqual({ ok: false, code: 'aborted' });
+    expect(host.writes).toEqual([]);
   });
 
   it('a disconnection aborts a write in flight', async () => {

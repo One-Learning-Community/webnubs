@@ -441,14 +441,16 @@ a `default` (`false` counts), or, where the author has to decide and no answer i
 an `enum` of two values with no `default`. Widgets that carry migrations then need a record that
 converts the old value. No migration to run.
 
-**Upgrading to the release after 0.6.0.** Two loosenings, nothing to migrate. The install check
+**Upgrading to 0.7.0.** Two loosenings, nothing to migrate. The install check
 accepts a new field hint, `x-grout.recommended` (FORM-061), which earlier releases refuse as an
 unknown member, so a widget that uses it installs only from this release on. The runtime supplies
 three more modules, `@webnubs/widget-base/keys-multiple`, `@webnubs/widget-base/keys-reorder` and
 `@webnubs/widget-base/media`: install the new runtime (`webnubs:runtime`) before a widget that
 lists any of them as an external, or the externals check refuses the widget. In frame mode the
 frame document's policy now carries `media-src`, the same sources as `img-src`, so a recording
-plays there; the inline page already allowed media from this host.
+plays there; the inline page already allowed media from this host. The audio, flashcard,
+image hotspots and video widgets built after this release also need the new runtime
+(`@webnubs/host-runtime` 0.6.0) for what they take from `@webnubs/widget-base`.
 
 ## Learner delivery
 

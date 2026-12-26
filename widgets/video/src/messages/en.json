@@ -2,6 +2,8 @@
   "video.play": "Play",
   "video.pause": "Pause",
   "video.captions": "Captions",
+  "video.speed": "Playback speed",
+  "video.speed.option": "{rate}×",
   "video.position": "Position in video",
   "video.time": "{current} of {duration}",
   "video.intermissions": "Intermissions",

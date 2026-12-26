@@ -66,6 +66,26 @@ describe('the video element', () => {
     expect(player.calls).toContainEqual(['captions', true]);
   });
 
+  it('offers playback speeds, at normal speed, and sets the one chosen', async () => {
+    const { root, player, element } = await mount();
+    const speed = /** @type {HTMLSelectElement} */ (root.querySelector('select.rate'));
+    expect(speed.getAttribute('aria-label')).toBe('Playback speed');
+    expect(speed.value).toBe('1');
+    expect([...speed.options].map((option) => option.textContent?.trim())).toEqual([
+      '0.75×',
+      '1×',
+      '1.25×',
+      '1.5×',
+      '2×',
+    ]);
+
+    speed.value = '1.5';
+    speed.dispatchEvent(new Event('change'));
+    await settle(element);
+    expect(player.calls).toContainEqual(['rate', 1.5]);
+    expect(/** @type {HTMLSelectElement} */ (root.querySelector('select.rate')).value).toBe('1.5');
+  });
+
   it('accepts a pushed aggregate and shows no score', async () => {
     const { root, element } = await mount();
     element.aggregate = { state: 'scored', value: 0.5 };

@@ -102,6 +102,16 @@ describe('createYouTubePlayer', () => {
     player.destroy();
   });
 
+  it('sets the playback speed', () => {
+    const player = createYouTubePlayer(frame);
+    sent.length = 0;
+    player.setRate(1.5);
+    expect(sent.map((s) => s.message)).toEqual([
+      { event: 'command', func: 'setPlaybackRate', args: [1.5] },
+    ]);
+    player.destroy();
+  });
+
   it('reports ready, the time and the state from the player', () => {
     const player = createYouTubePlayer(frame);
     const ready = record(player, 'ready');

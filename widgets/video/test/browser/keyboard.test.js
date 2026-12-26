@@ -14,13 +14,14 @@ describe('the video by keyboard', () => {
 
     /** @type {HTMLButtonElement} */ (root.querySelector('button.play')).focus();
     const order = [root.activeElement?.className];
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       await userEvent.tab();
       order.push(root.activeElement?.className ?? root.activeElement?.tagName);
     }
     expect(order.map((name) => String(name).split(' ')[0])).toEqual([
       'play',
       'scrubber',
+      'rate',
       'captions',
       'intermission',
       'intermission',

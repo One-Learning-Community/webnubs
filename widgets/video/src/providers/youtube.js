@@ -172,6 +172,7 @@ export function createYouTubePlayer(frame) {
     seek: (seconds) => command('seekTo', [seconds, true]),
     /** @param {boolean} on */
     setCaptions: (on) => command(on ? 'loadModule' : 'unloadModule', ['captions']),
+    setRate: (rate) => command('setPlaybackRate', [rate]),
     destroy: () => {
       window.removeEventListener('message', onMessage);
       frame.removeEventListener('load', listen);

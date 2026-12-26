@@ -152,6 +152,10 @@
               "description": "The current time and the duration, as text."
             },
             {
+              "name": "rate",
+              "description": "The playback speed control, a native select."
+            },
+            {
               "name": "captions",
               "description": "Captions on or off, with aria-pressed. On by default."
             },

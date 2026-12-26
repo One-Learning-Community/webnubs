@@ -41,6 +41,10 @@ export class FakePlayer extends EventTarget {
     this.calls.push(['captions', on]);
   }
 
+  setRate(rate) {
+    this.calls.push(['rate', rate]);
+  }
+
   destroy() {
     this.destroyed = true;
   }
@@ -160,7 +164,8 @@ export async function mountVideo(pushed = {}) {
   // A slot list written with times is split into pushed slots and settings (`withTimes`), so the
   // tests read as they did when a slot carried its own time.
   const timed =
-    Array.isArray(pushed.slots) && pushed.slots.some((slot) => slot !== null && typeof slot === 'object' && 'at' in slot)
+    Array.isArray(pushed.slots) &&
+    pushed.slots.some((slot) => slot !== null && typeof slot === 'object' && 'at' in slot)
       ? withTimes(pushed.slots, 'config' in pushed ? pushed.config : CONFIG)
       : null;
   element.config = timed ? timed.config : 'config' in pushed ? pushed.config : CONFIG;

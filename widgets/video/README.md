@@ -46,8 +46,9 @@ which slots are available, so the first locked slot is the only place it can sto
 
 ## What the learner sees and does
 
-- **The video**, with its own play/pause button, a position slider, the time, and a captions
-  toggle. YouTube's controls are hidden, because the widget can't stop a learner dragging
+- **The video**, with its own play/pause button, a position slider, the time, a playback speed
+  control and a captions toggle. The controls are the shared ones in
+  `@webnubs/widget-base/media`, which the audio widget uses too. YouTube's controls are hidden, because the widget can't stop a learner dragging
   YouTube's own slider past a locked intermission.
 - **At each intermission**, the video pauses and the nub appears in its place, under the
   intermission's label. Focus moves to that label, and the host announces "Intermission: Check-in".

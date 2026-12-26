@@ -27,11 +27,12 @@
 import { html, nothing, unsafeCSS } from 'lit';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { formatTime, mediaControls, mediaStyleSheet } from '@webnubs/widget-base/media';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 
 import en from './messages/en.json' with { type: 'json' };
 import { createYouTubePlayer, embedSrc, isVideoId } from './providers/youtube.js';
-import { clampSeek, crossed, fenceAt, formatTime, isLocked, readTimedSlots } from './timeline.js';
+import { clampSeek, crossed, fenceAt, isLocked, readTimedSlots } from './timeline.js';
 import STYLES from './styles.css?inline';
 
 const styles = unsafeCSS(STYLES);
@@ -88,14 +89,13 @@ export class WidgetClass extends WebNubsElement {
 
   static capabilities = capabilities;
 
-
   static extraChecks = videoIdChecks;
 
   static catalog = en;
 
   static catalogPrefix = 'video.';
 
-  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), mediaStyleSheet(), styles, preferenceStyleSheet()];
 
   static focusTarget = (/** @type {ShadowRoot} */ root) =>
     root.getElementById(PANEL_HEADING_ID) ?? root.querySelector('button.play');
@@ -112,6 +112,8 @@ export class WidgetClass extends WebNubsElement {
     playing: { state: true },
     open: { state: true },
     captions: { state: true },
+    rate: { state: true },
+    canRate: { state: true },
     frameFailed: { state: true },
   };
 
@@ -168,6 +170,10 @@ export class WidgetClass extends WebNubsElement {
     this.playing = false;
     this.open = /** @type {string | null} */ (null);
     this.captions = true;
+    /** The playback speed the learner chose; 1 is normal. Kept across a change of video. */
+    this.rate = 1;
+    /** Whether this player can change speed, known once there is a player. */
+    this.canRate = false;
     this.frameFailed = false;
   }
 
@@ -282,48 +288,21 @@ export class WidgetClass extends WebNubsElement {
 
   #controls() {
     const fence = this.#fence;
-    const end = this.duration ?? 0;
-    const max = Number.isFinite(fence) ? Math.min(end || fence, fence) : end;
-    const time = this.text('time', {
-      current: formatTime(this.current),
-      duration: formatTime(this.duration),
+    return mediaControls(html, {
+      text: (key, values) => this.text(key, values),
+      playing: this.playing,
+      current: this.current,
+      duration: this.duration,
+      max: fence,
+      onPlay: () => this.#play(),
+      onPause: () => this.#pause(),
+      onSeek: (seconds) => this.#seek(seconds),
+      // Only a player that can change speed gets the control.
+      rate: this.canRate
+        ? { value: this.rate, onChange: (rate) => this.#setRate(rate) }
+        : undefined,
+      captions: { on: this.captions, onToggle: () => this.#toggleCaptions() },
     });
-
-    return html`
-      <div class="controls" part="controls">
-        <button
-          type="button"
-          class="play wn-btn wn-btn--primary"
-          part="play"
-          @click=${() => (this.playing ? this.#pause() : this.#play())}
-        >
-          ${this.text(this.playing ? 'pause' : 'play')}
-        </button>
-        <input
-          class="scrubber"
-          part="scrubber"
-          type="range"
-          min="0"
-          max=${String(max)}
-          step="1"
-          .value=${String(Math.min(this.current, max))}
-          aria-label=${this.text('position')}
-          aria-valuetext=${time}
-          @input=${(/** @type {Event} */ event) =>
-            this.#seek(Number(/** @type {HTMLInputElement} */ (event.target).value))}
-        />
-        <span class="time" part="time">${time}</span>
-        <button
-          type="button"
-          class="captions wn-btn wn-btn--secondary"
-          part="captions"
-          aria-pressed=${this.captions ? 'true' : 'false'}
-          @click=${() => this.#toggleCaptions()}
-        >
-          ${this.text('captions')}
-        </button>
-      </div>
-    `;
   }
 
   /**
@@ -393,6 +372,7 @@ export class WidgetClass extends WebNubsElement {
     const player = provider.create(frame);
     this.#player = player;
     this.#playerFor = videoId;
+    this.canRate = typeof player.setRate === 'function';
 
     // The wait starts when the frame has loaded, not when it was made: on a slow connection
     // the embed alone can take longer than the wait, and a working video must not be replaced
@@ -413,6 +393,7 @@ export class WidgetClass extends WebNubsElement {
       if (this.#answerTimer !== null) clearTimeout(this.#answerTimer);
       this.#answerTimer = null;
       if (!this.captions) player.setCaptions(false);
+      if (this.rate !== 1) player.setRate?.(this.rate);
     });
     player.addEventListener('error', () => {
       this.frameFailed = true;
@@ -538,6 +519,12 @@ export class WidgetClass extends WebNubsElement {
     this.#seekTarget = { at: to, when: Date.now() };
     this.current = to;
     this.#last = to;
+  }
+
+  /** @param {number} rate */
+  #setRate(rate) {
+    this.rate = rate;
+    this.#player?.setRate?.(rate);
   }
 
   #toggleCaptions() {

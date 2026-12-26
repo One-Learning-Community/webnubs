@@ -85,8 +85,7 @@
   overflow-wrap: anywhere;
 }
 
-.panel-heading:focus-visible,
-.scrubber:focus-visible {
+.panel-heading:focus-visible {
   outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
   outline-offset: var(--wn-focus-ring-offset, 2px);
 }
@@ -103,26 +102,6 @@
   font-size: var(--wn-font-size-label, 14px);
   font-weight: var(--wn-font-weight-label, 600);
   color: var(--wn-fg-muted-strong, #424a57);
-}
-
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--wn-space-sm, 8px);
-  margin-block-start: var(--wn-space-sm, 8px);
-}
-
-.scrubber {
-  flex: 1 1 12rem;
-  min-inline-size: 8rem;
-  accent-color: var(--wn-accent, #154a9e);
-}
-
-.time {
-  font-size: var(--wn-font-size-label, 14px);
-  color: var(--wn-fg-muted-strong, #424a57);
-  font-variant-numeric: tabular-nums;
 }
 
 .intermissions {

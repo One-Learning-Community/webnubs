@@ -26,6 +26,20 @@ async function watch(page) {
   };
 }
 
+/**
+ * The violations in this page's own markup, one line each. A node inside a frame is left out:
+ * a frame's contents are the provider's (the video examples embed YouTube's player, whose own
+ * markup varies from load to load, and `iframes: false` does not keep this runner out of it).
+ * Such a node's target has a step for the frame and another for the node. The frame element
+ * itself, its title included, is one step, and is still checked.
+ */
+function ownViolations(results) {
+  return results.violations
+    .map((v) => ({ id: v.id, nodes: v.nodes.filter((n) => n.target.length === 1) }))
+    .filter((v) => v.nodes.length > 0)
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+}
+
 const stage = (page) => page.locator('#stage-viewer');
 
 /** Wait until the viewer has mounted the example's widget. */
@@ -159,11 +173,7 @@ for (const theme of ['default', 'dark']) {
         // still checked.
         .options({ iframes: false })
         .analyze();
-      expect(
-        results.violations.map(
-          (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-        ),
-      ).toEqual([]);
+      expect(ownViolations(results)).toEqual([]);
     });
   }
 }
@@ -228,11 +238,7 @@ for (const theme of ['default', 'dark']) {
           // still checked.
           .options({ iframes: false })
           .analyze();
-        expect(
-          results.violations.map(
-            (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-          ),
-        ).toEqual([]);
+        expect(ownViolations(results)).toEqual([]);
       });
     }
   }

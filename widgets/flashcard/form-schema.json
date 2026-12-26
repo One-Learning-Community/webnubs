@@ -37,6 +37,18 @@
               "order": 20
             }
           },
+          "frontAudio": {
+            "$comment": "FORM-024, FORM-025: an optional recording for the front of the card, an absolute https address named by a metadata.assets entry, as the image is. A word said aloud with the prompt. The card's text stays required, so a side with a recording always has written words too. Added in revision 1: it is optional, so content written before it is unchanged.",
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "flashcard.card.frontAudio.label",
+              "description": "flashcard.card.frontAudio.description",
+              "field": "asset-ref",
+              "accept": ["audio/*"],
+              "order": 25
+            }
+          },
           "back": {
             "$comment": "TEXT-005: the block Markdown tier, two rows below the inline one. ONE SCHEMA CARRYING BOTH TIERS IS THE POINT rather than a coincidence of this widget's subject: it gives the studio's inline-versus-block comparison a real subject instead of a hypothetical one, and it is the first form in the project where an author can see the two behave differently on the same screen. Raw markup cannot appear in a parsed tree because it is disabled at the tokenizer, so this is a rich field without being an HTML field.",
             "type": "string",
@@ -46,6 +58,18 @@
               "description": "flashcard.card.back.description",
               "field": "markdown",
               "order": 30
+            }
+          },
+          "backAudio": {
+            "$comment": "FORM-024, FORM-025: an optional recording for the back of the card, an absolute https address named by a metadata.assets entry, as the image is. Kept until the flip, so a learner can check what they said. The card's text stays required, so a side with a recording always has written words too. Added in revision 1: it is optional, so content written before it is unchanged.",
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "label": "flashcard.card.backAudio.label",
+              "description": "flashcard.card.backAudio.description",
+              "field": "asset-ref",
+              "accept": ["audio/*"],
+              "order": 35
             }
           },
           "image": {

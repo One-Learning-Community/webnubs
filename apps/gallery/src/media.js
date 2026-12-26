@@ -4,11 +4,14 @@ import { EXAMPLE_FILES } from './example-files.js';
 // page's own address when an example boots, because a widget's form schema wants an absolute
 // address and no address is written down in this application.
 
-/** The config properties that hold a media path: an image, or the audio widget's recording. */
-const MEDIA_KEYS = new Set(['image', 'audio']);
+/**
+ * The config properties that hold a media path: an image, the audio widget's recording, and a
+ * flashcard's recording for either side.
+ */
+const MEDIA_KEYS = new Set(['image', 'audio', 'frontAudio', 'backAudio']);
 
 /**
- * A deep copy of `config` with every media path (`image`, `audio`) resolved against `href`.
+ * A deep copy of `config` with every media path resolved against `href`.
  *
  * @template T
  * @param {T} config

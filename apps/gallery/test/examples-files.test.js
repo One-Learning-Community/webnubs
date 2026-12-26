@@ -30,6 +30,7 @@ const IDS_BEFORE = [
   'ordering/rearranged',
   'flashcard/fresh',
   'flashcard/part-way',
+  'flashcard/with-recordings',
   'rating/fresh',
   'rating/rated',
   'image-hotspots/fresh',

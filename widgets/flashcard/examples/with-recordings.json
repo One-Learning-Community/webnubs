@@ -1,0 +1,39 @@
+{
+  "label": "With recordings",
+  "config": {
+    "cards": [
+      {
+        "front": "What is a group of three notes sounded together called?",
+        "back": "A *triad*."
+      },
+      {
+        "front": "Listen. How many notes are played?",
+        "frontAudio": "media/three-notes.wav",
+        "back": "**Three**: a low one, a middle one and a high one."
+      },
+      {
+        "front": "Which note comes last: the lowest or the highest?",
+        "back": "The **highest**. Play it again to check.",
+        "backAudio": "media/three-notes.wav"
+      }
+    ]
+  },
+  "savedState": {
+    "v": 1,
+    "i": 1
+  },
+  "expect": {
+    "present": ["[part~=\"clip\"]"],
+    "absent": ["[part~=\"clip-unavailable\"]"],
+    "text": {
+      "[part~=\"position\"]": "2 of 3"
+    }
+  },
+  "credits": {
+    "media/three-notes.wav": {
+      "title": "Three notes",
+      "author": "WebNubs contributors",
+      "license": "Apache-2.0"
+    }
+  }
+}

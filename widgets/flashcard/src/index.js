@@ -72,6 +72,7 @@ import { html, nothing, unsafeCSS } from 'lit';
 import { block, inline } from '@webnubs/markdown-dom';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
+import { clipButton, createElementPlayer, mediaStyleSheet } from '@webnubs/widget-base/media';
 import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
 import { readOwn } from '@webnubs/widget-base/state';
 import {
@@ -210,6 +211,19 @@ function hasNoCards(config) {
  * @param {unknown} config
  * @returns {unknown[]}
  */
+/**
+ * The recording for one side of a card, or null: none set, or an address this widget will not
+ * load. The host has already held it to an attributed https address (FORM-024, FORM-025).
+ *
+ * @param {unknown} card
+ * @param {string} face
+ * @returns {string | null}
+ */
+function clipOf(card, face) {
+  const source = readOwn(card, face === BACK ? 'backAudio' : 'frontAudio');
+  return typeof source === 'string' && source !== '' && isPermittedUrl(source) ? source : null;
+}
+
 function cardsOf(config) {
   const cards = readOwn(config, 'cards');
   return Array.isArray(cards) ? cards : [];
@@ -225,7 +239,8 @@ function cardsOf(config) {
  * ── THE EXPOSED PART NAMES ARE PUBLISHED AND OPTIONAL ──
  *
  * `notice`, `notice-heading`, `notice-body`, `deck`, `position`, `card`, `face`, `face-label`,
- * `face-content`, `card-image`, `image-unavailable`, `flip`, `nav`, `previous`, `next`.
+ * `face-content`, `card-image`, `image-unavailable`, `clip`, `clip-unavailable`, `clip-audio`,
+ * `flip`, `nav`, `previous`, `next`.
  *
  * **Nothing in the viewer, the host, a conformance test, or the protocol may depend on any
  * of them existing.** A widget that exposes no part at all is fully conformant. Making a
@@ -271,7 +286,10 @@ export class WidgetClass extends WebNubsElement {
   // nothing. Focus moves there only when the caller asks (F-11): never on flip, navigation or
   // restore. Both notice states have no flip control, so `focus()` declines there.
   static focusTarget = '.flip';
-  static styles = [uiStyleSheet(), styles, preferenceStyleSheet()];
+  static styles = [uiStyleSheet(), mediaStyleSheet(), styles, preferenceStyleSheet()];
+
+  /** What makes a player for the deck's audio element. A test hands in one it can drive. */
+  static createPlayer = createElementPlayer;
 
   /**
    * `static properties` rather than decorators, per the header. The host inputs are declared
@@ -294,6 +312,10 @@ export class WidgetClass extends WebNubsElement {
     staticFlip: { state: true },
     /** The card index whose image failed to load, or null. One image is on screen at a time. */
     imageFailedAt: { state: true },
+    /** Whether the recording of the side that is up is playing. */
+    clipPlaying: { state: true },
+    /** The recording that could not be played, or null. */
+    clipFailed: { state: true },
   };
 
   constructor() {
@@ -306,6 +328,13 @@ export class WidgetClass extends WebNubsElement {
     this.facing = FRONT;
     this.staticFlip = false;
     this.imageFailedAt = null;
+    this.clipPlaying = false;
+    this.clipFailed = null;
+
+    // The player over the deck's one audio element, and the recording it was made for. A
+    // deck has one recording at a time: that of the side that is up.
+    this.clipPlayer = null;
+    this.clipPlayerFor = '';
 
     // The rotation container the transition reconcilers are attached to, and the detach it
     // handed back. Own fields: a render that finds the same node must not re-attach.
@@ -331,6 +360,8 @@ export class WidgetClass extends WebNubsElement {
   disconnectedCallback() {
     this.detachTips?.();
     this.detachTips = null;
+    // A deck taken off the page makes no more sound.
+    this.dropClipPlayer();
     if (this.reconcilingCard !== null) cancelPendingSwap(this.reconcilingCard);
     this.detachReconcilers?.();
     this.detachReconcilers = null;
@@ -357,6 +388,8 @@ export class WidgetClass extends WebNubsElement {
    * @returns {void}
    */
   restoreState(index) {
+    this.stopClip();
+    this.clipFailed = null;
     this.cardIndex = index;
     this.presentFront();
   }
@@ -416,7 +449,7 @@ export class WidgetClass extends WebNubsElement {
           <span class="deck-edge deck-edge--near" aria-hidden="true"></span>
           <div class="card-wrap">${this.renderCard(cards[index], index)} ${this.renderFlip()}</div>
         </div>
-        ${this.renderNav(index, total)}
+        ${this.renderClipAudio(cards[index])} ${this.renderNav(index, total)}
       </div>
     `;
   }
@@ -525,6 +558,7 @@ export class WidgetClass extends WebNubsElement {
         <div class="face-content" part="face-content">
           ${isFront ? this.renderImage(card) : nothing}
           ${this.renderRichText(readOwn(card, isFront ? 'front' : 'back'), face, index)}
+          ${this.renderClip(card, face, hidden)}
         </div>
       </div>
     `;
@@ -591,6 +625,117 @@ export class WidgetClass extends WebNubsElement {
    * @param {string} text Already resolved, because the two callers resolve different things.
    * @returns {unknown}
    */
+  // ── A recording on a side ──────────────────────────────────────────────────────────────
+
+  /**
+   * The deck's one audio element: the recording of the side that is up, when that side has one
+   * that can be played. It has no controls of the browser's own, so it draws nothing; the
+   * button on the side is the control. Nothing is fetched until the learner presses it, and
+   * nothing ever plays by itself.
+   *
+   * @param {unknown} card
+   */
+  renderClipAudio(card) {
+    const source = clipOf(card, this.facing);
+    if (source === null || source === this.clipFailed) return nothing;
+    return html`<audio class="clip-audio" part="clip-audio" preload="none" src=${source}></audio>`;
+  }
+
+  /**
+   * One side's button, under its words, and under that a line when the recording could not be
+   * played. THE BUTTON STAYS: this deck moves focus nowhere by itself (F-11), and a button
+   * that went away would take the learner's focus with it. Pressing it again tries again.
+   * Both sides are drawn and one is inert, so only the side that is up can say it is playing.
+   *
+   * @param {unknown} card
+   * @param {string} face
+   * @param {boolean} hidden
+   */
+  renderClip(card, face, hidden) {
+    const source = clipOf(card, face);
+    if (source === null) return nothing;
+    return html`${clipButton(html, {
+      text: (key) => this.text(key),
+      playing: !hidden && this.clipPlaying,
+      onPlay: () => this.playClip(),
+      onStop: () => this.stopClip(),
+    })}
+    ${
+      source === this.clipFailed
+        ? html`<p class="clip-unavailable" part="clip-unavailable">
+            ${this.text('clip.unavailable')}
+          </p>`
+        : nothing
+    }`;
+  }
+
+  /** Keep the player on the audio element that exists now, for the recording it has now. */
+  syncClipPlayer() {
+    const audio = this.renderRoot?.querySelector('audio.clip-audio') ?? null;
+    const source = audio?.getAttribute('src') ?? '';
+    if (audio !== null && this.clipPlayer !== null && this.clipPlayerFor === source) return;
+
+    this.dropClipPlayer();
+    if (audio === null) return;
+    const player = /** @type {any} */ (this.constructor).createPlayer(audio);
+    this.clipPlayer = player;
+    this.clipPlayerFor = source;
+    player.addEventListener('state', (/** @type {CustomEvent} */ event) => {
+      if (event.detail === 'buffering') return;
+      this.clipPlaying = event.detail === 'playing';
+    });
+    player.addEventListener('error', () => this.onClipError(source));
+  }
+
+  dropClipPlayer() {
+    this.clipPlayer?.pause();
+    this.clipPlayer?.destroy();
+    this.clipPlayer = null;
+    this.clipPlayerFor = '';
+    this.clipPlaying = false;
+  }
+
+  /** Pressing play is the learner acting: a late restore must not move them (F-90). */
+  playClip() {
+    // As the card turns, the side going away still has its button for a moment. A press then
+    // would start a recording the turn is about to cut off.
+    if (this.facing !== (this.expanded ? BACK : FRONT)) return;
+    this.noteAction();
+    this.beginAttempt();
+    // A recording that failed is tried again from a new audio element: one that has failed
+    // does not load again by being asked to play.
+    this.clipFailed = null;
+    this.renderNow();
+    this.syncClipPlayer();
+    if (this.clipPlayer === null) return;
+    // Said to be playing from the press, not from the first sound, so a recording that is slow
+    // to load can be stopped. The player corrects it if nothing plays.
+    this.clipPlaying = true;
+    this.clipPlayer.play();
+  }
+
+  /** Stop, and go back to the start: a clip is heard whole each time. */
+  stopClip() {
+    if (this.clipPlayer === null) return;
+    this.clipPlayer.pause();
+    this.clipPlayer.seek(0);
+    this.clipPlaying = false;
+  }
+
+  /**
+   * A recording that cannot be played gets one line, said once through the host. Not the danger
+   * treatment, as with an image: the card's words are all still there.
+   *
+   * @param {string} source
+   */
+  onClipError(source) {
+    if (this.clipFailed === source) return;
+    this.clipFailed = source;
+    this.clipPlaying = false;
+    this.announce(this.text('clip.unavailable'));
+    console.warn(`[webnubs-flashcard] A card recording could not be played: ${source}`);
+  }
+
   renderImageStandIn(text) {
     return html`<p class="image-unavailable" part="image-unavailable">${text}</p>`;
   }
@@ -794,6 +939,7 @@ export class WidgetClass extends WebNubsElement {
     const card = this.rotationContainer();
     if (card === null) return;
     this.noteAction();
+    this.stopClip();
 
     this.expanded = !this.expanded;
     const target = this.expanded ? BACK : FRONT;
@@ -875,6 +1021,9 @@ export class WidgetClass extends WebNubsElement {
   goToCard(index, total) {
     if (!Number.isInteger(index) || index < 0 || index >= total) return;
     this.noteAction();
+    this.stopClip();
+    // A recording that failed on one card is tried afresh on the next visit, as an image is.
+    this.clipFailed = null;
 
     this.cardIndex = index;
     this.presentFront();
@@ -1069,6 +1218,7 @@ export class WidgetClass extends WebNubsElement {
     super.updated(changed);
     this.syncReconcilers();
     this.syncFlipMode();
+    this.syncClipPlayer();
   }
 
   /**

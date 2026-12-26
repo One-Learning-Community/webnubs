@@ -206,6 +206,8 @@ describe('the compiler-independence disciplines', () => {
     void widget.WidgetClass.observedAttributes;
     expect([...widget.WidgetClass.elementProperties.keys()].sort()).toEqual([
       'cardIndex',
+      'clipFailed',
+      'clipPlaying',
       'config',
       'contentInstanceId',
       'contentLanguage',
@@ -827,6 +829,9 @@ describe('the custom elements manifest agrees with the module', () => {
       ...new Set([
         ...[...CODE.matchAll(/part="([a-z-]+)"/g)].map((m) => m[1]),
         ...Object.values(NOTICE_PARTS),
+        // The recording button is the shared one, drawn by `clipButton` in the base's media
+        // module, which names its own part.
+        'clip',
       ]),
     ].sort();
     expect(published).toEqual(exposed);

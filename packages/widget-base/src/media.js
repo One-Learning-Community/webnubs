@@ -86,6 +86,11 @@ export const MEDIA_CSS = `
     0.7em 50%,
     1.05em 50%;
 }
+/* The clip button, alone on whatever it sits in: a button from the shared sheet, held to the
+   height of a target for a widget that draws it without that sheet. */
+.clip {
+  min-block-size: var(--wn-target-min, 44px);
+}
 .scrubber:focus-visible,
 .rate:focus-visible {
   outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
@@ -231,6 +236,40 @@ export function mediaControls(html, model) {
       }
     </div>
   `;
+}
+
+/**
+ * @typedef {object} ClipButtonModel
+ * @property {(key: string) => string} text The caller's catalog. Asked for `clip.play` and
+ *   `clip.stop`.
+ * @property {boolean} playing
+ * @property {() => void} onPlay
+ * @property {() => void} onStop Stopping is the caller's to define; for a clip it is a pause and
+ *   a return to the start, so the next play is the whole clip.
+ */
+
+/**
+ * One button for a short clip: it plays, and while the clip plays it stops it. For a recording a
+ * learner hears whole and hears again (a word said aloud on a card), where a slider and a speed
+ * control would be furniture. A long recording wants `mediaControls`.
+ *
+ * It is a `.wn-btn`, styled by `uiStyleSheet()`, and it says what it does in its words: no
+ * pressed state, which would say "on" about a clip that has ended. It is never disabled and is
+ * the same element in both states, so focus stays on it.
+ *
+ * @param {Function} html Lit's `html` tag, from the caller.
+ * @param {ClipButtonModel} model
+ * @returns {unknown} A Lit template.
+ */
+export function clipButton(html, { text, playing, onPlay, onStop }) {
+  return html`<button
+    type="button"
+    class="clip wn-btn wn-btn--secondary"
+    part="clip"
+    @click=${() => (playing ? onStop() : onPlay())}
+  >
+    ${text(playing ? 'clip.stop' : 'clip.play')}
+  </button>`;
 }
 
 /** What the element calls each change of state, as the name a widget hears. */

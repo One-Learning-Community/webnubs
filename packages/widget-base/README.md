@@ -369,6 +369,11 @@ nothing and carries no words.
 captions?, rate? }`. `text(key, values)` is the widget's own catalog; it is asked for
   `play`, `pause`, `position`, `time`, and, when drawn, `captions`, `speed` and
   `speed.option`. `max` is a seek limit in seconds.
+- `clipButton(html, model)` is one button for a short clip, such as a word said aloud on a card:
+  it plays, and while the clip plays it stops it. `model` is `{ text, playing, onPlay, onStop }`;
+  `text` is asked for `clip.play` and `clip.stop`. Stopping is the caller's to define; for a
+  clip, pause and seek to 0. Use it with `createElementPlayer` and an `<audio>` element the
+  widget renders.
 - `mediaStyleSheet()` is its stylesheet, for `static styles` beside `uiStyleSheet()`.
   `MEDIA_CSS` and `MEDIA_TOKEN_DEFAULTS` are the text and the token fallbacks.
 - `MEDIA_RATES` is the speeds offered: 0.75, 1, 1.25, 1.5 and 2.

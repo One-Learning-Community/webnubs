@@ -76,9 +76,9 @@ goes blank at a learner's machine.
 
 ## Two catalogs, and they are not the same catalog
 
-| File               | Who reads it                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `authoring/en.json`     | An **author**, in the studio. The `FORM-028` field catalog: schema labels and descriptions. |
+| File                   | Who reads it                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `authoring/en.json`    | An **author**, in the studio. The `FORM-028` field catalog: schema labels and descriptions. |
 | `src/messages/en.json` | A **learner**. Every runtime display string.                                                |
 
 A translator localising the editor touches the first and nothing else. Six catalogs now exist
@@ -146,6 +146,27 @@ error notice rather than the cards that happened to parse, because a learner stu
 five cards is studying a deck nobody wrote. There is no loading state and its absence is
 structural: the deck arrives whole in the content JSON when the element upgrades, so there is no
 per-card fetch to show a skeleton for.
+
+## A recording on a side
+
+A card may carry a short recording for its front, its back or both (`frontAudio`, `backAudio`):
+a word said aloud, a sound to name. Each is an asset reference that accepts audio, attributed in
+the content it ships in as the image is. A side that has one shows a single button under its
+words, **Play recording**, which reads **Stop recording** while it plays. Stopping goes back to
+the start, so a clip is heard whole each time.
+
+- Nothing plays by itself, and nothing is fetched until the learner presses the button.
+- Flipping the card or moving to another stops the sound.
+- The side's text is still required, so a recording never stands alone. There is no transcript
+  field: write what is said into the card.
+- A recording that cannot be played gets one line under the button, announced through the host.
+  The button stays, focus stays on it, and pressing it tries again.
+- Pressing play counts as the learner acting and begins the attempt. Nothing else is recorded
+  for a recording, and nothing about it is saved.
+
+The button and the player are the shared ones in `@webnubs/widget-base/media` (`clipButton`,
+`createElementPlayer`), so the module is an external this widget needs its host to supply. A
+host's page must allow media from where the recordings are served (`media-src`).
 
 ## Naming the two sides
 

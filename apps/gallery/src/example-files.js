@@ -23,6 +23,7 @@ import audioFresh from '../../../widgets/audio/examples/fresh.json' with { type:
 import audioPartListened from '../../../widgets/audio/examples/part-listened.json' with { type: 'json' };
 import flashcardFresh from '../../../widgets/flashcard/examples/fresh.json' with { type: 'json' };
 import flashcardPartWay from '../../../widgets/flashcard/examples/part-way.json' with { type: 'json' };
+import flashcardWithRecordings from '../../../widgets/flashcard/examples/with-recordings.json' with { type: 'json' };
 import imageHotspotsFresh from '../../../widgets/image-hotspots/examples/fresh.json' with { type: 'json' };
 import imageHotspotsPartViewed from '../../../widgets/image-hotspots/examples/part-viewed.json' with { type: 'json' };
 import imageHotspotsSpotlight from '../../../widgets/image-hotspots/examples/spotlight.json' with { type: 'json' };
@@ -49,6 +50,7 @@ export const EXAMPLE_FILES = Object.freeze({
   'ordering/rearranged': orderingRearranged,
   'flashcard/fresh': flashcardFresh,
   'flashcard/part-way': flashcardPartWay,
+  'flashcard/with-recordings': flashcardWithRecordings,
   'rating/fresh': ratingFresh,
   'rating/rated': ratingRated,
   'image-hotspots/fresh': imageHotspotsFresh,

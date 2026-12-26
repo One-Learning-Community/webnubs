@@ -2,7 +2,7 @@
 // caller hands in so the module itself imports nothing.
 import { html, render } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MEDIA_RATES, mediaControls, mediaStyleSheet } from '../src/media.js';
+import { MEDIA_RATES, clipButton, mediaControls, mediaStyleSheet } from '../src/media.js';
 
 const WORDS = {
   play: 'Play',
@@ -150,5 +150,65 @@ describe('mediaStyleSheet', () => {
     } finally {
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((each) => each !== sheet);
     }
+  });
+});
+
+describe('clipButton', () => {
+  const words = { 'clip.play': 'Play recording', 'clip.stop': 'Stop recording' };
+  function drawClip(model = {}) {
+    host ??= document.body.appendChild(document.createElement('div'));
+    const handlers = { onPlay: vi.fn(), onStop: vi.fn() };
+    render(
+      clipButton(html, { text: (key) => words[key] ?? key, playing: false, ...handlers, ...model }),
+      host,
+    );
+    return handlers;
+  }
+
+  it('is one button that plays, with nothing else beside it', () => {
+    const handlers = drawClip();
+    const button = $('button.clip');
+
+    expect(host.querySelectorAll('button, input, select')).toHaveLength(1);
+    expect(button.type).toBe('button');
+    expect(button.getAttribute('part')).toBe('clip');
+    expect(button.classList.contains('wn-btn')).toBe(true);
+    expect(button.textContent.trim()).toBe('Play recording');
+    expect(button.disabled).toBe(false);
+
+    button.click();
+    expect(handlers.onPlay).toHaveBeenCalledTimes(1);
+    expect(handlers.onStop).not.toHaveBeenCalled();
+  });
+
+  it('stops while it plays, and says so in its words, not in a pressed state', () => {
+    const handlers = drawClip({ playing: true });
+    const button = $('button.clip');
+
+    expect(button.textContent.trim()).toBe('Stop recording');
+    expect(button.hasAttribute('aria-pressed')).toBe(false);
+    button.click();
+    expect(handlers.onStop).toHaveBeenCalledTimes(1);
+    expect(handlers.onPlay).not.toHaveBeenCalled();
+  });
+
+  it('is the same element from one state to the next, so focus stays on it', () => {
+    drawClip();
+    const before = $('button.clip');
+    before.focus();
+    drawClip({ playing: true });
+
+    expect($('button.clip')).toBe(before);
+    expect(document.activeElement).toBe(before);
+  });
+
+  it('is as tall as a target must be', () => {
+    host ??= document.body.appendChild(document.createElement('div'));
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, mediaStyleSheet()];
+    drawClip();
+    expect($('button.clip').getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+      (sheet) => sheet !== mediaStyleSheet(),
+    );
   });
 });

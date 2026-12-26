@@ -5,7 +5,8 @@ import { fromFile } from '../example-files.js';
 export default {
   module: 'flashcard',
   title: 'Flashcards',
-  purpose: 'A deck of cards to flip and step through, with Markdown and images on the cards.',
+  purpose:
+    'A deck of cards to flip and step through, with Markdown, images and short recordings on the cards.',
   readme: 'widgets/flashcard/README.md',
-  examples: ['flashcard/fresh', 'flashcard/part-way'].map(fromFile),
+  examples: ['flashcard/fresh', 'flashcard/part-way', 'flashcard/with-recordings'].map(fromFile),
 };

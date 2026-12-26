@@ -101,6 +101,22 @@
               "description": "The widget's own state. The card index whose image failed to load, or null. One card is on screen at any deck size, so one index is the whole record."
             },
             {
+              "kind": "field",
+              "name": "clipPlaying",
+              "privacy": "protected",
+              "type": { "text": "boolean" },
+              "default": "false",
+              "description": "The widget's own state. Whether the recording of the side that is up is playing."
+            },
+            {
+              "kind": "field",
+              "name": "clipFailed",
+              "privacy": "protected",
+              "type": { "text": "string | null" },
+              "default": "null",
+              "description": "The widget's own state. The recording that could not be played, or null. Cleared when the learner tries it again or moves to another card."
+            },
+            {
               "kind": "method",
               "name": "focus",
               "return": { "type": { "text": "boolean" } },
@@ -139,6 +155,18 @@
             {
               "name": "image-unavailable",
               "description": "The line that stands where an image would have been. Never the danger treatment: one missing image is not a failed card."
+            },
+            {
+              "name": "clip",
+              "description": "The button that plays a side's recording, and stops it while it plays. Present only on a side that has one."
+            },
+            {
+              "name": "clip-unavailable",
+              "description": "The line under the button when the recording could not be played. The button stays, and pressing it tries again."
+            },
+            {
+              "name": "clip-audio",
+              "description": "The audio element for the side that is up. It has no controls and draws nothing."
             },
             {
               "name": "flip",

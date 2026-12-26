@@ -315,6 +315,19 @@
   margin-block-end: var(--wn-space-sm, 8px);
 }
 
+/* A side's recording: one button under the side's words, and a line when it cannot be played. */
+.clip {
+  margin-block-start: var(--wn-space-sm, 8px);
+}
+
+.clip-unavailable {
+  margin-block: var(--wn-space-sm, 8px) 0;
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-regular, 400);
+  line-height: var(--wn-line-height-label, 1.5);
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+
 .image-unavailable {
   margin-block: 0 var(--wn-space-sm, 8px);
   font-size: var(--wn-font-size-label, 14px);

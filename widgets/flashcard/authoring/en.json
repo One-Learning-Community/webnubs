@@ -9,6 +9,11 @@
   "flashcard.card.back.label": "Back of card",
   "flashcard.card.back.description": "What the learner sees after flipping. Markdown; raw HTML is not accepted.",
 
+  "flashcard.card.frontAudio.label": "Recording for the front",
+  "flashcard.card.frontAudio.description": "Optional. A short recording the learner can play on the front of the card, such as a word said aloud. The address of an audio file already added to this content.",
+  "flashcard.card.backAudio.label": "Recording for the back",
+  "flashcard.card.backAudio.description": "Optional. A short recording the learner can play after flipping. The address of an audio file already added to this content.",
+
   "flashcard.card.asset.label": "Image",
   "flashcard.card.asset.description": "Optional. Shown on the front of the card. Paste the address of an image already added to this content.",
   "flashcard.card.alt.label": "Image description",

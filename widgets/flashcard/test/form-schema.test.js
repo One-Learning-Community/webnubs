@@ -90,8 +90,8 @@ describe('the published deck schema', () => {
     // satisfies all of them at once.
     expect(schema.configVersion).toBe(1);
     expect(Object.keys(schema.properties)).toEqual(['cards', 'frontLabel', 'backLabel']);
-    // Seven: the deck's repeat group, the four fields inside one card, and the two side names.
-    expect(declared).toHaveLength(7);
+    // Nine: the deck's repeat group, the six fields inside one card, and the two side names.
+    expect(declared).toHaveLength(9);
   });
 
   it('passes the meta-schema, the forbidden-keyword walk, and compilation', () => {
@@ -404,5 +404,47 @@ describe('the widget names itself', () => {
   it('through a catalog key at the root of its form schema (FORM-042)', () => {
     expect(schema['x-grout']).toEqual({ name: expect.any(String) });
     expect(authorCatalog[schema['x-grout'].name]).toBe('Flashcard');
+  });
+});
+
+describe('a recording on a side of a card', () => {
+  const CLIP = 'https://cdn.example.org/audio/stapes.mp3';
+  const WITH_CLIP = Object.freeze({
+    metadata: {
+      title: 'A deck',
+      assets: [{ source: CLIP, license: 'CC-BY-4.0', author: 'A. Person' }],
+    },
+  });
+  const fields = schema.properties.cards.items.properties;
+
+  it('is an optional asset reference on each side that accepts audio and nothing else', () => {
+    for (const name of ['frontAudio', 'backAudio']) {
+      expect(fields[name].type, name).toBe('string');
+      expect(fields[name]['x-grout'].field, name).toBe('asset-ref');
+      expect(fields[name]['x-grout'].accept, name).toEqual(['audio/*']);
+    }
+    expect(schema.properties.cards.items.required).toEqual(['front', 'back']);
+    expect(schema.configVersion).toBe(1);
+  });
+
+  it('validates on either side or both, when the recording is attributed', () => {
+    expect(validate(deck(card({ frontAudio: CLIP })), schema, WITH_CLIP).valid).toBe(true);
+    expect(validate(deck(card({ backAudio: CLIP })), schema, WITH_CLIP).valid).toBe(true);
+    expect(
+      validate(deck(card({ frontAudio: CLIP, backAudio: CLIP })), schema, WITH_CLIP).valid,
+    ).toBe(true);
+  });
+
+  it('is refused when nothing in the content attributes it', () => {
+    expect(validate(deck(card({ frontAudio: CLIP })), schema, ENVELOPE).valid).toBe(false);
+    expect(validate(deck(card({ backAudio: CLIP })), schema, ENVELOPE).valid).toBe(false);
+  });
+
+  it('sits in the form beside the side it belongs to', () => {
+    const order = (name) => fields[name]['x-grout'].order;
+    expect(order('front')).toBeLessThan(order('frontAudio'));
+    expect(order('frontAudio')).toBeLessThan(order('back'));
+    expect(order('back')).toBeLessThan(order('backAudio'));
+    expect(order('backAudio')).toBeLessThan(order('image'));
   });
 });

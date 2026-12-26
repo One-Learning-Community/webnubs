@@ -12,4 +12,5 @@ and widgets on the runtime's base can now send a telemetry event's `extensions` 
 
 Widgets on the runtime's base now send one state write at a time. A save made while a write is in
 flight waits for its answer, and saves made during that wait are sent as one write carrying the
-newest state, so two saves in quick succession can no longer land in the wrong order.
+newest state, so two saves in quick succession can no longer land in the wrong order. A save still waiting when the widget
+leaves the page is sent then, where before it was dropped.

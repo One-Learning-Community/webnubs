@@ -529,6 +529,28 @@ describe('saved state', () => {
     expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 4 }, { count: 5 }]);
   });
 
+  it('a save waiting its turn is sent when the widget leaves the page, and not twice', async () => {
+    // A recording pauses (a write goes out) and the learner leaves before the host answers. The
+    // save made on the way out was waiting for that answer, and a disconnection ends every call:
+    // it was never sent, and the newest state was lost.
+    const answers = [];
+    const write = () => new Promise((resolve) => answers.push(resolve));
+    const { adapter, core, host } = await started({}, definition(), { write });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    adapter.model = { count: 1 };
+    core.save();
+    adapter.model = { count: 2 };
+    const leaving = core.save();
+    core.disconnected();
+    expect(host.writes.map((entry) => entry.value.payload)).toEqual([{ count: 1 }, { count: 2 }]);
+
+    for (const answer of answers) answer({ ok: true });
+    await leaving;
+    await turns();
+    expect(host.writes).toHaveLength(2);
+  });
+
   it('a disconnection aborts a write in flight', async () => {
     const { core, host } = await started({}, definition(), { write: 'never' });
     vi.spyOn(console, 'warn').mockImplementation(() => {});

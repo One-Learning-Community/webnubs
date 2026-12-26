@@ -324,6 +324,8 @@ export function createWidgetCore(element, definition, adapter) {
   /** The write in flight, and the one save waiting behind it. See `save`. */
   let writing = /** @type {Promise<any> | null} */ (null);
   let queued = /** @type {Promise<any> | null} */ (null);
+  /** A queued save sent early, as the widget left the page; the queue hands back its answer. */
+  let flushed = /** @type {Promise<any> | null} */ (null);
   let queuedValues = /** @type {Record<string, string | number> | undefined} */ (undefined);
 
   /**
@@ -397,6 +399,10 @@ export function createWidgetCore(element, definition, adapter) {
     },
 
     disconnected() {
+      // A save waiting its turn would wait past the end of this connection and never be sent.
+      // It goes now, behind the write still in flight: a small chance the two land out of order
+      // is better than the certainty of losing the newest state.
+      if (queued !== null && flushed === null) flushed = write(queuedValues);
       lifetime.abort();
       connection?.close?.();
     },
@@ -493,7 +499,10 @@ export function createWidgetCore(element, definition, adapter) {
       queuedValues = values;
       queued ??= writing.then(() => {
         queued = null;
-        return write(queuedValues);
+        // Sent already, if the widget left the page while this waited.
+        const sent = flushed;
+        flushed = null;
+        return sent ?? write(queuedValues);
       });
       return queued;
     },

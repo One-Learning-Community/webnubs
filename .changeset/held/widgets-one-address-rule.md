@@ -11,7 +11,7 @@
 ---
 
 Every widget now takes its address rules from the shared libraries instead of its own copy. A
-link in authored text is drawn only for an `https` address (`httpsOnly` from
+link or an image in authored text is drawn only for an `https` address (`httpsOnly` from
 `@webnubs/markdown-dom`); ordering, rating, short-answer, flashcard, audio and image hotspots
 used to draw one for plain `http` too. An image or a recording is loaded only from `https`, or
 from plain `http` on this machine (`assetAddress` from `@webnubs/widget-base`); flashcard, audio

@@ -24,7 +24,7 @@
               "type": {
                 "text": "ReadonlyArray<string>"
               },
-              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift. ONE MEMBER, NOT FOUR, AND THE NARROWNESS IS THE WIDGET. readState and writeState are absent because this container stores nothing of the learner's — the step it is on is not an answer, and persisting it would make a container's chrome a thing a learner can be restored into. recordEvent is absent because a container answers no question, so it has no attempt, no response and no result to report; the events a host cares about are its children's. announce is the one it genuinely calls, on every step move and on every refusal at a sequence boundary."
+              "description": "The base class's copy of the module's frozen capability declaration. CHANNEL-007 makes the module export the normative one; this is assigned from it so the two cannot drift. announce, for an intermission opening. readState, writeState and recordEvent, for the widget's own record of the video watched: progress at each quarter and at the end, with the time spent beside it. Nothing of a child goes through any of them (CONTAINER-022), and the widget starts no attempt and sends no result."
             },
             {
               "kind": "field",

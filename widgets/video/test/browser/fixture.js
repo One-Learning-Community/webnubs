@@ -69,10 +69,40 @@ export class FakePlayer extends EventTarget {
   }
 }
 
-/** A host that records announcements. */
-export function recordingHost() {
-  const host = { announcements: /** @type {string[]} */ ([]), detach: () => {} };
+/**
+ * The clock the widget times watching by. It stands still unless a test moves it, so a test that
+ * is not about time sees none pass.
+ */
+export const clock = { at: 0 };
+
+/**
+ * A host that records announcements, events and state writes.
+ *
+ * @param {{stored?: unknown}} [options]
+ */
+export function recordingHost(options = {}) {
+  const host = {
+    announcements: /** @type {string[]} */ ([]),
+    events: /** @type {any[]} */ ([]),
+    writes: /** @type {unknown[]} */ ([]),
+    stored: options.stored,
+    detach: () => {},
+  };
   const services = {
+    async readState() {
+      if (host.stored === undefined) return { ok: true, found: false };
+      return { ok: true, found: true, value: host.stored };
+    },
+    /** @param {unknown} scope @param {unknown} value */
+    async writeState(scope, value) {
+      host.writes.push(value);
+      host.stored = value;
+      return { ok: true };
+    },
+    /** @param {unknown} event */
+    recordEvent(event) {
+      host.events.push(event);
+    },
     /** @param {string} message */
     announce(message) {
       host.announcements.push(message);
@@ -138,12 +168,15 @@ export function withTimes(timed, config = CONFIG) {
 /**
  * Mount one video with two slotted children, and its fake player.
  *
- * @param {{config?: unknown, slots?: unknown, slotAvailability?: unknown}} [pushed]
+ * @param {{config?: unknown, slots?: unknown, slotAvailability?: unknown, stored?: unknown}} [pushed]
  */
 export async function mountVideo(pushed = {}) {
   /** @type {{player: FakePlayer | null}} */
   const made = { player: null };
+  clock.at = 0;
   class TestVideo extends WidgetClass {
+    static now = () => clock.at;
+
     static providers = Object.freeze({
       youtube: Object.freeze({
         embedSrc: () => 'about:blank',
@@ -159,7 +192,7 @@ export async function mountVideo(pushed = {}) {
   const tag = `test-video-${defined}`;
   customElements.define(tag, TestVideo);
 
-  const host = recordingHost();
+  const host = recordingHost({ stored: pushed.stored });
   const element = /** @type {any} */ (document.createElement(tag));
   // A slot list written with times is split into pushed slots and settings (`withTimes`), so the
   // tests read as they did when a slot carried its own time.
@@ -171,6 +204,8 @@ export async function mountVideo(pushed = {}) {
   element.config = timed ? timed.config : 'config' in pushed ? pushed.config : CONFIG;
   element.slots = timed ? timed.slots : 'slots' in pushed ? pushed.slots : SLOTS;
   element.slotAvailability = pushed.slotAvailability ?? null;
+  element.contentInstanceId = 'instance-1';
+  element.widgetId = 'video-1';
 
   for (const slot of SLOTS) {
     const child = document.createElement('button');
@@ -196,3 +231,20 @@ export async function mountVideo(pushed = {}) {
     },
   };
 }
+
+/**
+ * Watch from `from` to `to` as a player reports it, a report for each second of the video, each
+ * `ms` of the clock after the last: 1000 is normal speed, 500 is double.
+ *
+ * @param {{element: HTMLElement, player: FakePlayer}} video
+ */
+export async function watch(video, from, to, ms = 1000) {
+  for (let second = from + 1; second <= to; second += 1) {
+    clock.at += ms;
+    video.player.time(second);
+  }
+  await settle(video.element);
+}
+
+/** What an event says of the learner's time, or undefined when it says nothing. */
+export const timeOf = (/** @type {any} */ event) => event?.extensions?.['webnubs.media'];

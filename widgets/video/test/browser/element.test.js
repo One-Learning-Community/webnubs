@@ -13,9 +13,9 @@ async function mount(pushed) {
 }
 
 describe('the video element', () => {
-  it('exports a suggested tag and declares announce and nothing else', () => {
+  it('exports a suggested tag and declares the four services it calls', () => {
     expect(suggestedTagName).toBe('webnubs-video');
-    expect(capabilities).toEqual(['announce']);
+    expect(capabilities).toEqual(['readState', 'writeState', 'recordEvent', 'announce']);
     expect(Object.isFrozen(capabilities)).toBe(true);
   });
 

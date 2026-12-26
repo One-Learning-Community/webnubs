@@ -183,9 +183,7 @@ function hasNoCards(config) {
  */
 function clipOf(card, face) {
   const source = readOwn(card, face === BACK ? 'backAudio' : 'frontAudio');
-  return typeof source === 'string' && source !== '' && assetAddress(source) !== null
-    ? source
-    : null;
+  return typeof source === 'string' && source !== '' ? assetAddress(source) : null;
 }
 
 function cardsOf(config) {
@@ -562,7 +560,8 @@ export class WidgetClass extends WebNubsElement {
     const description = readOwn(card, 'alt');
     const text = typeof description === 'string' ? description : '';
 
-    if (assetAddress(source) === null) return this.renderImageStandIn(text);
+    const address = assetAddress(source);
+    if (address === null) return this.renderImageStandIn(text);
     if (this.imageFailedAt === this.cardIndex) {
       return this.renderImageStandIn(this.text('image.unavailable'));
     }
@@ -571,10 +570,10 @@ export class WidgetClass extends WebNubsElement {
       <img
         class="card-image"
         part="card-image"
-        src=${source}
+        src=${address}
         alt=${text}
         decoding="async"
-        @error=${() => this.onImageError(source)}
+        @error=${() => this.onImageError(address)}
       />
     `;
   }

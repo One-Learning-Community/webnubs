@@ -100,13 +100,35 @@ The page's Content Security Policy must allow the player frame:
 `frame-src https://www.youtube-nocookie.com`. If the frame is blocked, or the player doesn't answer
 within 15 seconds, the widget says so instead of showing a blank box.
 
+## Time spent
+
+The widget records how far the learner got through the video, and nothing about the questions,
+which report for themselves.
+
+- It sends `progress.changed` as each quarter of the video is passed (`0.25`, `0.5`, `0.75`) and
+  `1` at the end, each at most once. A quarter the learner jumped over is not sent, and neither is
+  the end when a stopped video was dragged there.
+- Beside each of those events, under `extensions["webnubs.media"]`, it sends `secondsSpent` (clock
+  time the video was playing) and `secondsPlayed` (how much of the video went by). A learner who
+  drags to the end and lets it finish is reported as finished with a few seconds of each. At
+  double speed the first is about half the second.
+- It starts no attempt and sends no result. A host works out whether a video's questions were
+  attempted or completed from the questions.
+- It saves the reports made and the two counts, so a returning learner goes on from them. It does
+  not save the position: a reload starts the video from the beginning.
+- It saves on a pause, at each report and when it is taken off the page. A tab closed mid-play
+  loses what was watched since the last of those.
+
+The counts have the limits the audio widget's have: they are what the player reported, a tab left
+playing counts as watching, and a host that ignores `extensions` sees only the progress.
+
 ## What the module exports
 
 | Export             | What it is                                                                |
 | ------------------ | ------------------------------------------------------------------------- |
 | `WidgetClass`      | The element class (`MODULE-011`).                                         |
 | `suggestedTagName` | `webnubs-video`, a suggestion. The host decides the real name.            |
-| `capabilities`     | `['announce']`. The widget calls no other host service.                   |
+| `capabilities`     | `['readState', 'writeState', 'recordEvent', 'announce']`.                 |
 
 ## Commands
 

@@ -19,15 +19,30 @@
 //
 //   - It reads nothing off a child and calls nothing on one but `focus` (CONTAINER-017). The
 //     slotted nub lives in the light DOM; the panel around it is this element's own node.
-//   - It stores nothing (CONTAINER-022, CONTAINER-023): not the playhead, not which
-//     intermissions were shown. A reload starts the video from the beginning.
-//   - It records no telemetry. Watching is not an interaction with a question.
+//   - It stores nothing of a child (CONTAINER-022, CONTAINER-023), and not the playhead or which
+//     intermissions were shown: a reload starts the video from the beginning.
+//   - It records nothing about its questions; they report for themselves.
+//
+// ── WHAT IT RECORDS OF ITS OWN ──
+//
+// How far the learner got through the video, as `progress.changed` at each quarter passed and at
+// the end, and beside each report two counts under `extensions`: the clock time the video was
+// playing and how much of it went by. A learner may seek freely; the counts are how a host that
+// cares tells a watcher from a skipper. It starts no attempt and sends no result: a host derives
+// a container's attempt and completion from its slots (CONTAINER-033). Its own saved state is the
+// quarters reported and the two counts, so a returning learner goes on from them.
 //   - It loads no provider script. See ./providers/youtube.js.
 
 import { html, nothing, unsafeCSS } from 'lit';
 import { preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
-import { formatTime, mediaControls, mediaStyleSheet } from '@webnubs/widget-base/media';
+import {
+  MEDIA_NAMESPACE,
+  createPlayMeter,
+  formatTime,
+  mediaControls,
+  mediaStyleSheet,
+} from '@webnubs/widget-base/media';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 
 import en from './messages/en.json' with { type: 'json' };
@@ -44,10 +59,45 @@ const styles = unsafeCSS(STYLES);
 export const suggestedTagName = 'webnubs-video';
 
 /**
- * The host services this widget calls (CHANNEL-007). `announce` alone, for the same reasons
- * the stepper gives: a container stores nothing and records nothing.
+ * The host services this widget calls (CHANNEL-007): `announce` for an intermission opening, and
+ * state and events for its own record of the video watched. Nothing of a child goes through them.
  */
-export const capabilities = Object.freeze(['announce']);
+export const capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
+
+/** The shares of the video reported as they are passed; the end is the fourth report. */
+const QUARTERS = Object.freeze([0.25, 0.5, 0.75]);
+
+/** How many quarters lie at or before `current`. */
+function quartersPassed(current, duration) {
+  if (typeof duration !== 'number' || !(duration > 0)) return 0;
+  return QUARTERS.filter((mark) => current / duration >= mark).length;
+}
+
+const isCount = (/** @type {unknown} */ value) => Number.isInteger(value) && Number(value) >= 0;
+
+/**
+ * The saved record: `q` reports made (0 to 4, the fourth being the end), `t` seconds the video was
+ * playing, `l` seconds of it that went by.
+ */
+const videoState = Object.freeze({
+  version: 1,
+  /** @param {{reported: number, spent: number, played: number}} model */
+  encode: ({ reported, spent, played }) => ({
+    q: reported,
+    t: Math.round(spent),
+    l: Math.round(played),
+  }),
+  /** @param {any} payload */
+  decode(payload) {
+    const keys = Object.keys(payload);
+    if (keys.length !== 3 || !['q', 't', 'l'].every((key) => Object.hasOwn(payload, key))) {
+      return undefined;
+    }
+    const { q, t, l } = payload;
+    if (!isCount(q) || q > QUARTERS.length + 1 || !isCount(t) || !isCount(l)) return undefined;
+    return { reported: q, spent: t, played: l };
+  },
+});
 
 /** How long the player has to answer before the element says it did not start, in ms. */
 const PLAYER_ANSWER_WITHIN = 15_000;
@@ -88,6 +138,11 @@ export class WidgetClass extends WebNubsElement {
   static widgetName = suggestedTagName;
 
   static capabilities = capabilities;
+
+  static state = videoState;
+
+  /** The clock watching is timed by, in milliseconds. A test hands in one it can move. */
+  static now = () => performance.now();
 
   static extraChecks = videoIdChecks;
 
@@ -160,6 +215,24 @@ export class WidgetClass extends WebNubsElement {
    */
   #seekTarget = /** @type {{at: number, when: number} | null} */ (null);
 
+  /** The clock time the video was playing, and how much of it went by. */
+  #meter = this.#newMeter();
+
+  /** Whether the meter is counting: the player said it is playing and has not said otherwise. */
+  #watching = false;
+
+  /**
+   * Whether the learner moved the position while the video was stopped. A player may answer a
+   * move to the very end with "ended", and that is not the video having been watched to its end.
+   */
+  #movedWhileStopped = false;
+
+  /** Reports made: one for each quarter passed, and a fourth for the end. */
+  #reported = 0;
+
+  /** What the last save held, so a pause that added nothing saves nothing. */
+  #saved = { reported: 0, spent: 0 };
+
   constructor() {
     super();
     this.slots = [];
@@ -177,7 +250,73 @@ export class WidgetClass extends WebNubsElement {
     this.frameFailed = false;
   }
 
+  /** @param {{spent?: number, played?: number}} [had] */
+  #newMeter(had) {
+    return createPlayMeter({ now: () => /** @type {any} */ (this.constructor).now(), ...had });
+  }
+
+  #startMeter() {
+    this.#watching = true;
+    this.#meter.start(this.current);
+  }
+
+  #stopMeter() {
+    this.#watching = false;
+    this.#meter.stop();
+  }
+
+  /** What goes beside a report: the two counts, under the namespace a host may ask for. */
+  #time() {
+    return { [MEDIA_NAMESPACE]: this.#meter.report() };
+  }
+
+  saveState() {
+    return { reported: this.#reported, spent: this.#meter.spent, played: this.#meter.played };
+  }
+
+  /**
+   * What a returning learner had is added to anything watched before the answer came, unless the
+   * widget saved first (a pause, a quarter passed): the base class then takes the learner to have
+   * moved on and drops the answer, as it does for every widget. Nothing is reported for what was
+   * restored: each quarter was reported when it was passed.
+   *
+   * @param {{reported: number, spent: number, played: number}} model
+   */
+  restoreState({ reported, spent, played }) {
+    const watching = this.#watching;
+    this.#stopMeter();
+    this.#meter = this.#newMeter({
+      spent: spent + this.#meter.spent,
+      played: played + this.#meter.played,
+    });
+    this.#meter.rate(this.rate);
+    if (watching) this.#startMeter();
+    this.#reported = Math.max(this.#reported, reported);
+    this.#saved = { reported: this.#reported, spent: this.#meter.report().secondsSpent };
+  }
+
+  /** Save, when a report was made or a whole second more was watched since the last save. */
+  #keep() {
+    const spent = this.#meter.report().secondsSpent;
+    if (this.#reported === this.#saved.reported && spent === this.#saved.spent) return;
+    this.#saved = { reported: this.#reported, spent };
+    this.save();
+  }
+
+  /** Report the quarters passed by `current`, or the end, once each. */
+  #report(current, ended = false) {
+    const reached = ended ? QUARTERS.length + 1 : quartersPassed(current, this.duration);
+    if (reached <= this.#reported) return;
+    this.#reported = reached;
+    this.record('progress.changed', { progress: ended ? 1 : QUARTERS[reached - 1] }, this.#time());
+    this.#keep();
+  }
+
   disconnectedCallback() {
+    // A frame taken off the page stops playing and nothing says so once its player is gone. What
+    // was watched since the last save is saved while the host can still be reached.
+    this.#stopMeter();
+    this.#keep();
     super.disconnectedCallback();
     this.#dropPlayer();
   }
@@ -192,7 +331,13 @@ export class WidgetClass extends WebNubsElement {
   willUpdate(changed) {
     super.willUpdate?.(changed);
     const videoId = /** @type {any} */ (this.config)?.videoId ?? '';
-    if (this.#sessionFor !== null && this.#sessionFor !== videoId) this.#resetSession();
+    if (this.#sessionFor !== null && this.#sessionFor !== videoId) {
+      this.#resetSession();
+      // Another video is another record: what was watched of the last one says nothing of it.
+      this.#meter = this.#newMeter();
+      this.#meter.rate(this.rate);
+      this.#reported = 0;
+    }
     this.#sessionFor = videoId;
   }
 
@@ -208,6 +353,7 @@ export class WidgetClass extends WebNubsElement {
     this.current = 0;
     this.duration = null;
     this.playing = false;
+    this.#stopMeter();
   }
 
   /** @returns {ReadonlyArray<import('./timeline.js').TimedPlace>} */
@@ -396,6 +542,7 @@ export class WidgetClass extends WebNubsElement {
       if (this.rate !== 1) player.setRate?.(this.rate);
     });
     player.addEventListener('error', () => {
+      this.playing = false;
       this.frameFailed = true;
     });
     player.addEventListener('time', (/** @type {CustomEvent} */ event) =>
@@ -412,6 +559,11 @@ export class WidgetClass extends WebNubsElement {
     this.#player?.destroy();
     this.#player = null;
     this.#playerFor = '';
+    // A player that is gone plays nothing and will not say so.
+    if (this.#watching) {
+      this.#stopMeter();
+      this.#keep();
+    }
   }
 
   /** @param {{current: number, duration: number | null}} detail */
@@ -425,6 +577,8 @@ export class WidgetClass extends WebNubsElement {
     const from = this.#last;
     this.#last = current;
     this.current = current;
+    this.#meter.tick(current);
+    if (this.playing) this.#report(current);
 
     // The fence holds whatever else is going on, an open panel included: the frame behind a
     // panel is still a player, and nothing may carry it past a locked slot.
@@ -450,13 +604,22 @@ export class WidgetClass extends WebNubsElement {
     if (state === 'playing') {
       this.playing = true;
       this.#ended = false;
+      this.#movedWhileStopped = false;
+      this.#startMeter();
       // A player may drop a speed set before it was playing.
       if (this.rate !== 1) this.#player?.setRate?.(this.rate);
     }
-    if (state === 'paused') this.playing = false;
+    // A video waiting for more of itself is not being watched.
+    if (state !== 'playing') this.#stopMeter();
+    if (state === 'paused') {
+      this.playing = false;
+      this.#keep();
+    }
     if (state !== 'ended') return;
     this.playing = false;
     this.#ended = true;
+    if (!this.#movedWhileStopped) this.#report(this.current, true);
+    this.#keep();
     if (this.open !== null) return;
     const due = crossed(this.#last, Infinity, this.#places, this.#fired, true);
     if (due.length > 0) this.#openSlots(due, true);
@@ -502,12 +665,15 @@ export class WidgetClass extends WebNubsElement {
 
   #pause() {
     this.playing = false;
+    this.#stopMeter();
     this.#player?.pause();
+    this.#keep();
   }
 
   /** @param {number} requested */
   #seek(requested) {
     const to = clampSeek(requested, this.#fence);
+    if (!this.playing) this.#movedWhileStopped = true;
     this.#seekTo(to);
     const scrubber = /** @type {HTMLInputElement | null} */ (
       this.renderRoot.querySelector('.scrubber')
@@ -519,6 +685,7 @@ export class WidgetClass extends WebNubsElement {
   #seekTo(to) {
     this.#player?.seek(to);
     this.#seekTarget = { at: to, when: Date.now() };
+    this.#meter.jump(to);
     this.current = to;
     this.#last = to;
   }
@@ -526,6 +693,7 @@ export class WidgetClass extends WebNubsElement {
   /** @param {number} rate */
   #setRate(rate) {
     this.rate = rate;
+    this.#meter.rate(rate);
     this.#player?.setRate?.(rate);
   }
 

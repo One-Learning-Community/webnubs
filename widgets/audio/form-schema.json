@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:widgets:audio",
+  "title": "Audio — config schema, revision 1",
+  "description": "One recording, the title that names it, and a transcript. The transcript is optional and marked recommended: a learner who cannot hear the recording has nothing else. additionalProperties is false, so nothing unnamed travels with the content.",
+  "x-grout": {
+    "name": "audio.name"
+  },
+  "configVersion": 1,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["audio", "title"],
+  "properties": {
+    "audio": {
+      "$comment": "FORM-024, FORM-025: an absolute https address named by a metadata.assets entry in the envelope. Required: without a recording there is nothing to play.",
+      "type": "string",
+      "minLength": 1,
+      "x-grout": {
+        "label": "audio.audio.label",
+        "description": "audio.audio.description",
+        "field": "asset-ref",
+        "accept": ["audio/*"],
+        "order": 10
+      }
+    },
+    "title": {
+      "$comment": "Required and non-empty: it is the recording's name for every learner, and the accessible name of its controls.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "x-grout": {
+        "label": "audio.title.label",
+        "description": "audio.title.description",
+        "field": "string",
+        "order": 20
+      }
+    },
+    "transcript": {
+      "$comment": "FORM-061: optional and recommended. An editor says so while it is empty and refuses nothing (FORM-062). WCAG 1.2.1 asks for a text alternative to recorded speech; a recording with no speech needs only a line saying what it is.",
+      "type": "string",
+      "maxLength": 50000,
+      "x-grout": {
+        "label": "audio.transcript.label",
+        "description": "audio.transcript.description",
+        "field": "markdown",
+        "recommended": true,
+        "order": 30
+      }
+    }
+  }
+}

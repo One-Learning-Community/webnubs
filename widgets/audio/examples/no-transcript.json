@@ -1,0 +1,14 @@
+{
+  "label": "No transcript",
+  "config": {
+    "audio": "media/three-notes.wav",
+    "title": "Three notes"
+  },
+  "credits": {
+    "media/three-notes.wav": {
+      "title": "Three notes",
+      "author": "WebNubs contributors",
+      "license": "Apache-2.0"
+    }
+  }
+}

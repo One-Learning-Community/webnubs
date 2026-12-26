@@ -1,0 +1,120 @@
+/*
+ * Audio: static styles.
+ *
+ * Every custom-property reference carries a fallback equal to the token's documented default,
+ * so the widget is readable on a bare page with no token layer (STANDALONE-005). There is no
+ * preference query here (A11Y-012): reduced motion and contrast arrive as pushed properties and
+ * widget-base's preference stylesheet turns them into custom-property values on the root.
+ * `widgets/rating/src/styles.css` carries the long form of both arguments.
+ *
+ * THE CONTROL BAR IS NOT STYLED HERE. Its rules are widget-base's (`mediaStyleSheet()`), shared
+ * with the video. This file styles what is the audio widget's own: the title, the transcript and
+ * the two notices.
+ */
+:host {
+  display: block;
+}
+
+.root {
+  box-sizing: border-box;
+  inline-size: 100%;
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  font-family: var(
+    --wn-font-sans,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif
+  );
+  font-size: var(--wn-font-size-body, 16px);
+  font-weight: var(--wn-font-weight-body, 400);
+  line-height: var(--wn-line-height-body, 1.5);
+}
+
+.root *,
+.root *::before,
+.root *::after {
+  box-sizing: inherit;
+}
+
+/* The recording's name. Long titles wrap; nothing is cut short. */
+.title {
+  margin: 0;
+  font-size: var(--wn-font-size-heading, 20px);
+  font-weight: var(--wn-font-weight-heading, 600);
+  line-height: var(--wn-line-height-heading, 1.2);
+  overflow-wrap: anywhere;
+}
+
+/* The element draws nothing: it has no browser controls. Stated, so a host style cannot show it. */
+audio {
+  display: none;
+}
+
+/* Said in place of the controls when the file cannot be played. */
+.unavailable {
+  margin-block: var(--wn-space-sm, 8px) 0;
+  padding: var(--wn-space-sm, 8px) var(--wn-space-md, 16px);
+  background-color: var(--wn-surface-panel, #f1f3f5);
+  border-inline-start: var(--wn-invalid-rail-width, 3px) solid var(--wn-fg-muted-strong, #424a57);
+  overflow-wrap: anywhere;
+}
+
+.transcript-toggle {
+  margin-block-start: var(--wn-space-sm, 8px);
+}
+
+.transcript {
+  margin-block-start: var(--wn-space-sm, 8px);
+  padding: var(--wn-space-md, 16px);
+  background-color: var(--wn-surface-panel, #f1f3f5);
+  border: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+  border-radius: var(--wn-radius, 8px);
+  overflow-wrap: anywhere;
+}
+
+/* `hidden` alone loses to any `display` a later rule sets, so it is stated. */
+.transcript[hidden] {
+  display: none;
+}
+
+.transcript-heading {
+  margin-block: 0 var(--wn-space-sm, 8px);
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+
+.transcript > :last-child {
+  margin-block-end: 0;
+}
+
+.wn-md__pre {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: var(--wn-space-sm, 8px);
+  background-color: var(--wn-surface, #ffffff);
+}
+
+.notice {
+  padding: var(--wn-space-md, 16px);
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-danger-tint, #fcecea);
+  border-inline-start: var(--wn-invalid-rail-width, 3px) solid var(--wn-danger, #8f1e18);
+  overflow-wrap: anywhere;
+}
+
+.notice-heading {
+  margin-block: 0 var(--wn-space-sm, 8px);
+  font-size: var(--wn-font-size-heading, 20px);
+  font-weight: var(--wn-font-weight-heading, 600);
+  line-height: var(--wn-line-height-heading, 1.2);
+}
+
+.notice-body {
+  margin-block: 0;
+}

@@ -1,0 +1,15 @@
+{
+  "label": "Fresh",
+  "config": {
+    "audio": "media/three-notes.wav",
+    "title": "Three notes",
+    "transcript": "Three notes played one after another, each for two seconds:\n\n1. a **low** note (C);\n2. a middle note (E);\n3. a high note (G).\n\nNobody speaks."
+  },
+  "credits": {
+    "media/three-notes.wav": {
+      "title": "Three notes",
+      "author": "WebNubs contributors",
+      "license": "Apache-2.0"
+    }
+  }
+}

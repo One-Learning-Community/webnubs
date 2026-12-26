@@ -57,15 +57,17 @@ function heard(player, type) {
 }
 
 describe('createElementPlayer', () => {
-  it('reports ready once the element knows its length', () => {
+  it('reports ready once the element knows its length, the length first', () => {
     const element = stubElement();
     const player = createElementPlayer(element);
-    const ready = heard(player, 'ready');
+    const order = [];
+    player.addEventListener('time', (event) => order.push(['time', event.detail]));
+    player.addEventListener('ready', () => order.push(['ready']));
 
     element.duration = 12;
     element.dispatchEvent(new Event('loadedmetadata'));
 
-    expect(ready).toHaveLength(1);
+    expect(order).toEqual([['time', { current: 0, duration: 12 }], ['ready']]);
   });
 
   it('reports the time with the length, and no length while it is unknown or endless', () => {

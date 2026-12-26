@@ -229,7 +229,8 @@ const STATE_EVENTS = Object.freeze({
  * A player over an `<audio>` or `<video>` element, with the events and methods of the video
  * widget's YouTube player, so one widget can drive either.
  *
- * Events, on the returned `EventTarget`: `ready` once the element knows its length; `time` with
+ * Events, on the returned `EventTarget`: `ready` once the element knows its length, straight
+ * after a `time` that carries it; `time` with
  * `{current, duration}` (duration `null` while unknown or endless); `state` with `playing`,
  * `paused`, `buffering` or `ended`; and `error` when the file cannot be loaded or played.
  *
@@ -255,7 +256,14 @@ export function createElementPlayer(element) {
 
   /** @type {Array<[string, EventListener]>} */
   const listeners = [
-    ['loadedmetadata', () => emit('ready')],
+    // The length first, so whoever hears `ready` already has it.
+    [
+      'loadedmetadata',
+      () => {
+        emit('time', { current: element.currentTime, duration: lengthOf() });
+        emit('ready');
+      },
+    ],
     ['timeupdate', () => emit('time', { current: element.currentTime, duration: lengthOf() })],
     ['durationchange', () => emit('time', { current: element.currentTime, duration: lengthOf() })],
     ['error', () => emit('error')],

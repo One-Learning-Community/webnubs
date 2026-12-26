@@ -762,6 +762,55 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
 
+  widgets/audio:
+    dependencies:
+      '@webnubs/markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
+      '@webnubs/markdown-dom':
+        specifier: workspace:*
+        version: link:../../packages/markdown-dom
+      '@webnubs/widget-base':
+        specifier: workspace:*
+        version: link:../../packages/widget-base
+    devDependencies:
+      '@size-limit/file':
+        specifier: 13.0.3
+        version: 13.0.3(size-limit@13.0.3)
+      '@vitest/browser-playwright':
+        specifier: 4.1.10
+        version: 4.1.10(playwright@1.62.1)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))(vitest@4.1.10)
+      '@webnubs/build-config':
+        specifier: workspace:*
+        version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
+      '@webnubs/form-schema':
+        specifier: workspace:*
+        version: link:../../packages/form-schema
+      '@webnubs/nub-kit':
+        specifier: workspace:*
+        version: link:../../packages/nub-kit
+      '@webnubs/workbench':
+        specifier: workspace:*
+        version: link:../../apps/workbench
+      lit:
+        specifier: 'catalog:'
+        version: 3.3.3
+      playwright:
+        specifier: 1.62.1
+        version: 1.62.1
+      size-limit:
+        specifier: 13.0.3
+        version: 13.0.3
+      vite:
+        specifier: 8.2.1
+        version: 8.2.1(@types/node@26.2.0)(yaml@2.9.0)
+      vitest:
+        specifier: 4.1.10
+        version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(vite@8.2.1(@types/node@26.2.0)(yaml@2.9.0))
+
   widgets/container:
     dependencies:
       '@webnubs/widget-base':

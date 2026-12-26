@@ -1,0 +1,56 @@
+{
+  "name": "@webnubs/widget-audio",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Audio: one recording a learner plays, with a title and an optional transcript. No question and no score; it reports how far the learner has listened. The first widget on the shared media controls beside the video.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/One-Learning-Community/webnubs.git",
+    "directory": "widgets/audio"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "authoring",
+    "form-schema.json",
+    "custom-elements.json",
+    "grout.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "size": "size-limit",
+    "workbench": "webnubs-workbench ."
+  },
+  "peerDependencies": {
+    "lit": "catalog:",
+    "@webnubs/widget-base": "workspace:*",
+    "@webnubs/markdown": "workspace:*"
+  },
+  "dependencies": {
+    "@webnubs/markdown-dom": "workspace:*"
+  },
+  "devDependencies": {
+    "@size-limit/file": "13.0.3",
+    "@vitest/browser-playwright": "4.1.10",
+    "@webnubs/build-config": "workspace:*",
+    "@webnubs/content-validate": "workspace:*",
+    "@webnubs/form-schema": "workspace:*",
+    "@webnubs/nub-kit": "workspace:*",
+    "@webnubs/workbench": "workspace:*",
+    "lit": "catalog:",
+    "playwright": "1.62.1",
+    "size-limit": "13.0.3",
+    "vite": "8.2.1",
+    "vitest": "4.1.10"
+  }
+}

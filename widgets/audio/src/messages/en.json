@@ -1,0 +1,19 @@
+{
+  "audio.play": "Play",
+  "audio.pause": "Pause",
+  "audio.position": "Position in recording",
+  "audio.time": "{current} of {duration}",
+  "audio.speed": "Playback speed",
+  "audio.speed.option": "{rate}×",
+  "audio.transcript.show": "Show transcript",
+  "audio.transcript.hide": "Hide transcript",
+  "audio.transcript.heading": "Transcript",
+  "audio.unavailable": "The recording could not be played.",
+
+  "audio.error.heading": "This recording could not be shown",
+  "audio.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
+  "audio.diagnostic.discarded": "Stored learner state was discarded ({reason}). The recording is showing as not yet played.",
+  "audio.diagnostic.notSaved": "Learner state was not saved ({code}). What you listened to is unaffected; only the saving of it failed.",
+  "audio.check.audio": "The recording needs an address that starts with https.",
+  "audio.check.title": "Give the recording a title."
+}

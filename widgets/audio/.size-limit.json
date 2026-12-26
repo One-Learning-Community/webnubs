@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Audio widget module, 4,540 B brotli measured 2026-12-25 on Node 24.19.0. The limit is 4.8 kB, about 5% above the measurement, the same proportional headroom the other widgets take, for compressor output varying across toolchain versions and not for anything a later change adds. The shared media controls are not in this file: the host supplies them.",
+    "path": "dist/webnubs-widget-audio.js",
+    "limit": "4.8 KB",
+    "brotli": true
+  }
+]

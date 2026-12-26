@@ -1,0 +1,20 @@
+{
+  "descriptorVersion": 1,
+  "name": "@webnubs/widget-audio",
+  "title": "Audio",
+  "module": "dist/webnubs-widget-audio.js",
+  "elementManifest": "dist/custom-elements.json",
+  "formSchema": "form-schema.json",
+  "catalogs": {
+    "en": "authoring/en.json"
+  },
+  "externals": [
+    "@webnubs/markdown",
+    "@webnubs/widget-base",
+    "@webnubs/widget-base/lit",
+    "@webnubs/widget-base/media",
+    "@webnubs/widget-base/state",
+    "@webnubs/widget-base/ui",
+    "lit"
+  ]
+}

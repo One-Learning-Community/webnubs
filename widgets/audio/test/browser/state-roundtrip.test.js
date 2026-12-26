@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  clip,
+  listenTo,
+  mount,
+  one,
+  play,
+  progress,
+  recordingHost,
+  settle,
+  verbs,
+} from './fixture.js';
+
+let host;
+const mounted = [];
+const track = (element) => {
+  mounted.push(element);
+  return element;
+};
+
+beforeEach(() => {
+  host = recordingHost();
+});
+
+afterEach(() => {
+  for (const element of mounted.splice(0)) element.parentElement.remove();
+  host.detach();
+});
+
+function returning(stored) {
+  host.detach();
+  host = recordingHost({ stored });
+}
+
+describe('saved state', () => {
+  it('saves at each quarter, on pause and at the end', async () => {
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await play(element);
+    await listenTo(element, 16);
+    expect(host.writes).toEqual([{ v: 1, p: 16 }]);
+
+    await listenTo(element, 20);
+    one(element, 'button.play').click();
+    element.player.state('paused');
+    await settle(element);
+    expect(host.writes.at(-1)).toEqual({ v: 1, p: 20 });
+
+    await play(element);
+    await listenTo(element, 60);
+    element.player.state('ended');
+    await settle(element);
+    expect(host.writes.at(-1)).toEqual({ v: 1, p: 60, c: 1 });
+  });
+
+  it('does not save on a pause that added nothing', async () => {
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await play(element);
+    element.player.state('paused');
+    await settle(element);
+
+    expect(host.writes).toEqual([]);
+  });
+
+  it('picks up where a returning learner got to, without starting the attempt again', async () => {
+    returning({ v: 1, p: 20 });
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await settle(element);
+
+    expect(element.player.calls).toContainEqual(['seek', 20]);
+    expect(one(element, '.time').textContent.trim()).toBe('0:20 of 1:00');
+
+    await play(element);
+    await listenTo(element, 31);
+    expect(verbs(host)).toEqual(['progress.changed']);
+    expect(progress(host)).toEqual([0.5]);
+  });
+
+  it('picks up when the saved state arrives after the player is ready', async () => {
+    host.detach();
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    host = recordingHost({ stored: { v: 1, p: 20 }, gate });
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await settle(element);
+    expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([]);
+
+    release();
+    await settle(element);
+    expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([['seek', 20]]);
+    expect(one(element, '.time').textContent.trim()).toBe('0:20 of 1:00');
+  });
+
+  it('starts a finished recording from the beginning, and reports nothing more', async () => {
+    returning({ v: 1, p: 60, c: 1 });
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await play(element);
+    for (const second of [15, 30, 45, 60]) await listenTo(element, second);
+    element.player.state('ended');
+    await settle(element);
+
+    expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([]);
+    expect(host.events).toEqual([]);
+  });
+
+  it('keeps a saved position inside a shorter recording', async () => {
+    returning({ v: 1, p: 500 });
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await settle(element);
+
+    expect(element.player.calls).toContainEqual(['seek', 60]);
+  });
+
+  it('discards a record it cannot read, and says so', async () => {
+    returning({ v: 9, p: 20 });
+    const element = track(await mount(clip()));
+    element.player.ready(60);
+    await settle(element);
+
+    expect(element.player.calls.filter((call) => call[0] === 'seek')).toEqual([]);
+    expect(one(element, '.time').textContent.trim()).toBe('0:00 of 1:00');
+  });
+});

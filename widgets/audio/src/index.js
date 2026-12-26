@@ -1,0 +1,403 @@
+// The audio widget: one recording a learner plays, under a title, with an optional transcript.
+// No question and no score. It reports how far the learner has listened and, once, that the
+// recording played to its end.
+//
+// THE CONTROLS ARE THE SHARED ONES (`@webnubs/widget-base/media`), the same bar the video draws.
+// This file owns what is its own: the title, the transcript, what counts as progress, and what
+// to say when the file cannot be played.
+//
+// THE BROWSER PLAYS THE FILE. There is an `<audio>` element with no browser controls, so it draws
+// nothing, and the shared player wraps it. A test swaps the player through `static createPlayer`.
+//
+// WHAT COUNTS AS PROGRESS. The furthest point reached while playing, as a share of the
+// recording's length, reported as each quarter is passed. Completion is the recording ending, and
+// only that: dragging the slider to the end is not listening to it. A learner may seek freely.
+//
+// NOTHING HERE IS A LIVE REGION. The one thing announced, that the recording could not be played,
+// goes through the host's `announce` service (A11Y-005).
+
+import { html, nothing, unsafeCSS } from 'lit';
+import { block } from '@webnubs/markdown-dom';
+import { preferenceStyleSheet } from '@webnubs/widget-base';
+import { WebNubsElement } from '@webnubs/widget-base/lit';
+import { createElementPlayer, mediaControls, mediaStyleSheet } from '@webnubs/widget-base/media';
+import { readOwn } from '@webnubs/widget-base/state';
+import { uiStyleSheet } from '@webnubs/widget-base/ui';
+import en from './messages/en.json' with { type: 'json' };
+import { decodeState, encodeState, progressOf, quarterOf } from './state.js';
+import STYLES from './styles.css?inline';
+
+const styles = unsafeCSS(STYLES);
+
+/** The tag name this module suggests (MODULE-011). */
+export const suggestedTagName = 'webnubs-audio';
+
+/** The host services this widget calls (CHANNEL-007). */
+export const capabilities = Object.freeze(['readState', 'writeState', 'recordEvent', 'announce']);
+
+/**
+ * The schemes a recording or a transcript link may use. The host has already held the recording
+ * to https and an attribution entry (FORM-024, FORM-025); this is the widget not trusting that.
+ */
+const PERMITTED_SCHEMES = new Set(['https:', 'http:']);
+
+/** @param {unknown} url */
+function permittedUrl(url) {
+  if (typeof url !== 'string') return null;
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  return PERMITTED_SCHEMES.has(parsed.protocol.toLowerCase()) ? parsed.href : null;
+}
+
+const isPermittedUrl = (/** @type {unknown} */ url) => permittedUrl(url) !== null;
+
+/** @param {unknown} config */
+const titleOf = (config) => {
+  const title = readOwn(config, 'title');
+  return typeof title === 'string' ? title : '';
+};
+
+/** The transcript, or an empty string when there is none worth a button. */
+const transcriptOf = (/** @type {unknown} */ config) => {
+  const transcript = readOwn(config, 'transcript');
+  return typeof transcript === 'string' && transcript.trim() !== '' ? transcript : '';
+};
+
+/**
+ * What the form schema cannot say, or says and the widget checks again: a recording it can load
+ * and a title to name it by.
+ *
+ * @param {unknown} config
+ */
+function checks(config) {
+  const problems = [];
+  if (!isPermittedUrl(readOwn(config, 'audio'))) {
+    problems.push({ pointer: '/audio', key: 'check.audio' });
+  }
+  if (titleOf(config) === '') problems.push({ pointer: '/title', key: 'check.title' });
+  return problems;
+}
+
+export class WidgetClass extends WebNubsElement {
+  static widgetName = suggestedTagName;
+  static capabilities = capabilities;
+  static catalog = en;
+  static catalogPrefix = 'audio.';
+  static unconfigured = 'blank';
+  static extraChecks = checks;
+  // The record is `{v: 1, p: <seconds>, c?: 1}`; `state.js` says why.
+  static state = {
+    write: ({ furthest, completed }) => encodeState(furthest, completed),
+    read(value) {
+      const result = decodeState(value);
+      if (result.discarded) return result;
+      return {
+        discarded: false,
+        model: { furthest: result.furthest, completed: result.completed },
+      };
+    },
+  };
+  // The play button; when the recording cannot be played, the one control left.
+  static focusTarget = (/** @type {ShadowRoot} */ root) =>
+    root.querySelector('button.play') ?? root.querySelector('button.transcript-toggle');
+  static styles = [uiStyleSheet(), mediaStyleSheet(), styles, preferenceStyleSheet()];
+
+  /** What makes a player for the audio element. A test hands in one it can drive. */
+  static createPlayer = createElementPlayer;
+
+  static properties = {
+    current: { state: true },
+    duration: { state: true },
+    playing: { state: true },
+    rate: { state: true },
+    failed: { state: true },
+    transcriptOpen: { state: true },
+  };
+
+  /** The player, once the audio element exists; replaced when the recording changes. */
+  #player = /** @type {any} */ (null);
+  /** The recording the player was made for. */
+  #playerFor = '';
+  /** Whether the player has read the recording's length. */
+  #ready = false;
+  /** The recording at the last config, to tell a change from the same content pushed again. */
+  #sourceKey = /** @type {string | null} */ (null);
+  /** The furthest point reached, in seconds. */
+  #furthest = 0;
+  /** The furthest point at the last save, so a pause that added nothing saves nothing. */
+  #saved = 0;
+  /** Whether the recording has played to its end, now or before this page load. */
+  #completed = false;
+  /** The last quarter reported, or 1 once the end has been. */
+  #reported = 0;
+  /** Where a returning learner got to: still to be seeked to, and still to be counted. */
+  #resumeTo = 0;
+  #restored = 0;
+  /** Whether the restored position has been counted against the length. */
+  #counted = true;
+
+  constructor() {
+    super();
+    this.current = 0;
+    this.duration = /** @type {number | null} */ (null);
+    this.playing = false;
+    /** The speed the learner chose; 1 is normal. Kept across a change of recording. */
+    this.rate = 1;
+    this.failed = false;
+    this.transcriptOpen = false;
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#dropPlayer();
+  }
+
+  /** @param {Map<string, unknown>} changed */
+  willUpdate(changed) {
+    super.willUpdate?.(changed);
+    if (!changed.has('config')) return;
+    // A host often pushes the same content again, as a new object. Only a new recording resets
+    // anything: a learner part-way through must not be sent back to the start.
+    const sourceKey = JSON.stringify(readOwn(this.config, 'audio') ?? null);
+    if (this.#sourceKey !== null && sourceKey !== this.#sourceKey) {
+      this.failed = false;
+      this.playing = false;
+      this.current = 0;
+      this.duration = null;
+    }
+    this.#sourceKey = sourceKey;
+  }
+
+  /** @param {Map<string, unknown>} changed */
+  updated(changed) {
+    super.updated?.(changed);
+    const audio = /** @type {HTMLAudioElement | null} */ (this.renderRoot.querySelector('audio'));
+    if (audio === null) {
+      this.#dropPlayer();
+      return;
+    }
+    const source = audio.getAttribute('src') ?? '';
+    if (this.#player !== null && this.#playerFor === source) return;
+
+    this.#dropPlayer();
+    const player = /** @type {any} */ (this.constructor).createPlayer(audio);
+    this.#player = player;
+    this.#playerFor = source;
+    player.addEventListener('ready', () => {
+      this.#ready = true;
+      if (this.rate !== 1) player.setRate(this.rate);
+      this.#resume();
+    });
+    player.addEventListener('time', (/** @type {CustomEvent} */ event) =>
+      this.#onTime(event.detail),
+    );
+    player.addEventListener('state', (/** @type {CustomEvent} */ event) =>
+      this.#onState(event.detail),
+    );
+    player.addEventListener('error', () => this.#onError(source));
+  }
+
+  #dropPlayer() {
+    this.#player?.destroy();
+    this.#player = null;
+    this.#playerFor = '';
+    this.#ready = false;
+  }
+
+  // ── Saved state ────────────────────────────────────────────────────────────────────────
+
+  saveState() {
+    return { furthest: this.#furthest, completed: this.#completed };
+  }
+
+  /**
+   * What a returning learner reached was reported when they reached it: nothing is emitted for
+   * it. A finished recording starts from the beginning; an unfinished one picks up where it was.
+   *
+   * @param {{furthest: number, completed: boolean}} model
+   */
+  restoreState({ furthest, completed }) {
+    this.#furthest = furthest;
+    this.#saved = furthest;
+    this.#completed = completed;
+    if (completed) this.#reported = 1;
+    this.#restored = furthest;
+    this.#counted = false;
+    this.#resumeTo = completed ? 0 : furthest;
+    // The attempt this was listened in is still the attempt: no second start.
+    if (furthest > 0 || completed) this.resumeAttempt();
+    this.#count();
+    this.#resume();
+  }
+
+  /** Seek to where a returning learner got to, once, as soon as the player can. */
+  #resume() {
+    if (!this.#ready || this.#resumeTo <= 0 || this.#player === null) return;
+    const to =
+      typeof this.duration === 'number' ? Math.min(this.#resumeTo, this.duration) : this.#resumeTo;
+    this.#resumeTo = 0;
+    this.#player.seek(to);
+    this.current = to;
+  }
+
+  /**
+   * Count the quarters a returning learner had already passed, once the length is known, so they
+   * are not reported a second time.
+   */
+  #count() {
+    if (this.#counted || typeof this.duration !== 'number') return;
+    this.#counted = true;
+    this.#reported = Math.max(this.#reported, quarterOf(progressOf(this.#restored, this.duration)));
+  }
+
+  // ── The player's reports ───────────────────────────────────────────────────────────────
+
+  /** @param {{current: number, duration: number | null}} detail */
+  #onTime({ current, duration }) {
+    if (typeof duration === 'number' && duration > 0) {
+      this.duration = duration;
+      this.#count();
+      this.#resume();
+    }
+    this.current = current;
+    // Only playback counts. A time reported while stopped is the slider being moved.
+    if (!this.playing || current <= this.#furthest) return;
+    this.#furthest = current;
+    const quarter = quarterOf(progressOf(current, this.duration));
+    if (quarter <= this.#reported) return;
+    this.#reported = quarter;
+    this.record('progress.changed', { progress: quarter });
+    this.#save();
+  }
+
+  /** @param {string} state */
+  #onState(state) {
+    if (state === 'playing') {
+      this.playing = true;
+      return;
+    }
+    if (state === 'buffering') return;
+    this.playing = false;
+    if (state === 'ended') this.#finish();
+    else if (this.#furthest > this.#saved) this.#save();
+  }
+
+  /** The recording played to its end. Reported once, however often it is played again. */
+  #finish() {
+    this.#furthest = Math.max(this.#furthest, this.duration ?? this.current);
+    if (this.#completed) return;
+    this.#completed = true;
+    this.#reported = 1;
+    this.record('progress.changed', { progress: 1 });
+    this.record('result.unscored', {});
+    this.#save();
+  }
+
+  #save() {
+    this.#saved = this.#furthest;
+    this.save();
+  }
+
+  /** @param {string} source */
+  #onError(source) {
+    if (this.failed) return;
+    this.failed = true;
+    this.playing = false;
+    this.announce(this.text('unavailable'));
+    console.warn(`[webnubs-audio] The recording could not be played: ${source}`);
+  }
+
+  // ── What the learner does ──────────────────────────────────────────────────────────────
+
+  #play() {
+    this.noteAction();
+    this.beginAttempt();
+    this.#resumeTo = 0;
+    this.#player?.play();
+  }
+
+  #pause() {
+    this.#player?.pause();
+  }
+
+  /** @param {number} seconds */
+  #seek(seconds) {
+    this.noteAction();
+    this.#resumeTo = 0;
+    this.#player?.seek(seconds);
+    this.current = seconds;
+  }
+
+  /** @param {number} rate */
+  #setRate(rate) {
+    this.rate = rate;
+    this.#player?.setRate(rate);
+  }
+
+  // ── Rendering ──────────────────────────────────────────────────────────────────────────
+
+  renderActivity() {
+    const config = this.config;
+    // Checked already: a recording with no usable address is the error notice.
+    const source = permittedUrl(readOwn(config, 'audio')) ?? '';
+    const transcript = transcriptOf(config);
+
+    return html`
+      <div class="audio" part="audio" role="group" aria-labelledby="title">
+        <p class="title" id="title" part="title">${titleOf(config)}</p>
+        ${
+          this.failed
+            ? html`<p class="unavailable" part="unavailable">${this.text('unavailable')}</p>`
+            : html`<audio part="media" preload="metadata" src=${source}></audio> ${mediaControls(
+                  html,
+                  {
+                    text: (key, values) => this.text(key, values),
+                    playing: this.playing,
+                    current: this.current,
+                    duration: this.duration,
+                    onPlay: () => this.#play(),
+                    onPause: () => this.#pause(),
+                    onSeek: (seconds) => this.#seek(seconds),
+                    rate: { value: this.rate, onChange: (rate) => this.#setRate(rate) },
+                  },
+                )}`
+        }
+        ${transcript === '' ? nothing : this.#transcript(transcript)}
+      </div>
+    `;
+  }
+
+  /** @param {string} source The author's Markdown. */
+  #transcript(source) {
+    const open = this.transcriptOpen;
+    return html`
+      <button
+        type="button"
+        class="transcript-toggle wn-btn wn-btn--secondary"
+        part="transcript-toggle"
+        aria-expanded=${open ? 'true' : 'false'}
+        aria-controls="transcript"
+        @click=${() => {
+          this.transcriptOpen = !open;
+        }}
+      >
+        ${this.text(open ? 'transcript.hide' : 'transcript.show')}
+      </button>
+      <div
+        class="transcript"
+        id="transcript"
+        part="transcript"
+        role="group"
+        aria-labelledby="transcript-heading"
+        ?hidden=${!open}
+      >
+        <p class="transcript-heading" id="transcript-heading">${this.text('transcript.heading')}</p>
+        ${this.memo('transcript', source, () => block(source, { urlPolicy: isPermittedUrl }))}
+      </div>
+    `;
+  }
+}

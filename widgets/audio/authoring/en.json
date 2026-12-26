@@ -1,0 +1,9 @@
+{
+  "audio.name": "Audio",
+  "audio.audio.label": "Recording",
+  "audio.audio.description": "The address of the audio file, starting with https. It needs an attribution entry in the content it ships in.",
+  "audio.title.label": "Title",
+  "audio.title.description": "The name of the recording. Every learner sees it, and a screen reader announces it with the controls.",
+  "audio.transcript.label": "Transcript",
+  "audio.transcript.description": "What is said in the recording, for a learner who cannot hear it. If there is no speech, say in a line what the recording is. Markdown; raw HTML is not accepted."
+}

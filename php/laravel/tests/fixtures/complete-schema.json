@@ -92,11 +92,32 @@
       }
     },
     "cover": {
-      "type": "string",
+      "type": "object",
       "x-grout": {
         "field": "asset-ref",
         "label": "deck.cover.label",
         "order": 90
+      },
+      "required": [
+        "src",
+        "alt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "deck.cover.src.label"
+          }
+        },
+        "alt": {
+          "type": "string",
+          "x-grout": {
+            "field": "string",
+            "label": "deck.cover.alt.label"
+          }
+        }
       }
     },
     "attribution": {

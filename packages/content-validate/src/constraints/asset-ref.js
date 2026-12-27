@@ -1,26 +1,27 @@
-// The `asset-ref` field constraint: a permitted scheme, and an attribution
-// record that actually names this asset.
+// The `asset-ref` field constraint: an object whose `src` has an attribution record that
+// actually names it.
 //
-// FORM-024 requires the value to be an absolute `https` URL. FORM-025 requires
-// a host to reject a value for which the envelope's `metadata.assets` carries no
-// entry whose `source` equals that URL. ENVELOPE-030 is what makes the second
-// check possible at all: it requires every `metadata.assets` entry to carry a
-// `source` holding the absolute `https` URL of the asset it attributes. Without
-// that property an attribution record and an asset reference share no join key
-// and there is nothing to match on.
+// FORM-024 makes the value an object whose `src` is an absolute `https` URL. FORM-025
+// requires a host to reject a value for which the envelope's `metadata.assets` carries no
+// entry whose `source` equals that `src`. ENVELOPE-030 is what makes the second check
+// possible at all: it requires every `metadata.assets` entry to carry a `source` holding the
+// absolute `https` URL of the asset it attributes. Without that property an attribution
+// record and an asset reference share no join key and there is nothing to match on.
 //
-// Together these turn §9 of `02-content-envelope.md` from a reserved slot into
-// an enforceable one: an asset referenced by a field is an asset with an
-// attribution record, checked, rather than an asset somebody was supposed to
-// attribute.
+// Together these turn §9 of `02-content-envelope.md` from a reserved slot into an
+// enforceable one: an asset referenced by a field is an asset with an attribution record,
+// checked, rather than an asset somebody was supposed to attribute.
 //
-// THE SCHEME CHECK RUNS FIRST, and the ordering is not incidental. A value that
-// is not a permitted URL should be reported as that, once, rather than as a
-// missing attribution — which is a true statement about it but the wrong
-// diagnosis, and would send an author to fix the envelope when the problem is
-// the field.
+// `src` IS A `url` FIELD IN ITS OWN RIGHT (FORM-064), and the walk reaches it through
+// `properties`. So a `src` that is not a permitted URL is reported there, once, as that, and
+// this check says nothing about it: a missing attribution would be a true statement about
+// such a value but the wrong diagnosis, and would send an author to fix the envelope when the
+// problem is the address. The same goes for `poster` and each track: they are `url` fields,
+// and only `src` is joined.
+//
+// THE ERROR NAMES `src`, not the object, because that is the box an author changes.
 
-import { checkUrl } from './url.js';
+import { schemeOf } from './url.js';
 
 /**
  * The `asset-ref` field constraint.
@@ -32,25 +33,33 @@ import { checkUrl } from './url.js';
  *   keyword: string, value: unknown, message: string}>}}
  */
 export function checkAssetRef(value, instancePath, context) {
-  const scheme = checkUrl(value, instancePath);
-  if (!scheme.valid) {
-    // Re-keyed to this constraint so the studio can attribute the message to the
-    // field type the author is looking at.
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return {
       valid: false,
-      errors: scheme.errors.map((error) => Object.freeze({ ...error, keyword: 'asset-ref' })),
+      errors: [
+        Object.freeze({
+          instancePath,
+          keyword: 'asset-ref',
+          value,
+          message:
+            'An asset is an object with a "src" and the details that come with it, such as ' +
+            '{"src": "https://…"}. This is not an object.',
+        }),
+      ],
     };
   }
 
-  if (attributionExists(context, value)) return { valid: true, errors: [] };
+  const src = readOwn(value, 'src');
+  if (!schemeOf(src).ok) return { valid: true, errors: [] };
+  if (attributionExists(context, src)) return { valid: true, errors: [] };
 
   return {
     valid: false,
     errors: [
       Object.freeze({
-        instancePath,
+        instancePath: `${instancePath}/src`,
         keyword: 'asset-ref',
-        value,
+        value: src,
         message:
           'No entry in the content envelope\'s metadata.assets has a "source" equal to this URL, ' +
           'so this asset has no attribution record.',

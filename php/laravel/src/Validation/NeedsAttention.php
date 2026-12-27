@@ -54,7 +54,7 @@ final class NeedsAttention
             }
 
             $field = self::field($child);
-            if ($field === 'group' && is_object($stored) && ! isset($onPath[spl_object_id($stored)])) {
+            if (($field === 'group' || $field === 'asset-ref') && is_object($stored) && ! isset($onPath[spl_object_id($stored)])) {
                 $onPath[spl_object_id($stored)] = true;
                 self::walk($child, $stored, $childPointer, $root, $itemPointer, $itemIndex, $found, $onPath);
                 unset($onPath[spl_object_id($stored)]);

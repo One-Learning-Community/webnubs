@@ -44,7 +44,7 @@ final class NeedsAttentionTest extends TestCase
 
     private static function filled(string $extra = ''): object
     {
-        return self::json('{"title":"T","summary":"S","published":true,"difficulty":"gentle","homepage":"https://example.com","cover":"https://example.com/c.png"'.$extra.'}');
+        return self::json('{"title":"T","summary":"S","published":true,"difficulty":"gentle","homepage":"https://example.com","cover":{"src":"https://example.com/c.png","alt":"A cover"}'.$extra.'}');
     }
 
     public function test_it_reports_every_required_defaultless_top_level_field_of_an_empty_config(): void
@@ -101,6 +101,14 @@ final class NeedsAttentionTest extends TestCase
         $found = (new NeedsAttention)->derive(self::filled(',"cards":[],"attribution":{}'), self::complete());
         $this->assertSame(['/attribution/holder'], self::pointers($found));
         $this->assertSame('deck.attribution.holder.label', $found[0]->labelKey);
+    }
+
+    public function test_a_hole_inside_an_asset_is_reported_under_the_asset(): void
+    {
+        $config = self::json('{"title":"T","summary":"S","published":true,"difficulty":"gentle","homepage":"https://example.com","cover":{"src":"https://example.com/c.png"},"cards":[]}');
+        $found = (new NeedsAttention)->derive($config, self::complete());
+
+        $this->assertSame(['/cover/alt'], self::pointers($found));
     }
 
     public function test_a_hole_inside_the_second_item_of_a_repeat(): void

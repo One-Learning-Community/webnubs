@@ -221,7 +221,7 @@ function walk(schema, value, pointer, root, item, found, onPath) {
     // `@webnubs/content-validate` against that one field. Walking into it anyway
     // would find every required child "absent" and add a list of holes to a
     // document whose actual defect is a single wrong value.
-    if (field === 'group' && isPlainObject(stored) && !onPath.has(stored)) {
+    if ((field === 'group' || field === 'asset-ref') && isPlainObject(stored) && !onPath.has(stored)) {
       onPath.add(stored);
       walk(child, stored, childPointer, root, item, found, onPath);
       onPath.delete(stored);

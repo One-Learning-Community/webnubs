@@ -77,11 +77,22 @@
               }
             },
             "illustration": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "flashcard.illustration.label",
                 "field": "asset-ref",
                 "order": 90
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "flashcard.illustration.label",
+                    "field": "url"
+                  }
+                }
               }
             },
             "attribution": {

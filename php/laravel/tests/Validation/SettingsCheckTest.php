@@ -52,10 +52,11 @@ final class SettingsCheckTest extends TestCase
     public function test_an_asset_ref_with_no_metadata_gives_one_asset_ref_error(): void
     {
         $verdict = (new SettingsCheck)->check(
-            'https://a.example/i.png',
-            self::schema('{"type":"string","x-grout":{"field":"asset-ref","label":"w.i"}}'),
+            (object) ['src' => 'https://a.example/i.png'],
+            self::schema('{"type":"object","required":["src"],"properties":{"src":{"type":"string","x-grout":{"field":"url","label":"w.s"}}},"x-grout":{"field":"asset-ref","label":"w.i"}}'),
         );
         $this->assertCount(1, $verdict->errors);
+        $this->assertSame('/src', $verdict->errors[0]->pointer);
         $this->assertSame('asset-ref', $verdict->errors[0]->check);
         $this->assertSame('asset-ref', $verdict->errors[0]->keyword);
     }

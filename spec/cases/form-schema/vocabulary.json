@@ -77,11 +77,22 @@
               }
             },
             "illustration": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "flashcard.illustration.label",
                 "field": "asset-ref",
                 "order": 90
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "flashcard.illustration.label",
+                    "field": "url"
+                  }
+                }
               }
             },
             "attribution": {
@@ -218,11 +229,22 @@
               }
             },
             "illustration": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "flashcard.illustration.label",
                 "field": "asset-ref",
                 "order": 90
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "flashcard.illustration.label",
+                    "field": "url"
+                  }
+                }
               }
             },
             "attribution": {
@@ -357,11 +379,22 @@
               }
             },
             "illustration": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "flashcard.illustration.label",
                 "field": "asset-ref",
                 "order": 90
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "flashcard.illustration.label",
+                    "field": "url"
+                  }
+                }
               }
             },
             "attribution": {
@@ -494,11 +527,22 @@
               }
             },
             "illustration": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "flashcard.illustration.label",
                 "field": "asset-ref",
                 "order": 90
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "flashcard.illustration.label",
+                    "field": "url"
+                  }
+                }
               }
             },
             "attribution": {
@@ -633,11 +677,22 @@
               }
             },
             "illustration": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "flashcard.illustration.label",
                 "field": "asset-ref",
                 "order": 90
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "flashcard.illustration.label",
+                    "field": "url"
+                  }
+                }
               }
             },
             "attribution": {
@@ -770,11 +825,22 @@
               }
             },
             "illustration": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "flashcard.illustration.label",
                 "field": "asset-ref",
                 "order": 90
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "flashcard.illustration.label",
+                    "field": "url"
+                  }
+                }
               }
             },
             "attribution": {
@@ -908,11 +974,22 @@
               }
             },
             "illustration": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "flashcard.illustration.label",
                 "field": "asset-ref",
                 "order": 90
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "flashcard.illustration.label",
+                    "field": "url"
+                  }
+                }
               }
             },
             "attribution": {
@@ -985,12 +1062,23 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
                 "accept": ["image/*", "application/pdf"]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1006,12 +1094,23 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
                 "accept": ["image/png"]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1027,11 +1126,22 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1047,12 +1157,23 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
                 "accept": []
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1073,12 +1194,23 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
                 "accept": [5]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1099,12 +1231,23 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
                 "accept": ["Image/PNG"]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1125,12 +1268,23 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
                 "accept": ["*/*"]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1151,12 +1305,23 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
                 "accept": ["image/p*"]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1177,12 +1342,23 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
                 "order": 10,
                 "accept": ["image/*", "image/*"]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1229,7 +1405,7 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
@@ -1237,6 +1413,17 @@
                 "accept": [
                   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
                 ]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }
@@ -1252,7 +1439,7 @@
           "additionalProperties": false,
           "properties": {
             "image": {
-              "type": "string",
+              "type": "object",
               "x-grout": {
                 "label": "card.image.label",
                 "field": "asset-ref",
@@ -1260,6 +1447,17 @@
                 "accept": [
                   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
                 ]
+              },
+              "additionalProperties": false,
+              "required": ["src"],
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "card.image.label",
+                    "field": "url"
+                  }
+                }
               }
             }
           }

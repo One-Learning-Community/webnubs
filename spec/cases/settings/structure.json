@@ -12,10 +12,20 @@
           }
         },
         "hero": {
-          "type": "string",
+          "type": "object",
           "x-grout": {
             "field": "asset-ref",
             "label": "w.hero"
+          },
+          "required": ["src"],
+          "properties": {
+            "src": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.hero",
+                "field": "url"
+              }
+            }
           }
         },
         "body": {
@@ -66,10 +76,20 @@
             "type": "object",
             "properties": {
               "image": {
-                "type": "string",
+                "type": "object",
                 "x-grout": {
                   "field": "asset-ref",
                   "label": "w.image"
+                },
+                "required": ["src"],
+                "properties": {
+                  "src": {
+                    "type": "string",
+                    "x-grout": {
+                      "label": "w.image",
+                      "field": "url"
+                    }
+                  }
                 }
               }
             }
@@ -105,7 +125,9 @@
         "requirement": ["FORM-026"],
         "value": {
           "site": "https://example.org/a",
-          "hero": "https://cdn.example.org/img/a.png",
+          "hero": {
+            "src": "https://cdn.example.org/img/a.png"
+          },
           "body": "Prose with [a link](https://x.example).",
           "title": "A title",
           "count": 3,
@@ -114,7 +136,9 @@
           },
           "cards": [
             {
-              "image": "https://cdn.example.org/img/b.png"
+              "image": {
+                "src": "https://cdn.example.org/img/b.png"
+              }
             }
           ]
         },
@@ -191,17 +215,21 @@
           "title": "t",
           "cards": [
             {
-              "image": "https://cdn.example.org/img/a.png"
+              "image": {
+                "src": "https://cdn.example.org/img/a.png"
+              }
             },
             {
-              "image": "https://cdn.example.org/img/nope.png"
+              "image": {
+                "src": "https://cdn.example.org/img/nope.png"
+              }
             }
           ]
         },
         "valid": false,
         "errors": [
           {
-            "pointer": "/cards/1/image",
+            "pointer": "/cards/1/image/src",
             "check": "asset-ref"
           }
         ]

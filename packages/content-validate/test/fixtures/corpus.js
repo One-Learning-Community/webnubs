@@ -24,7 +24,12 @@ export const FORM_SCHEMA = Object.freeze({
   type: 'object',
   properties: {
     site: { type: 'string', 'x-grout': { field: 'url', label: 'k.site' } },
-    hero: { type: 'string', 'x-grout': { field: 'asset-ref', label: 'k.hero' } },
+    hero: {
+      type: 'object',
+      required: ['src'],
+      properties: { src: { type: 'string', 'x-grout': { field: 'url', label: 'k.hero' } } },
+      'x-grout': { field: 'asset-ref', label: 'k.hero' },
+    },
     body: { type: 'string', 'x-grout': { field: 'markdown', label: 'k.body' } },
     title: { type: 'string', 'x-grout': { field: 'markdown-inline', label: 'k.title' } },
     count: { type: 'integer', minimum: 1, 'x-grout': { field: 'number', label: 'k.count' } },
@@ -41,7 +46,12 @@ export const FORM_SCHEMA = Object.freeze({
       items: {
         type: 'object',
         properties: {
-          image: { type: 'string', 'x-grout': { field: 'asset-ref', label: 'k.image' } },
+          image: {
+            type: 'object',
+            required: ['src'],
+            properties: { src: { type: 'string', 'x-grout': { field: 'url', label: 'k.image' } } },
+            'x-grout': { field: 'asset-ref', label: 'k.image' },
+          },
         },
       },
     },
@@ -74,8 +84,13 @@ export const ENVELOPE_METADATA = Object.freeze({
 export const CASES = Object.freeze([
   // --- accepted -----------------------------------------------------------
   { name: 'an https url', pointer: '/site', value: 'https://example.org/a', valid: true },
-  { name: 'an attributed asset', pointer: '/hero', value: ATTRIBUTED_A, valid: true },
-  { name: 'the second attributed asset', pointer: '/hero', value: ATTRIBUTED_B, valid: true },
+  { name: 'an attributed asset', pointer: '/hero', value: { src: ATTRIBUTED_A }, valid: true },
+  {
+    name: 'the second attributed asset',
+    pointer: '/hero',
+    value: { src: ATTRIBUTED_B },
+    valid: true,
+  },
   {
     name: 'markdown with an https link',
     pointer: '/body',
@@ -100,12 +115,12 @@ export const CASES = Object.freeze([
     pointer: '',
     value: {
       site: 'https://example.org/a',
-      hero: ATTRIBUTED_A,
+      hero: { src: ATTRIBUTED_A },
       body: 'Prose with [a link](https://x.example).',
       title: 'A title',
       count: 3,
       author: { homepage: 'https://example.org/me' },
-      cards: [{ image: ATTRIBUTED_B }],
+      cards: [{ image: { src: ATTRIBUTED_B } }],
     },
     valid: true,
   },
@@ -121,13 +136,13 @@ export const CASES = Object.freeze([
   {
     name: 'an asset with no attribution entry',
     pointer: '/hero',
-    value: 'https://cdn.example.org/img/unattributed.png',
+    value: { src: 'https://cdn.example.org/img/unattributed.png' },
     valid: false,
   },
   {
     name: 'an attribution near-miss differing by a trailing slash',
     pointer: '/hero',
-    value: `${ATTRIBUTED_A}/`,
+    value: { src: `${ATTRIBUTED_A}/` },
     valid: false,
   },
   {
@@ -158,7 +173,10 @@ export const CASES = Object.freeze([
   {
     name: 'a repeat item with an unattributed asset',
     pointer: '/cards',
-    value: [{ image: ATTRIBUTED_A }, { image: 'https://cdn.example.org/img/nope.png' }],
+    value: [
+      { image: { src: ATTRIBUTED_A } },
+      { image: { src: 'https://cdn.example.org/img/nope.png' } },
+    ],
     valid: false,
   },
 

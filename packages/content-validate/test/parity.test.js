@@ -263,7 +263,12 @@ const CARD_ITEM = Object.freeze({
   properties: {
     front: { type: 'string', 'x-grout': { field: 'markdown-inline', label: 'k.front' } },
     back: { type: 'string', 'x-grout': { field: 'markdown', label: 'k.back' } },
-    image: { type: 'string', 'x-grout': { field: 'asset-ref', label: 'k.image' } },
+    image: {
+      type: 'object',
+      required: ['src'],
+      properties: { src: { type: 'string', 'x-grout': { field: 'url', label: 'k.image' } } },
+      'x-grout': { field: 'asset-ref', label: 'k.image' },
+    },
     alt: { type: 'string', minLength: 1, 'x-grout': { field: 'string', label: 'k.alt' } },
   },
   dependentSchemas: { image: { required: ['alt'] } },
@@ -338,7 +343,7 @@ describe('5. the deck’s conditional applicator, measured rather than assumed',
   });
 
   it('refuses a card with an image and no description, ON the applicator', () => {
-    const value = card({ image: ATTRIBUTED_IMAGE });
+    const value = card({ image: { src: ATTRIBUTED_IMAGE } });
     const result = validate(value, CARD_ITEM, DECK_METADATA);
 
     expect(result.valid).toBe(false);
@@ -355,7 +360,7 @@ describe('5. the deck’s conditional applicator, measured rather than assumed',
     // is unchanged; only the applicator is gone. If `@cfworker/json-schema`
     // skipped `dependentSchemas`, this case and the one above would both report
     // `valid: true` and the guarantee would be author-time-only.
-    const value = card({ image: ATTRIBUTED_IMAGE });
+    const value = card({ image: { src: ATTRIBUTED_IMAGE } });
     const result = validate(value, CARD_ITEM_WITHOUT_CONDITIONAL, DECK_METADATA);
 
     expect(result.errors.map((error) => error.keyword)).toEqual([]);
@@ -366,7 +371,10 @@ describe('5. the deck’s conditional applicator, measured rather than assumed',
   });
 
   it('accepts the card once a description is written', () => {
-    const value = card({ image: ATTRIBUTED_IMAGE, alt: 'The three bones of the middle ear.' });
+    const value = card({
+      image: { src: ATTRIBUTED_IMAGE },
+      alt: 'The three bones of the middle ear.',
+    });
     const withConditional = validate(value, CARD_ITEM, DECK_METADATA);
     const withoutConditional = validate(value, CARD_ITEM_WITHOUT_CONDITIONAL, DECK_METADATA);
 
@@ -380,7 +388,7 @@ describe('5. the deck’s conditional applicator, measured rather than assumed',
     // author who has typed nothing into the box has not made that claim, and
     // this is `minLength` rather than the applicator — asserted separately so
     // the two are not read as one rule.
-    const value = card({ image: ATTRIBUTED_IMAGE, alt: '' });
+    const value = card({ image: { src: ATTRIBUTED_IMAGE }, alt: '' });
     const result = validate(value, CARD_ITEM, DECK_METADATA);
 
     expect(result.valid).toBe(false);
@@ -391,16 +399,16 @@ describe('5. the deck’s conditional applicator, measured rather than assumed',
     // FORM-025 and ENVELOPE-030, the other half of what makes an unattributed
     // image never render. The description is present, so this case cannot be
     // satisfied by the applicator and the refusal is attributable to the join.
-    const value = card({ image: 'https://elsewhere.example/x.png', alt: 'Something.' });
+    const value = card({ image: { src: 'https://elsewhere.example/x.png' }, alt: 'Something.' });
     const result = validate(value, CARD_ITEM, DECK_METADATA);
 
     expect(result.valid).toBe(false);
     expect(result.errors.map((error) => error.keyword)).toEqual(['asset-ref']);
-    expect(result.errors[0].instancePath).toBe('/image');
+    expect(result.errors[0].instancePath).toBe('/image/src');
   });
 
   it('accepts the attributed image, so the join discriminates rather than refusing all', () => {
-    const value = card({ image: ATTRIBUTED_IMAGE, alt: 'A labelled diagram.' });
+    const value = card({ image: { src: ATTRIBUTED_IMAGE }, alt: 'A labelled diagram.' });
     expect(validate(value, CARD_ITEM, DECK_METADATA).valid).toBe(true);
     // And the same reference with the attribution record withdrawn is refused —
     // the same value, a different envelope, so the verdict is a property of the

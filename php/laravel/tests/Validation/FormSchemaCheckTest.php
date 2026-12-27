@@ -81,7 +81,11 @@ final class FormSchemaCheckTest extends TestCase
 
     private static function withAccept(string $field, string $accept): string
     {
-        return '{"configVersion":1,"type":"object","properties":{"image":{"type":"string","x-grout":{"field":"'.$field.'","label":"w.image","accept":'.$accept.'}}}}';
+        $shape = $field === 'asset-ref'
+            ? '"type":"object","required":["src"],"properties":{"src":{"type":"string","x-grout":{"field":"url","label":"w.src"}}},'
+            : '"type":"string",';
+
+        return '{"configVersion":1,"type":"object","properties":{"image":{'.$shape.'"x-grout":{"field":"'.$field.'","label":"w.image","accept":'.$accept.'}}}}';
     }
 
     public function test_a_bad_accept_list_is_refused_under_form_053_and_says_what_it_wants(): void

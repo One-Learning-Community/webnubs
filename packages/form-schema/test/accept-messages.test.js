@@ -6,7 +6,17 @@ import { verifyFormSchema } from '../src/verify.js';
 const schemaWith = (field, accept) => ({
   configVersion: 1,
   type: 'object',
-  properties: { image: { type: 'string', 'x-grout': { field, label: 'w.image', accept } } },
+  properties: {
+    image:
+      field === 'asset-ref'
+        ? {
+            type: 'object',
+            required: ['src'],
+            properties: { src: { type: 'string', 'x-grout': { field: 'url', label: 'w.src' } } },
+            'x-grout': { field, label: 'w.image', accept },
+          }
+        : { type: 'string', 'x-grout': { field, label: 'w.image', accept } },
+  },
 });
 
 describe('x-grout.accept refusals', () => {

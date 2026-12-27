@@ -94,9 +94,14 @@ final class SettingsCheck
 
     private function field(string $field, mixed $value, string $pointer, ?object $metadata): ?SettingsError
     {
+        if ($field === 'asset-ref') {
+            $found = AssetRefCheck::check($value, $metadata);
+
+            return $found === null ? null : new SettingsError($pointer.$found[0], $field, $field, $found[1]);
+        }
+
         $why = match ($field) {
             'url' => UrlCheck::check($value),
-            'asset-ref' => AssetRefCheck::check($value, $metadata),
             'markdown' => MarkdownCheck::check($value, MarkdownTier::Block),
             'markdown-inline' => MarkdownCheck::check($value, MarkdownTier::Inline),
             default => null,

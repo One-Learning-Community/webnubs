@@ -71,7 +71,15 @@ export function baseline() {
         'x-grout': { label: 'flashcard.homepage.label', field: 'url', order: 80 },
       },
       illustration: {
-        type: 'string',
+        type: 'object',
+        additionalProperties: false,
+        required: ['src'],
+        properties: {
+          src: {
+            type: 'string',
+            'x-grout': { label: 'flashcard.illustration.label', field: 'url' },
+          },
+        },
         'x-grout': { label: 'flashcard.illustration.label', field: 'asset-ref', order: 90 },
       },
       attribution: {

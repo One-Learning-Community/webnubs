@@ -1,11 +1,75 @@
 [
   {
-    "description": "an asset-ref field joins exactly against metadata.assets",
+    "description": "an asset-ref field's src joins exactly against metadata.assets",
     "schema": {
-      "type": "string",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src"],
       "x-grout": {
         "field": "asset-ref",
         "label": "w.hero"
+      },
+      "properties": {
+        "src": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.hero.src"
+          }
+        },
+        "alt": {
+          "type": "string",
+          "x-grout": {
+            "field": "string",
+            "label": "w.hero.alt"
+          }
+        },
+        "poster": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.hero.poster"
+          }
+        },
+        "transcript": {
+          "type": "string",
+          "x-grout": {
+            "field": "markdown",
+            "label": "w.hero.transcript"
+          }
+        },
+        "tracks": {
+          "type": "array",
+          "x-grout": {
+            "field": "repeat",
+            "label": "w.hero.tracks"
+          },
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["src", "lang"],
+            "x-grout": {
+              "field": "group",
+              "label": "w.hero.track"
+            },
+            "properties": {
+              "src": {
+                "type": "string",
+                "x-grout": {
+                  "field": "url",
+                  "label": "w.t.src"
+                }
+              },
+              "lang": {
+                "type": "string",
+                "x-grout": {
+                  "field": "string",
+                  "label": "w.t.lang"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "metadata": {
@@ -25,24 +89,62 @@
     "tests": [
       {
         "description": "an attributed asset",
-        "requirement": ["FORM-025"],
-        "value": "https://cdn.example.org/img/a.png",
+        "requirement": ["FORM-024", "FORM-025"],
+        "value": {
+          "src": "https://cdn.example.org/img/a.png"
+        },
         "valid": true
       },
       {
         "description": "the second attributed asset",
         "requirement": ["FORM-025"],
-        "value": "https://cdn.example.org/img/b.png",
+        "value": {
+          "src": "https://cdn.example.org/img/b.png"
+        },
+        "valid": true
+      },
+      {
+        "description": "an attributed asset with its details",
+        "requirement": ["FORM-024", "FORM-064"],
+        "value": {
+          "src": "https://cdn.example.org/img/a.png",
+          "alt": "A heron on a post",
+          "poster": "https://cdn.example.org/img/still.png",
+          "transcript": "**Narrator:** a heron.",
+          "tracks": [
+            {
+              "src": "https://cdn.example.org/cc/en.vtt",
+              "lang": "en"
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a poster and a caption file need no attribution of their own",
+        "requirement": ["FORM-025"],
+        "value": {
+          "src": "https://cdn.example.org/img/a.png",
+          "poster": "https://elsewhere.example.org/p.png",
+          "tracks": [
+            {
+              "src": "https://elsewhere.example.org/en.vtt",
+              "lang": "en"
+            }
+          ]
+        },
         "valid": true
       },
       {
         "description": "an asset no entry names",
         "requirement": ["FORM-025"],
-        "value": "https://cdn.example.org/img/c.png",
+        "value": {
+          "src": "https://cdn.example.org/img/c.png"
+        },
         "valid": false,
         "errors": [
           {
-            "pointer": "",
+            "pointer": "/src",
             "check": "asset-ref"
           }
         ]
@@ -50,11 +152,13 @@
       {
         "description": "a near miss differing by a trailing slash",
         "requirement": ["FORM-025"],
-        "value": "https://cdn.example.org/img/a.png/",
+        "value": {
+          "src": "https://cdn.example.org/img/a.png/"
+        },
         "valid": false,
         "errors": [
           {
-            "pointer": "",
+            "pointer": "/src",
             "check": "asset-ref"
           }
         ]
@@ -62,33 +166,118 @@
       {
         "description": "a near miss differing in case",
         "requirement": ["FORM-025"],
-        "value": "https://cdn.example.org/img/A.png",
+        "value": {
+          "src": "https://cdn.example.org/img/A.png"
+        },
         "valid": false,
         "errors": [
           {
-            "pointer": "",
+            "pointer": "/src",
             "check": "asset-ref"
           }
         ]
       },
       {
-        "description": "an http url",
-        "requirement": ["FORM-024"],
-        "value": "http://cdn.example.org/img/a.png",
+        "description": "an http address is refused once, as an address",
+        "requirement": ["FORM-024", "FORM-022"],
+        "value": {
+          "src": "http://cdn.example.org/img/a.png"
+        },
         "valid": false,
         "errors": [
           {
-            "pointer": "",
-            "check": "asset-ref"
+            "pointer": "/src",
+            "check": "url"
           }
         ]
       },
       {
         "description": "a relative reference",
         "requirement": ["FORM-024"],
-        "value": "/img/a.png",
+        "value": {
+          "src": "/img/a.png"
+        },
         "valid": false,
         "errors": [
+          {
+            "pointer": "/src",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "a scheme written with a character reference",
+        "requirement": ["FORM-022", "TEXT-010"],
+        "value": {
+          "src": "&#104;ttps://cdn.example.org/img/a.png"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/src",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "an http poster",
+        "requirement": ["FORM-022"],
+        "value": {
+          "src": "https://cdn.example.org/img/a.png",
+          "poster": "http://cdn.example.org/img/still.png"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/poster",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "an http caption file",
+        "requirement": ["FORM-022"],
+        "value": {
+          "src": "https://cdn.example.org/img/a.png",
+          "tracks": [
+            {
+              "src": "http://cdn.example.org/cc/en.vtt",
+              "lang": "en"
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/tracks/0/src",
+            "check": "url"
+          }
+        ]
+      },
+      {
+        "description": "an http link in a transcript",
+        "requirement": ["FORM-064", "TEXT-009"],
+        "value": {
+          "src": "https://cdn.example.org/img/a.png",
+          "transcript": "[a](http://example.org/a)"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/transcript",
+            "check": "markdown"
+          }
+        ]
+      },
+      {
+        "description": "a bare address, which is not an object",
+        "requirement": ["FORM-024"],
+        "value": "https://cdn.example.org/img/a.png",
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          },
           {
             "pointer": "",
             "check": "asset-ref"
@@ -96,14 +285,30 @@
         ]
       },
       {
-        "description": "a scheme written with a character reference",
-        "requirement": ["FORM-022", "TEXT-010"],
-        "value": "&#104;ttps://cdn.example.org/img/a.png",
+        "description": "null, which is not an object",
+        "requirement": ["FORM-024"],
+        "value": null,
         "valid": false,
         "errors": [
           {
+            "pointer": ""
+          },
+          {
             "pointer": "",
             "check": "asset-ref"
+          }
+        ]
+      },
+      {
+        "description": "an object with no src",
+        "requirement": ["FORM-024"],
+        "value": {
+          "alt": "A heron"
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
           }
         ]
       }
@@ -112,10 +317,21 @@
   {
     "description": "an asset-ref field with no attribution to join against",
     "schema": {
-      "type": "string",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src"],
       "x-grout": {
         "field": "asset-ref",
         "label": "w.hero"
+      },
+      "properties": {
+        "src": {
+          "type": "string",
+          "x-grout": {
+            "field": "url",
+            "label": "w.hero.src"
+          }
+        }
       }
     },
     "metadata": {
@@ -126,23 +342,13 @@
       {
         "description": "an empty attribution list attributes nothing",
         "requirement": ["FORM-025"],
-        "value": "https://cdn.example.org/img/a.png",
+        "value": {
+          "src": "https://cdn.example.org/img/a.png"
+        },
         "valid": false,
         "errors": [
           {
-            "pointer": "",
-            "check": "asset-ref"
-          }
-        ]
-      },
-      {
-        "description": "null, which is no absolute URL",
-        "requirement": ["FORM-024"],
-        "value": null,
-        "valid": false,
-        "errors": [
-          {
-            "pointer": "",
+            "pointer": "/src",
             "check": "asset-ref"
           }
         ]

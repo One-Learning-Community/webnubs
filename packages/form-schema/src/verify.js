@@ -22,6 +22,7 @@
 // content against a widget-supplied schema with `@cfworker/json-schema` and
 // generates no code at all.
 
+import { assetShapeProblems } from './asset-shape.js';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import metaSchema from '../schemas/form-schema.meta.schema.json' with { type: 'json' };
@@ -361,6 +362,7 @@ function fieldShapeProblems(schema, pointer) {
       message: 'A slot field holds the id of a slot, so its type must be "string" (FORM-056).',
     });
   }
+  if (annotation.field === 'asset-ref') problems.push(...assetShapeProblems(schema, pointer));
   if (annotation.field === 'repeat' && typeof annotation.sortBy === 'string') {
     const items = Object.hasOwn(schema, 'items') ? schema.items : undefined;
     const properties =

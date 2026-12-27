@@ -1,0 +1,1848 @@
+[
+  {
+    "description": "an asset field's value is an object of named members",
+    "tests": [
+      {
+        "description": "an asset with only its address",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "an asset with every member",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "alt drawn as multi-line text",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "text"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "tracks with only an address and a language",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a kind that offers captions only",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "an asset that is a string",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/type"
+          },
+          {
+            "pointer": "/properties/media/required"
+          },
+          {
+            "pointer": "/properties/media/properties"
+          }
+        ]
+      },
+      {
+        "description": "an asset whose type is a list",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": ["object", "null"],
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/type"
+          }
+        ]
+      },
+      {
+        "description": "src not required",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/required"
+          }
+        ]
+      },
+      {
+        "description": "no required at all",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/required"
+          }
+        ]
+      },
+      {
+        "description": "no src member",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              },
+              "properties": {
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties"
+          }
+        ]
+      },
+      {
+        "description": "a member outside the set",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "duration": {
+                  "type": "number",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/duration"
+          }
+        ]
+      },
+      {
+        "description": "src drawn as a plain string",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/src/x-grout/field"
+          }
+        ]
+      },
+      {
+        "description": "src that may be null",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref"
+              },
+              "properties": {
+                "src": {
+                  "type": ["string", "null"],
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/src/type"
+          }
+        ]
+      },
+      {
+        "description": "a transcript that is not Markdown",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "text"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/transcript/x-grout/field"
+          }
+        ]
+      },
+      {
+        "description": "alt as inline Markdown",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown-inline"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/alt/x-grout/field"
+          }
+        ]
+      },
+      {
+        "description": "a poster drawn as a plain string",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/poster/x-grout/field"
+          }
+        ]
+      },
+      {
+        "description": "tracks that is not an array",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "object",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/type"
+          }
+        ]
+      },
+      {
+        "description": "tracks not drawn as a repeat",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "group"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/x-grout/field"
+          }
+        ]
+      },
+      {
+        "description": "tracks with no items",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items"
+          }
+        ]
+      },
+      {
+        "description": "a track that need not say its language",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items/required"
+          }
+        ]
+      },
+      {
+        "description": "a track member outside the set",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      },
+                      "default": {
+                        "type": "boolean",
+                        "default": false,
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items/properties/default"
+          }
+        ]
+      },
+      {
+        "description": "a kind outside captions and subtitles",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "chapters"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items/properties/kind/enum"
+          }
+        ]
+      },
+      {
+        "description": "a kind that is free text",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items/properties/kind/x-grout/field"
+          },
+          {
+            "pointer": "/properties/media/properties/tracks/items/properties/kind/enum"
+          }
+        ]
+      },
+      {
+        "description": "a language drawn as multi-line text",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "text"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": ["captions", "subtitles"],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items/properties/lang/x-grout/field"
+          }
+        ]
+      },
+      {
+        "description": "a string asset inside a repeat item",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cards": {
+              "type": "array",
+              "x-grout": {
+                "label": "w.x",
+                "field": "repeat"
+              },
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "x-grout": {
+                  "label": "w.x",
+                  "field": "group"
+                },
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "asset-ref"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/cards/items/properties/image/type"
+          },
+          {
+            "pointer": "/properties/cards/items/properties/image/required"
+          },
+          {
+            "pointer": "/properties/cards/items/properties/image/properties"
+          }
+        ]
+      }
+    ]
+  }
+]

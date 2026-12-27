@@ -262,6 +262,9 @@ final class KeywordWalk
             $out[] = new FormSchemaProblem('FORM-056', Pointer::append($pointer, 'type'),
                 'A slot field holds the id of a slot, so its type must be "string" (FORM-056).');
         }
+        if ($field === 'asset-ref') {
+            array_push($out, ...AssetShape::problems($schema, $pointer));
+        }
         $sortBy = $annotation->sortBy ?? null;
         if ($field === 'repeat' && is_string($sortBy)) {
             $properties = is_object($schema->items ?? null) ? ($schema->items->properties ?? null) : null;

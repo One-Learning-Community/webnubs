@@ -294,7 +294,7 @@ test.describe('a recording ready to play', () => {
 
 test.describe('a recording with no transcript', () => {
   test('draws no transcript control, and has no violations', async ({ page }) => {
-    await mount(page, configFor({ transcript: undefined }));
+    await mount(page, configFor({ audio: { src: AUDIO } }));
     await ready(page);
     expect(await read(page, (root) => root.querySelector('button.transcript-toggle'))).toBeNull();
     await expectNoViolations(page, 8);

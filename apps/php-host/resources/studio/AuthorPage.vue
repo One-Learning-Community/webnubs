@@ -8,7 +8,7 @@
 import { defineComponent, nextTick, ref } from 'vue';
 import WebNubsEditor from '@webnubs/editor';
 import '@webnubs/editor/style.css';
-import { placeholderAsset, sampleRecording } from './placeholder.js';
+import { placeholderAsset, sampleRecording, sampleVideo } from './placeholder.js';
 import { discardContent, publishContent, saveContent } from './save.js';
 
 function hostSentence(outcome) {
@@ -72,7 +72,14 @@ export default defineComponent({
                 picked === null ? { outcome: 'cancelled' } : { outcome: 'chosen', ...picked },
               );
             }
-            // Nothing here is video or a document.
+            // A video field gets this host's one video, with its captions, poster and transcript.
+            if (request?.kind === 'video') {
+              const picked = sampleVideo(data.placeholder);
+              return Promise.resolve(
+                picked === null ? { outcome: 'cancelled' } : { outcome: 'chosen', ...picked },
+              );
+            }
+            // Nothing here is a document.
             if (request?.kind !== 'image' && request?.kind !== null && request?.kind !== undefined) {
               return Promise.resolve({ outcome: 'cancelled' });
             }

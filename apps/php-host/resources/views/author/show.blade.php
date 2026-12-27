@@ -28,7 +28,8 @@
   address you type is refused unless the content already carries its attribution record, because
   nothing here can say who made it. The placeholder is offered only when this page is served
   over https. On an audio field, <strong>Choose an asset</strong> fills in this host's one demo
-  recording.
+  recording with its transcript. On a video field it fills in this host's one demo video, with its
+  caption files, poster and transcript.
 </p>
 <p>
   Save draft keeps your changes unpublished; learners see them only after Publish content.

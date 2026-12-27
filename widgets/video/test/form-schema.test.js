@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Validator } from '@cfworker/json-schema';
+import { validate } from '@webnubs/content-validate';
 import { verifyFormSchema } from '@webnubs/form-schema';
 import { describe, expect, it } from 'vitest';
 
@@ -59,6 +60,68 @@ describe('a video is named by provider and id, never by address', () => {
     expect(accepts({ ...config('dQw4w9WgXcQ'), provider: 'vimeo' })).toBe(false);
     expect(accepts({ provider: 'youtube', videoId: 'dQw4w9WgXcQ' })).toBe(false);
     expect(accepts({ ...config('dQw4w9WgXcQ'), url: 'https://example.test' })).toBe(false);
+  });
+});
+
+describe('a video file is an asset with its captions, poster and transcript', () => {
+  const FILE = 'https://media.example.org/a.mp4';
+  const ATTRIBUTED = { metadata: { assets: [{ source: FILE }] } };
+  const fileConfig = (video) => ({ provider: 'file', title: 'A video', intermissions: [], video });
+  const verdict = (value, envelope = ATTRIBUTED) => validate(value, schema, envelope).valid;
+
+  it('accepts a file on its own, and one with everything a library holds about it', () => {
+    expect(verdict(fileConfig({ src: FILE }))).toBe(true);
+    expect(
+      verdict(
+        fileConfig({
+          src: FILE,
+          poster: 'https://media.example.org/a.png',
+          transcript: '**Narrator:** hello.',
+          tracks: [
+            { src: 'https://media.example.org/en.vtt', lang: 'en', label: 'English' },
+            { src: 'https://media.example.org/es.vtt', lang: 'es', kind: 'subtitles' },
+          ],
+        }),
+      ),
+    ).toBe(true);
+  });
+
+  it('declares the asset in the form the specification gives it (FORM-064)', () => {
+    const asset = schema.properties.video;
+    expect(asset['x-grout']).toMatchObject({ field: 'asset-ref', accept: ['video/*'] });
+    expect(Object.keys(asset.properties)).toEqual(['src', 'tracks', 'poster', 'transcript']);
+    expect(asset.properties.transcript['x-grout']).toMatchObject({
+      field: 'markdown',
+      recommended: true,
+    });
+    expect(asset.properties.tracks.items.required).toEqual(['src', 'lang']);
+    expect(asset.properties.tracks.items.properties.kind.enum).toEqual(['captions', 'subtitles']);
+  });
+
+  it.each([
+    ['a file nobody attributed', { src: 'https://media.example.org/other.mp4' }],
+    ['a file that is not https', { src: 'http://media.example.org/a.mp4' }],
+    ['a bare address', FILE],
+    [
+      'a caption file that is not https',
+      { src: FILE, tracks: [{ src: 'http://x.org/en.vtt', lang: 'en' }] },
+    ],
+    ['a caption file with no language', { src: FILE, tracks: [{ src: 'https://x.org/en.vtt' }] }],
+    [
+      'a kind that is neither captions nor subtitles',
+      { src: FILE, tracks: [{ src: 'https://x.org/en.vtt', lang: 'en', kind: 'chapters' }] },
+    ],
+    ['a poster that is not https', { src: FILE, poster: 'http://media.example.org/a.png' }],
+    ['a member the widget does not read', { src: FILE, alt: 'A video' }],
+  ])('refuses %s', (_name, video) => {
+    expect(verdict(fileConfig(video))).toBe(false);
+  });
+
+  it('requires neither setting itself: which one is needed depends on the service', () => {
+    // The widget's own check refuses a service whose setting is missing; see
+    // test/browser/file.test.js and notices.test.js.
+    expect(schema.required).toEqual(['provider', 'title', 'intermissions']);
+    expect(verdict({ provider: 'file', title: 'A video', intermissions: [] })).toBe(true);
   });
 });
 

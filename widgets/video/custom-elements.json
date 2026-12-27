@@ -106,9 +106,9 @@
               "name": "providers",
               "static": true,
               "type": {
-                "text": "Readonly<Record<string, {embedSrc(videoId: string, origin: string): string, create(frame: HTMLIFrameElement): Player}>>"
+                "text": "Readonly<Record<string, {embedSrc?(videoId: string, origin: string): string, create(frame: HTMLIFrameElement | HTMLVideoElement): Player}>>"
               },
-              "description": "The video providers this element can frame, by the config's provider value. YouTube only. The seam a second provider goes into."
+              "description": "The video providers this element can play, by the config's provider value: youtube (framed) and file (a video element the widget draws). The seam another provider goes into."
             }
           ],
           "events": [],
@@ -125,7 +125,7 @@
             },
             {
               "name": "frame",
-              "description": "The provider's player frame. Shrunk to nothing, never display: none, while an intermission is open, so the player keeps its state."
+              "description": "The player: the provider's frame, or the video element for a file. Shrunk to nothing, never display: none, while an intermission is open, so the player keeps its state."
             },
             {
               "name": "panel",

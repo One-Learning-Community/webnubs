@@ -463,6 +463,8 @@ becomes `{src, transcript}`, a card's `image` becomes `{src, alt}`, and image ho
 becomes `{src, alt}`. The package ships no migration for this, because nothing was in use. A
 missing attribution is now reported at the asset's `src` (`/image/src`, not `/image`). Install
 the new runtime (`@webnubs/host-runtime` 0.7.0) first: those widgets read assets through it.
+The video widget built after this release plays a video file too, and needs the same runtime;
+serve its video and caption files from an origin the page's policy lists for media.
 
 ## Learner delivery
 

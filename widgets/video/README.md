@@ -14,8 +14,9 @@ The video itself is the widget's config, set in `form-schema.json`:
 
 | Field      | What it is                                                                         |
 | ---------- | ---------------------------------------------------------------------------------- |
-| `provider` | Where the video is hosted. Only `"youtube"` is supported so far.                   |
-| `videoId`  | The video's eleven-character YouTube ID, such as `dQw4w9WgXcQ`. It's never a URL.  |
+| `provider` | Where the video comes from: `"youtube"`, or `"file"` for a video file of your own.   |
+| `videoId`  | For YouTube: the video's eleven-character ID, such as `dQw4w9WgXcQ`. Never a URL.  |
+| `video`    | For a file: an asset, `{src, tracks, poster, transcript}`. See "A video file".      |
 | `title`    | A few words naming the video. Screen readers announce it as the player's name.     |
 | `intermissions` | A list of `{ "at": <seconds>, "slot": "<slotId>" }`, kept in time order.       |
 
@@ -29,6 +30,31 @@ plays nothing.
 Revision 1 kept each time on the entry's slot. Its migration (`migrations.js`, exported as
 `./migrations`) can't read the entry, so it writes an empty list and the host asks the author to
 place each intermission again.
+
+## A video file
+
+With `provider` set to `"file"`, the widget plays the asset in `video` in a `<video>` element,
+under the same controls, with the same intermissions and the same time spent:
+
+| Member              | What it is                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `video.src`         | The file's address. https, with an attribution entry in the content.                |
+| `video.tracks`      | Caption files, one for each language: `{src, lang, label, kind}`. WebVTT.           |
+| `video.poster`      | Optional. A still shown before the video plays.                                     |
+| `video.transcript`  | Optional, recommended. Markdown, shown under the player behind **Show transcript**. |
+
+A host's "Choose an asset" fills all of it in from what its library holds, so captions travel
+with their video. An author can change any of it, or type it by hand.
+
+- **Captions** start on, in the page's language when there is a file for it, and the first file
+  otherwise. The Captions button turns them off and on. With more than one file a list beside it
+  chooses the language. A file with no caption files gets no button.
+- `kind` is `captions` (sounds as well as speech) unless a track says `subtitles`.
+- **A caption file on another origin** needs that origin to allow cross-origin reads, and the
+  browser then asks for the video file the same way, so its server must allow that too. When every
+  caption file is served by the page's own origin, nothing is asked of the video's server.
+- The browser's own controls are not shown: a native scrub bar would carry a learner past a
+  locked intermission.
 
 ## Making a learner answer before going on
 
@@ -69,9 +95,8 @@ this visit doesn't pause again.
 
 ## What this widget does not do
 
-- **No other video services.** YouTube only. `WidgetClass.providers` is where a second one would
-  go.
-- **No self-hosted video.** There's no `<video>` element, no caption files and no asset picking.
+- **No other video services, and no streaming.** YouTube, or a plain video file the browser can
+  play (MP4, WebM). `WidgetClass.providers` is where another would go.
 - **No YouTube script.** The usual way to control a YouTube player is to load
   `youtube.com/iframe_api` into the page. That's unpinned third-party code, so this widget talks to
   the player frame with messages instead (`src/providers/youtube.js`). YouTube doesn't document

@@ -11,6 +11,7 @@ use Database\Seeders\NestedDemoSeeder;
 use Database\Seeders\TrueFalseDemoSeeder;
 use Database\Seeders\TrueFalseSolidDemoSeeder;
 use Database\Seeders\VideoDemoSeeder;
+use Database\Seeders\VideoFileDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\Test;
@@ -85,6 +86,7 @@ class SeededConfigSchemaTest extends TestCase
         $this->seed(NestedDemoSeeder::class);
         $this->seed(ImageHotspotsDemoSeeder::class);
         $this->seed(AudioDemoSeeder::class);
+        $this->seed(VideoFileDemoSeeder::class);
         $workspace = rtrim((string) config('grout.workspace'), '/');
 
         $items = [];

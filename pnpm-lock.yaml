@@ -1310,6 +1310,12 @@ importers:
 
   widgets/video:
     dependencies:
+      '@webnubs/markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
+      '@webnubs/markdown-dom':
+        specifier: workspace:*
+        version: link:../../packages/markdown-dom
       '@webnubs/widget-base':
         specifier: workspace:*
         version: link:../../packages/widget-base
@@ -1326,6 +1332,9 @@ importers:
       '@webnubs/build-config':
         specifier: workspace:*
         version: link:../../packages/build-config
+      '@webnubs/content-validate':
+        specifier: workspace:*
+        version: link:../../packages/content-validate
       '@webnubs/form-schema':
         specifier: workspace:*
         version: link:../../packages/form-schema

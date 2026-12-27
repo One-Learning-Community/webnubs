@@ -159,6 +159,12 @@ class AuthorPageTest extends TestCase
             'maxSide' => 4000,
             // The one recording this host has: its own demo clip, for an audio field.
             'recording' => 'https://localhost/demo-media/three-notes.wav',
+            // The one video this host has, with the caption files made for it, for a video field.
+            'video' => 'https://localhost/demo-media/counting.mp4',
+            'captions' => (object) [
+                'en' => 'https://localhost/demo-media/counting.en.vtt',
+                'es' => 'https://localhost/demo-media/counting.es.vtt',
+            ],
         ], $secure->placeholder);
     }
 

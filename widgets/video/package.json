@@ -32,16 +32,20 @@
     "build": "vite build",
     "size": "size-limit"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@webnubs/markdown-dom": "workspace:*"
+  },
   "peerDependencies": {
-    "lit": "catalog:",
-    "@webnubs/widget-base": "workspace:*"
+    "@webnubs/markdown": "workspace:*",
+    "@webnubs/widget-base": "workspace:*",
+    "lit": "catalog:"
   },
   "devDependencies": {
     "@cfworker/json-schema": "4.1.1",
     "@size-limit/file": "13.0.3",
     "@vitest/browser-playwright": "4.1.10",
     "@webnubs/build-config": "workspace:*",
+    "@webnubs/content-validate": "workspace:*",
     "@webnubs/form-schema": "workspace:*",
     "@webnubs/nub-kit": "workspace:*",
     "lit": "catalog:",

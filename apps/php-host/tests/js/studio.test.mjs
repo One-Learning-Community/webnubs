@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 
 import { discardContent, publishContent, saveContent } from '../../resources/studio/save.js';
 import { saveTheme } from '../../resources/studio/theme-save.js';
-import { placeholderAsset, sampleRecording } from '../../resources/studio/placeholder.js';
+import { placeholderAsset, sampleRecording, sampleVideo } from '../../resources/studio/placeholder.js';
 
 const TARGET = Object.freeze({ url: '/author/content/c/widgets/w', csrfToken: 'token-123' });
 
@@ -331,4 +331,37 @@ test('sampleRecording: nothing where the host offers none', () => {
   for (const placeholder of [null, undefined, PLACEHOLDER, { ...PLACEHOLDER, recording: '' }, { ...PLACEHOLDER, recording: 7 }]) {
     assert.equal(sampleRecording(placeholder), null);
   }
+});
+
+test('sampleVideo: this host\'s one video, with its captions, poster, transcript and record', () => {
+  const picked = sampleVideo({
+    ...PLACEHOLDER,
+    video: 'https://host.test/demo-media/counting.mp4',
+    captions: {
+      en: 'https://host.test/demo-media/counting.en.vtt',
+      es: 'https://host.test/demo-media/counting.es.vtt',
+    },
+  });
+  assert.deepEqual(picked.asset.tracks, [
+    { src: 'https://host.test/demo-media/counting.en.vtt', lang: 'en', label: 'English' },
+    { src: 'https://host.test/demo-media/counting.es.vtt', lang: 'es', label: 'Español', kind: 'subtitles' },
+  ]);
+  assert.equal(picked.asset.src, 'https://host.test/demo-media/counting.mp4');
+  assert.equal(picked.asset.poster, 'https://host.test/placeholder/640x360');
+  assert.match(picked.asset.transcript, /Nobody speaks/);
+  assert.deepEqual(picked.attribution, {
+    title: 'Test pattern with a counter',
+    author: 'WebNubs contributors',
+    license: 'Apache-2.0',
+  });
+});
+
+test('sampleVideo: nothing where the host offers none, and no track without a caption file', () => {
+  for (const placeholder of [null, undefined, PLACEHOLDER, { ...PLACEHOLDER, video: '' }]) {
+    assert.equal(sampleVideo(placeholder), null);
+  }
+  assert.deepEqual(
+    sampleVideo({ ...PLACEHOLDER, video: 'https://host.test/demo-media/counting.mp4' }).asset.tracks,
+    [],
+  );
 });

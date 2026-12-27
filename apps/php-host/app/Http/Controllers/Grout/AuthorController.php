@@ -13,6 +13,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\PlaceholderImageController;
 use App\Models\ContentInstance;
 use Database\Seeders\AudioDemoSeeder;
+use Database\Seeders\VideoFileDemoSeeder;
 use Database\Seeders\ConformanceContentSeeder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -108,14 +109,20 @@ class AuthorController extends Controller
                 'hasDraft' => $content->hasDraft(),
                 'widgetTypeUrl' => route('author.widget-type'),
                 'contentUrl' => route('content.show', $content),
-                // What "Choose an asset" offers: this host's own placeholder image, and on an
-                // audio field its one demo recording. Only where their addresses are https,
+                // What "Choose an asset" offers: this host's own placeholder image, on an audio
+                // field its one demo recording, and on a video field its one demo video with the
+                // caption files made for it. Only where their addresses are https,
                 // because an asset field accepts no other (FORM-024).
                 'placeholder' => request()->isSecure()
                     ? [
                         'url' => url('/placeholder'),
                         'maxSide' => PlaceholderImageController::MAX_SIDE,
                         'recording' => url(AudioDemoSeeder::AUDIO),
+                        'video' => url(VideoFileDemoSeeder::VIDEO),
+                        'captions' => [
+                            'en' => url(VideoFileDemoSeeder::CAPTIONS_EN),
+                            'es' => url(VideoFileDemoSeeder::CAPTIONS_ES),
+                        ],
                     ]
                     : null,
             ],

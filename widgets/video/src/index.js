@@ -34,7 +34,8 @@
 //   - It loads no provider script. See ./providers/youtube.js.
 
 import { html, nothing, unsafeCSS } from 'lit';
-import { preferenceStyleSheet } from '@webnubs/widget-base';
+import { block, httpsOnly } from '@webnubs/markdown-dom';
+import { assetOf, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   MEDIA_NAMESPACE,
@@ -46,6 +47,7 @@ import {
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
 
 import en from './messages/en.json' with { type: 'json' };
+import { createFilePlayer, needsCrossOrigin, trackFor } from './providers/file.js';
 import { createYouTubePlayer, embedSrc, isVideoId } from './providers/youtube.js';
 import { clampSeek, crossed, fenceAt, isLocked, readTimedSlots } from './timeline.js';
 import STYLES from './styles.css?inline';
@@ -122,7 +124,28 @@ const PANEL_HEADING_ID = 'panel-heading';
  */
 const PROVIDERS = Object.freeze({
   youtube: Object.freeze({ embedSrc, create: createYouTubePlayer }),
+  // A file has no frame and no address to build: the widget draws a `<video>` for it.
+  file: Object.freeze({ create: createFilePlayer }),
 });
+
+/** The provider value for a video file the browser plays itself. */
+const FILE = 'file';
+
+/** The file a config plays: an asset, with its caption tracks, poster and transcript, or null. */
+const fileOf = (/** @type {unknown} */ config) =>
+  assetOf(/** @type {any} */ (config)?.video ?? undefined);
+
+/**
+ * What tells one video from another, so a change of it starts a new session and a new player:
+ * the id for a framed video, the address for a file.
+ *
+ * @param {unknown} config
+ */
+function videoKey(config) {
+  const settings = /** @type {any} */ (config) ?? {};
+  if (settings.provider === FILE) return `file:${fileOf(settings)?.src ?? ''}`;
+  return typeof settings.videoId === 'string' ? settings.videoId : '';
+}
 
 /**
  * The rule the form schema cannot state: FORM-041 keeps `pattern` out of a form schema, so the
@@ -132,6 +155,11 @@ const PROVIDERS = Object.freeze({
  * @returns {Array<{pointer: string, key: string}>}
  */
 function videoIdChecks(config) {
+  // Each service needs its own setting, and the schema requires neither: which one depends on
+  // the other field's value, which a form schema has no keyword to say here.
+  if (/** @type {any} */ (config)?.provider === FILE) {
+    return fileOf(config) === null ? [{ pointer: '/video/src', key: 'video' }] : [];
+  }
   const videoId = /** @type {any} */ (config)?.videoId;
   return isVideoId(videoId) ? [] : [{ pointer: '/videoId', key: 'videoId' }];
 }
@@ -157,7 +185,7 @@ export class WidgetClass extends WebNubsElement {
   static focusTarget = (/** @type {ShadowRoot} */ root) =>
     root.getElementById(PANEL_HEADING_ID) ?? root.querySelector('button.play');
 
-  /** @type {Readonly<Record<string, {embedSrc: (id: string, origin: string) => string, create: (frame: HTMLIFrameElement) => any}>>} */
+  /** @type {Readonly<Record<string, {embedSrc?: (id: string, origin: string) => string, create: (frame: any) => any}>>} */
   static providers = PROVIDERS;
 
   static properties = {
@@ -172,6 +200,9 @@ export class WidgetClass extends WebNubsElement {
     rate: { state: true },
     canRate: { state: true },
     frameFailed: { state: true },
+    /** Which caption track of a file shows, an index; null until the learner or the page's language chose. */
+    captionTrack: { state: true },
+    transcriptOpen: { state: true },
   };
 
   /** The player, once the frame exists; replaced when the video changes. */
@@ -250,6 +281,8 @@ export class WidgetClass extends WebNubsElement {
     /** Whether this player can change speed, known once there is a player. */
     this.canRate = false;
     this.frameFailed = false;
+    this.captionTrack = /** @type {number | null} */ (null);
+    this.transcriptOpen = false;
   }
 
   /** @param {{spent?: number, played?: number}} [had] */
@@ -333,9 +366,11 @@ export class WidgetClass extends WebNubsElement {
   /** @param {Map<string, unknown>} changed */
   willUpdate(changed) {
     super.willUpdate?.(changed);
-    const videoId = /** @type {any} */ (this.config)?.videoId ?? '';
+    const videoId = videoKey(this.config);
     if (this.#sessionFor !== null && this.#sessionFor !== videoId) {
       this.#resetSession();
+      this.captionTrack = null;
+      this.transcriptOpen = false;
       // Another video is another record: what was watched of the last one says nothing of it.
       this.#meter = this.#newMeter();
       this.#meter.rate(this.rate);
@@ -375,12 +410,17 @@ export class WidgetClass extends WebNubsElement {
     const read = readTimedSlots(this.slots, /** @type {any} */ (this.config)?.intermissions);
     if (read === null) return this.#notice('error.body');
     if (read === 'untimed') return this.#notice('refused.untimed');
-    if (this.frameFailed) return this.#notice('refused.frame');
+    if (this.frameFailed) {
+      const isFile = /** @type {any} */ (this.config)?.provider === FILE;
+      return this.#notice(isFile ? 'refused.file' : 'refused.frame');
+    }
 
     const config = /** @type {any} */ (this.config);
+    const covered = this.open !== null;
+    if (config.provider === FILE) return this.#fileActivity(config, read, covered);
+
     const provider = /** @type {any} */ (this.constructor).providers[config.provider];
     const src = provider.embedSrc(config.videoId, globalThis.location?.origin ?? '');
-    const covered = this.open !== null;
 
     return html`
       <div class="stage" part="stage">
@@ -397,6 +437,86 @@ export class WidgetClass extends WebNubsElement {
         ${read.map((place) => this.#panel(place))}
       </div>
       ${this.#controls()} ${read.length > 0 ? this.#list(read) : nothing}
+    `;
+  }
+
+  /**
+   * A video file, drawn as a `<video>` the browser plays itself, under the same controls.
+   *
+   * NO BROWSER CONTROLS. The shared controls below are the one way to play, move and caption
+   * it, as they are for a framed video, so the fence at a locked intermission holds here too:
+   * a native scrub bar would carry a learner past it.
+   *
+   * @param {any} config
+   * @param {ReadonlyArray<import('./timeline.js').TimedPlace>} read
+   * @param {boolean} covered
+   */
+  #fileActivity(config, read, covered) {
+    const file = fileOf(config);
+    if (file === null) return this.#notice('error.body');
+    const shown = this.captions ? this.#track : -1;
+
+    return html`
+      <div class="stage" part="stage">
+        <video
+          class="frame ${covered ? 'is-covered' : ''}"
+          part="frame"
+          aria-label=${config.title}
+          src=${file.src}
+          poster=${file.poster === '' ? nothing : file.poster}
+          crossorigin=${
+            needsCrossOrigin(file.tracks, globalThis.location?.origin ?? '') ? 'anonymous' : nothing
+          }
+          preload="metadata"
+          playsinline
+          aria-hidden=${covered ? 'true' : nothing}
+        >
+          ${file.tracks.map(
+            (track, index) =>
+              html`<track
+                kind=${track.kind}
+                src=${track.src}
+                srclang=${track.lang}
+                label=${track.label === '' ? track.lang : track.label}
+                ?default=${index === shown}
+              />`,
+          )}
+        </video>
+        ${read.map((place) => this.#panel(place))}
+      </div>
+      ${this.#controls(file.tracks)}
+      ${file.transcript.trim() === '' ? nothing : this.#transcript(file.transcript)}
+      ${read.length > 0 ? this.#list(read) : nothing}
+    `;
+  }
+
+  /** The transcript that came with a file: a button, and the words under it. */
+  #transcript(/** @type {string} */ source) {
+    const open = this.transcriptOpen;
+    return html`
+      <button
+        type="button"
+        class="transcript-toggle wn-btn wn-btn--secondary"
+        part="transcript-toggle"
+        aria-expanded=${open ? 'true' : 'false'}
+        aria-controls="transcript"
+        @click=${() => {
+          this.transcriptOpen = !open;
+        }}
+      >
+        ${this.text(open ? 'transcript.hide' : 'transcript.show')}
+      </button>
+      <div
+        class="transcript"
+        id="transcript"
+        part="transcript"
+        role="group"
+        aria-labelledby="transcript-heading"
+        ?hidden=${!open}
+      >
+        <p class="transcript-heading" id="transcript-heading">${this.text('transcript.heading')}</p>
+        ${this.memo('transcript', source, () => block(source, { urlPolicy: httpsOnly }))}
+      </div>
     `;
   }
 
@@ -435,9 +555,18 @@ export class WidgetClass extends WebNubsElement {
     `;
   }
 
-  #controls() {
+  /**
+   * @param {ReadonlyArray<{lang: string, label: string}>} [tracks] A file's caption tracks. A
+   *   framed video passes none: its captions are the provider's, and the toggle is always drawn.
+   */
+  #controls(tracks) {
     const fence = this.#fence;
-    return mediaControls(html, {
+    // A file with no caption file has nothing to turn on, so it gets no toggle.
+    const captions =
+      tracks === undefined || tracks.length > 0
+        ? { on: this.captions, onToggle: () => this.#toggleCaptions() }
+        : undefined;
+    const shared = mediaControls(html, {
       text: (key, values) => this.text(key, values),
       playing: this.playing,
       current: this.current,
@@ -450,8 +579,28 @@ export class WidgetClass extends WebNubsElement {
       rate: this.canRate
         ? { value: this.rate, onChange: (rate) => this.#setRate(rate) }
         : undefined,
-      captions: { on: this.captions, onToggle: () => this.#toggleCaptions() },
+      captions,
     });
+    if (tracks === undefined || tracks.length < 2) return shared;
+
+    // Several caption files: the learner says which. Choosing one turns captions on.
+    const chosen = this.#track;
+    return html`${shared}
+      <label class="caption-track" part="caption-track">
+        <span>${this.text('captions.language')}</span>
+        <select
+          class="caption-language wn-select"
+          @change=${(/** @type {Event} */ event) =>
+            this.#chooseTrack(Number(/** @type {HTMLSelectElement} */ (event.target).value))}
+        >
+          ${tracks.map(
+            (track, index) =>
+              html`<option value=${index} ?selected=${index === chosen}>
+                ${track.label === '' ? track.lang : track.label}
+              </option>`,
+          )}
+        </select>
+      </label>`;
   }
 
   /**
@@ -506,8 +655,8 @@ export class WidgetClass extends WebNubsElement {
   /** @param {Map<string, unknown>} changed */
   updated(changed) {
     super.updated?.(changed);
-    const frame = /** @type {HTMLIFrameElement | null} */ (this.renderRoot.querySelector('iframe'));
-    const videoId = /** @type {any} */ (this.config)?.videoId ?? '';
+    const frame = /** @type {any} */ (this.renderRoot.querySelector('.frame'));
+    const videoId = videoKey(this.config);
     if (frame === null) {
       this.#dropPlayer();
       return;
@@ -534,14 +683,21 @@ export class WidgetClass extends WebNubsElement {
         if (!this.#answered && this.#player === player) this.frameFailed = true;
       }, PLAYER_ANSWER_WITHIN);
     };
-    frame.addEventListener('load', wait);
-    // A same-origin blank frame has loaded before this line runs; a provider's frame has not.
-    if (frame.contentDocument?.readyState === 'complete') wait();
+    // A file has no frame to wait on: the element says so itself when it cannot be played.
+    if (frame instanceof HTMLIFrameElement) {
+      frame.addEventListener('load', wait);
+      // A same-origin blank frame has loaded before this line runs; a provider's frame has not.
+      if (frame.contentDocument?.readyState === 'complete') wait();
+    }
     player.addEventListener('ready', () => {
       this.#answered = true;
       if (this.#answerTimer !== null) clearTimeout(this.#answerTimer);
       this.#answerTimer = null;
-      if (!this.captions) player.setCaptions(false);
+      // A framed player starts with captions on (its own setting); a file's tracks start
+      // off until one is chosen, so a file is always told.
+      if (!this.captions || /** @type {any} */ (this.config)?.provider === FILE) {
+        this.#showCaptions(player);
+      }
       if (this.rate !== 1) player.setRate?.(this.rate);
     });
     player.addEventListener('error', () => {
@@ -702,7 +858,28 @@ export class WidgetClass extends WebNubsElement {
 
   #toggleCaptions() {
     this.captions = !this.captions;
-    this.#player?.setCaptions(this.captions);
+    this.#showCaptions(this.#player);
+  }
+
+  /** The caption track that shows: the learner's choice, or the one in the page's language. */
+  get #track() {
+    if (this.captionTrack !== null) return this.captionTrack;
+    const language = this.closest?.('[lang]')?.getAttribute('lang') ?? navigator.language ?? '';
+    return trackFor(fileOf(this.config)?.tracks ?? [], language);
+  }
+
+  /** Tell a player what to show: captions on or off, and for a file which track. */
+  #showCaptions(/** @type {any} */ player) {
+    if (/** @type {any} */ (this.config)?.provider === FILE) {
+      player?.setCaptions(this.captions, this.#track);
+    } else player?.setCaptions(this.captions);
+  }
+
+  /** @param {number} index */
+  #chooseTrack(index) {
+    this.captionTrack = index;
+    this.captions = true;
+    this.#showCaptions(this.#player);
   }
 
   // ── Intermissions ────────────────────────────────────────────────────────────────────────

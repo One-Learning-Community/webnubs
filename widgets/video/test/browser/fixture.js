@@ -37,8 +37,8 @@ export class FakePlayer extends EventTarget {
   }
 
   /** @param {boolean} on */
-  setCaptions(on) {
-    this.calls.push(['captions', on]);
+  setCaptions(on, index) {
+    this.calls.push(index === undefined ? ['captions', on] : ['captions', on, index]);
   }
 
   setRate(rate) {
@@ -154,6 +154,22 @@ export const SLOTS = Object.freeze([
  * @param {ReadonlyArray<{slotId: string, label?: string, at?: number}>} timed
  * @param {object} [config]
  */
+/** A video file with two caption files, a poster and a transcript, served beside the page. */
+export const FILE_CONFIG = Object.freeze({
+  provider: 'file',
+  title: 'Photosynthesis in six minutes',
+  video: Object.freeze({
+    src: 'https://media.example.org/photosynthesis.mp4',
+    poster: 'https://media.example.org/photosynthesis.png',
+    transcript: '**Narrator:** Light falls on a leaf.',
+    tracks: Object.freeze([
+      Object.freeze({ src: 'https://media.example.org/en.vtt', lang: 'en', label: 'English' }),
+      Object.freeze({ src: 'https://media.example.org/es.vtt', lang: 'es', kind: 'subtitles' }),
+    ]),
+  }),
+  intermissions: CONFIG.intermissions,
+});
+
 export function withTimes(timed, config = CONFIG) {
   return {
     slots: timed.map(({ slotId, label }) => (label === undefined ? { slotId } : { slotId, label })),
@@ -184,6 +200,13 @@ export async function mountVideo(pushed = {}) {
         /** @param {HTMLIFrameElement} frame */
         create: (frame) => {
           made.player = new FakePlayer(frame);
+          return made.player;
+        },
+      }),
+      // A file has no frame: the widget draws a `<video>` and the player is made over it.
+      file: Object.freeze({
+        create: (element) => {
+          made.player = new FakePlayer(element);
           return made.player;
         },
       }),

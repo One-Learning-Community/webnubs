@@ -13,10 +13,16 @@
   "video.continue": "Continue",
   "video.locked": "Locked",
   "video.announce.open": "Intermission: {label}",
+  "video.captions.language": "Captions language",
+  "video.transcript.show": "Show transcript",
+  "video.transcript.hide": "Hide transcript",
+  "video.transcript.heading": "Transcript",
 
   "video.error.heading": "This video could not be loaded",
   "video.error.body": "This activity can't be shown because its settings aren't complete or valid. This isn't a problem with your work. Please let your instructor or the site administrator know.",
   "video.check.videoId": "A YouTube video ID is eleven letters, digits, hyphens or underscores.",
+  "video.check.video": "Choose a video file, or type its address starting with https.",
   "video.refused.untimed": "Some of its intermissions have no time.",
-  "video.refused.frame": "The video player didn't start. The site may not allow YouTube videos to play here."
+  "video.refused.frame": "The video player didn't start. The site may not allow YouTube videos to play here.",
+  "video.refused.file": "The video file couldn't be played."
 }

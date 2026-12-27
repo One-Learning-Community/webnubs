@@ -55,6 +55,37 @@ export function placeholderAsset(placeholder, width, height) {
  * @param {{recording?: unknown} | null | undefined} placeholder
  * @returns {{source: string, title: string, author: string, license: string} | null}
  */
+/** What is in this host's one video, which arrives with it when it is chosen. */
+const VIDEO_TRANSCRIPT =
+  'A test pattern with a counter, for twelve seconds. A steady tone plays.\n\nNobody speaks.';
+
+/**
+ * This host's one video, with everything it holds about it: the caption files made for it, a
+ * poster and a transcript. A host with a media library answers the same way for any video.
+ */
+export function sampleVideo(placeholder) {
+  const source = placeholder?.video;
+  if (typeof source !== 'string' || source === '') return null;
+  const captions = placeholder.captions ?? {};
+  const tracks = [
+    { src: captions.en, lang: 'en', label: 'English' },
+    { src: captions.es, lang: 'es', label: 'Español', kind: 'subtitles' },
+  ].filter((track) => typeof track.src === 'string' && track.src !== '');
+  return {
+    asset: {
+      src: source,
+      tracks,
+      poster: `${placeholder.url}/640x360`,
+      transcript: VIDEO_TRANSCRIPT,
+    },
+    attribution: {
+      title: 'Test pattern with a counter',
+      author: 'WebNubs contributors',
+      license: 'Apache-2.0',
+    },
+  };
+}
+
 /** What is in this host's one recording, which arrives with it when it is chosen. */
 const RECORDING_TRANSCRIPT =
   'Three notes played one after another, each for two seconds:\n\n' +

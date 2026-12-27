@@ -150,3 +150,49 @@
 .notice-body {
   margin-block: 0;
 }
+
+/* A video file: the element fills the stage as a frame does, on black as a player is. */
+video.frame {
+  block-size: auto;
+  background-color: #000;
+  object-fit: contain;
+}
+
+.caption-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-sm, 8px);
+  align-items: center;
+  margin-block-start: var(--wn-space-sm, 8px);
+  font-size: var(--wn-font-size-label, 14px);
+  color: var(--wn-fg, #16191d);
+}
+
+.transcript-toggle {
+  margin-block-start: var(--wn-space-sm, 8px);
+}
+
+.transcript {
+  margin-block-start: var(--wn-space-sm, 8px);
+  padding: var(--wn-space-md, 16px);
+  background-color: var(--wn-surface-panel, #f1f3f5);
+  border: var(--wn-border-width, 1px) solid var(--wn-border-subtle, #c4cad2);
+  border-radius: var(--wn-radius, 8px);
+  overflow-wrap: anywhere;
+}
+
+/* `hidden` alone loses to any `display` a later rule sets, so it is stated. */
+.transcript[hidden] {
+  display: none;
+}
+
+.transcript-heading {
+  margin-block: 0 var(--wn-space-sm, 8px);
+  font-size: var(--wn-font-size-label, 14px);
+  font-weight: var(--wn-font-weight-label, 600);
+  color: var(--wn-fg-muted-strong, #424a57);
+}
+
+.transcript > :last-child {
+  margin-block-end: 0;
+}

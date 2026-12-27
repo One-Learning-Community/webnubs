@@ -14,6 +14,7 @@ use Database\Seeders\NestedDemoSeeder;
 use Database\Seeders\TrueFalseDemoSeeder;
 use Database\Seeders\TrueFalseSolidDemoSeeder;
 use Database\Seeders\VideoDemoSeeder;
+use Database\Seeders\VideoFileDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
@@ -53,7 +54,7 @@ class SeededContentCheckTest extends TestCase
     public function every_seeded_content_passes_the_hosts_whole_document_check(): void
     {
         foreach ([DemoContentSeeder::class, TrueFalseDemoSeeder::class, TrueFalseSolidDemoSeeder::class, FillBlanksDemoSeeder::class,
-            MatchingDemoSeeder::class, ImageHotspotsDemoSeeder::class, AudioDemoSeeder::class, MixedFrameworksDemoSeeder::class, VideoDemoSeeder::class, NestedDemoSeeder::class] as $seeder) {
+            MatchingDemoSeeder::class, ImageHotspotsDemoSeeder::class, AudioDemoSeeder::class, MixedFrameworksDemoSeeder::class, VideoDemoSeeder::class, NestedDemoSeeder::class, VideoFileDemoSeeder::class] as $seeder) {
             $this->seed($seeder);
         }
         foreach (self::WIDGETS as $widget) {

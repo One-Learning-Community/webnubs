@@ -48,13 +48,6 @@ export function placeholderAsset(placeholder, width, height) {
   };
 }
 
-/**
- * This host's one recording, for an audio field: its own demo clip, with the record that vouches
- * for it. Null where the host offers none (the page is not served over https).
- *
- * @param {{recording?: unknown} | null | undefined} placeholder
- * @returns {{source: string, title: string, author: string, license: string} | null}
- */
 /** What is in this host's one video, which arrives with it when it is chosen. */
 const VIDEO_TRANSCRIPT =
   'A test pattern with a counter, for twelve seconds. A steady tone plays.\n\nNobody speaks.';
@@ -62,6 +55,9 @@ const VIDEO_TRANSCRIPT =
 /**
  * This host's one video, with everything it holds about it: the caption files made for it, a
  * poster and a transcript. A host with a media library answers the same way for any video.
+ * Null where the host offers none.
+ *
+ * @param {{url?: string, video?: string, captions?: Record<string, string>} | null | undefined} placeholder
  */
 export function sampleVideo(placeholder) {
   const source = placeholder?.video;
@@ -91,6 +87,13 @@ const RECORDING_TRANSCRIPT =
   'Three notes played one after another, each for two seconds:\n\n' +
   '1. a **low** note (C);\n2. a middle note (E);\n3. a high note (G).\n\nNobody speaks.';
 
+/**
+ * This host's one recording, for an audio field: its own demo clip, with the record that vouches
+ * for it. Null where the host offers none (the page is not served over https).
+ *
+ * @param {{recording?: unknown} | null | undefined} placeholder
+ * @returns {{source: string, title: string, author: string, license: string} | null}
+ */
 export function sampleRecording(placeholder) {
   const source = placeholder?.recording;
   if (typeof source !== 'string' || source === '') return null;

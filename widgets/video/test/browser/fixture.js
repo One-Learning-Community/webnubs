@@ -146,14 +146,6 @@ export const SLOTS = Object.freeze([
   Object.freeze({ slotId: 'terms', label: 'Key terms' }),
 ]);
 
-/**
- * Split a test's slot list, written the readable way with each slot's time beside it, into what
- * a host pushes (id and label) and what the settings hold (`intermissions`, configVersion 2). A
- * slot written without `at` gets no intermission, which is how a test plants a missing time.
- *
- * @param {ReadonlyArray<{slotId: string, label?: string, at?: number}>} timed
- * @param {object} [config]
- */
 /** A video file with two caption files, a poster and a transcript, served beside the page. */
 export const FILE_CONFIG = Object.freeze({
   provider: 'file',
@@ -170,6 +162,14 @@ export const FILE_CONFIG = Object.freeze({
   intermissions: CONFIG.intermissions,
 });
 
+/**
+ * Split a test's slot list, written the readable way with each slot's time beside it, into what
+ * a host pushes (id and label) and what the settings hold (`intermissions`, configVersion 2). A
+ * slot written without `at` gets no intermission, which is how a test plants a missing time.
+ *
+ * @param {ReadonlyArray<{slotId: string, label?: string, at?: number}>} timed
+ * @param {object} [config]
+ */
 export function withTimes(timed, config = CONFIG) {
   return {
     slots: timed.map(({ slotId, label }) => (label === undefined ? { slotId } : { slotId, label })),

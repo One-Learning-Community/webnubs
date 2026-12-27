@@ -1,6 +1,7 @@
 # `@webnubs/widget-video`
 
-A video with intermissions. It plays an embedded YouTube video and pauses at authored times to
+A video with intermissions. It plays an embedded YouTube video, or a video file of your own with
+its captions, and pauses at authored times to
 show another nub, such as a multiple-choice question at 1:30 or a fill-in-the-blanks at 4:10. When
 the learner continues, the video picks up where it stopped.
 
@@ -55,6 +56,17 @@ with their video. An author can change any of it, or type it by hand.
   caption file is served by the page's own origin, nothing is asked of the video's server.
 - The browser's own controls are not shown: a native scrub bar would carry a learner past a
   locked intermission.
+- A play that did not come from the controls (a media key, the browser's picture-in-picture
+  window) is stopped and started again through them, so an intermission due at that moment still
+  opens and a locked one still holds. Picture-in-picture, casting and the browser's own menu on the
+  video are turned off where the browser allows it.
+- A caption file or a poster the widget will not load (not https, or a caption file with no
+  language) is refused when the content is checked, so a video is never published with captions
+  that would not appear.
+- In a page with no origin of its own (a sandboxed frame without `allow-same-origin`), every
+  caption file counts as being on another origin.
+- A `video` left in the settings while `provider` is `"youtube"` is ignored by the widget. A host
+  still checks its attribution.
 
 ## Making a learner answer before going on
 

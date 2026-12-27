@@ -158,7 +158,33 @@ function videoIdChecks(config) {
   // Each service needs its own setting, and the schema requires neither: which one depends on
   // the other field's value, which a form schema has no keyword to say here.
   if (/** @type {any} */ (config)?.provider === FILE) {
-    return fileOf(config) === null ? [{ pointer: '/video/src', key: 'video' }] : [];
+    const file = fileOf(config);
+    if (file === null) return [{ pointer: '/video/src', key: 'video' }];
+    // A caption file or a poster this widget will not load is left out when the video is
+    // drawn. Left unsaid, an author would publish a video whose captions never appear.
+    const stored = /** @type {any} */ (config).video ?? {};
+    const problems = [];
+    const kept = new Set(file.tracks.map((track) => track.src));
+    (Array.isArray(stored.tracks) ? stored.tracks : []).forEach(
+      (/** @type {any} */ track, /** @type {number} */ index) => {
+        let address = null;
+        try {
+          address = new URL(track?.src).href;
+        } catch {
+          // Not an address at all.
+        }
+        const usable =
+          address !== null &&
+          kept.has(address) &&
+          typeof track?.lang === 'string' &&
+          track.lang !== '';
+        if (!usable) problems.push({ pointer: `/video/tracks/${index}/src`, key: 'track' });
+      },
+    );
+    if (typeof stored.poster === 'string' && stored.poster !== '' && file.poster === '') {
+      problems.push({ pointer: '/video/poster', key: 'poster' });
+    }
+    return problems;
   }
   const videoId = /** @type {any} */ (config)?.videoId;
   return isVideoId(videoId) ? [] : [{ pointer: '/videoId', key: 'videoId' }];
@@ -236,6 +262,19 @@ export class WidgetClass extends WebNubsElement {
 
   /** Whether the player has answered at all. */
   #answered = false;
+
+  /** Whether the next player starts from the beginning: the element was put back on the page. */
+  #rewind = false;
+
+  /** The caption files the player was last told about, so a change of them is told again. */
+  #tracksFor = '';
+
+  /**
+   * Whether a play nobody asked this widget for is being sent round through `#play`. A video
+   * element can be played from outside the controls (a media key, the browser's own menu or
+   * picture-in-picture window); see `#onState`.
+   */
+  #rerouting = false;
 
   /** Whether the video has played to its end since it last played. */
   #ended = false;
@@ -359,8 +398,12 @@ export class WidgetClass extends WebNubsElement {
 
   connectedCallback() {
     super.connectedCallback();
-    // A frame put back on the page loads again, from the start of the video.
-    if (this.hasUpdated) this.#resetSession();
+    // A frame put back on the page loads again, from the start of the video. A video element
+    // keeps its place, so it is sent back to the start when its player is ready.
+    if (this.hasUpdated) {
+      this.#resetSession();
+      this.#rewind = true;
+    }
   }
 
   /** @param {Map<string, unknown>} changed */
@@ -371,6 +414,8 @@ export class WidgetClass extends WebNubsElement {
       this.#resetSession();
       this.captionTrack = null;
       this.transcriptOpen = false;
+      // One video that could not be played says nothing about the next.
+      this.frameFailed = false;
       // Another video is another record: what was watched of the last one says nothing of it.
       this.#meter = this.#newMeter();
       this.#meter.rate(this.rate);
@@ -469,7 +514,11 @@ export class WidgetClass extends WebNubsElement {
           }
           preload="metadata"
           playsinline
+          disablepictureinpicture
+          disableremoteplayback
           aria-hidden=${covered ? 'true' : nothing}
+          tabindex=${covered ? '-1' : nothing}
+          @contextmenu=${(/** @type {Event} */ event) => event.preventDefault()}
         >
           ${file.tracks.map(
             (track, index) =>
@@ -661,7 +710,17 @@ export class WidgetClass extends WebNubsElement {
       this.#dropPlayer();
       return;
     }
-    if (this.#player !== null && this.#playerFor === videoId) return;
+    // The caption files can change under the same video (an author adding one): the player
+    // is told again, once the new tracks are on the element.
+    const tracks = JSON.stringify(fileOf(this.config)?.tracks ?? []);
+    const retold = tracks !== this.#tracksFor;
+    this.#tracksFor = tracks;
+    if (this.#player !== null && this.#playerFor === videoId) {
+      if (retold && /** @type {any} */ (this.config)?.provider === FILE) {
+        this.#showCaptions(this.#player);
+      }
+      return;
+    }
 
     this.#dropPlayer();
     const provider = /** @type {any} */ (this.constructor).providers[
@@ -697,6 +756,10 @@ export class WidgetClass extends WebNubsElement {
       // off until one is chosen, so a file is always told.
       if (!this.captions || /** @type {any} */ (this.config)?.provider === FILE) {
         this.#showCaptions(player);
+      }
+      if (this.#rewind) {
+        this.#rewind = false;
+        if (/** @type {any} */ (this.config)?.provider === FILE) player.seek(0);
       }
       if (this.rate !== 1) player.setRate?.(this.rate);
     });
@@ -760,6 +823,25 @@ export class WidgetClass extends WebNubsElement {
 
   /** @param {string} state */
   #onState(state) {
+    const isFile = /** @type {any} */ (this.config)?.provider === FILE;
+    // A VIDEO ELEMENT CAN BE PLAYED FROM OUTSIDE THE CONTROLS: a media key, the browser's
+    // picture-in-picture window, its own menu. That play did not go through `#play`, which is
+    // where a panel due at this moment is opened and where the fence is checked. So it is
+    // stopped: behind an open panel it stays stopped, and otherwise it is sent round through
+    // `#play` once the element says it has paused, to start again only if `#play` lets it.
+    if (isFile && state === 'playing' && (!this.playing || this.open !== null)) {
+      this.#rerouting = this.open === null;
+      this.playing = false;
+      this.#stopMeter();
+      this.#player?.pause();
+      return;
+    }
+    if (isFile && state === 'paused' && this.#rerouting) {
+      this.#rerouting = false;
+      this.playing = false;
+      this.#play();
+      return;
+    }
     if (state === 'playing') {
       this.playing = true;
       this.#ended = false;
@@ -863,9 +945,11 @@ export class WidgetClass extends WebNubsElement {
 
   /** The caption track that shows: the learner's choice, or the one in the page's language. */
   get #track() {
-    if (this.captionTrack !== null) return this.captionTrack;
+    const tracks = fileOf(this.config)?.tracks ?? [];
+    // A choice that no longer names a file (one was removed) is no choice.
+    if (this.captionTrack !== null && this.captionTrack < tracks.length) return this.captionTrack;
     const language = this.closest?.('[lang]')?.getAttribute('lang') ?? navigator.language ?? '';
-    return trackFor(fileOf(this.config)?.tracks ?? [], language);
+    return trackFor(tracks, language);
   }
 
   /** Tell a player what to show: captions on or off, and for a file which track. */

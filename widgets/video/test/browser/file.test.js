@@ -65,19 +65,19 @@ describe('a video file is drawn as a video element', () => {
     expect(needsCrossOrigin([], location.origin)).toBe(false);
   });
 
-  it('leaves out a poster and a caption file it must not load', async () => {
-    await mountFile(
-      file({
-        poster: 'data:image/png;base64,AAAA',
-        tracks: [
-          { src: 'http://media.example.org/en.vtt', lang: 'en' },
-          { src: 'https://media.example.org/fr.vtt', lang: 'fr' },
-          { src: 'https://media.example.org/xx.vtt' },
-        ],
-      }),
-    );
-    expect(one('video').hasAttribute('poster')).toBe(false);
-    expect(all('track').map((track) => track.getAttribute('srclang'))).toEqual(['fr']);
+  it('shows the notice for a poster or a caption file it must not load, never a video without them', async () => {
+    // The widget's own check refuses these (see the last block of this file), so a video is
+    // not drawn with captions an author believes are there.
+    for (const overrides of [
+      { poster: 'data:image/png;base64,AAAA' },
+      { tracks: [{ src: 'http://media.example.org/en.vtt', lang: 'en' }] },
+      { tracks: [{ src: 'https://media.example.org/xx.vtt' }] },
+    ]) {
+      await mountFile(file(overrides));
+      expect(one('.notice'), JSON.stringify(overrides)).not.toBeNull();
+      expect(one('video')).toBeNull();
+      video.cleanup();
+    }
   });
 
   it.each([
@@ -223,6 +223,10 @@ describe('intermissions and time over a video file', () => {
 
   it('starts a new player, and a new count, when the file changes', async () => {
     await mountFile();
+    one('button.play').click();
+    video.player.state('playing');
+    await settle(video.element);
+    await watch(video, 0, 91);
     const first = video.player;
     video.element.config = file({ src: 'https://media.example.org/other.mp4' });
     await settle(video.element);
@@ -230,6 +234,166 @@ describe('intermissions and time over a video file', () => {
     expect(first.destroyed).toBe(true);
     expect(video.player).not.toBe(first);
     expect(one('video').getAttribute('src')).toBe('https://media.example.org/other.mp4');
+    // And a new count: the position and the length are the new file's, not yet known.
+    expect(one('.time').textContent).not.toContain('1:31');
+  });
+});
+
+describe('one video after another', () => {
+  it('draws a good file after one that could not be played', async () => {
+    await mountFile();
+    video.player.fail();
+    await settle(video.element);
+    expect(one('video')).toBeNull();
+
+    video.element.config = file({ src: 'https://media.example.org/good.mp4' });
+    await settle(video.element);
+    expect(one('.notice')).toBeNull();
+    expect(one('video').getAttribute('src')).toBe('https://media.example.org/good.mp4');
+  });
+
+  it('goes from a framed video to a file and back, with one player each time', async () => {
+    await mountFile(CONFIG);
+    const framed = video.player;
+    expect(framed.frame.tagName).toBe('IFRAME');
+
+    video.element.config = FILE_CONFIG;
+    await settle(video.element);
+    expect(framed.destroyed).toBe(true);
+    expect(one('iframe')).toBeNull();
+    expect(video.player.frame.tagName).toBe('VIDEO');
+
+    const played = video.player;
+    video.element.config = CONFIG;
+    await settle(video.element);
+    expect(played.destroyed).toBe(true);
+    expect(one('video')).toBeNull();
+    expect(video.player.frame.tagName).toBe('IFRAME');
+  });
+
+  it('tells the player again when a caption file is added under the same video', async () => {
+    await mountFile(file({ tracks: [FILE_CONFIG.video.tracks[0]] }));
+    const player = video.player;
+    const before = player.calls.length;
+
+    video.element.config = FILE_CONFIG;
+    await settle(video.element);
+    expect(video.player).toBe(player);
+    expect(player.calls.slice(before)).toEqual([['captions', true, 0]]);
+  });
+
+  it('falls back to the first caption file when the chosen one is taken away', async () => {
+    await mountFile();
+    const list = one('select.caption-language');
+    list.value = '1';
+    list.dispatchEvent(new Event('change'));
+    await settle(video.element);
+
+    video.element.config = file({ tracks: [FILE_CONFIG.video.tracks[0]] });
+    await settle(video.element);
+    expect(video.player.calls.at(-1)).toEqual(['captions', true, 0]);
+  });
+});
+
+describe('a play that did not come from the controls', () => {
+  // A media key, the browser's picture-in-picture window or its own menu plays the element
+  // directly. The widget hears of it only as the player saying it is playing.
+  it('is stopped behind an open panel, and stays stopped', async () => {
+    await mountFile();
+    one('button.play').click();
+    video.player.state('playing');
+    await settle(video.element);
+    await watch(video, 0, 91);
+    video.player.state('paused');
+    await settle(video.element);
+    expect(one('.panel.is-current')).not.toBeNull();
+
+    const before = video.player.calls.length;
+    video.player.state('playing');
+    await settle(video.element);
+    expect(video.player.calls.slice(before)).toEqual(['pause']);
+
+    video.player.state('paused');
+    await settle(video.element);
+    expect(video.player.calls.slice(before)).toEqual(['pause']);
+    expect(one('.panel.is-current')).not.toBeNull();
+    expect(one('button.play').textContent.trim()).toBe('Play');
+  });
+
+  it('is sent round through the controls, so it plays when nothing is due', async () => {
+    await mountFile();
+    video.player.state('playing');
+    await settle(video.element);
+    expect(video.player.calls.at(-1)).toBe('pause');
+    expect(one('button.play').textContent.trim()).toBe('Play');
+
+    video.player.state('paused');
+    await settle(video.element);
+    expect(video.player.calls.at(-1)).toBe('play');
+
+    video.player.state('playing');
+    await settle(video.element);
+    expect(one('button.pause, button.play').textContent.trim()).toBe('Pause');
+  });
+
+  it('opens the intermission due at that moment and does not play', async () => {
+    await mountFile(
+      { ...FILE_CONFIG, intermissions: [{ at: 0, slot: 'check' }] },
+      {
+        slots: [SLOTS[0]],
+      },
+    );
+    video.player.state('playing');
+    await settle(video.element);
+    video.player.state('paused');
+    await settle(video.element);
+
+    expect(video.player.calls).not.toContain('play');
+    expect(one('.panel.is-current')).not.toBeNull();
+  });
+
+  it('is left alone on a framed video, whose frame the learner plays by clicking it', async () => {
+    await mountFile(CONFIG);
+    video.player.state('playing');
+    await settle(video.element);
+    expect(video.player.calls).not.toContain('pause');
+  });
+});
+
+describe('what the widget refuses of a file when the content is checked', () => {
+  const problems = (config) => video.element.constructor.extraChecks(config);
+
+  it('names a caption file or a poster it would leave out', async () => {
+    await mountFile();
+    expect(problems(FILE_CONFIG)).toEqual([]);
+    expect(
+      problems(
+        file({
+          poster: 'http://media.example.org/a.png',
+          tracks: [
+            { src: 'https://media.example.org/en.vtt', lang: 'en' },
+            { src: 'http://media.example.org/fr.vtt', lang: 'fr' },
+            { src: 'https://media.example.org/de.vtt' },
+            'https://media.example.org/es.vtt',
+          ],
+        }),
+      ),
+    ).toEqual([
+      { pointer: '/video/tracks/1/src', key: 'track' },
+      { pointer: '/video/tracks/2/src', key: 'track' },
+      { pointer: '/video/tracks/3/src', key: 'track' },
+      { pointer: '/video/poster', key: 'poster' },
+    ]);
+  });
+
+  it('names the file when there is none, and the id for a framed video', async () => {
+    await mountFile();
+    expect(problems({ provider: 'file', title: 'T', intermissions: [] })).toEqual([
+      { pointer: '/video/src', key: 'video' },
+    ]);
+    expect(problems({ provider: 'youtube', title: 'T', intermissions: [] })).toEqual([
+      { pointer: '/videoId', key: 'videoId' },
+    ]);
   });
 });
 

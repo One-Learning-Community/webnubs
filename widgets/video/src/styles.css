@@ -196,3 +196,22 @@ video.frame {
 .transcript > :last-child {
   margin-block-end: 0;
 }
+
+/* The caption language list, drawn as the speed list beside it is (the shared media sheet's
+   `.rate`): a full-height target with the page's own type and colours. */
+.caption-language {
+  box-sizing: border-box;
+  min-block-size: var(--wn-target-min, 44px);
+  padding-block: var(--wn-space-xs, 4px);
+  padding-inline: var(--wn-space-sm, 8px);
+  font: inherit;
+  color: var(--wn-fg, #16191d);
+  background-color: var(--wn-surface, #ffffff);
+  border: var(--wn-border-width, 1px) solid var(--wn-border, #6f7784);
+  border-radius: var(--wn-radius, 8px);
+}
+
+.caption-language:focus-visible {
+  outline: var(--wn-focus-ring-width, 2px) solid var(--wn-accent, #154a9e);
+  outline-offset: var(--wn-focus-ring-offset, 2px);
+}

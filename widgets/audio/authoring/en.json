@@ -1,7 +1,9 @@
 {
   "audio.name": "Audio",
   "audio.audio.label": "Recording",
-  "audio.audio.description": "The address of the audio file, starting with https. It needs an attribution entry in the content it ships in.",
+  "audio.audio.description": "The audio file and its transcript. Choosing a file fills in what your library knows about it.",
+  "audio.audio.src.label": "Address",
+  "audio.audio.src.description": "The address of the audio file, starting with https. It needs an attribution entry in the content it ships in.",
   "audio.title.label": "Title",
   "audio.title.description": "The name of the recording. Every learner sees it, and a screen reader announces it with the controls.",
   "audio.transcript.label": "Transcript",

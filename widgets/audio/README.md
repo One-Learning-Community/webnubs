@@ -14,13 +14,17 @@ says it is better filled in without refusing anything.
 
 ## Settings
 
-| Field        | What it is                                                                       |
-| ------------ | -------------------------------------------------------------------------------- |
-| `audio`      | The address of the audio file. https, with an attribution entry in the content.  |
-| `title`      | The recording's name. Every learner sees it; it names the controls.              |
-| `transcript` | Optional, recommended. What is said, as Markdown, for a learner who cannot hear. |
+| Field              | What it is                                                                       |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `audio`            | The recording, an asset: `{src, transcript}`.                                    |
+| `audio.src`        | The address of the audio file. https, with an attribution entry in the content.  |
+| `audio.transcript` | Optional, recommended. What is said, as Markdown, for a learner who cannot hear. |
+| `title`            | The recording's name. Every learner sees it; it names the controls.              |
 
-A recording with no speech still deserves a line in `transcript` saying what it is.
+A host's "Choose an asset" fills in the address and, when its library holds one, the transcript.
+An author can change either.
+
+A recording with no speech still deserves a line in `audio.transcript` saying what it is.
 
 ## What the learner sees and does
 

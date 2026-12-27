@@ -64,7 +64,8 @@ const own = (object, key) =>
 
 /** The address when it is one this control will show: absolute, and http or https. */
 function imageAddress(config) {
-  const address = own(config, 'image');
+  // The image is an asset in the settings: `{src, alt}`.
+  const address = own(own(config, 'image'), 'src');
   if (typeof address !== 'string' || address === '') return null;
   try {
     const parsed = new URL(address);

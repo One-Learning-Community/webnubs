@@ -34,15 +34,16 @@ so changing it loses nothing.
 
 `configVersion` 1. See `form-schema.json`.
 
-| Field                 | Type                              | Notes                                                                  |
-| --------------------- | --------------------------------- | ---------------------------------------------------------------------- |
-| `image`               | asset reference, required         | An absolute `https` address with an attribution entry in the envelope. |
-| `alt`                 | text, required                    | Describes the whole image.                                             |
-| `look`                | `targets`, `boxes` or `spotlight` | Optional. With no look, `targets`.                                     |
-| `regions`             | list, at least one                | Order is reading order, tab order and numbering.                       |
-| `regions[].title`     | text, required                    | The region's name and the heading of what opens.                       |
-| `regions[].text`      | Markdown, optional                | Block Markdown. Raw HTML is never rendered.                            |
-| `regions[].placement` | custom field, required            | `{ x, y, width, height, rounding }`.                                   |
+| Field                 | Type                              | Notes                                                                     |
+| --------------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| `image`               | asset, required                   | `{ src, alt }`. A host's picker fills in both; an author can change them. |
+| `image.src`           | address, required                 | An absolute `https` address with an attribution entry in the envelope.    |
+| `image.alt`           | text, required                    | Describes the whole image.                                                |
+| `look`                | `targets`, `boxes` or `spotlight` | Optional. With no look, `targets`.                                        |
+| `regions`             | list, at least one                | Order is reading order, tab order and numbering.                          |
+| `regions[].title`     | text, required                    | The region's name and the heading of what opens.                          |
+| `regions[].text`      | Markdown, optional                | Block Markdown. Raw HTML is never rendered.                               |
+| `regions[].placement` | custom field, required            | `{ x, y, width, height, rounding }`.                                      |
 
 A placement is in percentages of the image, so it holds at any size: `x` and `y` are the box's
 top-left corner, `width` and `height` its size, and `rounding` its corner radius from 0 to 50,

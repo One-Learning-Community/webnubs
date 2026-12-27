@@ -1,24 +1,22 @@
 {
   "flashcard.name": "Flashcard",
-
   "flashcard.cards.label": "Cards",
   "flashcard.cards.description": "At least one. Each card has a front and a back.",
-
   "flashcard.card.front.label": "Front of card",
   "flashcard.card.front.description": "What the learner sees first. One line of Markdown. Headings and lists are flattened to plain text.",
   "flashcard.card.back.label": "Back of card",
   "flashcard.card.back.description": "What the learner sees after flipping. Markdown; raw HTML is not accepted.",
-
   "flashcard.card.frontAudio.label": "Recording for the front",
-  "flashcard.card.frontAudio.description": "Optional. A short recording the learner can play on the front of the card, such as a word said aloud. The address of an audio file already added to this content.",
+  "flashcard.card.frontAudio.description": "Optional. A short recording the learner can play on the front of the card, such as a word said aloud.",
+  "flashcard.card.frontAudio.src.label": "Address",
   "flashcard.card.backAudio.label": "Recording for the back",
-  "flashcard.card.backAudio.description": "Optional. A short recording the learner can play after flipping. The address of an audio file already added to this content.",
-
+  "flashcard.card.backAudio.description": "Optional. A short recording the learner can play after flipping.",
+  "flashcard.card.backAudio.src.label": "Address",
   "flashcard.card.asset.label": "Image",
-  "flashcard.card.asset.description": "Optional. Shown on the front of the card. Paste the address of an image already added to this content.",
+  "flashcard.card.asset.description": "Optional. Shown on the front of the card. Choosing an image fills in the description your library holds for it.",
+  "flashcard.card.asset.src.label": "Address",
   "flashcard.card.alt.label": "Image description",
-  "flashcard.card.alt.description": "What the image shows, for a learner who cannot see it. Needed once an image is set.",
-
+  "flashcard.card.alt.description": "What the image shows, for a learner who cannot see it. Say what matters about it on this card.",
   "flashcard.frontLabel.label": "Name of the front",
   "flashcard.frontLabel.description": "Optional. What to call the first side, such as Term or Question. Shown on the card and the flip button. Leave empty for \"Front\".",
   "flashcard.backLabel.label": "Name of the back",

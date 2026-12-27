@@ -384,8 +384,10 @@ export function imageDeck(overrides = {}) {
       {
         front: 'What is shown here?',
         back: 'A fixture image.',
-        image: PERMITTED_IMAGE,
-        alt: 'A description of the fixture image.',
+        image: {
+          src: PERMITTED_IMAGE,
+          alt: 'A description of the fixture image.',
+        },
       },
     ],
     ...overrides,
@@ -404,8 +406,10 @@ export function refusedImageDeck(overrides = {}) {
       {
         front: 'What is shown here?',
         back: 'Nothing, because the address was refused.',
-        image: REFUSED_IMAGE,
-        alt: 'The description that stands in for the refused image.',
+        image: {
+          src: REFUSED_IMAGE,
+          alt: 'The description that stands in for the refused image.',
+        },
       },
     ],
     ...overrides,
@@ -427,8 +431,10 @@ export function failingImageDeck(overrides = {}) {
       {
         front: 'What is shown here?',
         back: 'Nothing, because the image did not load.',
-        image: 'https://localhost:1/webnubs-fixture-missing.png',
-        alt: 'The description of an image that will not arrive.',
+        image: {
+          src: 'https://localhost:1/webnubs-fixture-missing.png',
+          alt: 'The description of an image that will not arrive.',
+        },
       },
     ],
     ...overrides,

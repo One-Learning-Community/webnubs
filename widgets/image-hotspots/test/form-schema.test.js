@@ -27,8 +27,7 @@ const placement = (overrides = {}) => ({
 });
 const region = (overrides = {}) => ({ title: 'Left atrium', placement: placement(), ...overrides });
 const config = (overrides = {}) => ({
-  image: IMAGE,
-  alt: 'A heart in cross-section',
+  image: { src: IMAGE, alt: 'A heart in cross-section' },
   look: 'targets',
   regions: [region(), region({ title: 'Aorta', text: 'The **largest** artery.' })],
   ...overrides,
@@ -108,8 +107,10 @@ describe('the image hotspots form schema', () => {
   describe('refuses', () => {
     const refused = {
       'no image': without(config(), 'image'),
-      'no description of the image': without(config(), 'alt'),
-      'an empty description of the image': config({ alt: '' }),
+      'no description of the image': config({ image: { src: IMAGE } }),
+      'an empty description of the image': config({ image: { src: IMAGE, alt: '' } }),
+      'an image that is a bare address': config({ image: IMAGE }),
+      'a description beside the image, where it used to be': config({ alt: 'A heart' }),
       'an unknown look': config({ look: 'glow' }),
       'no regions': config({ regions: [] }),
       'a region without a title': config({ regions: [without(region(), 'title')] }),

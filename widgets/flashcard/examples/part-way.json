@@ -9,8 +9,10 @@
       {
         "front": "Where does a request go after it leaves your browser?",
         "back": "First to a DNS resolver for the address, then across the internet to the *server* itself.",
-        "image": "media/request-journey.svg",
-        "alt": "A diagram: a browser on the left asks a DNS resolver for an address, then sends its request along an arrow to a server on the right, which sends the page back."
+        "image": {
+          "src": "media/request-journey.svg",
+          "alt": "A diagram: a browser on the left asks a DNS resolver for an address, then sends its request along an arrow to a server on the right, which sends the page back."
+        }
       },
       {
         "front": "What does status code `404` mean?",

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:webnubs:widgets:audio",
   "title": "Audio — config schema, revision 1",
-  "description": "One recording, the title that names it, and a transcript. The transcript is optional and marked recommended: a learner who cannot hear the recording has nothing else. additionalProperties is false, so nothing unnamed travels with the content.",
+  "description": "One recording, the title that names it, and a transcript. The recording is an asset: its address, and the transcript that goes with it. The transcript is optional and marked recommended: a learner who cannot hear the recording has nothing else. additionalProperties is false, so nothing unnamed travels with the content.",
   "x-grout": {
     "name": "audio.name"
   },
@@ -12,9 +12,35 @@
   "required": ["audio", "title"],
   "properties": {
     "audio": {
-      "$comment": "FORM-024, FORM-025: an absolute https address named by a metadata.assets entry in the envelope. Required: without a recording there is nothing to play.",
-      "type": "string",
-      "minLength": 1,
+      "$comment": "FORM-024, FORM-025, FORM-064: an asset. Its src is an absolute https address named by a metadata.assets entry in the envelope. Required: without a recording there is nothing to play. A host's picker fills in the transcript when its library holds one, and an author can change it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src"],
+      "properties": {
+        "src": {
+          "$comment": "The recording's address. Non-empty, so an emptied box is a hole and not an address.",
+          "type": "string",
+          "minLength": 1,
+          "x-grout": {
+            "label": "audio.audio.src.label",
+            "description": "audio.audio.src.description",
+            "field": "url",
+            "order": 10
+          }
+        },
+        "transcript": {
+          "$comment": "FORM-061: optional and recommended. An editor says so while it is empty and refuses nothing (FORM-062). WCAG 1.2.1 asks for a text alternative to recorded speech; a recording with no speech needs only a line saying what it is.",
+          "type": "string",
+          "maxLength": 50000,
+          "x-grout": {
+            "label": "audio.transcript.label",
+            "description": "audio.transcript.description",
+            "field": "markdown",
+            "recommended": true,
+            "order": 20
+          }
+        }
+      },
       "x-grout": {
         "label": "audio.audio.label",
         "description": "audio.audio.description",
@@ -33,18 +59,6 @@
         "description": "audio.title.description",
         "field": "string",
         "order": 20
-      }
-    },
-    "transcript": {
-      "$comment": "FORM-061: optional and recommended. An editor says so while it is empty and refuses nothing (FORM-062). WCAG 1.2.1 asks for a text alternative to recorded speech; a recording with no speech needs only a line saying what it is.",
-      "type": "string",
-      "maxLength": 50000,
-      "x-grout": {
-        "label": "audio.transcript.label",
-        "description": "audio.transcript.description",
-        "field": "markdown",
-        "recommended": true,
-        "order": 30
       }
     }
   }

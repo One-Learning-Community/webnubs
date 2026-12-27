@@ -67,6 +67,9 @@ describe('notices', () => {
       { image: ['java', 'script:alert(1)'].join('') },
       { image: 'media/boat.svg' },
       { image: 'http://cdn.example.org/boat.svg' },
+      // A bare address is what content held before an image became an asset.
+      { asset: 'https://cdn.example.org/boat.svg' },
+      { asset: undefined },
     ]) {
       const element = track(await mount(boatConfig(overrides)));
       expect(one(element, '.notice'), JSON.stringify(overrides)).not.toBeNull();

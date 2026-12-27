@@ -90,8 +90,10 @@ describe('the published deck schema', () => {
     // satisfies all of them at once.
     expect(schema.configVersion).toBe(1);
     expect(Object.keys(schema.properties)).toEqual(['cards', 'frontLabel', 'backLabel']);
-    // Nine: the deck's repeat group, the six fields inside one card, and the two side names.
-    expect(declared).toHaveLength(9);
+    // Twelve: the deck's repeat group, the five fields inside one card, the address inside each
+    // of the two recordings, the address and the description inside the image, and the two
+    // side names.
+    expect(declared).toHaveLength(12);
   });
 
   it('passes the meta-schema, the forbidden-keyword walk, and compilation', () => {
@@ -127,16 +129,16 @@ describe('the published deck schema', () => {
     expect(schema.properties.image).toBeUndefined();
   });
 
-  it('makes the image description required by presence, through a permitted applicator', () => {
+  it('makes the image description required once there is an image, inside the image itself', () => {
     const items = schema.properties.cards.items;
-    expect(items.dependentSchemas).toEqual({
-      image: {
-        $comment: expect.any(String),
-        required: ['alt'],
-      },
-    });
-    // `alt` is NOT in the unconditional required list; the whole point is that it becomes
-    // required only once an image is set.
+    // The description is a member of the image (FORM-064) and required there, so it is
+    // required exactly when a card has an image. No conditional beside the fields says so.
+    expect(items.properties.image.required).toEqual(['src', 'alt']);
+    expect(items.properties.image.properties.alt.minLength).toBe(1);
+    expect(items.properties.image['x-grout'].accept).toEqual(['image/*']);
+    expect(items.dependentSchemas).toBeUndefined();
+    expect(items.properties.alt).toBeUndefined();
+    // The image itself stays optional.
     expect(items.required).toEqual(['front', 'back']);
   });
 
@@ -245,7 +247,7 @@ describe('the published deck schema', () => {
     // "required" reads as a second, differently-worded badge on the same control.
     const description = authorCatalog['flashcard.card.alt.description'];
     expect(/\brequired\b/i.test(description)).toBe(false);
-    expect(description).toContain('Needed once an image is set');
+    expect(description).toContain('What the image shows');
   });
 });
 
@@ -356,15 +358,19 @@ describe('the conditional image description, at the tier that enforces it', () =
   });
 
   it('refuses a card carrying an image with no description', () => {
-    const result = validate(deck(card({ image: ATTRIBUTED })), schema, ENVELOPE);
+    const result = validate(deck(card({ image: { src: ATTRIBUTED } })), schema, ENVELOPE);
     expect(result.valid).toBe(false);
-    // Named, not counted: the keyword proves the refusal came from the conditional rather
-    // than from some unrelated defect in the fixture.
-    expect(result.errors.map((error) => error.keyword)).toContain('dependentSchemas');
+    // Named, not counted: the keyword and the place prove the refusal came from the image's
+    // own required description rather than from some unrelated defect in the fixture.
+    expect(result.errors.map((error) => `${error.instancePath} ${error.keyword}`)).toContain(
+      '/cards/0/image required',
+    );
   });
 
   it('accepts the same card once a description is written', () => {
-    const value = deck(card({ image: ATTRIBUTED, alt: 'The three bones of the middle ear.' }));
+    const value = deck(
+      card({ image: { src: ATTRIBUTED, alt: 'The three bones of the middle ear.' } }),
+    );
     const result = validate(value, schema, ENVELOPE);
     expect(result.errors.map((error) => `${error.instancePath} ${error.keyword}`)).toEqual([]);
     expect(result.valid).toBe(true);
@@ -373,14 +379,23 @@ describe('the conditional image description, at the tier that enforces it', () =
   it('refuses an empty description, which is a different claim from no image', () => {
     // `alt: ''` renders as a decorative image. An author who has typed nothing into the
     // box has not decided the image is decorative.
-    const result = validate(deck(card({ image: ATTRIBUTED, alt: '' })), schema, ENVELOPE);
+    const result = validate(deck(card({ image: { src: ATTRIBUTED, alt: '' } })), schema, ENVELOPE);
     expect(result.valid).toBe(false);
     expect(result.errors.map((error) => error.keyword)).toContain('minLength');
   });
 
+  it('refuses a bare address where an image goes, and a description left beside it', () => {
+    // What content held before an image became an asset.
+    expect(validate(deck(card({ image: ATTRIBUTED })), schema, ENVELOPE).valid).toBe(false);
+    const beside = deck(card({ image: { src: ATTRIBUTED, alt: 'A.' }, alt: 'A.' }));
+    expect(validate(beside, schema, ENVELOPE).valid).toBe(false);
+  });
+
   it('refuses an image with no attribution entry, so it is a load-time refusal', () => {
     // FORM-025 and ENVELOPE-030 together. An unattributed image never reaches a render.
-    const value = deck(card({ image: 'https://elsewhere.example/x.png', alt: 'Something.' }));
+    const value = deck(
+      card({ image: { src: 'https://elsewhere.example/x.png', alt: 'Something.' } }),
+    );
     const result = validate(value, schema, ENVELOPE);
     expect(result.valid).toBe(false);
     expect(result.errors.map((error) => error.keyword)).toContain('asset-ref');
@@ -419,7 +434,8 @@ describe('a recording on a side of a card', () => {
 
   it('is an optional asset reference on each side that accepts audio and nothing else', () => {
     for (const name of ['frontAudio', 'backAudio']) {
-      expect(fields[name].type, name).toBe('string');
+      expect(fields[name].type, name).toBe('object');
+      expect(Object.keys(fields[name].properties), name).toEqual(['src']);
       expect(fields[name]['x-grout'].field, name).toBe('asset-ref');
       expect(fields[name]['x-grout'].accept, name).toEqual(['audio/*']);
     }
@@ -428,16 +444,20 @@ describe('a recording on a side of a card', () => {
   });
 
   it('validates on either side or both, when the recording is attributed', () => {
-    expect(validate(deck(card({ frontAudio: CLIP })), schema, WITH_CLIP).valid).toBe(true);
-    expect(validate(deck(card({ backAudio: CLIP })), schema, WITH_CLIP).valid).toBe(true);
+    expect(validate(deck(card({ frontAudio: { src: CLIP } })), schema, WITH_CLIP).valid).toBe(true);
+    expect(validate(deck(card({ backAudio: { src: CLIP } })), schema, WITH_CLIP).valid).toBe(true);
     expect(
-      validate(deck(card({ frontAudio: CLIP, backAudio: CLIP })), schema, WITH_CLIP).valid,
+      validate(
+        deck(card({ frontAudio: { src: CLIP }, backAudio: { src: CLIP } })),
+        schema,
+        WITH_CLIP,
+      ).valid,
     ).toBe(true);
   });
 
   it('is refused when nothing in the content attributes it', () => {
-    expect(validate(deck(card({ frontAudio: CLIP })), schema, ENVELOPE).valid).toBe(false);
-    expect(validate(deck(card({ backAudio: CLIP })), schema, ENVELOPE).valid).toBe(false);
+    expect(validate(deck(card({ frontAudio: { src: CLIP } })), schema, ENVELOPE).valid).toBe(false);
+    expect(validate(deck(card({ backAudio: { src: CLIP } })), schema, ENVELOPE).valid).toBe(false);
   });
 
   it('sits in the form beside the side it belongs to', () => {

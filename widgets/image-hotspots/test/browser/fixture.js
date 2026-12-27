@@ -111,10 +111,29 @@ export async function press(element, target, key) {
 
 const box = (x, y, width, height, rounding = 0) => ({ x, y, width, height, rounding });
 
+/**
+ * The image as the settings store it. Tests name the address (`image`) and the description
+ * (`alt`) flat; a member given as `undefined` is left out. Pass `asset` to store something
+ * else where the image goes.
+ */
+export function imageOf(overrides, alt) {
+  if ('asset' in overrides) return overrides.asset;
+  const stored = { src: IMAGE, alt };
+  if ('image' in overrides) stored.src = overrides.image;
+  if ('alt' in overrides) stored.alt = overrides.alt;
+  for (const key of Object.keys(stored)) if (stored[key] === undefined) delete stored[key];
+  return stored;
+}
+
+/** An override object without the three names {@link imageOf} reads. */
+export const rest = (overrides) =>
+  Object.fromEntries(
+    Object.entries(overrides).filter(([key]) => !['image', 'alt', 'asset'].includes(key)),
+  );
+
 export function boatConfig(overrides = {}) {
   return {
-    image: IMAGE,
-    alt: 'A sailing boat seen from the side',
+    image: imageOf(overrides, 'A sailing boat seen from the side'),
     look: 'targets',
     regions: [
       {
@@ -129,7 +148,7 @@ export function boatConfig(overrides = {}) {
       },
       { title: 'Hull', placement: box(21, 66, 61, 15, 20) },
     ],
-    ...overrides,
+    ...rest(overrides),
   };
 }
 

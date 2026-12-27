@@ -195,6 +195,20 @@ or a recording. It returns the normalised address, or `null` when the widget mus
   which is where a development server and a test runner serve from.
 - Everything else is refused: other schemes, `data:` and `blob:`, and a relative address.
 
+`assetOf(value)` reads an asset from a widget's settings. An asset is an object: `src`, and
+whichever of `alt`, `transcript`, `poster` and `tracks` the widget's form schema declares. It
+returns `null` when there is no loadable `src`, and otherwise every member, safe to use:
+
+```js
+const image = assetOf(config.image);
+if (image !== null) html`<img src=${image.src} alt=${image.alt} />`;
+```
+
+- `src` and `poster` have been through `assetAddress` (`poster` is `''` when absent or refused).
+- `alt` and `transcript` are the strings as written, or `''`. A transcript is Markdown.
+- `tracks` is a list of `{src, lang, label, kind}`: only entries with a loadable address and a
+  language, `kind` being `captions` unless the entry says `subtitles`.
+
 A host has already held the address to `https` when the content was saved; this is the widget not
 relying on that. For a link in a learner's text, hand `httpsOnly` from `@webnubs/markdown-dom` to
 the renderer as its `urlPolicy`.

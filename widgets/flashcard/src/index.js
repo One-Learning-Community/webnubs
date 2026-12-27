@@ -70,7 +70,7 @@
 
 import { html, nothing, unsafeCSS } from 'lit';
 import { block, httpsOnly, inline } from '@webnubs/markdown-dom';
-import { assetAddress, preferenceStyleSheet } from '@webnubs/widget-base';
+import { assetOf, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { clipButton, createElementPlayer, mediaStyleSheet } from '@webnubs/widget-base/media';
 import { dismissTips, uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -182,8 +182,7 @@ function hasNoCards(config) {
  * @returns {string | null}
  */
 function clipOf(card, face) {
-  const source = readOwn(card, face === BACK ? 'backAudio' : 'frontAudio');
-  return typeof source === 'string' && source !== '' ? assetAddress(source) : null;
+  return assetOf(readOwn(card, face === BACK ? 'backAudio' : 'frontAudio'))?.src ?? null;
 }
 
 function cardsOf(config) {
@@ -549,14 +548,18 @@ export class WidgetClass extends WebNubsElement {
    * @returns {unknown}
    */
   renderImage(card) {
-    const source = readOwn(card, 'image');
-    if (typeof source !== 'string' || source === '') return nothing;
+    const stored = readOwn(card, 'image');
+    if (stored === undefined || stored === null) return nothing;
 
-    const description = readOwn(card, 'alt');
-    const text = typeof description === 'string' ? description : '';
-
-    const address = assetAddress(source);
-    if (address === null) return this.renderImageStandIn(text);
+    // The image is an asset: its address and its description (FORM-064). An address this
+    // widget will not load still leaves the description, which stands in for the picture.
+    const image = assetOf(stored);
+    if (image === null) {
+      const description = readOwn(stored, 'alt');
+      return this.renderImageStandIn(typeof description === 'string' ? description : '');
+    }
+    const text = image.alt;
+    const address = image.src;
     if (this.imageFailedAt === this.cardIndex) {
       return this.renderImageStandIn(this.text('image.unavailable'));
     }

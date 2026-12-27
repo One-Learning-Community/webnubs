@@ -9,29 +9,42 @@
   "configVersion": 1,
   "type": "object",
   "additionalProperties": false,
-  "required": ["image", "alt", "regions"],
+  "required": ["image", "regions"],
   "properties": {
     "image": {
-      "$comment": "FORM-024, FORM-025: an absolute https address named by a metadata.assets entry in the envelope. Required: without an image there is nothing to place a region on.",
-      "type": "string",
-      "minLength": 1,
+      "$comment": "FORM-024, FORM-025, FORM-064: an asset. Its src is an absolute https address named by a metadata.assets entry in the envelope; its description is a member of the asset. Both required: without an image there is nothing to place a region on, and the image is the subject of the activity, never decoration. A host's picker fills the description in when its library holds one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["src", "alt"],
+      "properties": {
+        "src": {
+          "type": "string",
+          "minLength": 1,
+          "x-grout": {
+            "label": "hotspots.image.src.label",
+            "description": "hotspots.image.src.description",
+            "field": "url",
+            "order": 10
+          }
+        },
+        "alt": {
+          "$comment": "Required and non-empty: the image is the subject of the activity, never decoration.",
+          "type": "string",
+          "minLength": 1,
+          "x-grout": {
+            "label": "hotspots.alt.label",
+            "description": "hotspots.alt.description",
+            "field": "string",
+            "order": 20
+          }
+        }
+      },
       "x-grout": {
         "label": "hotspots.image.label",
         "description": "hotspots.image.description",
         "field": "asset-ref",
         "accept": ["image/*"],
         "order": 10
-      }
-    },
-    "alt": {
-      "$comment": "Required and non-empty: the image is the subject of the activity, never decoration.",
-      "type": "string",
-      "minLength": 1,
-      "x-grout": {
-        "label": "hotspots.alt.label",
-        "description": "hotspots.alt.description",
-        "field": "string",
-        "order": 20
       }
     },
     "look": {

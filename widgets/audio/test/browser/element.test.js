@@ -33,7 +33,7 @@ describe('the audio widget', () => {
     const element = track(await mount(clip()));
     const audio = one(element, 'audio');
 
-    expect(audio.src).toBe(clip().audio);
+    expect(audio.src).toBe(clip().audio.src);
     expect(audio.controls).toBe(false);
     expect(audio.autoplay).toBe(false);
     expect(audio.preload).toBe('metadata');

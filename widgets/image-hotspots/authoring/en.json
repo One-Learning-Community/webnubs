@@ -1,7 +1,9 @@
 {
   "hotspots.name": "Image hotspots",
   "hotspots.image.label": "Image",
-  "hotspots.image.description": "The address of the image, starting with https. It needs an attribution entry in the content it ships in.",
+  "hotspots.image.description": "The picture the regions are placed on, and the words that describe it. Choosing an image fills in the description your library holds for it.",
+  "hotspots.image.src.label": "Address",
+  "hotspots.image.src.description": "The address of the image, starting with https. It needs an attribution entry in the content it ships in.",
   "hotspots.alt.label": "Describe the image",
   "hotspots.alt.description": "What the image shows, for a learner who cannot see it. Describe the whole picture; each region has its own title.",
   "hotspots.look.label": "Look",

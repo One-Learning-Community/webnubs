@@ -163,13 +163,24 @@ export const progress = (host) =>
     .filter((event) => event.verb === 'progress.changed')
     .map((event) => event.payload.progress);
 
+/**
+ * A config. `audio` is the recording's address and `transcript` its transcript: the two are
+ * given flat, as the tests name them, and stored as the one asset the widget reads
+ * (`{src, transcript}`). Pass `asset` to store something else in its place.
+ */
 export function clip(overrides = {}) {
-  return {
-    audio: AUDIO,
-    title: 'Three notes',
-    transcript: 'Three notes: a **low** one, a middle one and a high one.',
-    ...overrides,
-  };
+  const {
+    audio = AUDIO,
+    transcript = 'Three notes: a **low** one, a middle one and a high one.',
+    asset,
+    ...rest
+  } = { ...overrides };
+  const stored = 'asset' in overrides ? asset : { src: audio, transcript };
+  if (stored !== null && typeof stored === 'object') {
+    if ('audio' in overrides && overrides.audio === undefined) delete stored.src;
+    if ('transcript' in overrides && overrides.transcript === undefined) delete stored.transcript;
+  }
+  return { audio: stored, title: 'Three notes', ...rest };
 }
 
 /** Press play and let the player say it is playing. */

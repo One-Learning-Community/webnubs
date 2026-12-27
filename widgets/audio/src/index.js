@@ -25,7 +25,7 @@
 
 import { html, nothing, unsafeCSS } from 'lit';
 import { block, httpsOnly } from '@webnubs/markdown-dom';
-import { assetAddress, preferenceStyleSheet } from '@webnubs/widget-base';
+import { assetOf, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement } from '@webnubs/widget-base/lit';
 import {
   MEDIA_NAMESPACE,
@@ -54,10 +54,13 @@ const titleOf = (config) => {
   return typeof title === 'string' ? title : '';
 };
 
+/** The recording: its address and the transcript that came with it, or null when it cannot be loaded. */
+const recordingOf = (/** @type {unknown} */ config) => assetOf(readOwn(config, 'audio'));
+
 /** The transcript, or an empty string when there is none worth a button. */
 const transcriptOf = (/** @type {unknown} */ config) => {
-  const transcript = readOwn(config, 'transcript');
-  return typeof transcript === 'string' && transcript.trim() !== '' ? transcript : '';
+  const transcript = recordingOf(config)?.transcript ?? '';
+  return transcript.trim() !== '' ? transcript : '';
 };
 
 /**
@@ -68,8 +71,8 @@ const transcriptOf = (/** @type {unknown} */ config) => {
  */
 function checks(config) {
   const problems = [];
-  if (assetAddress(readOwn(config, 'audio')) === null) {
-    problems.push({ pointer: '/audio', key: 'check.audio' });
+  if (recordingOf(config) === null) {
+    problems.push({ pointer: '/audio/src', key: 'check.audio' });
   }
   if (titleOf(config) === '') problems.push({ pointer: '/title', key: 'check.title' });
   return problems;
@@ -437,7 +440,7 @@ export class WidgetClass extends WebNubsElement {
   renderActivity() {
     const config = this.config;
     // Checked already: a recording with no usable address is the error notice.
-    const source = assetAddress(readOwn(config, 'audio')) ?? '';
+    const source = recordingOf(config)?.src ?? '';
     const transcript = transcriptOf(config);
 
     return html`

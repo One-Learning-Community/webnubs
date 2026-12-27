@@ -20,9 +20,8 @@ const ENVELOPE = Object.freeze({
 });
 
 const config = (overrides = {}) => ({
-  audio: AUDIO,
+  audio: { src: AUDIO, transcript: 'Hello, and **welcome**.' },
   title: 'Welcome to the course',
-  transcript: 'Hello, and **welcome**.',
   ...overrides,
 });
 
@@ -57,14 +56,14 @@ describe('the audio form schema', () => {
   });
 
   it('accepts a recording with no transcript (FORM-062)', () => {
-    expect(verdict(without(config(), 'transcript')).valid).toBe(true);
-    expect(verdict(config({ transcript: '' })).valid).toBe(true);
+    expect(verdict(config({ audio: { src: AUDIO } })).valid).toBe(true);
+    expect(verdict(config({ audio: { src: AUDIO, transcript: '' } })).valid).toBe(true);
     expect(schema.required).not.toContain('transcript');
   });
 
   it('marks the transcript recommended, and nothing else', () => {
     const marked = annotations(schema).filter(({ annotation }) => annotation.recommended === true);
-    expect(marked.map(({ pointer }) => pointer)).toEqual(['/properties/transcript']);
+    expect(marked.map(({ pointer }) => pointer)).toEqual(['/properties/audio/properties/transcript']);
   });
 
   it('offers audio only for the recording', () => {
@@ -75,7 +74,8 @@ describe('the audio form schema', () => {
   });
 
   it('takes the transcript as Markdown and the title as plain text', () => {
-    expect(schema.properties.transcript['x-grout'].field).toBe('markdown');
+    expect(schema.properties.audio.properties.transcript['x-grout'].field).toBe('markdown');
+    expect(schema.properties.audio.properties.src['x-grout'].field).toBe('url');
     expect(schema.properties.title['x-grout'].field).toBe('string');
   });
 
@@ -106,13 +106,23 @@ describe('the audio form schema', () => {
   describe('refuses', () => {
     const refused = {
       'no recording': without(config(), 'audio'),
-      'an empty recording address': config({ audio: '' }),
-      'a recording that is not https': config({ audio: 'http://assets.example/welcome.mp3' }),
-      'a recording with no attribution entry': config({ audio: 'https://other.example/a.mp3' }),
+      'an empty recording address': config({ audio: { src: '' } }),
+      'a recording with no address': config({ audio: { transcript: 'Hello.' } }),
+      'a recording that is a bare address': config({ audio: AUDIO }),
+      'a recording that is not https': config({
+        audio: { src: 'http://assets.example/welcome.mp3' },
+      }),
+      'a recording with no attribution entry': config({
+        audio: { src: 'https://other.example/a.mp3' },
+      }),
+      'a recording with a member the widget does not read': config({
+        audio: { src: AUDIO, alt: 'x' },
+      }),
       'no title': without(config(), 'title'),
       'an empty title': config({ title: '' }),
       'a title that is not text': config({ title: 7 }),
-      'a transcript that is not text': config({ transcript: 5 }),
+      'a transcript that is not text': config({ audio: { src: AUDIO, transcript: 5 } }),
+      'a transcript beside the recording, where it used to be': config({ transcript: 'Hello.' }),
       'an extra property': config({ autoplay: true }),
     };
     for (const [name, value] of Object.entries(refused)) {

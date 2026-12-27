@@ -32,7 +32,7 @@
               "type": {
                 "text": "object | null"
               },
-              "description": "The authored recording, title and transcript, checked by the host against this widget's form schema."
+              "description": "The authored recording (an asset: its address and its transcript) and title, checked by the host against this widget's form schema."
             },
             {
               "kind": "field",

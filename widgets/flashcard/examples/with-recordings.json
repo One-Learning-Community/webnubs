@@ -8,13 +8,17 @@
       },
       {
         "front": "Listen. How many notes are played?",
-        "frontAudio": "media/three-notes.wav",
+        "frontAudio": {
+          "src": "media/three-notes.wav"
+        },
         "back": "**Three**: a low one, a middle one and a high one."
       },
       {
         "front": "Which note comes last: the lowest or the highest?",
         "back": "The **highest**. Play it again to check.",
-        "backAudio": "media/three-notes.wav"
+        "backAudio": {
+          "src": "media/three-notes.wav"
+        }
       }
     ]
   },

@@ -38,9 +38,20 @@
             }
           },
           "frontAudio": {
-            "$comment": "FORM-024, FORM-025: an optional recording for the front of the card, an absolute https address named by a metadata.assets entry, as the image is. A word said aloud with the prompt. The card's text stays required, so a side with a recording always has written words too. Added in revision 1: it is optional, so content written before it is unchanged.",
-            "type": "string",
-            "minLength": 1,
+            "$comment": "FORM-024, FORM-025: an optional recording for the front of the card, an asset (FORM-064) whose src is an absolute https address named by a metadata.assets entry, as the image is. A word said aloud with the prompt. The card's text stays required, so a side with a recording always has written words too. Added in revision 1: it is optional, so content written before it is unchanged.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["src"],
+            "properties": {
+              "src": {
+                "type": "string",
+                "minLength": 1,
+                "x-grout": {
+                  "label": "flashcard.card.frontAudio.src.label",
+                  "field": "url"
+                }
+              }
+            },
             "x-grout": {
               "label": "flashcard.card.frontAudio.label",
               "description": "flashcard.card.frontAudio.description",
@@ -61,9 +72,20 @@
             }
           },
           "backAudio": {
-            "$comment": "FORM-024, FORM-025: an optional recording for the back of the card, an absolute https address named by a metadata.assets entry, as the image is. Kept until the flip, so a learner can check what they said. The card's text stays required, so a side with a recording always has written words too. Added in revision 1: it is optional, so content written before it is unchanged.",
-            "type": "string",
-            "minLength": 1,
+            "$comment": "FORM-024, FORM-025: an optional recording for the back of the card, an asset (FORM-064) whose src is an absolute https address named by a metadata.assets entry, as the image is. Kept until the flip, so a learner can check what they said. The card's text stays required, so a side with a recording always has written words too. Added in revision 1: it is optional, so content written before it is unchanged.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["src"],
+            "properties": {
+              "src": {
+                "type": "string",
+                "minLength": 1,
+                "x-grout": {
+                  "label": "flashcard.card.backAudio.src.label",
+                  "field": "url"
+                }
+              }
+            },
             "x-grout": {
               "label": "flashcard.card.backAudio.label",
               "description": "flashcard.card.backAudio.description",
@@ -73,31 +95,39 @@
             }
           },
           "image": {
-            "$comment": "FORM-024, FORM-025, ENVELOPE-030: an absolute https address that must be named by a `metadata.assets` entry's `source` in the envelope this deck ships in. AN UNATTRIBUTED IMAGE IS THEREFORE A LOAD-TIME REFUSAL RATHER THAN A RENDERED ONE — the host refuses a reference with no matching attribution record, so §9 of the envelope specification is an enforceable slot rather than a reserved one. NESTED INSIDE THE CARD, NOT AT DECK LEVEL: an image belongs to the card that prompts with it, and a deck-level asset would have to be re-associated with a card by a second mechanism nobody would validate. This is a nesting position the studio has never had to render, and the studio's job here is to add nothing.",
-            "type": "string",
+            "$comment": "FORM-024, FORM-025, FORM-064, ENVELOPE-030: an asset. Its src is an absolute https address that must be named by a `metadata.assets` entry's `source` in the envelope this deck ships in, so an unattributed image is a load-time refusal and never a rendered one. NESTED INSIDE THE CARD, NOT AT DECK LEVEL: an image belongs to the card that prompts with it. ITS DESCRIPTION IS A MEMBER OF THE ASSET AND REQUIRED THERE (UI-SPEC R-4): content carrying an image and no description fails validation, and a deck that fails validation renders the error state, so a card with an undescribed image is never shown. A host's picker fills the description in when its library holds one; the author changes it to say why the image is on this card.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["src", "alt"],
+            "properties": {
+              "src": {
+                "type": "string",
+                "minLength": 1,
+                "x-grout": {
+                  "label": "flashcard.card.asset.src.label",
+                  "field": "url",
+                  "order": 10
+                }
+              },
+              "alt": {
+                "$comment": "`minLength: 1` because an empty string is an alt attribute that renders as a decorative image, which is a different claim from the one an author filling this box is making.",
+                "type": "string",
+                "minLength": 1,
+                "x-grout": {
+                  "label": "flashcard.card.alt.label",
+                  "description": "flashcard.card.alt.description",
+                  "field": "string",
+                  "order": 20
+                }
+              }
+            },
             "x-grout": {
               "label": "flashcard.card.asset.label",
               "description": "flashcard.card.asset.description",
               "field": "asset-ref",
-              "order": 40
+              "order": 40,
+              "accept": ["image/*"]
             }
-          },
-          "alt": {
-            "$comment": "UI-SPEC R-4: REQUIRED ONCE `image` IS SET, through the `dependentSchemas` clause below rather than through a constraint checker. Content carrying an image and no description fails validation, and a deck that fails validation renders the error state — so a card with an undescribed image is never shown, which is what makes the automated image-description rule structurally unfailable for this widget rather than passing by accident. `minLength: 1` because an empty string is an alt attribute that renders as a decorative image, which is a different claim from the one an author filling this box is making.",
-            "type": "string",
-            "minLength": 1,
-            "x-grout": {
-              "label": "flashcard.card.alt.label",
-              "description": "flashcard.card.alt.description",
-              "field": "string",
-              "order": 50
-            }
-          }
-        },
-        "dependentSchemas": {
-          "image": {
-            "$comment": "The conditional, and the applicator choice is deliberate. `dependentSchemas` and `if`/`then`/`else` are BOTH on the meta-schema's enumerated applicator list, so either is legal; this is the presence-conditional, not a value-conditional, and `dependentSchemas` says exactly that in one clause where `if`/`then` needs three. Expressed in the applicator vocabulary the form schema already provides rather than as a fifth constraint checker in `@webnubs/content-validate` — that package's own header states in capitals that a fifth checker is a specification minor rather than an edit to it. Whether the RENDER-TIME validator honours this applicator was measured rather than assumed; see `packages/content-validate/test/parity.test.js`.",
-            "required": ["alt"]
           }
         }
       }

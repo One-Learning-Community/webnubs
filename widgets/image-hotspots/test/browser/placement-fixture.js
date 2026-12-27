@@ -2,7 +2,7 @@
 // under a tag, push properties, listen for the one event), and drive a pointer over it.
 import { readPlacement } from '../../src/geometry.js';
 import { customFields } from '../../src/authoring/index.js';
-import { IMAGE } from './fixture.js';
+import { imageOf, rest } from './fixture.js';
 
 export const TAG = 'webnubs-image-hotspots-placement';
 const PlacementField = customFields[TAG];
@@ -19,11 +19,10 @@ export const box = (overrides = {}) => ({
 
 export function configWith(regions, overrides = {}) {
   return {
-    image: IMAGE,
-    alt: 'A sailing boat',
+    image: imageOf(overrides, 'A sailing boat'),
     look: 'targets',
     regions: regions.map((placement, index) => ({ title: `Region ${index + 1}`, placement })),
-    ...overrides,
+    ...rest(overrides),
   };
 }
 

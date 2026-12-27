@@ -14,12 +14,12 @@ The MCQ is a flat object with one array of simple items. This deck is the second
 was chosen because it is the smallest honest widget that puts four things the studio claims to
 support under load at once:
 
-| Surface                        | What the deck does with it                                                                                  |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| A repeatable group             | Cards are a repeat, and the studio's add / remove / reorder chrome finally has a real subject.              |
-| **Both** Markdown tiers        | `front` is the inline tier and `back` is the block tier, in one form, two rows apart.                       |
-| An asset field inside a repeat | The card image is an asset reference nested in a repeat item — the first nested asset field in the project. |
-| The disclosure pattern         | Flipping a card is a disclosure, not a tab set and not a modal.                                             |
+| Surface                        | What the deck does with it                                                                                                          |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| A repeatable group             | Cards are a repeat, and the studio's add / remove / reorder chrome finally has a real subject.                                      |
+| **Both** Markdown tiers        | `front` is the inline tier and `back` is the block tier, in one form, two rows apart.                                               |
+| An asset field inside a repeat | The card image is an asset nested in a repeat item: `image: {src, alt}`, its description a required member of the asset (FORM-064). |
+| The disclosure pattern         | Flipping a card is a disclosure, not a tab set and not a modal.                                                                     |
 
 **It is not the third-party proof.** That artefact is
 `packages/conformance/fixtures/reference-lit-widget/`, which is built with no file of ours in its
@@ -149,7 +149,8 @@ per-card fetch to show a skeleton for.
 
 ## A recording on a side
 
-A card may carry a short recording for its front, its back or both (`frontAudio`, `backAudio`):
+A card may carry a short recording for its front, its back or both (`frontAudio`, `backAudio`,
+each an asset: `{src}`):
 a word said aloud, a sound to name. Each is an asset reference that accepts audio, attributed in
 the content it ships in as the image is. A side that has one shows a single button under its
 words, **Play recording**, which reads **Stop recording** while it plays. Stopping goes back to

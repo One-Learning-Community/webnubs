@@ -72,8 +72,13 @@ async function mount(config) {
 
 const deck = () => ({
   cards: [
-    { front: 'hola', back: 'hello', frontAudio: FRONT_CLIP, backAudio: BACK_CLIP },
-    { front: 'adiós', back: 'goodbye', frontAudio: OTHER_CLIP },
+    {
+      front: 'hola',
+      back: 'hello',
+      frontAudio: { src: FRONT_CLIP },
+      backAudio: { src: BACK_CLIP },
+    },
+    { front: 'adiós', back: 'goodbye', frontAudio: { src: OTHER_CLIP } },
     { front: 'gracias', back: 'thank you' },
   ],
 });
@@ -123,7 +128,9 @@ describe('a card with no recording', () => {
 describe('a card with a recording', () => {
   it('offers no recording from plain http anywhere but this machine', async () => {
     const element = await mount({
-      cards: [{ front: 'hola', back: 'hello', frontAudio: 'http://cdn.example.org/hola.mp3' }],
+      cards: [
+        { front: 'hola', back: 'hello', frontAudio: { src: 'http://cdn.example.org/hola.mp3' } },
+      ],
     });
     expect(all(element, '[part~="clip"]')).toEqual([]);
     expect(element.players).toEqual([]);
@@ -245,7 +252,14 @@ describe('moving on', () => {
 
   it('stops the sound on a flip when both sides share one recording', async () => {
     const element = await mount({
-      cards: [{ front: 'hola', back: 'hello', frontAudio: FRONT_CLIP, backAudio: FRONT_CLIP }],
+      cards: [
+        {
+          front: 'hola',
+          back: 'hello',
+          frontAudio: { src: FRONT_CLIP },
+          backAudio: { src: FRONT_CLIP },
+        },
+      ],
     });
     await playClip(element);
     const player = element.player;
@@ -259,8 +273,8 @@ describe('moving on', () => {
   it('stops the sound on the next card when it has the same recording', async () => {
     const element = await mount({
       cards: [
-        { front: 'a', back: 'b', frontAudio: FRONT_CLIP },
-        { front: 'c', back: 'd', frontAudio: FRONT_CLIP },
+        { front: 'a', back: 'b', frontAudio: { src: FRONT_CLIP } },
+        { front: 'c', back: 'd', frontAudio: { src: FRONT_CLIP } },
       ],
     });
     await playClip(element);
@@ -380,7 +394,7 @@ describe('a recording that cannot be played', () => {
 
   it('is not loaded at all from an address that is not http or https', async () => {
     const element = await mount({
-      cards: [{ front: 'a', back: 'b', frontAudio: 'data:audio/wav;base64,AAAA' }],
+      cards: [{ front: 'a', back: 'b', frontAudio: { src: 'data:audio/wav;base64,AAAA' } }],
     });
 
     expect(one(element, 'audio')).toBeNull();

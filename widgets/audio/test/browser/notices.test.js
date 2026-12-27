@@ -32,6 +32,10 @@ describe('notices', () => {
       { audio: ['java', 'script:alert(1)'].join('') },
       { audio: 'media/three-notes.wav' },
       { audio: 'http://cdn.example.org/three-notes.wav' },
+      // A bare address is what content held before a recording became an asset.
+      { asset: 'https://cdn.example.org/three-notes.wav' },
+      { asset: null },
+      { asset: undefined },
       { title: undefined },
       { title: '' },
       { title: 7 },

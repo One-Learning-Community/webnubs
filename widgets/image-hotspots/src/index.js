@@ -19,7 +19,7 @@
 
 import { html, nothing, unsafeCSS } from 'lit';
 import { block, httpsOnly } from '@webnubs/markdown-dom';
-import { assetAddress, preferenceStyleSheet } from '@webnubs/widget-base';
+import { assetOf, preferenceStyleSheet } from '@webnubs/widget-base';
 import { WebNubsElement, icon } from '@webnubs/widget-base/lit';
 import { readOwn } from '@webnubs/widget-base/state';
 import { uiStyleSheet } from '@webnubs/widget-base/ui';
@@ -83,10 +83,12 @@ function checks(config) {
   if (!Array.isArray(readOwn(config, 'regions')))
     return [{ pointer: '/regions', key: 'check.invalid' }];
   const problems = [];
-  if (assetAddress(readOwn(config, 'image')) === null)
-    problems.push({ pointer: '/image', key: 'check.image' });
-  const alt = readOwn(config, 'alt');
-  if (typeof alt !== 'string' || alt === '') problems.push({ pointer: '/alt', key: 'check.alt' });
+  // The image is an asset: its address and its description (FORM-064).
+  const stored = readOwn(config, 'image');
+  if (assetOf(stored) === null) problems.push({ pointer: '/image/src', key: 'check.image' });
+  const alt = readOwn(stored, 'alt');
+  if (typeof alt !== 'string' || alt === '')
+    problems.push({ pointer: '/image/alt', key: 'check.alt' });
   regionsOf(config).forEach((region, index) => {
     if (titleOf(region) === '')
       problems.push({ pointer: `/regions/${index}/title`, key: 'check.region' });
@@ -329,8 +331,9 @@ export class WidgetClass extends WebNubsElement {
     this.#styles.clear();
     const config = this.config;
     const look = lookOf(config);
-    const source = assetAddress(readOwn(config, 'image'));
-    const alt = String(readOwn(config, 'alt'));
+    const image = assetOf(readOwn(config, 'image'));
+    const source = image?.src ?? null;
+    const alt = image?.alt ?? '';
     const regions = regionsOf(config).map((region, index) => ({
       index,
       title: titleOf(region),

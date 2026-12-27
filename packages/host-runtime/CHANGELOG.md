@@ -1,5 +1,14 @@
 # @webnubs/host-runtime
 
+## 0.7.0
+
+### Minor Changes
+
+- e2c2eca: `@webnubs/widget-base` gains `assetOf(value)`, which reads an asset from a widget's settings:
+  `null` when there is no loadable `src`, otherwise `{src, alt, transcript, poster, tracks}` with
+  every address checked and every member present. The audio, flashcard and image hotspots widgets
+  built after this release need this runtime.
+
 ## 0.6.0
 
 ### Minor Changes

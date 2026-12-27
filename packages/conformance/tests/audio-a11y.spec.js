@@ -48,7 +48,9 @@ const EXAMPLE = BUILT
   ? JSON.parse(readFileSync(resolve(WIDGET, 'examples/fresh.json'), 'utf8')).config
   : null;
 
-const configFor = (overrides = {}) => ({ ...EXAMPLE, audio: AUDIO, ...overrides });
+// The recording is an asset, `{src, transcript}`: the example's transcript, at an address this page serves.
+const audioAt = (src) => ({ ...EXAMPLE.audio, src });
+const configFor = (overrides = {}) => ({ ...EXAMPLE, audio: audioAt(AUDIO), ...overrides });
 
 let harness = null;
 
@@ -303,7 +305,7 @@ test.describe('a recording that cannot be played', () => {
   test('says so in place of the controls, keeps the title and transcript, with no violations', async ({
     page,
   }) => {
-    await mount(page, configFor({ audio: MISSING }));
+    await mount(page, configFor({ audio: audioAt(MISSING) }));
     await expect
       .poll(() =>
         read(page, (root) => root.querySelector('[part~="unavailable"]')?.textContent.trim()),

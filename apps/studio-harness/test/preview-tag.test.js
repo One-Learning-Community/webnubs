@@ -77,7 +77,7 @@ describe('the preview reaches one bundle and not the other', () => {
     // prop delivered and a check still failing.
     expect(props.metadata.assets.map((asset) => asset.source)).toContain(
       BUNDLES.flashcard.envelope.widgets[0].config.cards.find((card) => card.image !== undefined)
-        .image,
+        .image.src,
     );
   });
 

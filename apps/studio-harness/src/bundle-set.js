@@ -203,8 +203,10 @@ export const BUNDLES = Object.freeze({
               {
                 front: 'Where in the leaf does most of the work happen?',
                 back: 'In the *palisade* layer, whose cells are packed with chloroplasts.',
-                image: DECK_IMAGE,
-                alt: 'A cross-section of a leaf, with an arrow entering through one open stoma.',
+                image: {
+                  src: DECK_IMAGE,
+                  alt: 'A cross-section of a leaf, with an arrow entering through one open stoma.',
+                },
               },
               {
                 front: 'What comes out?',

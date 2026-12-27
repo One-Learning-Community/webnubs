@@ -138,7 +138,7 @@ class SeededConfigSchemaTest extends TestCase
         $items[] = [
             'content' => 'negative-control', 'widgetId' => 'image-hotspots-unattributed-image',
             'schemaPath' => "{$workspace}/widgets/image-hotspots/form-schema.json",
-            'config' => '{"image":"https://example.org/a.png","alt":"A","look":"targets","regions":[{"title":"T","placement":{"x":1,"y":1,"width":1,"height":1,"rounding":0}}]}',
+            'config' => '{"image":{"src":"https://example.org/a.png","alt":"A"},"look":"targets","regions":[{"title":"T","placement":{"x":1,"y":1,"width":1,"height":1,"rounding":0}}]}',
             'metadata' => '{"assets":[]}', 'configVersion' => 1, 'expectInvalid' => true,
         ];
         // And a kit-built widget's required statement is refused empty (F-49's minLength: 1).

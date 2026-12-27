@@ -38,11 +38,13 @@ export function placeholderAsset(placeholder, width, height) {
   const w = side(width, placeholder.maxSide);
   const h = side(height, placeholder.maxSide);
   if (w === null || h === null) return null;
+  const title = `Placeholder image, ${w} by ${h}`;
   return {
-    source: `${placeholder.url}/${w}x${h}`,
-    title: `Placeholder image, ${w} by ${h}`,
-    author: 'WebNubs contributors',
-    license: 'Apache-2.0',
+    // What the field stores: the address, and the description this host has for the image.
+    // An author changes it to say what the picture is doing on their page.
+    asset: { src: `${placeholder.url}/${w}x${h}`, alt: title },
+    // What the content records about the file, beside its address.
+    attribution: { title, author: 'WebNubs contributors', license: 'Apache-2.0' },
   };
 }
 
@@ -53,8 +55,16 @@ export function placeholderAsset(placeholder, width, height) {
  * @param {{recording?: unknown} | null | undefined} placeholder
  * @returns {{source: string, title: string, author: string, license: string} | null}
  */
+/** What is in this host's one recording, which arrives with it when it is chosen. */
+const RECORDING_TRANSCRIPT =
+  'Three notes played one after another, each for two seconds:\n\n' +
+  '1. a **low** note (C);\n2. a middle note (E);\n3. a high note (G).\n\nNobody speaks.';
+
 export function sampleRecording(placeholder) {
   const source = placeholder?.recording;
   if (typeof source !== 'string' || source === '') return null;
-  return { source, title: 'Three notes', author: 'WebNubs contributors', license: 'Apache-2.0' };
+  return {
+    asset: { src: source, transcript: RECORDING_TRANSCRIPT },
+    attribution: { title: 'Three notes', author: 'WebNubs contributors', license: 'Apache-2.0' },
+  };
 }

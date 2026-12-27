@@ -10,7 +10,7 @@ describe('labelKeyAt', () => {
   });
 
   it('reads a label inside a repeated item, through a reference', () => {
-    expect(labelKeyAt(flashcardSchema, '/cards/1/alt')).toMatch(/alt/i);
+    expect(labelKeyAt(flashcardSchema, '/cards/1/image/alt')).toMatch(/alt/i);
   });
 
   it('is null for a pointer the schema has no field at', () => {

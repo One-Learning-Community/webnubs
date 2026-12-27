@@ -35,18 +35,21 @@ describe('editorStatus', () => {
 
   it('lists an image with no description once, under one heading', () => {
     const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
-    delete config.cards[1].alt;
+    delete config.cards[1].image.alt;
     const status = editorStatus(config, flashcardSchema, editorMetadata(config, PAGE));
     const pointers = [...status.missing, ...status.invalid].map((entry) => entry.pointer);
-    expect(pointers.filter((pointer) => pointer === '/cards/1/alt')).toHaveLength(1);
+    expect(pointers.filter((pointer) => pointer === '/cards/1/image/alt')).toHaveLength(1);
     expect(status.valid).toBe(false);
   });
 
   it('reports only the leaf, not the wrappers the validator cascades through', () => {
     const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
-    delete config.cards[1].alt;
+    delete config.cards[1].image.alt;
     const status = editorStatus(config, flashcardSchema, editorMetadata(config, PAGE));
-    expect(status.invalid.map((entry) => entry.pointer)).toEqual(['/cards/1/alt']);
+    // The description is a required member of the image (FORM-064), so it is a missing value
+    // like any other, and the image and the card around it are not listed for it.
+    expect(status.missing.map((entry) => entry.pointer)).toEqual(['/cards/1/image/alt']);
+    expect(status.invalid).toEqual([]);
   });
 
   // mcq's question has no minimum length, so an empty one is valid content. True or
@@ -65,7 +68,7 @@ describe('editorStatus', () => {
   it('lists an image with no attribution record under invalid', () => {
     const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
     const status = editorStatus(config, flashcardSchema, {});
-    expect(status.invalid.map((entry) => entry.pointer)).toEqual(['/cards/1/image']);
+    expect(status.invalid.map((entry) => entry.pointer)).toEqual(['/cards/1/image/src']);
   });
 });
 
@@ -100,24 +103,28 @@ describe('editorStatus and a rule about a whole list', () => {
   });
 });
 
-describe('editorStatus and a value required only sometimes', () => {
-  it('marks the entry as a missing value, so the page can say it is required', () => {
+describe('editorStatus and a value required once its asset is there', () => {
+  it('lists the description of an image as missing, and nothing for a card with no image', () => {
     const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
-    delete config.cards[1].alt;
+    delete config.cards[1].image.alt;
     const status = editorStatus(config, flashcardSchema, editorMetadata(config, PAGE));
-    expect(status.invalid).toEqual([
-      expect.objectContaining({ pointer: '/cards/1/alt', required: true }),
+    expect(status.missing).toEqual([
+      expect.objectContaining({ pointer: '/cards/1/image/alt' }),
     ]);
+
+    // A card with no image has no description to miss.
+    delete config.cards[1].image;
+    expect(editorStatus(config, flashcardSchema, editorMetadata(config, PAGE)).valid).toBe(true);
   });
 });
 
 describe('editorStatus and an emptied text', () => {
   it('marks a text emptied below its minimum as a missing value', () => {
     const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
-    config.cards[1].alt = '';
+    config.cards[1].image.alt = '';
     const status = editorStatus(config, flashcardSchema, editorMetadata(config, PAGE));
     expect(status.invalid).toEqual([
-      expect.objectContaining({ pointer: '/cards/1/alt', required: true }),
+      expect.objectContaining({ pointer: '/cards/1/image/alt', required: true }),
     ]);
   });
 });

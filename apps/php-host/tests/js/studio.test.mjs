@@ -271,15 +271,20 @@ const PLACEHOLDER = Object.freeze({ url: 'https://host.test/placeholder', maxSid
 
 test('placeholderAsset: the address this host draws at, with the record that vouches for it', () => {
   assert.deepEqual(placeholderAsset(PLACEHOLDER, 800, 600), {
-    source: 'https://host.test/placeholder/800x600',
-    title: 'Placeholder image, 800 by 600',
-    author: 'WebNubs contributors',
-    license: 'Apache-2.0',
+    asset: {
+      src: 'https://host.test/placeholder/800x600',
+      alt: 'Placeholder image, 800 by 600',
+    },
+    attribution: {
+      title: 'Placeholder image, 800 by 600',
+      author: 'WebNubs contributors',
+      license: 'Apache-2.0',
+    },
   });
 });
 
 test('placeholderAsset: a size typed as text is read as a whole number', () => {
-  assert.equal(placeholderAsset(PLACEHOLDER, '320', ' 200 ').source, 'https://host.test/placeholder/320x200');
+  assert.equal(placeholderAsset(PLACEHOLDER, '320', ' 200 ').asset.src, 'https://host.test/placeholder/320x200');
 });
 
 test('placeholderAsset: nothing for a size this host will not draw', () => {
@@ -311,10 +316,13 @@ test('sampleRecording: this host\'s one recording, with the record that vouches 
   assert.deepEqual(
     sampleRecording({ ...PLACEHOLDER, recording: 'https://host.test/demo-media/three-notes.wav' }),
     {
-      source: 'https://host.test/demo-media/three-notes.wav',
-      title: 'Three notes',
-      author: 'WebNubs contributors',
-      license: 'Apache-2.0',
+      asset: {
+        src: 'https://host.test/demo-media/three-notes.wav',
+        transcript:
+          'Three notes played one after another, each for two seconds:\n\n' +
+          '1. a **low** note (C);\n2. a middle note (E);\n3. a high note (G).\n\nNobody speaks.',
+      },
+      attribution: { title: 'Three notes', author: 'WebNubs contributors', license: 'Apache-2.0' },
     },
   );
 });

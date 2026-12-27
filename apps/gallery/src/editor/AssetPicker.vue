@@ -47,7 +47,16 @@ export default defineComponent({
           dialog.value.showModal();
         });
       },
-      choose: (source) => finish({ outcome: PICK_OUTCOME.chosen, source }),
+      // The asset the field stores: the file's address and, for a picture, the words the
+      // gallery holds about it, which is its credit's title. A real library would hold a
+      // proper description; this shows the description arriving with the file.
+      choose: (file) =>
+        finish({
+          outcome: PICK_OUTCOME.chosen,
+          asset: file.type.startsWith('image/')
+            ? { src: file.source, alt: file.title }
+            : { src: file.source },
+        }),
       cancel: () => finish({ outcome: PICK_OUTCOME.cancelled }),
     };
   },
@@ -61,7 +70,7 @@ export default defineComponent({
     <p v-if="offered.length === 0">The gallery has no file of the kind this field accepts.</p>
     <ul class="asset-picker__list">
       <li v-for="image in offered" :key="image.path">
-        <button type="button" class="asset-picker__choice" @click="choose(image.source)">
+        <button type="button" class="asset-picker__choice" @click="choose(image)">
           <img v-if="image.type.startsWith('image/')" :src="image.source" alt="" />
           <span class="asset-picker__title">{{ image.title }}</span>
           <span class="asset-picker__credit">{{ image.author }}, {{ image.license }}</span>

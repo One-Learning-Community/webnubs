@@ -37,9 +37,11 @@ class AudioDemoSeeder extends Seeder
                     'module' => 'widgets/webnubs-widget-audio.js',
                     'configVersion' => 1,
                     'config' => [
-                        'audio' => $audio,
+                        'audio' => [
+                            'src' => $audio,
+                            'transcript' => "Three notes played one after another, each for two seconds:\n\n1. a **low** note (C);\n2. a middle note (E);\n3. a high note (G).\n\nNobody speaks.",
+                        ],
                         'title' => 'Three notes',
-                        'transcript' => "Three notes played one after another, each for two seconds:\n\n1. a **low** note (C);\n2. a middle note (E);\n3. a high note (G).\n\nNobody speaks.",
                     ],
                 ],
             ],

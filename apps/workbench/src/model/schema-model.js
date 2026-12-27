@@ -27,7 +27,7 @@ export const RULES_BY_FIELD = Object.freeze({
   boolean: ['default'],
   enum: ['enum', 'default'],
   url: ['format', 'default'],
-  'asset-ref': ['format'],
+  'asset-ref': [],
   group: [],
   repeat: ['minItems', 'maxItems'],
   custom: [],
@@ -36,11 +36,13 @@ export const RULES_BY_FIELD = Object.freeze({
 /** Keywords that are a field's structure, not a rule: the editor owns them through other controls. */
 const STRUCTURE = {
   group: ['properties', 'required', 'additionalProperties'],
+  // An asset is an object of named members (FORM-064); its form is fixed, not a rule to set.
+  'asset-ref': ['properties', 'required', 'additionalProperties'],
   repeat: ['items'],
 };
 
 /** Field types whose value is text, and so can be empty. */
-const TEXT_FIELDS = new Set(['string', 'text', 'markdown', 'markdown-inline', 'url', 'asset-ref']);
+const TEXT_FIELDS = new Set(['string', 'text', 'markdown', 'markdown-inline', 'url']);
 
 const escapeToken = (token) => String(token).replaceAll('~', '~0').replaceAll('/', '~1');
 const unescapeToken = (token) => token.replaceAll('~1', '/').replaceAll('~0', '~');
@@ -207,6 +209,22 @@ export function fieldTemplate(field, labelBase, order) {
       return { type: 'string', enum: ['first', 'second'], 'x-grout': xGrout };
     case 'url':
       return { type: 'string', format: 'uri', 'x-grout': xGrout };
+    case 'asset-ref':
+      // The least an asset can be: its address (FORM-064). `alt`, `transcript`, `poster` and
+      // `tracks` are added by hand in the file, in the form the specification gives each.
+      return {
+        type: 'object',
+        additionalProperties: false,
+        required: ['src'],
+        properties: {
+          src: {
+            type: 'string',
+            minLength: 1,
+            'x-grout': { label: `${labelBase}.src.label`, field: 'url', order: 10 },
+          },
+        },
+        'x-grout': xGrout,
+      };
     case 'group':
       return { type: 'object', additionalProperties: false, properties: {}, 'x-grout': xGrout };
     case 'repeat':

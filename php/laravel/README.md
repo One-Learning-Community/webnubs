@@ -452,6 +452,17 @@ plays there; the inline page already allowed media from this host. The audio, fl
 image hotspots and video widgets built after this release also need the new runtime
 (`@webnubs/host-runtime` 0.6.0) for what they take from `@webnubs/widget-base`.
 
+**Upgrading to 0.8.0.** One breaking change to stored content. An `asset-ref` field's value is
+now an object (FORM-024, FORM-064): `{"src": "https://…"}` plus whichever of `alt`, `transcript`,
+`poster` and `tracks` the widget declares, where earlier releases stored the bare address. The
+install check refuses a form schema that still declares an asset as a string, and the settings
+check refuses content that still holds one, so reinstall the audio, flashcard and image hotspots
+widgets from builds made after this release and rewrite any content that uses them: `audio`
+becomes `{src, transcript}`, a card's `image` becomes `{src, alt}`, and image hotspots' `image`
+becomes `{src, alt}`. The package ships no migration for this, because nothing was in use. A
+missing attribution is now reported at the asset's `src` (`/image/src`, not `/image`). Install
+the new runtime (`@webnubs/host-runtime` 0.7.0) first: those widgets read assets through it.
+
 ## Learner delivery
 
 Learner delivery puts published content on a page and keeps what the learner does there. It has

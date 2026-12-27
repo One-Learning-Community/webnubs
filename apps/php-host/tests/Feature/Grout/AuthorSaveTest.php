@@ -72,7 +72,7 @@ class AuthorSaveTest extends TestCase
             'widgetId' => 'cards',
             'module' => 'widgets/webnubs-widget-flashcard.js',
             'configVersion' => 1,
-            'config' => (object) ['cards' => [(object) ['front' => 'Leaf', 'back' => 'A leaf.', 'image' => 'https://example.test/leaf.png', 'alt' => 'A green leaf']]],
+            'config' => (object) ['cards' => [(object) ['front' => 'Leaf', 'back' => 'A leaf.', 'image' => (object) ['src' => 'https://example.test/leaf.png', 'alt' => 'A green leaf']]]],
         ];
         $metadata = (object) ['assets' => [(object) ['source' => 'https://example.test/leaf.png', 'title' => 'A leaf']]];
 
@@ -81,7 +81,7 @@ class AuthorSaveTest extends TestCase
 
         $refused = self::answer($this->save([$card])->assertOk());
         $this->assertFalse($refused->ok);
-        $this->assertSame('/widgets/0/config/cards/0/image', $refused->problems[0]->pointer);
+        $this->assertSame('/widgets/0/config/cards/0/image/src', $refused->problems[0]->pointer);
     }
 
     #[Test]

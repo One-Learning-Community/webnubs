@@ -108,7 +108,7 @@ describe('createDraftStore', () => {
 
   it('loads a draft that is only incomplete', () => {
     const storage = memoryStorage();
-    const config = { cards: [{ front: 'x', back: '', image: 'https://x.test/a.svg' }] };
+    const config = { cards: [{ front: 'x', back: '', image: { src: 'https://x.test/a.svg' } }] };
     storage.setItem(
       'webnubs-editor:draft:flashcard',
       JSON.stringify({ v: 1, configVersion: 1, config }),

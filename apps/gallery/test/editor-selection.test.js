@@ -67,7 +67,7 @@ describe('startingConfig', () => {
     const example = /** @type {any} */ (findExample('flashcard/fresh'));
     const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
     expect(config).toEqual(resolveMedia(example.config, PAGE));
-    expect(config.cards[1].image).toBe(
+    expect(config.cards[1].image.src).toBe(
       'https://one-learning-community.github.io/webnubs/media/request-journey.svg',
     );
   });

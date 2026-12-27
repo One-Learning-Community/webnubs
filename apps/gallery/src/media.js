@@ -5,10 +5,36 @@ import { EXAMPLE_FILES } from './example-files.js';
 // address and no address is written down in this application.
 
 /**
- * The config properties that hold a media path: an image, the audio widget's recording, and a
- * flashcard's recording for either side.
+ * The config properties that hold an asset: an image, the audio widget's recording, a
+ * flashcard's recording for either side, and the video widget's file. An asset is an object
+ * whose `src` is the path (FORM-064); a video's `poster` and each of its caption `tracks` have
+ * one too.
  */
-const MEDIA_KEYS = new Set(['image', 'audio', 'frontAudio', 'backAudio']);
+const MEDIA_KEYS = new Set(['image', 'audio', 'frontAudio', 'backAudio', 'video']);
+
+/** @param {unknown} value */
+const isAsset = (value) =>
+  value !== null &&
+  typeof value === 'object' &&
+  !Array.isArray(value) &&
+  typeof (/** @type {{src?: unknown}} */ (value).src) === 'string';
+
+/**
+ * An asset with every path in it resolved against `href`.
+ *
+ * @param {Record<string, unknown>} asset
+ * @param {string} href
+ */
+function resolveAsset(asset, href) {
+  const resolved = { ...asset, src: new URL(/** @type {string} */ (asset.src), href).href };
+  if (typeof asset.poster === 'string') resolved.poster = new URL(asset.poster, href).href;
+  if (Array.isArray(asset.tracks)) {
+    resolved.tracks = asset.tracks.map((track) =>
+      isAsset(track) ? { ...track, src: new URL(track.src, href).href } : track,
+    );
+  }
+  return resolved;
+}
 
 /**
  * A deep copy of `config` with every media path resolved against `href`.
@@ -26,8 +52,8 @@ export function resolveMedia(config, href) {
     Object.fromEntries(
       Object.entries(config).map(([key, value]) => [
         key,
-        MEDIA_KEYS.has(key) && typeof value === 'string'
-          ? new URL(value, href).href
+        MEDIA_KEYS.has(key) && isAsset(value)
+          ? resolveAsset(value, href)
           : resolveMedia(value, href),
       ]),
     )
@@ -44,7 +70,7 @@ export function imagesIn(config) {
   if (Array.isArray(config)) return config.flatMap(imagesIn);
   if (config === null || typeof config !== 'object') return [];
   return Object.entries(config).flatMap(([key, value]) =>
-    MEDIA_KEYS.has(key) && typeof value === 'string' ? [value] : imagesIn(value),
+    MEDIA_KEYS.has(key) && isAsset(value) ? [value.src] : imagesIn(value),
   );
 }
 

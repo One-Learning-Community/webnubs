@@ -37,8 +37,10 @@ class ImageHotspotsDemoSeeder extends Seeder
                     'module' => 'widgets/webnubs-widget-image-hotspots.js',
                     'configVersion' => 1,
                     'config' => [
-                        'image' => $image,
-                        'alt' => 'A sailing boat seen from the side: a tall mast with a large white sail behind it and a smaller yellow sail in front, a red hull, and below the waterline a keel in the middle and a rudder at the back.',
+                        'image' => [
+                            'src' => $image,
+                            'alt' => 'A sailing boat seen from the side: a tall mast with a large white sail behind it and a smaller yellow sail in front, a red hull, and below the waterline a keel in the middle and a rudder at the back.',
+                        ],
                         'look' => 'targets',
                         'regions' => [
                             [

@@ -54,7 +54,8 @@ export default defineComponent({
     };
 
     // "Choose an asset" on this host offers one thing: its own placeholder image, at a size the
-    // author gives. The editor records the attribution that comes back with it.
+    // author gives. It answers with the asset the field stores (the address and the description
+    // this host has for it) and the attribution the editor records beside it.
     const chooser = ref(null);
     const size = ref({ width: '800', height: '600' });
     const sizeProblem = ref(false);
@@ -66,11 +67,9 @@ export default defineComponent({
         : (request) => {
             // An audio field gets this host's one recording, with nothing to ask.
             if (request?.kind === 'audio') {
-              const asset = sampleRecording(data.placeholder);
+              const picked = sampleRecording(data.placeholder);
               return Promise.resolve(
-                asset === null
-                  ? { outcome: 'cancelled' }
-                  : { outcome: 'chosen', source: asset.source, asset },
+                picked === null ? { outcome: 'cancelled' } : { outcome: 'chosen', ...picked },
               );
             }
             // Nothing here is video or a document.
@@ -93,12 +92,12 @@ export default defineComponent({
     }
 
     function choose() {
-      const asset = placeholderAsset(data.placeholder, size.value.width, size.value.height);
-      if (asset === null) {
+      const picked = placeholderAsset(data.placeholder, size.value.width, size.value.height);
+      if (picked === null) {
         sizeProblem.value = true;
         return;
       }
-      answer({ outcome: 'chosen', source: asset.source, asset });
+      answer({ outcome: 'chosen', ...picked });
     }
 
     const cancelChoice = () => answer({ outcome: 'cancelled' });

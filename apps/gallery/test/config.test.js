@@ -59,7 +59,7 @@ describe('buildExampleConfig', () => {
   it('resolves the deck’s image against the page and credits it', () => {
     const { content } = build('flashcard/fresh');
     const image = 'https://one-learning-community.github.io/webnubs/media/request-journey.svg';
-    expect(content.widgets[0].config.cards[1].image).toBe(image);
+    expect(content.widgets[0].config.cards[1].image.src).toBe(image);
     expect(content.metadata.assets.map((asset) => asset.source)).toEqual([image]);
   });
 

@@ -48,7 +48,14 @@ const EXAMPLE = BUILT
   : null;
 const LOOKS = ['targets', 'boxes', 'spotlight'];
 
-const configFor = (look, overrides = {}) => ({ ...EXAMPLE, image: IMAGE, look, ...overrides });
+// The image is an asset, `{src, alt}`: the example's description, at an address this page serves.
+const imageAt = (src) => ({ ...EXAMPLE.image, src });
+const configFor = (look, overrides = {}) => ({
+  ...EXAMPLE,
+  image: imageAt(IMAGE),
+  look,
+  ...overrides,
+});
 
 let harness = null;
 
@@ -281,7 +288,7 @@ test.describe('the marker a learner reads the number from', () => {
 
 test.describe('an image that does not load', () => {
   test('leaves every region as a list, with no violations, closed and open', async ({ page }) => {
-    await mount(page, configFor('boxes', { image: 'https://assets.example/missing.svg' }));
+    await mount(page, configFor('boxes', { image: imageAt('https://assets.example/missing.svg') }));
     const rendered = await read(page, (root) => ({
       image: root.querySelector('img'),
       line: root.querySelector('[part~="image-unavailable"]')?.textContent.trim() ?? '',

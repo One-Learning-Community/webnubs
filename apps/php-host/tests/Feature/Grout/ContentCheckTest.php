@@ -61,12 +61,12 @@ class ContentCheckTest extends TestCase
     public function an_asset_ref_is_checked_against_the_documents_metadata(): void
     {
         $config = json_decode(json_encode(['cards' => [
-            ['front' => 'Leaf', 'back' => 'A leaf.', 'image' => 'https://example.test/leaf.png', 'alt' => 'A green leaf'],
+            ['front' => 'Leaf', 'back' => 'A leaf.', 'image' => ['src' => 'https://example.test/leaf.png', 'alt' => 'A green leaf']],
         ]]));
         $metadata = (object) ['assets' => [(object) ['source' => 'https://example.test/leaf.png', 'title' => 'A leaf']]];
 
         $this->assertTrue(app(ContentCheck::class)->check($config, self::schema('flashcard'), $metadata)['valid']);
-        $this->assertSame('/cards/0/image', app(ContentCheck::class)->check($config, self::schema('flashcard'))['errors'][0]['pointer'] ?? null);
+        $this->assertSame('/cards/0/image/src', app(ContentCheck::class)->check($config, self::schema('flashcard'))['errors'][0]['pointer'] ?? null);
     }
 
     #[Test]

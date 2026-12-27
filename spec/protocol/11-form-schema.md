@@ -456,7 +456,7 @@ to say one thing, and the two ways would then be validated differently.
 admits Markdown and no other rich-text representation; a second name for the same
 constraint would invite an implementer to look for a difference that is not
 there. **`file` and `image` are absent** because both are `asset-ref` — the
-constraint is that the value names an attributed asset, and what kind of asset a
+constraint is that the value's `src` names an attributed asset, and what kind of asset a
 field wants is said with `x-grout.accept` (§16), a hint for the picker.
 
 The real floor for this set is not hypothetical. A flashcard widget needs
@@ -708,8 +708,9 @@ conformant. The obligation is to run the gate, not to compensate for skipping it
 
 #### FORM-022
 
-> A host **MUST** reject a `url` or `asset-ref` field value whose scheme is
-> outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.
+> A host **MUST** reject a `url` field value, or the `src` of an `asset-ref`
+> field value, whose scheme is outside the allowlist of TEXT-009, evaluated as
+> TEXT-010 and TEXT-011 require.
 
 **Target:** host
 
@@ -739,7 +740,7 @@ is handed to the widget's own code, which cannot know what a relative reference
 was relative to. A relative reference, a protocol-relative one
 (`//example.org/a`), the empty string and a value that is not a string at all are
 therefore refused, as TEXT-009 refuses them in Markdown and FORM-024 refuses them
-in an `asset-ref` field.
+in the `src` of an `asset-ref` field.
 
 #### FORM-050
 
@@ -793,16 +794,26 @@ field, not a mistake the author made.
 
 #### FORM-024
 
-> An `asset-ref` field value **MUST** be an absolute URL with the `https`
-> scheme.
+> An `asset-ref` field value **MUST** be an object whose `src` is an absolute
+> URL with the `https` scheme.
 
 **Target:** host
+
+Rationale (non-normative): the value is an object because a host that holds a
+file usually knows more about it than where it is: the words that describe an
+image, the transcript of a recording, the caption files made for a video. A
+field that held only an address left an author to type those again, and left a
+video with nowhere to put captions at all. `src` is the address and the only
+member every value has; FORM-064 says what else a value may carry. The details
+sit in the value, not behind the address, for the reason FORM-025's rationale
+gives against an opaque key: a widget's configuration stays self-sufficient at
+render time.
 
 #### FORM-025
 
 > A host **MUST** reject an `asset-ref` field value for which the content
 > envelope's `metadata.assets` carries no entry whose `source`, as required by
-> ENVELOPE-030, equals that URL.
+> ENVELOPE-030, equals that value's `src`.
 
 **Target:** host
 
@@ -829,6 +840,47 @@ one field type, or a viewer that rewrites inert content on the way in, which
 gives up the property that stored content is exactly what a widget receives.
 An absolute URL in the field keeps a widget's configuration self-sufficient at
 render time, and costs only that the same URL appears twice in one envelope.
+
+Only `src` is joined. A poster image and a caption file are made for the asset
+they accompany, and an attribution entry for each would be a record nobody
+fills in. They are held to the `https` rule as any `url` field is (FORM-064
+makes them one) and to nothing more.
+
+#### FORM-064
+
+> A subschema whose `x-grout.field` is `asset-ref` **MUST** have `type`
+> `object`, **MUST** list `src` in its `required`, and **MUST** declare in its
+> `properties` only members of this set, each in the form given: `src`, a
+> `string` whose field is `url`; `alt`, a `string` whose field is `string` or
+> `text`; `transcript`, a `string` whose field is `markdown`; `poster`, a
+> `string` whose field is `url`; and `tracks`, an `array` whose field is
+> `repeat` and whose `items` is an `object` whose field is `group`, which lists
+> `src` and `lang` in its `required` and declares only `src`, a `string` whose
+> field is `url`; `lang`, a `string` whose field is `string`; `label`, a
+> `string` whose field is `string`; and `kind`, whose field is `enum` and whose
+> `enum` holds no value other than `captions` and `subtitles`.
+
+**Target:** widget
+
+Rationale (non-normative): the set is closed so that a host's media library and
+a widget agree on names without having met. `alt` is the text alternative of an
+image. `transcript` is what is said in a recording. `poster` is the still shown
+before a video plays. `tracks` are WebVTT files timed to the recording, each
+with the language it is in (`lang`, a language tag such as `en` or `pt-BR`), an
+optional `label` for a person choosing between several, and a `kind` that is
+`captions` when absent.
+
+A widget declares the members it reads and no others, so an image field has no
+caption list and an editor draws only what the widget will use. Each member is
+an ordinary field of this vocabulary. That is why nothing else in this document
+changes to accommodate them: a member takes a `label` and a `description`, may
+be `required` or `recommended`, is drawn by the control its field type always
+gets, and is checked by the rule its field type always has (FORM-050 reaches it
+through `properties`). A member's form is fixed so that two widgets cannot ask
+for the same thing in two shapes.
+
+A recording's length is not a member. A player learns it from the file, and a
+stored copy is a second answer that can be wrong.
 
 ## 11. One validator, both sides
 
@@ -1111,7 +1163,9 @@ dependency §12 exists to remove, reintroduced one level down.
 Rationale (non-normative): a field that takes an asset can say what kind of asset
 it wants, so a host's picker can offer images for an image field and not every file
 it holds. It is a list because a field may want more than one kind, and each entry
-is a media type because that is the vocabulary a picker already filters by. `*` is
+is a media type because that is the vocabulary a picker already filters by. On an
+`asset-ref` field it describes the asset itself, the file `src` names, and not a
+poster or a caption file. `*` is
 allowed only as the whole subtype, so `image/*` means any image. `*/*` is not
 allowed: a field that takes anything leaves `accept` out. It is limited to `asset-ref` and `slot` because no other field type picks
 anything, and a hint sitting on a field that cannot use it is a hint a host would

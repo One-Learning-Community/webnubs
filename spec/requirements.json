@@ -747,7 +747,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host granting pickAsset MUST resolve the call with either an absolute URL with the https scheme identifying the chosen asset, or an indication that the person cancelled without choosing one.",
+    "text": "A host granting pickAsset MUST resolve the call with either an object describing the chosen asset, whose src is an absolute URL with the https scheme and whose other members, if any, are members FORM-064 names, or an indication that the person cancelled without choosing one.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
       "line": 669
@@ -760,10 +760,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host resolving a pickAsset call with an asset URL MUST record an entry in the content envelope's metadata.assets whose source, as ENVELOPE-030 requires, equals that URL.",
+    "text": "A host resolving a pickAsset call with an asset MUST record an entry in the content envelope's metadata.assets whose source, as ENVELOPE-030 requires, equals that asset's src.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 677
+      "line": 678
     }
   },
   {
@@ -776,7 +776,7 @@
     "text": "A host MUST refuse a custom field's call naming an authoring service that field did not declare, through the refusal mechanism CHANNEL-011 and CHANNEL-016 establish.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 714
+      "line": 723
     }
   },
   {
@@ -789,7 +789,7 @@
     "text": "A host's refusal under AUTHORING-030 MUST NOT be a silent no-op.",
     "source": {
       "file": "spec/protocol/12-authoring-channel.md",
-      "line": 722
+      "line": 731
     }
   },
   {
@@ -2606,7 +2606,7 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host MUST reject a url or asset-ref field value whose scheme is outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.",
+    "text": "A host MUST reject a url field value, or the src of an asset-ref field value, whose scheme is outside the allowlist of TEXT-009, evaluated as TEXT-010 and TEXT-011 require.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
       "line": 709
@@ -2622,7 +2622,7 @@
     "text": "A value in a markdown-inline field that contains block-level Markdown syntax MUST NOT be treated as invalid.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 764
+      "line": 765
     }
   },
   {
@@ -2632,10 +2632,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "An asset-ref field value MUST be an absolute URL with the https scheme.",
+    "text": "An asset-ref field value MUST be an object whose src is an absolute URL with the https scheme.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 794
+      "line": 795
     }
   },
   {
@@ -2645,10 +2645,10 @@
     "keyword": "MUST",
     "normative": true,
     "target": "host",
-    "text": "A host MUST reject an asset-ref field value for which the content envelope's metadata.assets carries no entry whose source, as required by ENVELOPE-030, equals that URL.",
+    "text": "A host MUST reject an asset-ref field value for which the content envelope's metadata.assets carries no entry whose source, as required by ENVELOPE-030, equals that value's src.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 801
+      "line": 812
     }
   },
   {
@@ -2661,7 +2661,7 @@
     "text": "A host MUST produce the same validity verdict for a given value, subschema, and content envelope at author time and when it accepts the content (FORM-055).",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 835
+      "line": 887
     }
   },
   {
@@ -2674,7 +2674,7 @@
     "text": "A subschema's x-grout.label and x-grout.description MUST hold catalog keys rather than display strings.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 895
+      "line": 947
     }
   },
   {
@@ -2687,7 +2687,7 @@
     "text": "A widget distribution that offers an editor MUST publish one flat key-to-string JSON catalog per locale it supports, alongside its form-schema.json.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 902
+      "line": 954
     }
   },
   {
@@ -2700,7 +2700,7 @@
     "text": "A catalog published under FORM-028 MUST be covered by a content hash in the install manifest on the same terms FORM-002 requires of the schema.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 910
+      "line": 962
     }
   },
   {
@@ -2713,7 +2713,7 @@
     "text": "A host MUST select the catalog it resolves keys against using the content language and user preferences it already delivers under LIFECYCLE-023.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 917
+      "line": 969
     }
   },
   {
@@ -2726,7 +2726,7 @@
     "text": "Resolution of a catalog key MUST proceed in exactly this order: the platform override catalog for the active locale, then the widget bundle catalog for the active locale, then the key itself rendered verbatim.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 947
+      "line": 999
     }
   },
   {
@@ -2739,7 +2739,7 @@
     "text": "Resolution MUST be evaluated per key, rather than selecting one catalog and resolving every key against it.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 955
+      "line": 1007
     }
   },
   {
@@ -2752,7 +2752,7 @@
     "text": "A host MUST NOT substitute a string from a locale other than the active one for an unresolved key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 962
+      "line": 1014
     }
   },
   {
@@ -2765,7 +2765,7 @@
     "text": "A host MUST NOT render an empty string in place of an unresolved catalog key.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 969
+      "line": 1021
     }
   },
   {
@@ -2778,7 +2778,7 @@
     "text": "A host MAY accept a platform override catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1007
+      "line": 1059
     }
   },
   {
@@ -2791,7 +2791,7 @@
     "text": "A platform override catalog MUST be supplied through an administrative channel.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1013
+      "line": 1065
     }
   },
   {
@@ -2804,7 +2804,7 @@
     "text": "A platform override catalog MUST NOT be author-supplied.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1020
+      "line": 1072
     }
   },
   {
@@ -2817,7 +2817,7 @@
     "text": "A platform override catalog MUST NOT be treated as covered by the install manifest's content hashes.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1026
+      "line": 1078
     }
   },
   {
@@ -2830,7 +2830,7 @@
     "text": "A host's own chrome catalog and a widget's field catalog MUST be separate stores.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1068
+      "line": 1120
     }
   },
   {
@@ -2843,7 +2843,7 @@
     "text": "A translator localising a widget's editor MUST NOT be required to modify a host's chrome catalog.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1075
+      "line": 1127
     }
   },
   {
@@ -2934,7 +2934,7 @@
     "text": "A host MUST reject a url field value that is not an absolute URL.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 730
+      "line": 731
     }
   },
   {
@@ -2973,7 +2973,7 @@
     "text": "A host MUST apply the url, asset-ref, markdown and markdown-inline field checks at every location the form presents a field: through properties, items and prefixItems, following a same-document $ref to its target. A host MUST NOT apply them to a subschema reached only through allOf, anyOf, oneOf, if, then, else, not, dependentSchemas, contains or additionalProperties.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 744
+      "line": 745
     }
   },
   {
@@ -3012,7 +3012,7 @@
     "text": "A subschema's x-grout.accept MUST, wherever it is present, be a non-empty array of unique strings, each a media type written type/subtype or type/* in lowercase with each name at most 127 characters, and MUST appear only on a subschema whose x-grout.field is asset-ref or slot. On a slot field each entry is a widget's descriptor name instead of a media type (FORM-057).",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1101
+      "line": 1153
     }
   },
   {
@@ -3025,7 +3025,7 @@
     "text": "A host MAY give a field's x-grout.accept to the picker it offers for that field.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1121
+      "line": 1175
     }
   },
   {
@@ -3038,7 +3038,7 @@
     "text": "A host MUST check each widget entry's settings against that widget's installed form schema whenever it accepts content, by whatever route the content arrives — saved from an authoring tool, imported, migrated, or written by any other means — and MUST NOT serve content whose settings fail that check.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 864
+      "line": 916
     }
   },
   {
@@ -3051,7 +3051,7 @@
     "text": "A subschema whose x-grout.field is slot MUST have type string. Its value, when present and non-empty, MUST be the slotId of a slot on the same widget entry's slots (ENVELOPE-048). A slot field MAY appear anywhere a field may, inside a repeat included.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1137
+      "line": 1191
     }
   },
   {
@@ -3064,7 +3064,7 @@
     "text": "A slot field's x-grout.accept, wherever present, MUST be a non-empty array of unique descriptor names (MODULE-034); an editor MUST offer only those widgets for it. A slot field's x-grout.containers, wherever present, MUST be a boolean; when it is false an editor MUST NOT offer a container (CONTAINER-034) for it. Absent, accept admits every installed widget and containers is true.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1153
+      "line": 1207
     }
   },
   {
@@ -3077,7 +3077,7 @@
     "text": "A host installing a module MUST record its slot fields as pointer patterns into config, one per slot field in document order, with * standing for each array index on the way (for example /intermissions/*/slot), together with each field's accept and containers. A slot field counts only where the steps from the root to it are properties and items alone, and no property name on the way is an array index (0, or digits not starting with 0); a host MUST refuse to install a form schema with a slot field anywhere else, such as under $defs behind a $ref, in an allOf branch, or under a property named \"0\", and to install one with a $ref that lands on a slot field or on a subschema holding one.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1168
+      "line": 1222
     }
   },
   {
@@ -3090,7 +3090,7 @@
     "text": "A repeat's x-grout.sortBy, wherever present, MUST name a property of the repeat's item schema. An editor MUST keep the repeat's items in ascending order of that property, items without it last and ties in their existing order, and MUST NOT offer to reorder them by hand.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1190
+      "line": 1244
     }
   },
   {
@@ -3103,7 +3103,7 @@
     "text": "A host MUST reject at install time a form schema in which a property whose x-grout.field is boolean is listed in the required of the subschema that declares it and carries no default, at any depth and whether the field and the default are written on the property or on a subschema it reaches through $ref. A default of false is a default.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1204
+      "line": 1258
     }
   },
   {
@@ -3116,7 +3116,7 @@
     "text": "A subschema's x-grout.recommended MUST be a boolean wherever it is present.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1229
+      "line": 1283
     }
   },
   {
@@ -3129,7 +3129,7 @@
     "text": "A host MUST NOT refuse a value, or refuse to save, accept or publish content, because a field carrying x-grout.recommended is empty or absent.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1245
+      "line": 1299
     }
   },
   {
@@ -3142,7 +3142,20 @@
     "text": "A host MAY tell an author that a field carrying x-grout.recommended: true is empty.",
     "source": {
       "file": "spec/protocol/11-form-schema.md",
-      "line": 1258
+      "line": 1312
+    }
+  },
+  {
+    "id": "FORM-064",
+    "section": "FORM",
+    "ordinal": 64,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema whose x-grout.field is asset-ref MUST have type object, MUST list src in its required, and MUST declare in its properties only members of this set, each in the form given: src, a string whose field is url; alt, a string whose field is string or text; transcript, a string whose field is markdown; poster, a string whose field is url; and tracks, an array whose field is repeat and whose items is an object whose field is group, which lists src and lang in its required and declares only src, a string whose field is url; lang, a string whose field is string; label, a string whose field is string; and kind, whose field is enum and whose enum holds no value other than captions and subtitles.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 849
     }
   },
   {

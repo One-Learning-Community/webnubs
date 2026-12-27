@@ -390,7 +390,8 @@ describe('the coverage join', () => {
     // 454 in 0.10.0-draft: the authoring module (`MODULE-041`..`-043`) and a custom field's
     // whole config (`AUTHORING-032`, `-033`).
     // 456 with FORM-061 and FORM-062, the recommended field hint (FORM-063 is a MAY).
-    expect(run.stdout).toContain('456 normative');
+    // 457 with FORM-064, the form of an asset field's value.
+    expect(run.stdout).toContain('457 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

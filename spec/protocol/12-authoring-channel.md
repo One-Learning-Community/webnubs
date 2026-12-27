@@ -668,17 +668,18 @@ the same door LIFECYCLE-017 holds open for the runtime surface.
 
 #### AUTHORING-028
 
-> A host granting `pickAsset` **MUST** resolve the call with either an absolute
-> URL with the `https` scheme identifying the chosen asset, or an indication that
-> the person cancelled without choosing one.
+> A host granting `pickAsset` **MUST** resolve the call with either an object
+> describing the chosen asset, whose `src` is an absolute URL with the `https`
+> scheme and whose other members, if any, are members FORM-064 names, or an
+> indication that the person cancelled without choosing one.
 
 **Target:** host
 
 #### AUTHORING-029
 
-> A host resolving a `pickAsset` call with an asset URL **MUST** record an entry
-> in the content envelope's `metadata.assets` whose `source`, as ENVELOPE-030
-> requires, equals that URL.
+> A host resolving a `pickAsset` call with an asset **MUST** record an entry in
+> the content envelope's `metadata.assets` whose `source`, as ENVELOPE-030
+> requires, equals that asset's `src`.
 
 **Target:** host
 
@@ -690,9 +691,17 @@ case. It is also, deliberately, not a rejection: CHANNEL-015 forbids a service
 call rejecting or throwing at all, and cancellation is exactly the case a
 developer would otherwise expect an `AbortError` for.
 
+The answer is the asset and not only its address, because the media library
+answering is the party that knows the rest: the words that describe an image, a
+recording's transcript, a video's caption files. A host returns whichever of
+FORM-064's members it holds. A field that declares fewer keeps the ones it
+declares, and an author may change any of them afterwards: what a library says
+about an image is a starting point, and the right words depend on why the image
+is on this page.
+
 AUTHORING-029 is the requirement that makes the picker usable rather than merely
-present. FORM-024 requires an `asset-ref` field value to be an absolute `https`
-URL, and FORM-025 requires a host to **reject** such a value when
+present. FORM-024 requires the `src` of an `asset-ref` field value to be an
+absolute `https` URL, and FORM-025 requires a host to **reject** such a value when
 `metadata.assets` carries no entry attributing it. So a picker that returned a
 URL and recorded nothing would hand an author a value the validator refuses the
 moment they blur the field — an authoring tool that offers a button whose only

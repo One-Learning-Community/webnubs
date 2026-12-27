@@ -13,7 +13,13 @@
 // breadcrumb back up. A document with several top-level widgets opens on a list of them.
 
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import { CHROME_EN, createResolver, focusField, validateField } from '@webnubs/studio-editor';
+import {
+  CHROME_EN,
+  createResolver,
+  focusField,
+  pickedAsset,
+  validateField,
+} from '@webnubs/studio-editor';
 import { slotFieldsOf } from '@webnubs/form-schema/slot-fields';
 import * as ops from './asset.js';
 import { provideAssetEditor } from './asset-context.js';
@@ -198,12 +204,14 @@ export default defineComponent({
         const answer = await props.pickAsset(request);
         // The attribution entry is recorded before the field writes the asset, so the address
         // is already attributed when the field checks it (AUTHORING-029, FORM-025).
-        if (answer?.outcome === 'chosen' && typeof answer.asset?.src === 'string') {
+        // Only for an asset the field will keep: one with an https address.
+        const chosen = answer?.outcome === 'chosen' ? pickedAsset(answer.asset) : null;
+        if (chosen !== null) {
           const attribution =
             answer.attribution !== null && typeof answer.attribution === 'object'
               ? answer.attribution
               : {};
-          update((current) => ops.setAsset(current, { ...attribution, source: answer.asset.src }));
+          update((current) => ops.setAsset(current, { ...attribution, source: chosen.src }));
         }
         return answer;
       },

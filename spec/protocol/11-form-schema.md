@@ -849,16 +849,18 @@ makes them one) and to nothing more.
 #### FORM-064
 
 > A subschema whose `x-grout.field` is `asset-ref` **MUST** have `type`
-> `object`, **MUST** list `src` in its `required`, and **MUST** declare in its
-> `properties` only members of this set, each in the form given: `src`, a
+> `object`, **MUST** declare `src` in its `properties` and list it in its
+> `required`, and **MUST** declare in its `properties` only members of this set,
+> each in the form given: `src`, a
 > `string` whose field is `url`; `alt`, a `string` whose field is `string` or
 > `text`; `transcript`, a `string` whose field is `markdown`; `poster`, a
 > `string` whose field is `url`; and `tracks`, an `array` whose field is
-> `repeat` and whose `items` is an `object` whose field is `group`, which lists
-> `src` and `lang` in its `required` and declares only `src`, a `string` whose
+> `repeat` and whose `items` is an `object` whose field is `group`, which
+> declares `src` and `lang`, lists both in its `required`, and declares only `src`, a `string` whose
 > field is `url`; `lang`, a `string` whose field is `string`; `label`, a
 > `string` whose field is `string`; and `kind`, whose field is `enum` and whose
-> `enum` holds no value other than `captions` and `subtitles`.
+> `enum` is a non-empty list holding no value other than `captions` and
+> `subtitles`.
 
 **Target:** widget
 

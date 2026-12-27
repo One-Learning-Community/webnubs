@@ -163,5 +163,7 @@ export {
 // machinery underneath is `@webnubs/widget-base`'s and is transport-agnostic by
 // construction, which is what lets the whole surface be asserted under Node.
 export { AUTHORING_SERVICES, PICK_ASSET, PICK_OUTCOME } from './authoring/services.js';
+// What a picker's asset comes to once only FORM-064's members are kept, or null.
+export { pickedAsset } from './fields/asset-pick.js';
 export { AUTHORING_DECLARATION, createAuthoringHost, readDeclaration } from './authoring/host.js';
 export { contrastRatio } from './theme/contrast.js';

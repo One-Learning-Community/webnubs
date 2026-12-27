@@ -40,8 +40,9 @@ The classes live under `WebNubs\Laravel\Validation`.
 top:
 
 - A `url` field must hold an absolute `https` URL.
-- An `asset-ref` field must hold an absolute `https` URL. The content's `metadata.assets` must
-  also have an entry whose `source` is exactly that URL, which is why you pass the metadata in.
+- An `asset-ref` field must hold an object whose `src` is an absolute `https` URL. The content's
+  `metadata.assets` must also have an entry whose `source` is exactly that URL, which is why you
+  pass the metadata in. A missing entry is reported at the asset's `src`.
 - In a `markdown` or `markdown-inline` field, every link, image and link reference definition
   must point at an absolute `https` URL.
 

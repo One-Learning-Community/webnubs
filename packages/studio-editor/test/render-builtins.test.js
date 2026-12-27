@@ -746,6 +746,14 @@ describe('an optional asset that holds nothing is absent', () => {
     expect(at('/image/alt').querySelector('input').value).toBe('');
   });
 
+  it('does not take away something stored there that is not an asset', async () => {
+    // A bare address is what content held before an asset became an object. It is wrong, and
+    // it is the author's to see and replace, not to lose by tabbing through.
+    const changes = mountOptional({ image: 'https://x.test/old.svg' });
+    await leave('/image/src');
+    expect(changes).toEqual([]);
+  });
+
   it('is left alone when it is required', async () => {
     const required = { ...schema, required: ['image'] };
     const changes = [];

@@ -19,6 +19,12 @@
 // problem is the address. The same goes for `poster` and each track: they are `url` fields,
 // and only `src` is joined.
 //
+// THAT RESTS ON THE SCHEMA HAVING BEEN INSTALLED. FORM-064 makes `src` a `url` field, and
+// the install check refuses an asset subschema that says otherwise, so the `url` check is
+// always there for content a host accepts. Against a schema nobody install-checked this
+// check does not stand in for it, on purpose: saying it twice for every checked schema, to
+// cover one that was never checked, is the wrong trade.
+//
 // THE ERROR NAMES `src`, not the object, because that is the box an author changes.
 
 import { schemeOf } from './url.js';

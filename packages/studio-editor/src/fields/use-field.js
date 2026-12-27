@@ -58,6 +58,7 @@ export const FIELD_PROPS = Object.freeze({
   // A repeat's: the item property it is kept sorted by (FORM-059), or ''.
   sortBy: { type: String, default: '' },
   members: { type: Array, default: () => [] },
+  trackMembers: { type: Array, default: () => [] },
 });
 
 /**

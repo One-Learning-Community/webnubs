@@ -59,9 +59,9 @@ final class AssetShape
         $kind = self::own(self::own($items, 'properties'), 'kind');
         if (is_object($kind)) {
             $offered = self::own($kind, 'enum');
+            // The type first: a value that is not a string cannot be compared as one.
             $good = is_array($offered) && array_is_list($offered) && $offered !== []
-                && array_diff($offered, self::TRACK_KINDS) === []
-                && array_filter($offered, fn ($value) => ! is_string($value)) === [];
+                && array_all($offered, fn ($value) => is_string($value) && in_array($value, self::TRACK_KINDS, true));
             if (! $good) {
                 $out[] = new FormSchemaProblem('FORM-064', Pointer::append(Pointer::append(Pointer::append($at, 'properties'), 'kind'), 'enum'),
                     'A track\'s kind may offer only "captions" and "subtitles" (FORM-064).');

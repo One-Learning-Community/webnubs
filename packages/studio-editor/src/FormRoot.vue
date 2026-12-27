@@ -187,7 +187,8 @@ export default defineComponent({
     validateField: { type: Function, default: null },
     /**
      * The embedder's asset picker for built-in `asset-ref` fields:
-     * `() => Promise<{outcome: 'chosen', source} | {outcome: 'cancelled'}>`. With `null`
+     * `(request) => Promise<{outcome: 'chosen', asset} | {outcome: 'cancelled'}>`, where
+     * `asset` is `{src}` and whichever of FORM-064's other members the library holds. With `null`
      * the pick button stays disabled and says why. Read live, like `validateField`.
      */
     pickAsset: { type: Function, default: null },

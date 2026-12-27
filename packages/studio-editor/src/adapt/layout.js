@@ -298,6 +298,14 @@ function fieldNode(subschema, root, pointer, propertyKey, required, state) {
       const node = fieldNode(member, root, joinPointer(pointer, key), key, needed, state);
       if (key !== 'src' || node.$cmp !== BUILTIN_COMPONENTS.url) return node;
       const picking = { ...node.props, [`${RAW}members`]: members };
+      // A track is cut down the same way, to the members one track declares.
+      const track = resolveRef(
+        readOwn(readOwn(readOwn(schema, 'properties'), 'tracks'), 'items'),
+        root,
+      );
+      if (track !== undefined && track.kind === 'schema') {
+        picking[`${RAW}trackMembers`] = orderedFields(track.schema).map(({ key: name }) => name);
+      }
       if (props[`${RAW}accept`] !== undefined) picking[`${RAW}accept`] = props[`${RAW}accept`];
       return { $cmp: ASSET_SRC_COMPONENT, props: picking };
     });

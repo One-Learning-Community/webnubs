@@ -1842,6 +1842,314 @@
             "pointer": "/properties/cards/items/properties/image/properties"
           }
         ]
+      },
+      {
+        "description": "a kind whose enum holds an object",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": [{}],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items/properties/kind/enum"
+          }
+        ]
+      },
+      {
+        "description": "a kind whose enum holds a list",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "enum": [["captions"]],
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items/properties/kind/enum"
+          }
+        ]
+      },
+      {
+        "description": "a kind with no enum at all",
+        "requirement": ["FORM-064"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "media": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["src"],
+              "x-grout": {
+                "label": "w.x",
+                "field": "asset-ref",
+                "accept": ["video/*"]
+              },
+              "properties": {
+                "src": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "alt": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "string"
+                  }
+                },
+                "transcript": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "markdown"
+                  }
+                },
+                "poster": {
+                  "type": "string",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "url"
+                  }
+                },
+                "tracks": {
+                  "type": "array",
+                  "x-grout": {
+                    "label": "w.x",
+                    "field": "repeat"
+                  },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["src", "lang"],
+                    "x-grout": {
+                      "label": "w.x",
+                      "field": "group"
+                    },
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "url"
+                        }
+                      },
+                      "lang": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "label": {
+                        "type": "string",
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "string"
+                        }
+                      },
+                      "kind": {
+                        "x-grout": {
+                          "label": "w.x",
+                          "field": "enum"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/media/properties/tracks/items/properties/kind/enum"
+          }
+        ]
       }
     ]
   }

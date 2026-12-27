@@ -60,6 +60,7 @@ describe('what the adapter emits for an asset', () => {
     expect(src.$cmp).toBe(ASSET_SRC_COMPONENT);
     expect(src.props[`${RAW}accept`]).toEqual(['video/*']);
     expect(src.props[`${RAW}members`]).toEqual(['src', 'transcript', 'tracks']);
+    expect(src.props[`${RAW}trackMembers`]).toEqual(['src', 'lang']);
     expect(src.props[`${RAW}required`]).toBe(true);
   });
 

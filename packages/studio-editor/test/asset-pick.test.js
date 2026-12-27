@@ -53,6 +53,24 @@ describe('pickInto', () => {
     ]);
   });
 
+  it('cuts each track down to the members one track declares', async () => {
+    const onInput = vi.fn();
+    const picker = async () => ({
+      outcome: PICK_OUTCOME.chosen,
+      asset: {
+        src: 'https://x.test/a.mp4',
+        tracks: [{ src: 'https://x.test/en.vtt', lang: 'en', label: 'English', kind: 'captions' }],
+      },
+    });
+    await pickInto(editorWith(picker), onInput, {
+      members: ['src', 'tracks'],
+      trackMembers: ['src', 'lang', 'label'],
+    });
+    expect(onInput.mock.calls[0][0].tracks).toEqual([
+      { src: 'https://x.test/en.vtt', lang: 'en', label: 'English' },
+    ]);
+  });
+
   it.each([
     [{ src: 'http://x.test/a.svg' }],
     [{ src: 'a.svg' }],

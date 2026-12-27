@@ -130,7 +130,8 @@ export function pickedAsset(raw) {
  *
  * @param {{pickAsset?: (request: {accept: string[], kind: string | null, pointer: string}) => Promise<unknown>}} editor
  * @param {(asset: Record<string, unknown>) => void} onInput
- * @param {{accept?: ReadonlyArray<string>, pointer?: string, members?: ReadonlyArray<string>}} [field]
+ * @param {{accept?: ReadonlyArray<string>, pointer?: string, members?: ReadonlyArray<string>,
+ *   trackMembers?: ReadonlyArray<string>}} [field]
  * @returns {Promise<void>}
  */
 export async function pickInto(editor, onInput, field = {}) {
@@ -150,8 +151,15 @@ export async function pickInto(editor, onInput, field = {}) {
   /** @type {Record<string, unknown>} */
   const kept = {};
   for (const name of Object.keys(asset)) {
-    if (name === 'src' || declared.has(name))
-      kept[name] = asset[/** @type {keyof typeof asset} */ (name)];
+    if (name !== 'src' && !declared.has(name)) continue;
+    kept[name] = asset[/** @type {keyof typeof asset} */ (name)];
+  }
+  // A track keeps the members one track declares, as the asset does.
+  if (Array.isArray(kept.tracks) && Array.isArray(field.trackMembers)) {
+    const inTrack = new Set(['src', 'lang', ...field.trackMembers]);
+    kept.tracks = kept.tracks.map((track) =>
+      Object.fromEntries(Object.entries(track).filter(([name]) => inTrack.has(name))),
+    );
   }
   onInput(kept);
 }

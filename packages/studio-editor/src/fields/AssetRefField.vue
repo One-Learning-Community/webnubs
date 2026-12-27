@@ -56,7 +56,10 @@ export default defineComponent({
       tidy: (event) => {
         if (props.required || event.currentTarget.contains(event.relatedTarget)) return;
         const now = stored();
-        if (now !== undefined && !holdsAnything(now)) editor.write(pointer.value, undefined);
+        // Only an asset that is empty. Anything else stored here (a bare address from older
+        // content, say) is wrong, and is the author's to see and replace, not to lose on a tab.
+        const isObject = now !== null && typeof now === 'object' && !Array.isArray(now);
+        if (isObject && !holdsAnything(now)) editor.write(pointer.value, undefined);
       },
     };
   },

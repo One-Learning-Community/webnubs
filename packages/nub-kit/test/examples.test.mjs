@@ -142,25 +142,32 @@ describe('checkExample with assets', () => {
   const IMAGE_SCHEMA = {
     type: 'object',
     required: ['image'],
-    properties: { image: { type: 'string', format: 'uri', 'x-grout': { field: 'asset-ref' } } },
+    properties: {
+      image: {
+        type: 'object',
+        required: ['src'],
+        properties: { src: { type: 'string', 'x-grout': { field: 'url', label: 'w.src' } } },
+        'x-grout': { field: 'asset-ref', label: 'w.image' },
+      },
+    },
   };
   const credits = { 'media/a.svg': { title: 'A', author: 'B', license: 'CC0-1.0' } };
 
   test('resolves a credited asset path before validating, as a page would', () => {
     assert.deepEqual(
-      checkExample({ label: 'A', config: { image: 'media/a.svg' }, credits }, IMAGE_SCHEMA, 'x'),
+      checkExample({ label: 'A', config: { image: { src: 'media/a.svg' } }, credits }, IMAGE_SCHEMA, 'x'),
       [],
     );
   });
 
   test('leaves an uncredited relative path to fail', () => {
     const problems = checkExample(
-      { label: 'A', config: { image: 'media/b.svg' }, credits },
+      { label: 'A', config: { image: { src: 'media/b.svg' } }, credits },
       IMAGE_SCHEMA,
       'x',
     );
     assert.ok(
-      problems.some((problem) => problem.startsWith('x: config/image')),
+      problems.some((problem) => problem.startsWith('x: config/image/src')),
       problems.join('\n'),
     );
   });

@@ -56,7 +56,12 @@ export default defineComponent({
           },
           // What the field accepts, where it sits and which members it has, for the picker
           // to filter by and for the answer to be cut down to.
-          { accept: props.accept, pointer: asset(), members: props.members },
+          {
+            accept: props.accept,
+            pointer: asset(),
+            members: props.members,
+            trackMembers: props.trackMembers,
+          },
         ),
     };
   },

@@ -556,7 +556,11 @@ export class WidgetClass extends WebNubsElement {
     const image = assetOf(stored);
     if (image === null) {
       const description = readOwn(stored, 'alt');
-      return this.renderImageStandIn(typeof description === 'string' ? description : '');
+      return this.renderImageStandIn(
+        typeof description === 'string' && description !== ''
+          ? description
+          : this.text('image.unavailable'),
+      );
     }
     const text = image.alt;
     const address = image.src;

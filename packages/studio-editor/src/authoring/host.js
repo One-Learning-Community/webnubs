@@ -52,6 +52,7 @@
 
 import { createChannel, createDirectTransport, FAILURE_CODES } from '@webnubs/widget-base';
 import { AUTHORING_SERVICES, PICK_ASSET, PICK_OUTCOME } from './services.js';
+import { pickedAsset } from '../fields/asset-pick.js';
 
 /**
  * The two codes this file can produce, written as literals and checked against the closed
@@ -148,26 +149,6 @@ function grantedNames(declared, fieldName) {
 }
 
 /**
- * Is this an absolute `https` URL?
- *
- * PINNED ON BOTH HALVES OF THE JOIN, for ENVELOPE-030's reason: an attribution entry that
- * could name a `data:` or `javascript:` asset could satisfy FORM-025's cross-check by
- * matching a reference that had no business being in the document. So the picker's return
- * value is checked here and the attribution it writes carries the same string.
- *
- * @param {unknown} value
- * @returns {boolean}
- */
-function isHttpsUrl(value) {
-  if (typeof value !== 'string') return false;
-  try {
-    return new URL(value).protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Record an attribution entry for a chosen asset (AUTHORING-029).
  *
  * WRITTEN BEFORE THE CALL RESOLVES, AND THAT ORDERING IS WHAT MAKES THE PICKER USABLE
@@ -253,8 +234,10 @@ function isRecord(value) {
  *   RATHER THAN A USER INTERFACE. The full picker is out of this phase's scope by
  *   decision, and taking it as a construction argument is what lets the channel, the
  *   grant, the refusal and the attribution join all be built and asserted now without
- *   waiting for a media library. It resolves with `{source}` for a chosen asset, or with
- *   `null` for a cancellation. The default cancels, which is the outcome a studio with no
+ *   waiting for a media library. It resolves with `{asset, attribution?}` for a chosen
+ *   asset (`asset` is `{src, …}` with whichever of FORM-064's members the library holds;
+ *   `attribution` is what to record about it beside its `source`), or with `null` for a
+ *   cancellation. The default cancels, which is the outcome a studio with no
  *   picker wired should produce — an unimplemented picker that resolved with an asset
  *   would be a studio inventing content.
  * @param {number} [options.timeoutMs] The channel's per-call deadline. A picker is a
@@ -278,9 +261,10 @@ export function createAuthoringHost(options = {}) {
       return { ok: true, outcome: PICK_OUTCOME.cancelled };
     }
 
-    const source = /** @type {{source?: unknown}} */ (picked).source;
-    if (!isHttpsUrl(source)) {
-      // A picker that resolved with something that is not an absolute `https` URL has
+    // What the picker chose, cut down to the members FORM-064 names, each in its form.
+    const asset = pickedAsset(/** @type {{asset?: unknown}} */ (picked).asset);
+    if (asset === null) {
+      // A picker that resolved with an asset whose `src` is not an absolute `https` URL has
       // broken AUTHORING-028, and the field is not the party at fault — so this is a
       // resolved failure carrying a code from the closed five rather than a throw, and
       // never a value passed on to become content.
@@ -288,7 +272,9 @@ export function createAuthoringHost(options = {}) {
     }
 
     // BEFORE RESOLVING, ALWAYS. See `recordAttribution`.
-    if (!recordAttribution(envelope, /** @type {{source: string}} */ (picked))) {
+    const attribution = /** @type {{attribution?: unknown}} */ (picked).attribution;
+    const entry = { ...(isRecord(attribution) ? attribution : {}), source: asset.src };
+    if (!recordAttribution(envelope, entry)) {
       // An envelope this host cannot write an attribution into would hand the author a
       // value FORM-025 refuses the moment they blur the field, so it is a resolved failure
       // rather than a value passed on to become content — the same judgement the scheme
@@ -301,7 +287,7 @@ export function createAuthoringHost(options = {}) {
       return { ok: false, code: PAYLOAD };
     }
 
-    return { ok: true, outcome: PICK_OUTCOME.chosen, source };
+    return { ok: true, outcome: PICK_OUTCOME.chosen, asset };
   }
 
   /**

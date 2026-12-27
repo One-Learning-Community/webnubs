@@ -196,8 +196,14 @@ export default defineComponent({
       pickAsset: async (request) => {
         if (props.pickAsset === null) return { outcome: 'cancelled' };
         const answer = await props.pickAsset(request);
-        if (answer?.outcome === 'chosen' && answer.asset && typeof answer.asset.source === 'string') {
-          update((current) => ops.setAsset(current, answer.asset));
+        // The attribution entry is recorded before the field writes the asset, so the address
+        // is already attributed when the field checks it (AUTHORING-029, FORM-025).
+        if (answer?.outcome === 'chosen' && typeof answer.asset?.src === 'string') {
+          const attribution =
+            answer.attribution !== null && typeof answer.attribution === 'object'
+              ? answer.attribution
+              : {};
+          update((current) => ops.setAsset(current, { ...attribution, source: answer.asset.src }));
         }
         return answer;
       },

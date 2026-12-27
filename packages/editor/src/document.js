@@ -105,6 +105,7 @@ export function applyChange(config, { pointer, value }) {
 
   const last = path.at(-1);
   if (Array.isArray(current)) current[Number(last)] = cloneData(value);
+  else if (value === undefined) delete current[last];
   else defineOwn(current, last, cloneData(value));
   return root;
 }

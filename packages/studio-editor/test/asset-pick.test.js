@@ -2,7 +2,7 @@
 // embedder's picker can give. The component only wires a click to `pickInto`.
 import { describe, expect, it, vi } from 'vitest';
 import { PICK_OUTCOME } from '../src/authoring/services.js';
-import { canPick, kindOf, pickInto } from '../src/fields/asset-pick.js';
+import { canPick, kindOf, pickedAsset, pickInto } from '../src/fields/asset-pick.js';
 
 const editorWith = (pickAsset) => ({ pickAsset });
 
@@ -18,11 +18,54 @@ describe('canPick', () => {
 });
 
 describe('pickInto', () => {
-  it('writes a chosen source once', async () => {
+  it('writes a chosen asset once', async () => {
     const onInput = vi.fn();
-    const picker = async () => ({ outcome: PICK_OUTCOME.chosen, source: 'https://x.test/a.svg' });
+    const picker = async () => ({
+      outcome: PICK_OUTCOME.chosen,
+      asset: { src: 'https://x.test/a.svg' },
+    });
     await pickInto(editorWith(picker), onInput);
-    expect(onInput.mock.calls).toEqual([['https://x.test/a.svg']]);
+    expect(onInput.mock.calls).toEqual([[{ src: 'https://x.test/a.svg' }]]);
+  });
+
+  it('keeps the members the field declares and drops the rest', async () => {
+    const onInput = vi.fn();
+    const picker = async () => ({
+      outcome: PICK_OUTCOME.chosen,
+      asset: {
+        src: 'https://x.test/a.mp4',
+        alt: 'ignored: not declared',
+        transcript: 'Hello.',
+        poster: 'https://x.test/a.png',
+        tracks: [{ src: 'https://x.test/en.vtt', lang: 'en' }],
+        duration: 12,
+      },
+    });
+    await pickInto(editorWith(picker), onInput, { members: ['src', 'transcript', 'tracks'] });
+    expect(onInput.mock.calls).toEqual([
+      [
+        {
+          src: 'https://x.test/a.mp4',
+          transcript: 'Hello.',
+          tracks: [{ src: 'https://x.test/en.vtt', lang: 'en' }],
+        },
+      ],
+    ]);
+  });
+
+  it.each([
+    [{ src: 'http://x.test/a.svg' }],
+    [{ src: 'a.svg' }],
+    [{ alt: 'no address' }],
+    ['https://x.test/a.svg'],
+    [null],
+  ])('writes nothing for an asset without an https address: %j', async (asset) => {
+    const onInput = vi.fn();
+    await pickInto(
+      editorWith(async () => ({ outcome: PICK_OUTCOME.chosen, asset })),
+      onInput,
+    );
+    expect(onInput).not.toHaveBeenCalled();
   });
 
   it('writes nothing when the picker is cancelled', async () => {
@@ -43,7 +86,7 @@ describe('pickInto', () => {
     expect(onInput).not.toHaveBeenCalled();
   });
 
-  it('writes nothing for a chosen answer without a string source', async () => {
+  it('writes nothing for a chosen answer without an asset', async () => {
     const onInput = vi.fn();
     await pickInto(
       editorWith(async () => ({ outcome: PICK_OUTCOME.chosen })),
@@ -56,6 +99,38 @@ describe('pickInto', () => {
     const onInput = vi.fn();
     await pickInto(editorWith(null), onInput);
     expect(onInput).not.toHaveBeenCalled();
+  });
+});
+
+describe('pickedAsset', () => {
+  it('keeps each member only in the form the specification gives it', () => {
+    expect(
+      pickedAsset({
+        src: 'https://x.test/a.mp4',
+        alt: 42,
+        transcript: '',
+        // eslint-disable-next-line no-script-url -- a poster asserted to be dropped
+        poster: 'javascript:alert(1)',
+        tracks: [
+          { src: 'https://x.test/en.vtt', lang: 'en', label: 'English', kind: 'captions' },
+          { src: 'http://x.test/fr.vtt', lang: 'fr' },
+          { src: 'https://x.test/de.vtt' },
+          { src: 'https://x.test/es.vtt', lang: 'es', kind: 'chapters', label: 7 },
+          'https://x.test/pt.vtt',
+        ],
+        onload: 'x',
+      }),
+    ).toEqual({
+      src: 'https://x.test/a.mp4',
+      tracks: [
+        { src: 'https://x.test/en.vtt', lang: 'en', label: 'English', kind: 'captions' },
+        { src: 'https://x.test/es.vtt', lang: 'es' },
+      ],
+    });
+  });
+
+  it('does not read a member through the prototype chain', () => {
+    expect(pickedAsset(Object.create({ src: 'https://x.test/a.svg' }))).toBeNull();
   });
 });
 

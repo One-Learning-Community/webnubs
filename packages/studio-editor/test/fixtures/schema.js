@@ -93,8 +93,14 @@ export function completeSchema() {
         'x-grout': { field: 'url', label: 'deck.homepage.label', order: 80 },
       },
       cover: {
-        type: 'string',
+        type: 'object',
+        additionalProperties: false,
+        required: ['src', 'alt'],
         'x-grout': { field: 'asset-ref', label: 'deck.cover.label', order: 90 },
+        properties: {
+          src: { type: 'string', 'x-grout': { field: 'url', label: 'deck.cover.src.label' } },
+          alt: { type: 'string', 'x-grout': { field: 'string', label: 'deck.cover.alt.label' } },
+        },
       },
       attribution: {
         type: 'object',

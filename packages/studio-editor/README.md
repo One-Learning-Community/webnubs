@@ -54,13 +54,16 @@ transport and failure codes unchanged; the picker itself is a construction argum
 embedder supplies their own media library and this package never grows one.
 
 The same picker can serve the built-in `asset-ref` field. Pass it to the form root as
-`pickAsset`: a function returning a promise of `{outcome: 'chosen', source}` or
-`{outcome: 'cancelled'}` (`PICK_OUTCOME`). It is called with one object,
+`pickAsset`: a function returning a promise of `{outcome: 'chosen', asset}` or
+`{outcome: 'cancelled'}` (`PICK_OUTCOME`). `asset` is `{src}`, an https address, plus whatever
+the library holds of `alt`, `transcript`, `poster` and `tracks` (FORM-064). It is called with one object,
 `{accept, kind, pointer}`: the media types the field declares in `x-grout.accept` (`[]` if none),
 the kind they name (`image`, `audio`, `video`, `document` or `null`), and the field's pointer.
 Use them to filter your picker; they are a hint, not a check. With it, the field's "Choose an asset" button is
-enabled and a chosen source is written into the field and validated as if the author had
-left it. Without it, the button stays disabled and says asset picking is unavailable. A
+enabled and a chosen asset is written into the field whole, cut down to the members the
+field declares, and validated as if the author had left it. An `asset-ref` field is drawn as a
+block: the address with that button, then each declared member in its own control, so what
+came with the file can be changed. Without it, the button stays disabled and says asset picking is unavailable. A
 picker that rejects writes nothing; the text control is still there.
 
 ## What the form root tells an embedder, and how it lays itself out

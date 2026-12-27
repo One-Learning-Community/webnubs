@@ -42,7 +42,9 @@ import {
 
 /** The subschema an `asset-ref` field carries, as a widget would ship it. */
 const ASSET_FIELD_SCHEMA = Object.freeze({
-  type: 'string',
+  type: 'object',
+  required: ['src'],
+  properties: { src: { type: 'string', 'x-grout': { field: 'url', label: 'deck.cover.src' } } },
   'x-grout': { field: 'asset-ref', label: 'deck.cover.label' },
 });
 
@@ -68,7 +70,7 @@ describe('a field that declared the service gets something it can call', () => {
     // ANTI-VACUITY, FIRST AND BEFORE ANY REFUSAL IS BELIEVED. Every case below asserts
     // that something is refused, and a host that refused EVERYTHING — or that handed back
     // an object with no members at all — would satisfy all of them while being useless.
-    const host = createAuthoringHost({ pickAsset: async () => ({ source: ASSET_URL }) });
+    const host = createAuthoringHost({ pickAsset: async () => ({ asset: { src: ASSET_URL } }) });
     const grant = host.connect(PickingField, { fieldName: 'acme-hotspot-picker' });
 
     expect(typeof grant[PICK_ASSET]).toBe('function');
@@ -77,7 +79,7 @@ describe('a field that declared the service gets something it can call', () => {
     const result = await grant[PICK_ASSET]();
     expect(result.ok).toBe(true);
     expect(result.outcome).toBe(PICK_OUTCOME.chosen);
-    expect(result.source).toBe(ASSET_URL);
+    expect(result.asset).toEqual({ src: ASSET_URL });
 
     grant.close();
   });
@@ -131,7 +133,7 @@ describe('a declaration naming something outside the set is refused when the gra
 
 describe('a call the field did not declare is refused legibly and never silently', () => {
   it('resolves with a code from the substrate’s closed vocabulary', async () => {
-    const host = createAuthoringHost({ pickAsset: async () => ({ source: ASSET_URL }) });
+    const host = createAuthoringHost({ pickAsset: async () => ({ asset: { src: ASSET_URL } }) });
     const grant = host.connect(QuietField, { fieldName: 'acme-quiet' });
 
     // The name is still bound, because binding it is what makes the refusal reachable —
@@ -178,12 +180,15 @@ describe('a picked asset arrives already satisfying the validator', () => {
     const envelope = { metadata: {} };
     const host = createAuthoringHost({
       envelope,
-      pickAsset: async () => ({ source: ASSET_URL, holder: 'Wellcome Collection' }),
+      pickAsset: async () => ({
+        asset: { src: ASSET_URL },
+        attribution: { holder: 'Wellcome Collection' },
+      }),
     });
     const grant = host.connect(PickingField, { fieldName: 'acme-hotspot-picker' });
 
     const result = await grant[PICK_ASSET]();
-    expect(result.source).toBe(ASSET_URL);
+    expect(result.asset).toEqual({ src: ASSET_URL });
 
     // AUTHORING-029: the entry exists and its `source` equals the URL exactly. The match
     // is exact string equality by design — a normalised comparison would treat two URLs
@@ -197,7 +202,7 @@ describe('a picked asset arrives already satisfying the validator', () => {
     // called the way the studio calls it, against the envelope the host just updated. An
     // assertion about the entry alone would prove the host wrote what the host meant to
     // write.
-    const verdict = validate(result.source, ASSET_FIELD_SCHEMA, { metadata: envelope.metadata });
+    const verdict = validate(result.asset, ASSET_FIELD_SCHEMA, { metadata: envelope.metadata });
     expect(verdict.errors).toEqual([]);
     expect(verdict.valid).toBe(true);
 
@@ -209,7 +214,9 @@ describe('a picked asset arrives already satisfying the validator', () => {
     // accepted this URL regardless of attribution, the assertion that it accepts it AFTER
     // the pick would be true and would say nothing about the pick. FORM-025 is what makes
     // the difference, and this is where that is established rather than trusted.
-    const verdict = validate(ASSET_URL, ASSET_FIELD_SCHEMA, { metadata: { assets: [] } });
+    const verdict = validate({ src: ASSET_URL }, ASSET_FIELD_SCHEMA, {
+      metadata: { assets: [] },
+    });
     expect(verdict.valid).toBe(false);
     expect(verdict.errors[0].keyword).toBe('asset-ref');
   });
@@ -219,7 +226,7 @@ describe('a picked asset arrives already satisfying the validator', () => {
     // duplicate entry satisfies the cross-check and makes the envelope's attribution list
     // wrong, which is a defect nobody notices until somebody reads the list.
     const envelope = { metadata: {} };
-    const host = createAuthoringHost({ envelope, pickAsset: async () => ({ source: ASSET_URL }) });
+    const host = createAuthoringHost({ envelope, pickAsset: async () => ({ asset: { src: ASSET_URL } }) });
     const grant = host.connect(PickingField, { fieldName: 'acme-hotspot-picker' });
 
     await grant[PICK_ASSET]();
@@ -249,7 +256,7 @@ describe('a cancelled pick is an outcome rather than a failure', () => {
     // `AbortError` for.
     expect(result.ok).toBe(true);
     expect(result.outcome).toBe(PICK_OUTCOME.cancelled);
-    expect(result.source).toBeUndefined();
+    expect(result.asset).toBeUndefined();
 
     expect(envelope.metadata.assets).toBeUndefined();
     grant.close();
@@ -265,7 +272,7 @@ describe('a cancelled pick is an outcome rather than a failure', () => {
     const scheme = ['java', 'script:'].join('');
     const host = createAuthoringHost({
       envelope,
-      pickAsset: async () => ({ source: `${scheme}alert(1)` }),
+      pickAsset: async () => ({ asset: { src: `${scheme}alert(1)` } }),
     });
     const grant = host.connect(PickingField, { fieldName: 'acme-hotspot-picker' });
 
@@ -303,7 +310,7 @@ function withinDeadline(call) {
 }
 
 /** A picker that always succeeds, so the envelope is the only thing under test. */
-const alwaysPicks = async () => ({ source: ASSET_URL });
+const alwaysPicks = async () => ({ asset: { src: ASSET_URL } });
 
 describe('a malformed envelope is a resolved failure code and never an unhandled rejection', () => {
   it('records into a well-formed envelope, so a host that refused everything would fail here', async () => {

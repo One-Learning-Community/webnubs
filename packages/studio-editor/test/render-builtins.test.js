@@ -614,7 +614,15 @@ describe("the asset field's pick button", () => {
     mount({
       formSchema: completeSchema(),
       ready: true,
-      pickAsset: async () => ({ outcome: 'chosen', source: 'https://x.test/cover.svg' }),
+      pickAsset: async () => ({
+        outcome: 'chosen',
+        asset: {
+          src: 'https://x.test/cover.svg',
+          alt: 'A heron on a post',
+          // Not a member this field declares, so it is not written.
+          transcript: 'Nothing is said.',
+        },
+      }),
       onChange: (change) => changes.push(change),
     });
 
@@ -626,7 +634,131 @@ describe("the asset field's pick button", () => {
     await expect
       .poll(() => assetField().querySelector('input').value)
       .toBe('https://x.test/cover.svg');
-    expect(changes.at(-1)).toEqual({ pointer: '/cover', value: 'https://x.test/cover.svg' });
+    expect(changes.at(-1)).toEqual({
+      pointer: '/cover',
+      value: { src: 'https://x.test/cover.svg', alt: 'A heron on a post' },
+    });
+    // The description that came with the file is in its own box, for the author to change.
+    expect(assetField().querySelector('[data-wn-pointer="/cover/alt"] input').value).toBe(
+      'A heron on a post',
+    );
+  });
+
+  it('empties a detail the new file did not bring, and keeps one typed after a hand edit', async () => {
+    const changes = [];
+    mount({
+      formSchema: completeSchema(),
+      config: { cover: { src: 'https://x.test/old.svg', alt: 'The old picture' } },
+      ready: true,
+      pickAsset: async () => ({ outcome: 'chosen', asset: { src: 'https://x.test/new.svg' } }),
+      onChange: (change) => changes.push(change),
+    });
+
+    // Typing a new address by hand leaves the description alone.
+    const address = assetField().querySelector('[data-wn-pointer="/cover/src"] input');
+    address.value = 'https://x.test/typed.svg';
+    address.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(changes.at(-1)).toEqual({ pointer: '/cover/src', value: 'https://x.test/typed.svg' });
+    expect(assetField().querySelector('[data-wn-pointer="/cover/alt"] input').value).toBe(
+      'The old picture',
+    );
+
+    // Choosing a file replaces the block: the old words described the old file.
+    assetField().querySelector('.wn-asset-ref__pick').click();
+    await expect
+      .poll(() => assetField().querySelector('[data-wn-pointer="/cover/src"] input').value)
+      .toBe('https://x.test/new.svg');
+    expect(changes.at(-1)).toEqual({ pointer: '/cover', value: { src: 'https://x.test/new.svg' } });
+    expect(assetField().querySelector('[data-wn-pointer="/cover/alt"] input').value).toBe('');
+  });
+});
+
+describe('an optional asset that holds nothing is absent', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      image: {
+        type: 'object',
+        required: ['src', 'alt'],
+        'x-grout': { field: 'asset-ref', label: 'card.image' },
+        properties: {
+          src: { type: 'string', 'x-grout': { field: 'url', label: 'card.image.src' } },
+          alt: { type: 'string', 'x-grout': { field: 'string', label: 'card.image.alt' } },
+        },
+      },
+    },
+  };
+  // A seam that calls every empty member a hole, as the real one does for a required member.
+  const needed = (pointer, value) =>
+    value === undefined || value === '' ? `${pointer} is needed` : null;
+  const at = (pointer) => document.querySelector(`[data-wn-pointer="${pointer}"]`);
+  const type = async (pointer, text) => {
+    const input = at(pointer).querySelector('input');
+    input.value = text;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await nextTick();
+  };
+  const leave = async (pointer, to = null) => {
+    at(pointer)
+      .querySelector('input')
+      .dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to }));
+    at(pointer).querySelector('input').dispatchEvent(new FocusEvent('blur'));
+    await nextTick();
+  };
+  const invalid = (pointer) => at(pointer).getAttribute('data-wn-invalid') === 'true';
+
+  function mountOptional(config) {
+    const changes = [];
+    mount({
+      formSchema: schema,
+      config,
+      ready: true,
+      validateField: needed,
+      onChange: (change) => changes.push(change),
+    });
+    return changes;
+  }
+
+  it('reports nothing for its members while it is empty', async () => {
+    mountOptional({});
+    await leave('/image/src');
+    await leave('/image/alt');
+    expect(invalid('/image/src')).toBe(false);
+    expect(invalid('/image/alt')).toBe(false);
+  });
+
+  it('counts its members once anything is typed into one', async () => {
+    mountOptional({});
+    await type('/image/alt', 'A heron on a post');
+    await leave('/image/src', at('/image/alt').querySelector('input'));
+    expect(invalid('/image/src')).toBe(true);
+  });
+
+  it('goes back to absent, with what it had reported, when emptied and left', async () => {
+    const changes = mountOptional({ image: { src: '', alt: 'A heron on a post' } });
+    await leave('/image/src', at('/image/alt').querySelector('input'));
+    expect(invalid('/image/src')).toBe(true);
+
+    await type('/image/alt', '');
+    await leave('/image/alt');
+    expect(changes.at(-1)).toEqual({ pointer: '/image', value: undefined });
+    expect(invalid('/image/src')).toBe(false);
+    expect(at('/image/alt').querySelector('input').value).toBe('');
+  });
+
+  it('is left alone when it is required', async () => {
+    const required = { ...schema, required: ['image'] };
+    const changes = [];
+    mount({
+      formSchema: required,
+      config: { image: { src: '', alt: '' } },
+      ready: true,
+      validateField: needed,
+      onChange: (change) => changes.push(change),
+    });
+    await leave('/image/src');
+    expect(invalid('/image/src')).toBe(true);
+    expect(changes).toEqual([]);
   });
 });
 
@@ -635,16 +767,16 @@ describe('the whole document after each change', () => {
     const documents = [];
     mount({
       formSchema: completeSchema(),
-      config: { cover: 'https://x.test/old.svg', homepage: 'https://x.test/' },
+      config: { cover: { src: 'https://x.test/old.svg' }, homepage: 'https://x.test/' },
       ready: true,
-      pickAsset: async () => ({ outcome: 'chosen', source: 'https://x.test/new.svg' }),
+      pickAsset: async () => ({ outcome: 'chosen', asset: { src: 'https://x.test/new.svg' } }),
       onContent: (content) => documents.push(content),
     });
 
     document.querySelector('[data-wn-field="asset-ref"] .wn-asset-ref__pick').click();
     await expect.poll(() => documents.length).toBeGreaterThan(0);
     expect(documents.at(-1)).toMatchObject({
-      cover: 'https://x.test/new.svg',
+      cover: { src: 'https://x.test/new.svg' },
       homepage: 'https://x.test/',
     });
   });

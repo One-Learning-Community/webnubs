@@ -168,7 +168,7 @@ describe('sibling fields come out in a stated order', () => {
   it('sorts by the order annotation ascending, unannotated fields last', () => {
     const tree = adapt(completeSchema());
 
-    expect(pointersOf(tree).slice(0, 14)).toEqual([
+    expect(pointersOf(tree).slice(0, 16)).toEqual([
       '/title',
       '/subtitle',
       '/summary',
@@ -179,6 +179,8 @@ describe('sibling fields come out in a stated order', () => {
       '/difficulty',
       '/homepage',
       '/cover',
+      '/cover/src',
+      '/cover/alt',
       '/attribution',
       '/attribution/holder',
       '/attribution/licence',

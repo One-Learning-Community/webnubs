@@ -78,6 +78,7 @@
 // This module imports `./builtins.js` and `../schema/read.js`.
 
 import {
+  ASSET_SRC_COMPONENT,
   BUILTIN_COMPONENTS,
   BUILTIN_FIELDS,
   DIAGNOSTIC_COMPONENT,
@@ -282,6 +283,24 @@ function fieldNode(subschema, root, pointer, propertyKey, required, state) {
   if (field === 'group') {
     state.onPath.add(schema);
     const children = fieldNodes(schema, root, pointer, state);
+    state.onPath.delete(schema);
+    return { $cmp: component, props, children };
+  }
+
+  if (field === 'asset-ref') {
+    // An asset is drawn as a block: its address with the button that picks one, then whichever
+    // details the widget declared (FORM-064), each by the control its own field type gets. The
+    // address is the one member drawn differently, because choosing a file fills in the whole
+    // block; it is told which members the block has, so it keeps only those from a pick.
+    state.onPath.add(schema);
+    const members = orderedFields(schema).map(({ key }) => key);
+    const children = orderedFields(schema).map(({ key, subschema: member, required: needed }) => {
+      const node = fieldNode(member, root, joinPointer(pointer, key), key, needed, state);
+      if (key !== 'src' || node.$cmp !== BUILTIN_COMPONENTS.url) return node;
+      const picking = { ...node.props, [`${RAW}members`]: members };
+      if (props[`${RAW}accept`] !== undefined) picking[`${RAW}accept`] = props[`${RAW}accept`];
+      return { $cmp: ASSET_SRC_COMPONENT, props: picking };
+    });
     state.onPath.delete(schema);
     return { $cmp: component, props, children };
   }

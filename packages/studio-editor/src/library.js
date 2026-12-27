@@ -24,7 +24,12 @@
 //
 // This module imports `./adapt/builtins.js` and the single-file components.
 
-import { BUILTIN_COMPONENTS, COMPONENT_NAMES, DIAGNOSTIC_COMPONENT } from './adapt/builtins.js';
+import {
+  ASSET_SRC_COMPONENT,
+  BUILTIN_COMPONENTS,
+  COMPONENT_NAMES,
+  DIAGNOSTIC_COMPONENT,
+} from './adapt/builtins.js';
 import CustomFieldSlot from './CustomFieldSlot.vue';
 import StringField from './fields/StringField.vue';
 import TextField from './fields/TextField.vue';
@@ -33,6 +38,7 @@ import BooleanField from './fields/BooleanField.vue';
 import EnumField from './fields/EnumField.vue';
 import UrlField from './fields/UrlField.vue';
 import AssetRefField from './fields/AssetRefField.vue';
+import AssetSrcField from './fields/AssetSrcField.vue';
 import GroupField from './fields/GroupField.vue';
 import RepeatField from './fields/RepeatField.vue';
 import MarkdownField from './fields/MarkdownField.vue';
@@ -121,7 +127,7 @@ export const STUDIO_LIBRARY = Object.freeze(
     Object.fromEntries(
       IMPLEMENTED.map(([field, component]) => [BUILTIN_COMPONENTS[field], component]),
     ),
-    { [DIAGNOSTIC_COMPONENT]: FieldDiagnostic },
+    { [DIAGNOSTIC_COMPONENT]: FieldDiagnostic, [ASSET_SRC_COMPONENT]: AssetSrcField },
   ),
 );
 
@@ -146,6 +152,7 @@ export const STUDIO_LIBRARY = Object.freeze(
 export const IMPLEMENTED_COMPONENTS = Object.freeze([
   ...IMPLEMENTED.map(([field]) => BUILTIN_COMPONENTS[field]),
   DIAGNOSTIC_COMPONENT,
+  ASSET_SRC_COMPONENT,
 ]);
 
 // The enforcement, at module load. A library that is short by one name fails at

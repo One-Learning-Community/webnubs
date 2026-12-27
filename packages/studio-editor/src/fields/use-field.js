@@ -21,7 +21,7 @@
 //
 // This module imports `vue`, `../editor-context.js` and `../i18n/fill.js`.
 
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, provide, watch } from 'vue';
 import { useEditor } from '../editor-context.js';
 import { absolutePointer, useItemScope } from '../item-scope.js';
 
@@ -57,7 +57,30 @@ export const FIELD_PROPS = Object.freeze({
   titleSlotPointer: { type: String, default: '' },
   // A repeat's: the item property it is kept sorted by (FORM-059), or ''.
   sortBy: { type: String, default: '' },
+  members: { type: Array, default: () => [] },
 });
+
+/**
+ * Whether the fields under an optional block count as there.
+ *
+ * An optional asset that was never filled in is absent, and its members are not holes: an
+ * image's description is required once there is an image, not before. A block provides this
+ * with a ref that is false while it is optional and absent; a field under it is then left out
+ * of the form's own checks (`submit`) and reports nothing when its control is left. Blocks
+ * nest, so a block inside an absent block is absent too.
+ */
+const FIELD_GATE = Symbol('wn.studio-editor.field-gate');
+
+/**
+ * @param {import('vue').Ref<boolean>} active
+ */
+export function provideFieldGate(active) {
+  const outer = inject(FIELD_GATE, null);
+  provide(
+    FIELD_GATE,
+    computed(() => active.value && (outer === null || outer.value)),
+  );
+}
 
 /**
  * Everything a built-in field needs from the editor around it.
@@ -94,8 +117,30 @@ export function useField(props) {
   // Registration is what lets a publish attempt validate a field nobody has
   // touched. A required field left unset by a migration is precisely the field an
   // author has never blurred, and it is the field MIG-03's gate is about.
-  onMounted(() => editor.register(pointer.value));
-  onBeforeUnmount(() => editor.unregister(pointer.value));
+  const gate = inject(FIELD_GATE, null);
+  const counted = () => gate === null || gate.value;
+
+  // Registered while it counts, so `submit` checks it; taken out, with whatever it had
+  // reported, while its block is optional and absent.
+  let registered = null;
+  const sync = () => {
+    const next = counted() ? pointer.value : null;
+    if (next === registered) return;
+    if (registered !== null) {
+      editor.unregister(registered);
+      if (next === null) editor.clearError(registered);
+    }
+    if (next !== null) editor.register(next);
+    registered = next;
+  };
+  onMounted(() => {
+    sync();
+    watch([counted, pointer], sync);
+  });
+  onBeforeUnmount(() => {
+    if (registered !== null) editor.unregister(registered);
+    registered = null;
+  });
 
   const value = computed(() => editor.read(pointer.value));
   const error = computed(() => editor.errorFor(pointer.value));
@@ -120,7 +165,9 @@ export function useField(props) {
     error,
     advice,
     /** The wrapper emits this on blur; the editor decides what it means. */
-    onValidate: () => editor.validate(pointer.value),
+    onValidate: () => {
+      if (counted()) editor.validate(pointer.value);
+    },
     /** The wrapper emits this on input; the editor never adds an error from it. */
     onInput: (next) => editor.write(pointer.value, next),
   };

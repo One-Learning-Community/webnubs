@@ -701,7 +701,12 @@ describe('an asset field inside a repeatable group', () => {
             type: 'object',
             properties: {
               image: {
-                type: 'string',
+                type: 'object',
+                required: ['src', 'alt'],
+                properties: {
+                  src: { type: 'string', 'x-grout': { field: 'url', label: 'card.image.src' } },
+                  alt: { type: 'string', 'x-grout': { field: 'string', label: 'card.image.alt' } },
+                },
                 'x-grout': {
                   field: 'asset-ref',
                   label: 'card.image.label',
@@ -716,13 +721,15 @@ describe('an asset field inside a repeatable group', () => {
       },
     };
     const calls = [];
-    mount({
+    const { changes } = mount({
       formSchema: schema,
-      config: { cards: [{ image: '' }, { image: '' }] },
+      config: { cards: [{}, {}] },
       ready: true,
       pickAsset: async (request) => {
         calls.push(request);
-        return { outcome: 'cancelled' };
+        return calls.length === 1
+          ? { outcome: 'cancelled' }
+          : { outcome: 'chosen', asset: { src: 'https://x.test/b.svg', alt: 'A boat' } };
       },
     });
 
@@ -730,6 +737,15 @@ describe('an asset field inside a repeatable group', () => {
     await click(items()[1].querySelector('.wn-asset-ref__pick'));
 
     expect(calls).toEqual([{ accept: ['image/*'], kind: 'image', pointer: '/cards/1/image' }]);
+    expect(changes).toEqual([]);
+
+    // A chosen file is written at the item's own asset, whole.
+    await click(items()[1].querySelector('.wn-asset-ref__pick'));
+    await expect.poll(() => changes.length).toBe(1);
+    expect(changes[0]).toEqual({
+      pointer: '/cards/1/image',
+      value: { src: 'https://x.test/b.svg', alt: 'A boat' },
+    });
   });
 });
 

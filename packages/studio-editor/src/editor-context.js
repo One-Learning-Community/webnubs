@@ -250,6 +250,10 @@ function setAtPointer(root, pointer, value) {
   const last = /** @type {string} */ (tokens.at(-1));
   if (Array.isArray(current)) {
     current[Number(last)] = value;
+  } else if (value === undefined) {
+    // Writing nothing takes the member out. An optional block that was emptied is absent,
+    // and a key holding `undefined` is neither absent nor a value a validator can judge.
+    delete (/** @type {Record<string, unknown>} */ (current)[last]);
   } else {
     defineOwn(/** @type {Record<string, unknown>} */ (current), last, value);
   }
@@ -563,6 +567,16 @@ export function createEditorContext(options = {}) {
    * shows its error for the first time here — which is the moment A-5 permits and
    * the only other one.
    */
+  /**
+   * Forget what was reported at a pointer, for a field that stopped counting (`use-field.js`'s
+   * gate): an optional block that became absent has nothing left to be wrong.
+   *
+   * @param {string} pointer
+   */
+  function clearError(pointer) {
+    delete state.errors[pointer];
+  }
+
   function submit() {
     state.submitted = true;
     // A PUBLISH ATTEMPT IS A SETTLE MOMENT IN ITS OWN RIGHT, and the tick is here
@@ -663,6 +677,7 @@ export function createEditorContext(options = {}) {
     wholeConfig: () => whole.value,
     write,
     errorFor,
+    clearError,
     validate,
     submit,
     onReveal,

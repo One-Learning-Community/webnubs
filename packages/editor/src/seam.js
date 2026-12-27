@@ -46,6 +46,7 @@ export function createSeam(formSchema, resolveLabel, metadata) {
       resolveLabel,
       fallbackLabel: pointer,
       metadata,
+      assetSrc: isAssetSrc(formSchema, pointer),
     });
   };
 }
@@ -139,6 +140,13 @@ function deref(formSchema, subschema) {
  * @param {string} pointer
  * @returns {boolean}
  */
+/** Whether a pointer names the `src` of an `asset-ref` field (FORM-064). */
+function isAssetSrc(formSchema, pointer) {
+  if (!pointer.endsWith('/src')) return false;
+  const parent = subschemaAt(formSchema, pointer.slice(0, -'/src'.length));
+  return readOwn(readOwn(parent, 'x-grout'), 'field') === 'asset-ref';
+}
+
 function isRequired(formSchema, pointer) {
   const slash = pointer.lastIndexOf('/');
   const parent = subschemaAt(formSchema, pointer.slice(0, slash));

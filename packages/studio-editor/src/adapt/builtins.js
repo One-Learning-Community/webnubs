@@ -54,6 +54,16 @@ export const CUSTOM_FIELD_COMPONENT = 'WnCustomFieldSlot';
 export const DIAGNOSTIC_COMPONENT = 'WnFieldDiagnostic';
 
 /**
+ * The component that draws an asset's address, with the button that picks one.
+ *
+ * Not keyed by a field type either. An asset's `src` is a `url` field (FORM-064), and inside
+ * an `asset-ref` the adapter emits this in place of the plain address box, because choosing a
+ * file fills in the whole asset and not only this member. A literal in this file, like every
+ * other name here.
+ */
+export const ASSET_SRC_COMPONENT = 'WnAssetSrcField';
+
+/**
  * Why the adapter could not build a field.
  *
  * A CLOSED SET OF CODES RATHER THAN A SENTENCE, for the reason `codes.js` gives
@@ -189,7 +199,11 @@ export const BUILTIN_FIELDS = Object.freeze(new Set(FIELD_TYPES));
  * @type {ReadonlyArray<string>}
  */
 export const COMPONENT_NAMES = Object.freeze([
-  ...new Set([...FIELD_TYPES.map((name) => BUILTIN_COMPONENTS[name]), DIAGNOSTIC_COMPONENT]),
+  ...new Set([
+    ...FIELD_TYPES.map((name) => BUILTIN_COMPONENTS[name]),
+    DIAGNOSTIC_COMPONENT,
+    ASSET_SRC_COMPONENT,
+  ]),
 ]);
 
 /**

@@ -59,6 +59,11 @@ import { readOwn } from './schema/read.js';
  *   keyword: string, value: unknown, message: string}>}} The verdict, verbatim. This
  *   function does not throw, does not filter, and does not reshape.
  */
+/** The least an asset subschema can be: enough to run the asset check on a lone `src`. */
+const ASSET_OF_SRC = Object.freeze({
+  'x-grout': Object.freeze({ field: 'asset-ref', label: 'src' }),
+});
+
 export function validateField(subschema, value, metadata) {
   return validate(value, subschema, { metadata });
 }
@@ -144,7 +149,13 @@ export function firstMessage(verdict) {
  *   function does not throw.
  */
 export function fieldMessage(subschema, value, options) {
-  const { required = false, resolveLabel, fallbackLabel = '', metadata } = options ?? {};
+  const {
+    required = false,
+    resolveLabel,
+    fallbackLabel = '',
+    metadata,
+    assetSrc = false,
+  } = options ?? {};
 
   // Read through the descriptor, not `subschema['x-grout'].label`. A form schema
   // is authored data that arrived with a widget, so a bare index resolves
@@ -165,7 +176,13 @@ export function fieldMessage(subschema, value, options) {
     return fill(CHROME_EN['studio.error.required'], { label: label() });
   }
 
-  const message = firstMessage(validateField(subschema, value, metadata));
+  const message =
+    firstMessage(validateField(subschema, value, metadata)) ??
+    // An asset's address is a `url` field, and the join against `metadata.assets` (FORM-025)
+    // belongs to the asset around it. The author is looking at this box, so a file with no
+    // attribution is said here. Only once the address itself is good: `checkAssetRef` says
+    // nothing about one that is not.
+    (assetSrc ? firstMessage(validateField(ASSET_OF_SRC, { src: value }, metadata)) : null);
 
   // A custom field holding an object or a list: the validator's sentence names a JSON
   // property ('Property "width" does not match schema.'), and the author never saw one.

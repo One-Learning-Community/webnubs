@@ -273,3 +273,50 @@ test.describe('at phone width', () => {
     }
   }
 });
+
+// What the docs' widget pages frame: the example with none of the gallery around it.
+test.describe('the embed view', () => {
+  const EMBED = './?example=true-false/fresh&embed=1';
+
+  test('shows the example and nothing of the gallery', async ({ page }) => {
+    const { errors, violations } = await watch(page);
+    await page.goto(EMBED);
+    await mounted(page);
+    for (const selector of [
+      '.skip-link',
+      '.gallery-header',
+      '#gallery-nav',
+      '#panel-purpose',
+      '.gallery-panels',
+    ]) {
+      await expect(page.locator(selector), selector).toBeHidden();
+    }
+    // Kept for a screen reader, out of sight for everyone else.
+    await expect(page.getByRole('heading', { name: 'True or false: Fresh' })).toBeAttached();
+    const box = await page.locator('#stage-heading').boundingBox();
+    expect(box?.width).toBeLessThanOrEqual(1);
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(ownViolations(results)).toEqual([]);
+    expect(await violations()).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test('stays an embed when the address names an unknown example', async ({ page }) => {
+    await page.goto('./?example=nope&embed=1');
+    await mounted(page);
+    await expect(page.locator('#gallery-nav')).toBeHidden();
+    expect(new URL(page.url()).searchParams.get('embed')).toBe('1');
+  });
+
+  test('fits a narrow column', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(EMBED);
+    await mounted(page);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+});

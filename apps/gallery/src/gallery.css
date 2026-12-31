@@ -195,3 +195,34 @@ select {
   background: var(--wn-surface-panel);
   color: var(--wn-fg);
 }
+
+/* The embed view (`&embed=1`): the example alone, for a page that frames it. */
+
+[data-embed]
+  :is(.skip-link, .gallery-header, .gallery-nav, .gallery-stage__purpose, .gallery-panels) {
+  display: none;
+}
+
+[data-embed] .gallery-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-embed] .gallery-stage {
+  max-width: none;
+  padding: var(--wn-space-md, 16px);
+}
+
+[data-embed] .gallery-stage__viewer {
+  margin-bottom: 0;
+}
+
+/* Out of sight, still there for a screen reader. */
+[data-embed] .gallery-stage h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

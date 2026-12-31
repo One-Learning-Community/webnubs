@@ -1,7 +1,9 @@
-// Serve the built gallery under `/webnubs/`, the way GitHub Pages serves it, so the tests and
-// a person walking the page see the same relative paths a visitor does.
+// Serve a built site under a sub-path, the way GitHub Pages serves it, so the tests and a
+// person walking the page see the same relative paths a visitor does. On its own it serves the
+// gallery at its published address, `/webnubs/gallery/`; the docs serve the whole site with
+// `--root` and `--prefix`.
 //
-//   node e2e/serve-subpath.mjs [--port 4719]
+//   node e2e/serve-subpath.mjs [--port 4719] [--root <dir>] [--prefix /webnubs/gallery/]
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -10,17 +12,24 @@ import { extname, join, normalize, resolve } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const DIST = resolve(fileURLToPath(new URL('../dist', import.meta.url)));
-const PREFIX = '/webnubs/';
-const portFlag = process.argv.indexOf('--port');
-const PORT = portFlag === -1 ? 4719 : Number(process.argv[portFlag + 1]);
+/**
+ * @param {string} name
+ * @param {string} fallback
+ */
+const flag = (name, fallback) => {
+  const at = process.argv.indexOf(name);
+  return at === -1 ? fallback : process.argv[at + 1];
+};
+const ROOT = resolve(flag('--root', fileURLToPath(new URL('../dist', import.meta.url))));
+const PREFIX = flag('--prefix', '/webnubs/gallery/');
+const PORT = Number(flag('--port', '4719'));
 // `--https` serves with the key and certificate named by GALLERY_TLS_KEY and
 // GALLERY_TLS_CERT, which `certificate.mjs` makes for the browser tests.
 const HTTPS = process.argv.includes('--https');
 
-if (!existsSync(join(DIST, 'index.html'))) {
+if (!existsSync(join(ROOT, 'index.html'))) {
   process.stderr.write(
-    'There is no built gallery. Run `pnpm --filter @webnubs/gallery build` first.\n',
+    `There is no built site at ${ROOT}. For the gallery, run \`pnpm --filter @webnubs/gallery build\` first.\n`,
   );
   process.exit(1);
 }
@@ -32,6 +41,7 @@ const TYPES = {
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
   '.map': 'application/json',
+  '.woff2': 'font/woff2',
 };
 
 /** @type {import('node:http').RequestListener} */
@@ -41,12 +51,20 @@ const serve = (request, response) => {
     response.writeHead(302, { location: PREFIX }).end();
     return;
   }
-  let file = normalize(join(DIST, path.slice(PREFIX.length)));
-  if (!file.startsWith(DIST)) {
+  let file = normalize(join(ROOT, path.slice(PREFIX.length)));
+  if (!file.startsWith(ROOT)) {
     response.writeHead(403).end();
     return;
   }
-  if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
+  if (existsSync(file) && statSync(file).isDirectory()) {
+    if (!path.endsWith('/')) {
+      response.writeHead(301, { location: `${path}/` }).end();
+      return;
+    }
+    file = join(file, 'index.html');
+  }
+  // GitHub Pages answers `/guide/start` with `guide/start.html`.
+  if (!existsSync(file) && extname(file) === '') file = `${file}.html`;
   if (!existsSync(file)) {
     response.writeHead(404).end('not found');
     return;
@@ -66,6 +84,6 @@ const server = HTTPS
   : createServer(serve);
 server.listen(PORT, () =>
   process.stdout.write(
-    `gallery: serving dist at ${HTTPS ? 'https' : 'http'}://localhost:${PORT}${PREFIX}\n`,
+    `serving ${ROOT} at ${HTTPS ? 'https' : 'http'}://localhost:${PORT}${PREFIX}\n`,
   ),
 );

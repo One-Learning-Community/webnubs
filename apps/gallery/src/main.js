@@ -188,6 +188,8 @@ themeSelect.addEventListener('change', () => {
 
 renderNav();
 const first = current();
+// The example alone, for a page that frames it: the stylesheet hides the rest.
+if (first.embed) document.documentElement.dataset.embed = '';
 if (first.corrected) history.replaceState(null, '', selectionHref(location.href, first));
 reflect(first);
 await boot(first.exampleId, { focus: false });

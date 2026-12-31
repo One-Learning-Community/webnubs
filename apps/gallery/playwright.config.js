@@ -13,14 +13,14 @@ export default defineConfig({
   reporter: 'list',
   // Over https, with a certificate made fresh for the run: see `e2e/certificate.mjs`.
   use: {
-    baseURL: `https://localhost:${PORT}/webnubs/`,
+    baseURL: `https://localhost:${PORT}/webnubs/gallery/`,
     browserName: 'chromium',
     ignoreHTTPSErrors: true,
   },
   webServer: {
     command: `node e2e/certificate.mjs && node e2e/serve-subpath.mjs --https --port ${PORT}`,
     env: { GALLERY_TLS_KEY: KEY, GALLERY_TLS_CERT: CERT },
-    url: `https://localhost:${PORT}/webnubs/`,
+    url: `https://localhost:${PORT}/webnubs/gallery/`,
     ignoreHTTPSErrors: true,
     reuseExistingServer: false,
   },

@@ -8,8 +8,9 @@ import { WIDGET_MODULES } from '../src/modules.js';
 import flashcardSchema from '../../../widgets/flashcard/form-schema.json';
 import mcqSchema from '../../../widgets/mcq/form-schema.json';
 
-const PAGE = 'https://one-learning-community.github.io/webnubs/editor.html?widget=flashcard';
-const IMAGE = 'https://one-learning-community.github.io/webnubs/media/request-journey.svg';
+const PAGE =
+  'https://one-learning-community.github.io/webnubs/gallery/editor.html?widget=flashcard';
+const IMAGE = 'https://one-learning-community.github.io/webnubs/gallery/media/request-journey.svg';
 const installRecord = {
   modules: WIDGET_MODULES.map((module) => ({
     path: module.path,

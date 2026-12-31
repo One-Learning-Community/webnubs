@@ -8,15 +8,12 @@ import mcqSchema from '../../../widgets/mcq/form-schema.json';
 import flashcardSchema from '../../../widgets/flashcard/form-schema.json';
 import trueFalseSchema from '../../../widgets/true-false/form-schema.json';
 
-const PAGE = 'https://one-learning-community.github.io/webnubs/editor.html';
+const PAGE = 'https://one-learning-community.github.io/webnubs/gallery/editor.html';
 
 describe('editorStatus', () => {
   it('lists the missing required fields of a blank mcq, and is not valid', () => {
     const status = editorStatus({}, mcqSchema, {});
-    expect(status.missing.map((entry) => entry.pointer)).toEqual([
-      '/stem',
-      '/options',
-    ]);
+    expect(status.missing.map((entry) => entry.pointer)).toEqual(['/stem', '/options']);
     expect(status.missing[0].labelKey).toBe('mcq.stem.label');
     expect(status.invalid).toEqual([]);
     expect(status.valid).toBe(false);
@@ -108,9 +105,7 @@ describe('editorStatus and a value required once its asset is there', () => {
     const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
     delete config.cards[1].image.alt;
     const status = editorStatus(config, flashcardSchema, editorMetadata(config, PAGE));
-    expect(status.missing).toEqual([
-      expect.objectContaining({ pointer: '/cards/1/image/alt' }),
-    ]);
+    expect(status.missing).toEqual([expect.objectContaining({ pointer: '/cards/1/image/alt' })]);
 
     // A card with no image has no description to miss.
     delete config.cards[1].image;

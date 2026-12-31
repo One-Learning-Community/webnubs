@@ -4,7 +4,7 @@ import { findExample } from '../src/catalog.js';
 import { resolveMedia } from '../src/media.js';
 import { editorHref, parseEditorSelection, startingConfig } from '../src/editor/selection.js';
 
-const PAGE = 'https://one-learning-community.github.io/webnubs/editor.html';
+const PAGE = 'https://one-learning-community.github.io/webnubs/gallery/editor.html';
 
 describe('parseEditorSelection', () => {
   it('round-trips through editorHref', () => {
@@ -68,7 +68,7 @@ describe('startingConfig', () => {
     const config = startingConfig('flashcard', 'flashcard/fresh', PAGE);
     expect(config).toEqual(resolveMedia(example.config, PAGE));
     expect(config.cards[1].image.src).toBe(
-      'https://one-learning-community.github.io/webnubs/media/request-journey.svg',
+      'https://one-learning-community.github.io/webnubs/gallery/media/request-journey.svg',
     );
   });
 

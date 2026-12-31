@@ -19,6 +19,10 @@ It is a real host, not a mock-up:
 - **A content security policy** as a `<meta>` tag (GitHub Pages cannot send headers): no inline
   script and no `eval`. See "What doesn't reach yet" for why styles are looser.
 
+## The embed view
+
+`?example=<id>&embed=1` shows the example and nothing else. The docs' widget pages frame it.
+
 ## The editor
 
 `editor.html`, beside the gallery in the same build and the same deploy, is where you change
@@ -54,8 +58,8 @@ reads the built gallery page's source maps to check Vue never reaches it.
 ```sh
 pnpm --filter @webnubs/gallery dev        # install step, then the Vite dev server
 pnpm --filter @webnubs/gallery build      # install step, then dist/
-pnpm --filter @webnubs/gallery test:e2e   # Playwright over dist/, served under /webnubs/
-node apps/gallery/e2e/serve-subpath.mjs   # serve dist/ under /webnubs/ to look at it
+pnpm --filter @webnubs/gallery test:e2e   # Playwright over dist/, served under /webnubs/gallery/
+node apps/gallery/e2e/serve-subpath.mjs   # serve dist/ to look at it
 ```
 
 `pnpm build` at the root builds the widgets first. `test:e2e` needs a built `dist/` and the

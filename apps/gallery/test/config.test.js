@@ -4,7 +4,7 @@ import { findExample } from '../src/catalog.js';
 import { buildExampleConfig } from '../src/config.js';
 import { WIDGET_MODULES } from '../src/modules.js';
 
-const PAGE = 'https://one-learning-community.github.io/webnubs/?example=x';
+const PAGE = 'https://one-learning-community.github.io/webnubs/gallery/?example=x';
 const installRecord = {
   modules: WIDGET_MODULES.map((module) => ({
     path: module.path,
@@ -23,8 +23,8 @@ const build = (id, record = installRecord) =>
 describe('buildExampleConfig', () => {
   it('derives both origins from the page', () => {
     expect(build('mcq/fresh').origins).toEqual({
-      primary: 'https://one-learning-community.github.io/webnubs/',
-      mirror: 'https://one-learning-community.github.io/webnubs/',
+      primary: 'https://one-learning-community.github.io/webnubs/gallery/',
+      mirror: 'https://one-learning-community.github.io/webnubs/gallery/',
     });
   });
 
@@ -58,7 +58,8 @@ describe('buildExampleConfig', () => {
 
   it('resolves the deck’s image against the page and credits it', () => {
     const { content } = build('flashcard/fresh');
-    const image = 'https://one-learning-community.github.io/webnubs/media/request-journey.svg';
+    const image =
+      'https://one-learning-community.github.io/webnubs/gallery/media/request-journey.svg';
     expect(content.widgets[0].config.cards[1].image.src).toBe(image);
     expect(content.metadata.assets.map((asset) => asset.source)).toEqual([image]);
   });
@@ -67,7 +68,9 @@ describe('buildExampleConfig', () => {
     const { content, seeds } = build('container/first-step-answered');
     const [container, ...steps] = content.widgets;
     expect(container.widgetId).toBe('first-step-answered');
-    expect(container.config).toEqual({ steps: [{ slot: 'step-lookup' }, { slot: 'step-connection' }, { slot: 'step-confidence' }] });
+    expect(container.config).toEqual({
+      steps: [{ slot: 'step-lookup' }, { slot: 'step-connection' }, { slot: 'step-confidence' }],
+    });
     expect(container.slots).toEqual([
       { slotId: 'step-lookup', childWidgetId: 'step-lookup', label: 'The lookup' },
       { slotId: 'step-connection', childWidgetId: 'step-connection', label: 'The connection' },

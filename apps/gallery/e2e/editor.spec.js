@@ -156,8 +156,8 @@ test('a picked image gets its credit, and the preview shows it', async ({ page, 
     .click();
   await expect(control(page, '/cards/0/image')).toHaveValue(image);
 
-  await control(page, '/cards/0/alt').fill('A diagram of a request going to a server.');
-  await control(page, '/cards/0/alt').press('Tab');
+  await control(page, '/cards/0/image/alt').fill('A diagram of a request going to a server.');
+  await control(page, '/cards/0/image/alt').press('Tab');
 
   await expect(status(page)).toHaveText('Ready: this document is valid.');
   const document = JSON.parse(await page.locator('.editor-document pre').textContent());
@@ -171,8 +171,8 @@ test('a description cleared from an image names the card and says it is required
   await editFromGallery(page, 'flashcard/fresh');
   // A long list shows one item's form at a time: pick the second card first.
   await field(page, '/cards').locator('.wn-repeat__pick').nth(1).click();
-  await control(page, '/cards/1/alt').fill('');
-  await control(page, '/cards/1/alt').press('Tab');
+  await control(page, '/cards/1/image/alt').fill('');
+  await control(page, '/cards/1/image/alt').press('Tab');
   await expect(status(page).locator('li')).toHaveText([
     'Cards, item 2: Image description is required.',
   ]);

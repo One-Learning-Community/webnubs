@@ -90,7 +90,14 @@ test('nothing private or internal is published', () => {
   expect(found).toEqual([]);
 });
 
-for (const path of ['', 'guide/other-hosts', 'reference', 'widgets/', 'widgets/true-false']) {
+for (const path of [
+  '',
+  'guide/get-started',
+  'guide/other-hosts',
+  'reference',
+  'widgets/',
+  'widgets/true-false',
+]) {
   for (const colorScheme of ['light', 'dark']) {
     test(`has no accessibility violations: ${path || 'home'}, ${colorScheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
@@ -106,6 +113,13 @@ for (const path of ['', 'guide/other-hosts', 'reference', 'widgets/', 'widgets/t
     });
   }
 }
+
+test('Get started says which addresses work before its first command', async ({ page }) => {
+  await page.goto('./guide/get-started');
+  const text = await page.locator('.vp-doc').innerText();
+  expect(text.indexOf('http://my-app.test')).toBeGreaterThan(0);
+  expect(text.indexOf('http://my-app.test')).toBeLessThan(text.indexOf('composer require'));
+});
 
 const sideways = (page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

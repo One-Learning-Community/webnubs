@@ -2,7 +2,7 @@
 //
 // ── WHY `pnpm publish` AND NEVER `npm publish` ──
 //
-// The workspace uses 26 `workspace:*` specifiers and 15 `catalog:` specifiers. Neither is
+// The workspace uses `workspace:*` and `catalog:` specifiers throughout. Neither is
 // a real semver range — they are pnpm-only protocols that pnpm rewrites to concrete
 // versions while packing. `npm publish` does not know them: it would upload manifests
 // carrying the literal strings `workspace:*` and `catalog:`, which install nowhere. The
@@ -10,7 +10,7 @@
 //
 // ── WHY REPUBLISHING THE SAME VERSION IS SUPPORTED ──
 //
-// Every package is `0.0.0` and stays there until the scope is claimed. A registry refuses
+// A package keeps its version between releases, however often it changes. A registry refuses
 // a version it already holds, so a naive script works exactly once per package and then
 // fails forever with EPUBLISHCONFLICT. This one unpublishes the exact version first and
 // tells you which packages it REPLACED, so a republish is a normal operation rather than
@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PACKAGES_DIR = join(REPO_ROOT, 'packages');
+const WIDGETS_DIR = join(REPO_ROOT, 'widgets');
 const SPEC_DIR = join(REPO_ROOT, 'spec');
 const DEFAULT_REGISTRY = process.env.WEBNUBS_LOCAL_REGISTRY ?? 'http://localhost:4873';
 const COMPOSE_HINT = 'docker compose -f tools/verdaccio/docker-compose.yml up -d';
@@ -53,6 +54,7 @@ const USAGE = `Publish the workspace's public packages to a local npm registry.
   --registry <url>   Registry to publish to (default: ${DEFAULT_REGISTRY},
                      or $WEBNUBS_LOCAL_REGISTRY)
   --dry-run          List what would be published; contact no registry
+  --only <name>      Publish only this package; repeat it for more
   --no-build         Skip the workspace build (only if you just built)
   --help             This text
 
@@ -60,9 +62,9 @@ Start the registry first:
   ${COMPOSE_HINT}
 `;
 
-/** @returns {{registry: string, dryRun: boolean, build: boolean, help: boolean}} */
+/** @returns {{registry: string, dryRun: boolean, build: boolean, help: boolean, only: string[]}} */
 function parseArgs(argv) {
-  const args = { registry: DEFAULT_REGISTRY, dryRun: false, build: true, help: false };
+  const args = { registry: DEFAULT_REGISTRY, dryRun: false, build: true, help: false, only: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') args.help = true;
@@ -72,6 +74,11 @@ function parseArgs(argv) {
       const value = argv[i + 1];
       if (value === undefined) fail(`--registry needs a URL.\n\n${USAGE}`);
       args.registry = value;
+      i += 1;
+    } else if (arg === '--only') {
+      const value = argv[i + 1];
+      if (value === undefined) fail(`--only needs a package name.\n\n${USAGE}`);
+      args.only.push(value);
       i += 1;
     } else fail(`Unknown option "${arg}".\n\n${USAGE}`);
   }
@@ -85,11 +92,11 @@ function fail(message) {
 }
 
 /**
- * Every publishable package under `packages/`, plus the specification in `spec/`.
+ * Every publishable package under `packages/` and `widgets/`, plus the specification in `spec/`.
  *
- * `private: true` is the opt-out and the only one. `widgets/` is deliberately not scanned:
- * a widget is an artifact a host serves over HTTP after verifying its hash, not a
- * dependency anything installs, and publishing one would suggest otherwise.
+ * `private: true` is the opt-out and the only one. Widgets are here because a host installs
+ * one by name from an npm registry (`webnubs:install --package=…`), so a local registry
+ * without them can't stand in for the real one.
  *
  * `spec/` is not a pnpm workspace member and need not be: it has no dependencies, so it
  * carries no `workspace:` or `catalog:` specifier for pnpm to rewrite. It is published
@@ -100,8 +107,10 @@ function fail(message) {
  */
 function publishablePackages() {
   const dirs = [SPEC_DIR];
-  for (const entry of readdirSync(PACKAGES_DIR, { withFileTypes: true })) {
-    if (entry.isDirectory()) dirs.push(join(PACKAGES_DIR, entry.name));
+  for (const parent of [PACKAGES_DIR, WIDGETS_DIR]) {
+    for (const entry of readdirSync(parent, { withFileTypes: true })) {
+      if (entry.isDirectory()) dirs.push(join(parent, entry.name));
+    }
   }
   const found = [];
   for (const dir of dirs) {
@@ -185,8 +194,14 @@ if (args.help) {
   process.exit(0);
 }
 
-const packages = publishablePackages();
-if (packages.length === 0) fail('no publishable package found under packages/ or spec/.');
+const everything = publishablePackages();
+if (everything.length === 0)
+  fail('no publishable package found under packages/, widgets/ or spec/.');
+for (const name of args.only) {
+  if (!everything.some((pkg) => pkg.name === name)) fail(`there is no public package "${name}".`);
+}
+const packages =
+  args.only.length === 0 ? everything : everything.filter((pkg) => args.only.includes(pkg.name));
 
 console.log(`publish:local — ${packages.length} package(s) → ${args.registry}`);
 for (const pkg of packages) {
@@ -204,7 +219,9 @@ if (args.build) {
   console.log('\npublish:local — building the workspace (pnpm pack does not build)');
   const built = run('pnpm', ['-r', '--workspace-concurrency=1', 'run', 'build']);
   if (built.status !== 0) {
-    fail(`the workspace build failed, so nothing was published.\n\n${built.stderr || built.stdout}`);
+    fail(
+      `the workspace build failed, so nothing was published.\n\n${built.stderr || built.stdout}`,
+    );
   }
 }
 
@@ -221,11 +238,9 @@ try {
     // Unpublish first, unconditionally. Asking whether the version exists would be a
     // second round trip that can disagree with the publish that follows it; a failed
     // unpublish of something absent is harmless and its output is discarded.
-    const removed = run(
-      'npm',
-      ['unpublish', spec, '--force', '--registry', args.registry],
-      { env: childEnv },
-    );
+    const removed = run('npm', ['unpublish', spec, '--force', '--registry', args.registry], {
+      env: childEnv,
+    });
 
     const result = run(
       'pnpm',

@@ -11,8 +11,13 @@ pnpm publish:local
 ```
 
 `publish:local` builds the workspace, then publishes every non-private package under
-`packages/` — thirteen of them. Run it again after any change; it replaces the version in
-place rather than failing, and says which packages it replaced.
+`packages/` and `widgets/`, and the specification. `--dry-run` lists them. `--only <name>`,
+repeated as needed, publishes just those. Run it again after any change; it replaces the version
+in place rather than failing, and says which packages it replaced.
+
+The docs' walkthrough test (`pnpm --filter @webnubs/docs walkthrough --from local`) starts a
+Verdaccio of its own from this folder's `config.yaml`, on a free port and with temporary storage,
+so it needs neither Docker nor this container.
 
 ## Consume it
 
@@ -24,7 +29,7 @@ Two lines in the consuming project's `.npmrc`:
 ```
 
 The token is a placeholder. The registry allows anonymous writes to the `@webnubs` scope;
-npm merely refuses to attempt a publish without *some* token, so one has to exist.
+npm merely refuses to attempt a publish without _some_ token, so one has to exist.
 
 Only the `@webnubs` scope is redirected. Everything else keeps resolving through the
 consumer's normal registry, and Verdaccio proxies and caches npmjs for anything it is
@@ -39,8 +44,7 @@ docker compose -f tools/verdaccio/docker-compose.yml down -v         # stop, dis
 
 ## Two things worth knowing
 
-**It must be `pnpm publish`.** The workspace uses 26 `workspace:*` and 15 `catalog:`
-specifiers. Only pnpm rewrites those to real versions while packing; `npm publish` uploads
+**It must be `pnpm publish`.** The workspace uses `workspace:*` and `catalog:` specifiers throughout. Only pnpm rewrites those to real versions while packing; `npm publish` uploads
 the literal strings, producing manifests that install nowhere without erroring at publish
 time. `scripts/publish-local.mjs` exists largely to make that unforgettable.
 

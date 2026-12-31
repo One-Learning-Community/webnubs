@@ -74,7 +74,7 @@ async function save() {
 
 | Prop | What it is |
 | --- | --- |
-| `content` | The asset's envelope body: `{widgets, metadata?}`, as you stored it. A single-widget asset is a list of one. Read once, when the editor opens; it owns the document after that. Give the component a new `key` to open another asset in the same place. |
+| `content` | The asset's envelope body: `{widgets, metadata?}`, as you stored it. A single-widget asset is a list of one. `{widgets: []}` starts new content: the editor offers the widgets in `widgetTypes` to choose from. Read once, when the editor opens; it owns the document after that. Give the component a new `key` to open another asset in the same place. |
 | `widgetTypes` | The installed widgets an author may add: `[{module, name, package, container}]`. `module` is the key you load a type by (its module URL, the same `url` your entries' `module` carries); `name` is its display name; `package` is its descriptor `name`, which a slot field's `accept` lists; `container` says whether it holds other widgets. |
 | `loadWidget` | `(module) => Promise<{module: {path, configVersion, customFieldTags, reference, name?}, files: {formSchema, catalog, migrations, authoring?}, tokens}>`. `files.authoring` is the address of the widget's installed authoring module, where it has one: the editor imports it (same origin only) and registers the classes of `customFieldTags` from its `customFields` export. Called once for each type in `content` and each type an author adds. `reference` is the `{url, integrity}` a new entry's `module` gets. `name` is the widget's display name, used for an entry pinned to a version `widgetTypes` does not list. `files` must be on your page's own origin: upgrade steps are loaded as code. `tokens` (or `null`) turns on that widget's Theme section. A rejected promise shows on that widget's slot; the rest stays editable. |
 | `locale` | The language to label the forms in. |
@@ -86,7 +86,7 @@ async function save() {
 
 - **`content`**, an event, once when the asset opens and after every edit: the whole
   `{widgets, metadata}` document.
-- **`check()`**, through a template ref. Call it before you save. For every widget, in document
+- **`check()`**, through a template ref. Call it before you save. Content with no widgets is refused (`empty`). For every widget, in document
   order: its type loaded, its settings upgraded, its fields valid, and its own check; then each
   container has its Scoring and Skipped choices; then the structure (`ENVELOPE-042`) and each
   container's settings agreeing with its slots (`ENVELOPE-048`). It resolves to

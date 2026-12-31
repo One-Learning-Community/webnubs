@@ -60,7 +60,7 @@ function mount(content, options = {}) {
       h(WebNubsEditor, {
         ref: editor,
         content,
-        widgetTypes: TYPES,
+        widgetTypes: options.types ?? TYPES,
         loadWidget: loadWidget(options.failing),
         locale: 'en',
         preview: { origins: {}, manifest: {} },
@@ -359,5 +359,63 @@ describe('the whole-asset editor', () => {
     const top = await until(() => document.querySelector('.wn-asset__top'));
     expect(top.querySelectorAll('li')).toHaveLength(2);
     expect(document.querySelector('.wn-children')).toBeNull();
+  });
+
+  it('empty content offers the widgets, and choosing one opens its settings', async () => {
+    const { emitted, editor } = mount({ widgets: [] });
+    const start = await until(() => document.querySelector('.wn-asset__start'));
+    expect(start.querySelector('h2').textContent).toBe('Choose a widget to start with');
+    expect([...start.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(['Stepper', 'Card']);
+
+    button('Card', start).click();
+    const first = await until(() => document.querySelector('[data-wn-pointer="/title"] .wn-control'));
+    await until(() => document.activeElement === first);
+    expect(document.querySelector('.wn-asset__start')).toBeNull();
+    const doc = emitted.at(-1);
+    expect(doc.widgets).toHaveLength(1);
+    expect(doc.widgets[0]).toMatchObject({ module: { url: CARD, integrity: 'sha256-x' }, configVersion: 2, config: {} });
+
+    // It is an ordinary document from here: the check asks for what is missing.
+    expect(await editor.value.check()).toMatchObject({ ok: false, reason: 'invalid-here' });
+  });
+
+  it('pressing Save before choosing a widget is refused in words', async () => {
+    const { editor } = mount({ widgets: [] });
+    await until(() => document.querySelector('.wn-asset__start'));
+    expect(await editor.value.check()).toMatchObject({ ok: false, reason: 'empty' });
+    const refusal = await until(() => document.querySelector('.wn-editor-refusal'));
+    expect(refusal.textContent).toContain('Choose a widget first. Nothing was saved.');
+    expect(document.activeElement).toBe(refusal.querySelector('h2'));
+  });
+
+  it('a first widget that fails to load says so, and the choices stay', async () => {
+    const failing = [CARD];
+    const { emitted } = mount({ widgets: [] }, { failing });
+    const start = await until(() => document.querySelector('.wn-asset__start'));
+    button('Card', start).click();
+    const note = await until(() => document.querySelector('.wn-asset__start [role="alert"]'));
+    expect(note.textContent).toContain('Card could not be loaded');
+    expect(button('Card')).toBeTruthy();
+    expect(emitted.at(-1).widgets).toEqual([]);
+
+    failing.length = 0;
+    button('Card').click();
+    await until(() => document.querySelector('[data-wn-pointer="/title"] .wn-control'));
+  });
+
+  it('two quick presses add one widget', async () => {
+    const { emitted } = mount({ widgets: [] });
+    const start = await until(() => document.querySelector('.wn-asset__start'));
+    button('Card', start).click();
+    button('Stepper', start).click();
+    await until(() => document.querySelector('[data-wn-widget]'));
+    await wait(60);
+    expect(emitted.at(-1).widgets).toHaveLength(1);
+  });
+
+  it('with no widgets installed, empty content says so', async () => {
+    mount({ widgets: [] }, { types: [] });
+    const start = await until(() => document.querySelector('.wn-asset__start'));
+    expect(start.textContent).toContain('No widgets are installed yet.');
   });
 });

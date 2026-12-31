@@ -41,11 +41,31 @@ function setAt(target, pointer, value) {
   if (node !== null && typeof node === 'object' && tokens.length > 0) node[tokens.at(-1)] = value;
 }
 
+/** A new widget's entry. A container starts with no slots and no policies; its form asks for them. */
+const newEntry = (widgetId, { module, defaults, isContainer }) => ({
+  widgetId,
+  module: clone(module),
+  configVersion: defaults.configVersion,
+  config: clone(defaults.config),
+  ...(isContainer ? { slots: [] } : {}),
+});
+
+/**
+ * Add a top-level widget: how an empty document gets its first one.
+ *
+ * @param {Content} content
+ * @param {{module: object, packageName: string, defaults: {config: object, configVersion: number}, isContainer: boolean}} widget
+ * @returns {{content: Content, widgetId: string}}
+ */
+export function addRoot(content, widget) {
+  const widgetId = newWidgetId(widget.packageName, takenIds(content));
+  return { content: { ...content, widgets: [...content.widgets, newEntry(widgetId, widget)] }, widgetId };
+}
+
 /**
  * Make a child widget in place: its entry, a slot on its parent naming it, and the slot id at
  * the parent's slot field. The child takes the type's display name as its label until the
- * author writes one (ENVELOPE-032 requires a label). A container child starts with no slots and
- * no policies; its form asks for them.
+ * author writes one (ENVELOPE-032 requires a label).
  *
  * @param {Content} content
  * @param {{parentId: string, pointer: string, module: object, packageName: string, name: string,
@@ -57,13 +77,7 @@ export function addChild(content, child) {
   const widgetId = newWidgetId(child.packageName, taken);
   taken.add(widgetId);
   const slotId = newSlotId(taken);
-  const entry = {
-    widgetId,
-    module: clone(child.module),
-    configVersion: child.defaults.configVersion,
-    config: clone(child.defaults.config),
-    ...(child.isContainer ? { slots: [] } : {}),
-  };
+  const entry = newEntry(widgetId, child);
   const withParent = withEntry(content, child.parentId, (parent) => {
     setAt(parent.config, child.pointer, slotId);
     parent.slots = [...(Array.isArray(parent.slots) ? parent.slots : []), { slotId, childWidgetId: widgetId, label: child.name }];

@@ -47,6 +47,10 @@ const nested = () => ({
 });
 
 describe('checkContent', () => {
+  it('refuses a document with no widgets', async () => {
+    expect(await checkContent({ widgets: [] }, deps)).toEqual({ ok: false, reason: 'empty', problems: [] });
+  });
+
   it('passes a valid nested document and hands it back', async () => {
     const verdict = await checkContent(nested(), deps);
     expect(verdict).toEqual({ ok: true, content: nested() });

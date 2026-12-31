@@ -55,6 +55,12 @@ describe('the link scheme check runs on the decoded tree', () => {
     expect(checkMarkdown('![a](http://example.org/a.png)', '/body', 'markdown').valid).toBe(false);
   });
 
+  it('says what to do about an http target, and names it', () => {
+    expect(checkMarkdown('![a](http://localhost/a.png)', '/body', 'markdown').errors[0].message).toBe(
+      'The link target "http://localhost/a.png" uses http. It has to use https, even while you are testing on your own machine.',
+    );
+  });
+
   it('rejects a link reference DEFINITION, which carries the target', () => {
     // The measured gap that forced the walk to check every node carrying a
     // `url` rather than an enumerated `link`/`image` list: here the `link` node

@@ -5,6 +5,7 @@ import { validateEnvelopeStructure } from '@webnubs/content-validate/envelope-st
 import { validateSlotAgreement } from '@webnubs/content-validate/slot-agreement';
 import {
   addChild,
+  addRoot,
   clearSlot,
   parentOf,
   pathTo,
@@ -54,6 +55,28 @@ function addStep(content, parentId, type) {
 }
 
 describe('the asset model', () => {
+  it('adds the first widget to an empty document', () => {
+    const start = { widgets: [], metadata: { title: 'T' } };
+    const { content, widgetId } = addRoot(start, {
+      module: REF('mcq'),
+      packageName: '@webnubs/widget-mcq',
+      defaults: { config: {}, configVersion: 1 },
+      isContainer: false,
+    });
+    expect(start.widgets).toEqual([]);
+    expect(widgetId).toMatch(/^mcq-[0-9a-z]{8}$/);
+    expect(content).toEqual({ widgets: [{ widgetId, module: REF('mcq'), configVersion: 1, config: {} }], metadata: { title: 'T' } });
+  });
+
+  it('a first widget that is a container starts with no slots and no policies', () => {
+    const { content } = addRoot(
+      { widgets: [] },
+      { module: REF('stepper'), packageName: '@webnubs/widget-stepper', defaults: { config: {}, configVersion: 2 }, isContainer: true },
+    );
+    expect(content.widgets[0].slots).toEqual([]);
+    expect('aggregationPolicy' in content.widgets[0]).toBe(false);
+  });
+
   it('adds a child in place: entry, slot and the slot id at the field', () => {
     const start = { widgets: [stepper('root')] };
     const { content, widgetId, slotId } = addStep(start, 'root', 'mcq');

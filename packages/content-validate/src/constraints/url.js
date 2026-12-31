@@ -54,6 +54,9 @@ export const ALLOWED_SCHEMES = Object.freeze(
   ]),
 );
 
+/** What to do about an `http` address. Its own sentence: it is the one an author testing locally meets. */
+export const USE_HTTPS = 'uses http. It has to use https, even while you are testing on your own machine.';
+
 /**
  * Extract the decoded, normalised scheme and test it for membership.
  *
@@ -121,7 +124,9 @@ export function checkUrl(value, instancePath) {
         message:
           scheme === null
             ? 'This must be an absolute URL using the https scheme.'
-            : `The scheme "${scheme}" is not permitted. Links must use https.`,
+            : scheme === 'http:'
+              ? `This address ${USE_HTTPS}`
+              : `The scheme "${scheme}" is not permitted. Links must use https.`,
       }),
     ],
   };

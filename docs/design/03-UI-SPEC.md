@@ -162,7 +162,7 @@ Additional required copy for this phase:
 | Repeatable group, zero items | **No `{itemLabel}` yet** / `Add {itemLabel}` (the CTA is the only control in the empty panel) |
 | Required field badge | `Required` — the literal word, translatable. Never an asterisk alone: an asterisk carries no accessible name and cannot be localized. |
 | Field error, missing required | `{Label} is required.` |
-| Field error, bad URL scheme | `{Label} must be a link starting with https://. Links using other schemes are not allowed.` |
+| Field error, bad URL scheme | `{Label} must be a link starting with https://. Links using other schemes are not allowed. That includes files on your own machine.` |
 | Field error, asset without attribution | `{Label} points at an asset with no attribution recorded. Add an attribution entry for this asset before publishing.` |
 | Migration notice heading | **Content updated from version `{from}` to `{to}`** |
 | Migration notice body | `{n}` changes were applied automatically when this content opened. Review them before publishing. |

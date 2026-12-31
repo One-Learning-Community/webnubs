@@ -49,6 +49,21 @@ final class SettingsCheckTest extends TestCase
         $this->assertSame('validator', $verdict->errors[0]->keyword);
     }
 
+    public function test_an_http_address_is_told_to_use_https(): void
+    {
+        $schema = self::schema('{"type":"string","x-grout":{"field":"url","label":"w.s"}}');
+        foreach (['http://localhost/a.png', 'http://example.com/a.png'] as $value) {
+            $this->assertSame(
+                'This address uses http. It has to use https, even while you are testing on your own machine.',
+                (new SettingsCheck)->check($value, $schema)->errors[0]->message,
+            );
+        }
+        $this->assertSame(
+            'The scheme "ftp:" is not permitted. Links must use https.',
+            (new SettingsCheck)->check('ftp://example.com/a.png', $schema)->errors[0]->message,
+        );
+    }
+
     public function test_an_asset_ref_with_no_metadata_gives_one_asset_ref_error(): void
     {
         $verdict = (new SettingsCheck)->check(

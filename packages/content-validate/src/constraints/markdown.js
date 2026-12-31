@@ -35,7 +35,7 @@
 // Markdown syntax MUST NOT be treated as invalid. See `checkMarkdown` below.
 
 import { parseBlock, parseInline } from '@webnubs/markdown';
-import { schemeOf } from './url.js';
+import { schemeOf, USE_HTTPS } from './url.js';
 
 /**
  * The `markdown` and `markdown-inline` field constraints.
@@ -105,7 +105,9 @@ export function checkMarkdown(value, instancePath, tier) {
         message:
           scheme === null
             ? `The link target "${url}" is not an absolute URL using the https scheme.`
-            : `The link scheme "${scheme}" is not permitted. Links must use https.`,
+            : scheme === 'http:'
+              ? `The link target "${url}" ${USE_HTTPS}`
+              : `The link scheme "${scheme}" is not permitted. Links must use https.`,
       }),
     );
   }

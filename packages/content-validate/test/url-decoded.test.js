@@ -93,7 +93,13 @@ describe('the diagnostic', () => {
   });
 
   it('names the scheme that was actually written', () => {
-    expect(checkUrl('http://example.org/a', '/link').errors[0].message).toContain('http:');
+    expect(checkUrl('ftp://example.org/a', '/link').errors[0].message).toBe('The scheme "ftp:" is not permitted. Links must use https.');
+  });
+
+  it.each(['http://localhost/a.png', 'http://example.com/a.png'])('says what to do about %s', (value) => {
+    expect(checkUrl(value, '/link').errors[0].message).toBe(
+      'This address uses http. It has to use https, even while you are testing on your own machine.',
+    );
   });
 
   it('carries no stack, no exception object, and no schema path', () => {

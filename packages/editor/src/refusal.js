@@ -14,6 +14,7 @@ import { labelKeyAt } from './document.js';
 /** The reasons the editor refuses for itself, as a closed set. */
 export const EDITOR_REASONS = Object.freeze({
   notOpen: 'not-open',
+  empty: 'empty',
   notUpgraded: 'not-upgraded',
   themeInvalid: 'theme-invalid',
   invalidHere: 'invalid-here',
@@ -34,6 +35,8 @@ export function editorSentence(reason, about = {}) {
   switch (reason) {
     case EDITOR_REASONS.notOpen:
       return 'The settings are not open yet, so there is nothing to save. Nothing was saved.';
+    case EDITOR_REASONS.empty:
+      return 'Choose a widget first. Nothing was saved.';
     case EDITOR_REASONS.notUpgraded:
       return 'These settings could not be updated to the installed version of the widget, so they cannot be saved as they are. Nothing was saved.';
     case EDITOR_REASONS.themeInvalid:

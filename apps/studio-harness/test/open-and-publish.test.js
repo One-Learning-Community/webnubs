@@ -244,7 +244,7 @@ describe('the reference embedding reads own properties only', () => {
     // had stopped resolving ANYTHING would satisfy all of them, and a catalog lookup
     // that returned the key for every key would satisfy the label ones.
     expect(probeSeam('/ordinary', 'http://example.org/a')).toBe(
-      'The scheme "http:" is not permitted. Links must use https.',
+      'This address uses http. It has to use https, even while you are testing on your own machine.',
     );
     expect(probeSeam('/ordinary', 'https://example.org/a')).toBeNull();
     expect(resolveLabel('card.homepage.label')).toBe('Homepage');

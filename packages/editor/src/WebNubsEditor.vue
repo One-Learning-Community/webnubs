@@ -10,7 +10,8 @@
 //
 // LEVELS. The editor shows one widget's settings at a time, with every single child of it shown
 // in place under its slot field. A child that is itself a container opens a level down, with a
-// breadcrumb back up. A document with several top-level widgets opens on a list of them.
+// breadcrumb back up. A document with several top-level widgets opens on a list of them, and an
+// empty one opens on the types an author may start with.
 
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import {
@@ -64,6 +65,9 @@ export default defineComponent({
     const bundles = ref(new Map());
     const opened = ref(false);
     const level = ref(null);
+    /** On an empty document: the type being loaded, and what to say when one would not load. */
+    const starting = ref(null);
+    const startFailed = ref('');
     let notUpgraded = new Set();
     const local = shallowRef(null);
     const formRevision = ref(0);
@@ -178,6 +182,52 @@ export default defineComponent({
       };
     }
 
+    /** Start an empty document with one widget, and open its settings. */
+    async function start(type) {
+      // One press at a time: a second while the first loads would add a second widget.
+      if (starting.value !== null) return;
+      starting.value = type.module;
+      startFailed.value = '';
+      await loadType(type.module);
+      starting.value = null;
+      if (unmounted) return;
+      const b = bundleFor(type.module);
+      if (!b?.formSchema) {
+        startFailed.value = say('studio.slot.addFailed').replace('{name}', () => type.name);
+        return;
+      }
+      update((current) => {
+        const made = ops.addRoot(current, {
+          module: b.module?.reference ?? { url: type.module },
+          packageName: type.package,
+          defaults: { config: {}, configVersion: b.formSchema.configVersion },
+          isContainer: slotFieldsOf(b.formSchema).length > 0,
+        });
+        level.value = made.widgetId;
+        return made.content;
+      });
+      // The button that was pressed is gone, so focus goes on to the first thing to fill in.
+      await nextTick();
+      root.value?.querySelector('[data-wn-widget] :is(input, select, textarea, button):not([disabled])')?.focus();
+    }
+
+    /** What an empty document shows. */
+    const startView = () =>
+      h('section', { class: 'wn-asset__start', 'aria-labelledby': 'wn-asset-start-heading' }, [
+        h('h2', { id: 'wn-asset-start-heading' }, say('studio.asset.start')),
+        props.widgetTypes.length === 0
+          ? h('p', say('studio.asset.start.none'))
+          : h(
+              'ul',
+              props.widgetTypes.map((type) =>
+                h('li', { key: type.module }, [
+                  h('button', { type: 'button', class: 'wn-button', 'aria-disabled': starting.value === null ? undefined : 'true', onClick: () => start(type) }, type.name),
+                ]),
+              ),
+            ),
+        startFailed.value === '' ? null : h('p', { role: 'alert' }, startFailed.value),
+      ]);
+
     provideAssetEditor({
       entry,
       // A change to a container's settings made outside its form (placing a child) remounts the
@@ -218,7 +268,7 @@ export default defineComponent({
     });
 
     async function showPreview() {
-      if (preview === null || unmounted) return;
+      if (preview === null || unmounted || doc.value.widgets.length === 0) return;
       const outcome = await preview.show(doc.value);
       if (outcome.superseded || unmounted) return;
       previewStatus.value = outcome.renderable
@@ -385,7 +435,9 @@ export default defineComponent({
       return h('div', { ref: root, class: 'wn-studio wn-editor-root wn-asset' }, [
         !opened.value
           ? h('p', { class: 'wn-asset__loading' }, say('studio.asset.loading'))
-          : level.value === null
+          : doc.value.widgets.length === 0
+            ? startView()
+            : level.value === null
             ? h('section', { class: 'wn-asset__top' }, [
                 h('h2', say('studio.asset.top')),
                 h(
@@ -478,6 +530,7 @@ export default defineComponent({
 .wn-editor-refusal,
 .wn-editor-preview,
 .wn-asset__level,
+.wn-asset__start,
 .wn-asset__top {
   max-inline-size: var(--wn-form-max-inline-size, none);
   margin-inline: auto;
@@ -523,6 +576,14 @@ export default defineComponent({
 .wn-children__unplaced-name {
   margin-inline-end: auto;
   overflow-wrap: anywhere;
+}
+
+.wn-asset__start ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wn-space-sm, 0.5rem);
+  list-style: none;
+  padding: 0;
 }
 
 .wn-asset__spoken {

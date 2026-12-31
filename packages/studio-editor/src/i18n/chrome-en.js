@@ -115,6 +115,8 @@ export const CHROME_EN = Object.freeze({
   'studio.asset.label': 'Label',
   'studio.asset.top': 'Widgets in this content',
   'studio.asset.open': 'Open',
+  'studio.asset.start': 'Choose a widget to start with',
+  'studio.asset.start.none': 'No widgets are installed yet. Install one, then open this page again.',
   'studio.asset.breadcrumb': 'Where you are',
   'studio.asset.tooDeep':
     'This is more than three containers deep. It still works, but scores this far down are hard to predict.',
@@ -442,7 +444,7 @@ export const CHROME_EN = Object.freeze({
   // message names the field the way the form does.
   'studio.error.required': '{label} is required.',
   'studio.error.urlScheme':
-    '{label} must be a link starting with https://. Links using other schemes are not allowed.',
+    '{label} must be a link starting with https://. Links using other schemes are not allowed. That includes files on your own machine.',
   'studio.error.assetAttribution':
     '{label} points at an asset with no attribution recorded. Add an attribution entry for this asset before publishing.',
   'studio.error.invalid': '{label} is not valid: {reason}',

@@ -34,6 +34,7 @@ export { typeKey };
  */
 export async function checkContent(content, deps) {
   const widgets = content.widgets;
+  if (widgets.length === 0) return { ok: false, reason: 'empty', problems: [] };
   for (const [index, entry] of widgets.entries()) {
     const widgetId = entry.widgetId;
     const at = `/widgets/${index}`;

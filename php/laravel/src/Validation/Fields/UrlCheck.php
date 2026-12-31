@@ -31,6 +31,10 @@ final class UrlCheck
             return null;
         }
 
+        if ($scheme === 'http') {
+            return 'This address uses http. It has to use https, even while you are testing on your own machine.';
+        }
+
         return "The scheme \"{$scheme}:\" is not permitted. Links must use https.";
     }
 }

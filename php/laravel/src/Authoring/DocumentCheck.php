@@ -53,7 +53,7 @@ final class DocumentCheck
             array_push($problems, ...EntryShape::problems($entry, $index));
             $modules[$index] = $this->modules->resolve($entry->module ?? null);
             if ($modules[$index] === null) {
-                $problems[] = new DocumentProblem('document:module-not-installed', "/widgets/{$index}/module", 'This widget is not installed here, so it could not be shown.', self::idAt($document, $index));
+                $problems[] = new DocumentProblem('document:module-not-installed', "/widgets/{$index}/module", 'This widget is not installed here, so it could not be shown. If it was updated or removed while you were editing, reload the page.', self::idAt($document, $index));
             }
         }
         if ($problems === []) {
@@ -88,7 +88,8 @@ final class DocumentCheck
             && array_all($document->widgets, fn (mixed $entry) => is_object($entry))
             && (! property_exists($document, 'metadata') || is_object($document->metadata));
 
-        return $sound ? $document : null;
+        // A number too large for PHP reads as infinity, which no page could write out again.
+        return $sound && json_encode($document) !== false ? $document : null;
     }
 
     /**
@@ -105,6 +106,11 @@ final class DocumentCheck
         }
 
         $problems = [];
+        foreach ($document->widgets as $index => $entry) {
+            if ($fields[spl_object_id($entry)] !== [] && ! property_exists($entry, 'slots')) {
+                $problems[] = new DocumentProblem('document:container-without-slots', "/widgets/{$index}/slots", 'This widget holds others, so it needs a list of them, even an empty one.', self::idAt($document, $index));
+            }
+        }
         foreach ($this->envelope->check($document, fn (object $entry) => $fields[spl_object_id($entry)] ?? null)->faults as $fault) {
             $index = (int) (explode('/', $fault->pointer)[2] ?? 0);
             $problems[] = new DocumentProblem(self::ruleFor($fault->code), $fault->pointer, self::plain($fault->message), self::idAt($document, $index));

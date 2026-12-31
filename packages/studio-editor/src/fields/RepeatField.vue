@@ -80,6 +80,7 @@ import { parseInline } from '@webnubs/markdown';
 import { useEditor } from '../editor-context.js';
 import { absolutePointer, itemPointer, provideItemScope, useItemScope } from '../item-scope.js';
 import { fill } from '../i18n/fill.js';
+import { numberFormatter } from '../i18n/resolve.js';
 import { IconAdd, IconGrip, IconRemove } from '../icons.js';
 import { provideSortHold, useSlotHost } from '../slot-host.js';
 import { FIELD_PROPS } from './use-field.js';
@@ -199,7 +200,7 @@ export default defineComponent({
     );
 
     const idBase = editor.nextId(props.pointer);
-    const numbers = new Intl.NumberFormat(editor.locale);
+    const formatNumber = numberFormatter(editor.locale);
 
     /** @type {Map<number, HTMLElement>} */
     const pickControls = new Map();
@@ -275,8 +276,8 @@ export default defineComponent({
     const say = (key) => (context) =>
       fill(chrome(key), {
         label: context.label,
-        position: numbers.format(context.position ?? 0),
-        total: numbers.format(context.total ?? 0),
+        position: formatNumber(context.position ?? 0),
+        total: formatNumber(context.total ?? 0),
       });
     const announcements = {
       lifted: say('studio.repeat.announce.lifted'),
@@ -511,7 +512,7 @@ export default defineComponent({
         editor.announce(
           fill(chrome('studio.repeat.sorted'), {
             label: props.label,
-            position: numbers.format(selected.value + 1),
+            position: formatNumber(selected.value + 1),
           }),
         );
       }
@@ -674,12 +675,12 @@ export default defineComponent({
       setItemElement: bind(itemElements),
       itemId: (index) => `${idBase}-item-${index}`,
       headingId: (index) => `${idBase}-heading-${index}`,
-      rowNumber: (index) => numbers.format(index + 1),
+      rowNumber: (index) => formatNumber(index + 1),
       itemHeading: (index) =>
         fill(chrome('studio.repeat.itemHeading'), {
           itemLabel: props.label,
-          n: numbers.format(index + 1),
-          total: numbers.format(items.value.length),
+          n: formatNumber(index + 1),
+          total: formatNumber(items.value.length),
         }),
     };
   },

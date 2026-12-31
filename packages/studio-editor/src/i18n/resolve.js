@@ -131,7 +131,7 @@ function categorySelector(locale) {
  * @param {string} locale
  * @returns {(count: number) => string}
  */
-function numberFormatter(locale) {
+export function numberFormatter(locale) {
   try {
     const format = new Intl.NumberFormat(locale);
     return (count) => format.format(count);

@@ -30,7 +30,7 @@ import InlineChild from './InlineChild.vue';
 import { loadInputs } from './open/index.js';
 import { registerCustomFields } from './open/authoring.js';
 import { openContent } from './open/content.js';
-import { createAssetPreview } from './preview.js';
+import { createAssetPreview, forViewer } from './preview.js';
 import { createSeam } from './seam.js';
 import { EDITOR_REASONS, editorSentence, namedProblems } from './refusal.js';
 import { loadViewer as loadPageViewer } from './viewer.js';
@@ -68,6 +68,9 @@ export default defineComponent({
     /** On an empty document: the type being loaded, and what to say when one would not load. */
     const starting = ref(null);
     const startFailed = ref('');
+    /** The widget chosen on this page, while it can still be swapped. */
+    const chosen = ref(null);
+    const startHeading = ref(null);
     let notUpgraded = new Set();
     const local = shallowRef(null);
     const formRevision = ref(0);
@@ -204,6 +207,7 @@ export default defineComponent({
           isContainer: slotFieldsOf(b.formSchema).length > 0,
         });
         level.value = made.widgetId;
+        chosen.value = made.widgetId;
         return made.content;
       });
       // The button that was pressed is gone, so focus goes on to the first thing to fill in.
@@ -211,10 +215,22 @@ export default defineComponent({
       root.value?.querySelector('[data-wn-widget] :is(input, select, textarea, button):not([disabled])')?.focus();
     }
 
+    /** The first widget, chosen here and still with nothing filled in, can be swapped for another. */
+    const swappable = () =>
+      chosen.value !== null && doc.value.widgets.length === 1 && Object.keys(entry(chosen.value)?.config ?? { gone: true }).length === 0;
+
+    async function chooseAgain() {
+      chosen.value = null;
+      level.value = null;
+      update((current) => ({ ...current, widgets: [] }));
+      await nextTick();
+      startHeading.value?.focus();
+    }
+
     /** What an empty document shows. */
     const startView = () =>
       h('section', { class: 'wn-asset__start', 'aria-labelledby': 'wn-asset-start-heading' }, [
-        h('h2', { id: 'wn-asset-start-heading' }, say('studio.asset.start')),
+        h('h2', { id: 'wn-asset-start-heading', ref: startHeading, tabindex: -1 }, say('studio.asset.start')),
         props.widgetTypes.length === 0
           ? h('p', say('studio.asset.start.none'))
           : h(
@@ -268,7 +284,12 @@ export default defineComponent({
     });
 
     async function showPreview() {
-      if (preview === null || unmounted || doc.value.widgets.length === 0) return;
+      if (preview === null || unmounted) return;
+      if (doc.value.widgets.length === 0) {
+        preview.destroy(); // nothing to show, and what was shown is gone
+        previewStatus.value = '';
+        return;
+      }
       const outcome = await preview.show(doc.value);
       if (outcome.superseded || unmounted) return;
       previewStatus.value = outcome.renderable
@@ -312,7 +333,7 @@ export default defineComponent({
         loaded = await viewerModule.loadWidgetClasses({
           origins: props.preview.origins,
           manifest: props.preview.manifest,
-          content: { schemaVersion: 1, contentInstanceId: 'check', ...doc.value },
+          content: { schemaVersion: 1, contentInstanceId: 'check', ...forViewer(doc.value) },
         });
       } catch {
         return checks;
@@ -469,6 +490,9 @@ export default defineComponent({
                   ),
                   containersOnPath > 3 ? h('p', { class: 'wn-asset__deep', role: 'note' }, say('studio.asset.tooDeep')) : null,
                 ]),
+                swappable()
+                  ? h('p', h('button', { type: 'button', class: 'wn-button', onClick: chooseAgain }, say('studio.asset.start.again')))
+                  : null,
                 h(WidgetForm, { widgetId: level.value, key: `form-${level.value}-${formRevision.value}` }),
                 isContainer(level.value) ? h(ChildrenSettings, { widgetId: level.value, key: `children-${level.value}` }) : null,
               ]),

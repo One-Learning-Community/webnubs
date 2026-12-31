@@ -3,6 +3,7 @@
 // viewer is a stand-in that renders nothing; the forms, the asset model and the check are real.
 
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { validateEnvelopeStructure } from '@webnubs/content-validate/envelope-structure';
@@ -62,12 +63,12 @@ function mount(content, options = {}) {
         content,
         widgetTypes: options.types ?? TYPES,
         loadWidget: loadWidget(options.failing),
-        locale: 'en',
+        locale: options.locale ?? 'en',
         preview: { origins: {}, manifest: {} },
         problems: options.problems ?? null,
-        loadViewer: fakeViewer,
+        loadViewer: options.loadViewer ?? fakeViewer,
         onContent: (doc) => emitted.push(doc),
-      }),
+      }, options.actions ? { actions: options.actions } : undefined),
   });
   const { unmount } = render(Harness);
   unmounts.push(unmount);
@@ -417,5 +418,65 @@ describe('the whole-asset editor', () => {
     mount({ widgets: [] }, { types: [] });
     const start = await until(() => document.querySelector('.wn-asset__start'));
     expect(start.textContent).toContain('No widgets are installed yet.');
+  });
+
+  it('the first press of Save counts, although leaving an empty field adds an error above it', async () => {
+    let pressed = 0;
+    mount({ widgets: [] }, { actions: () => h('button', { type: 'button', onClick: () => (pressed += 1) }, 'Save') });
+    button('Card', await until(() => document.querySelector('.wn-asset__start'))).click();
+    const first = await until(() => document.querySelector('[data-wn-pointer="/title"] .wn-control'));
+    await until(() => document.activeElement === first);
+    const before = button('Save').getBoundingClientRect().top;
+
+    await userEvent.click(button('Save'));
+
+    expect(pressed).toBe(1);
+    // The error still shows, once the press is over.
+    await until(() => document.querySelector('[data-wn-pointer="/title"]').closest('.wn-field--invalid, [data-wn-invalid]') ?? document.querySelector('.wn-field--invalid'));
+    expect(button('Save').getBoundingClientRect().top).toBeGreaterThan(before);
+  });
+
+  it('a wrong first choice can be changed while nothing has been filled in', async () => {
+    const { emitted } = mount({ widgets: [] });
+    button('Card', await until(() => document.querySelector('.wn-asset__start'))).click();
+    (await until(() => button('Choose a different widget'))).click();
+
+    const start = await until(() => document.querySelector('.wn-asset__start'));
+    expect(emitted.at(-1).widgets).toEqual([]);
+    expect(document.activeElement).toBe(start.querySelector('h2'));
+
+    button('Card', start).click();
+    await typeInto(await until(() => document.querySelector('[data-wn-pointer="/title"] .wn-control')), 'Photosynthesis');
+    expect(button('Choose a different widget')).toBeUndefined();
+  });
+
+  it('stored content never offers to swap its widget', async () => {
+    mount({ widgets: [{ widgetId: 'only', module: { url: CARD, integrity: 'x' }, configVersion: 2, config: {} }] });
+    await until(() => document.querySelector('[data-wn-widget]'));
+    expect(button('Choose a different widget')).toBeUndefined();
+  });
+
+  it("a widget's own check runs on content stored with a base64 hash, which the viewer reads as hex", async () => {
+    const hex = `sha256-${'ab'.repeat(32)}`;
+    const base64 = `sha256-${btoa('\xab'.repeat(32))}`;
+    const loadViewer = async () => ({
+      createViewer: () => ({ boot: async () => {}, destroy() {} }),
+      loadWidgetClasses: async ({ content }) =>
+        new Map(content.widgets.map((w) => [w.widgetId, w.module.integrity === hex ? { ok: true, WidgetClass: class {} } : { ok: false }])),
+      checkConfigWith: () => [{ pointer: '/title', message: 'Say more.' }],
+    });
+    const { editor } = mount(
+      { widgets: [{ widgetId: 'only', module: { url: CARD, integrity: base64 }, configVersion: 2, config: { title: 'T', audience: 'learner' } }] },
+      { loadViewer },
+    );
+    await until(() => document.querySelector('[data-wn-widget]'));
+    await wait(60);
+    const verdict = await editor.value.check();
+    expect(verdict).toMatchObject({ ok: false, reason: 'widget', problems: [{ pointer: '/widgets/0/config/title', message: 'Say more.' }] });
+  });
+
+  it('a list field shows even when the locale is not a language tag', async () => {
+    mount({ widgets: [stepper('root')] }, { locale: 'pt_BR' });
+    await until(() => document.querySelector('.wn-repeat__add'));
   });
 });

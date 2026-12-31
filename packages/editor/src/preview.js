@@ -110,7 +110,7 @@ export function hexIntegrity(value) {
 }
 
 /** The document as the viewer gets it: the same, with each module integrity in hex. */
-function forViewer(content) {
+export function forViewer(content) {
   return {
     ...content,
     widgets: (content.widgets ?? []).map((entry) =>

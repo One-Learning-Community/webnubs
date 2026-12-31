@@ -988,7 +988,10 @@ A lesson whose `content` is null opens on a list of your installed widgets to st
 ```php
 public function find(string $contentId): ?PublishedContent
 {
-    $lesson = Lesson::whereNotNull('content')->find(Str::after($contentId, 'lesson-'));
+    if (preg_match('/^lesson-(\d+)$/', $contentId, $match) !== 1) {
+        return null;
+    }
+    $lesson = Lesson::whereNotNull('content')->find($match[1]);
 
     return $lesson === null ? null : PublishedContent::fromDocument($contentId, $lesson->content, $lesson->title);
 }
@@ -1001,14 +1004,15 @@ objects, or null for new content.
 
 | Key | What it is |
 | --- | --- |
-| `content` | The document, as stored. |
+| `content` | The document as stored, with each widget's address brought up to date. |
 | `widgetTypes` | The widgets an author may add: every current one with a form schema, by name. |
 | `widgets` | What `loadWidget` answers, by module address, for each of those and for every version the content uses. |
 | `preview` | What the preview needs, built by the learner page's own code. |
-| `locale` | The language of the forms: your app's, or the one you pass. |
+| `locale` | The language of the forms: your app's, or the one you pass. `pt_BR` becomes `pt-BR`. |
 
 `except` is a list of package names to keep authors from adding. Content that already uses one still
-opens. A widget is found by the hash of its code, so content saved at one address opens at another.
+opens. It decides what the page offers, not what a save accepts: `DocumentCheck` takes any installed widget,
+so if it matters, check the document's widgets in your save route too. A widget is found by the hash of its code, so content saved at one address opens at another.
 
 ### What `DocumentCheck` decides
 

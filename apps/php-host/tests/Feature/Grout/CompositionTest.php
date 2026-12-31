@@ -409,6 +409,15 @@ class CompositionTest extends TestCase
     }
 
     #[Test]
+    public function a_copy_is_made_although_a_widgets_form_schema_is_damaged(): void
+    {
+        self::setDraft('photosynthesis-demo', [self::mcqEntry('pick-abcd', self::validMcq())]);
+        $this->damageFormSchema($this->modules[self::MCQ]);
+
+        $this->op('/author/content', ['title' => 'Copy', 'copyOf' => 'photosynthesis-demo'])->assertOk()->assertJsonPath('ok', true);
+    }
+
+    #[Test]
     public function a_label_over_200_characters_is_refused_on_this_host(): void
     {
         $publicId = $this->createContent('Steps', self::CONTAINER);

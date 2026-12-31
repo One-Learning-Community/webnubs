@@ -25,8 +25,16 @@ final class WidgetName
 
     public function __construct(private readonly AuthoringFiles $files) {}
 
+    /** A locale as catalogs and browsers name it. Laravel writes a regional one `pt_BR`; a language tag is `pt-BR`. */
+    public static function languageTag(string $locale): string
+    {
+        return str_replace('_', '-', $locale);
+    }
+
     public function of(InstalledModule $module, string $locale): string
     {
+        $locale = self::languageTag($locale);
+
         return $this->names["{$module->id}\0{$locale}"] ??= $this->resolve($module, $locale);
     }
 

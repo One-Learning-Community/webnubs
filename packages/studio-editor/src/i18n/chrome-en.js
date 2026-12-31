@@ -116,6 +116,7 @@ export const CHROME_EN = Object.freeze({
   'studio.asset.top': 'Widgets in this content',
   'studio.asset.open': 'Open',
   'studio.asset.start': 'Choose a widget to start with',
+  'studio.asset.start.again': 'Choose a different widget',
   'studio.asset.start.none': 'No widgets are installed yet. Install one, then open this page again.',
   'studio.asset.breadcrumb': 'Where you are',
   'studio.asset.tooDeep':

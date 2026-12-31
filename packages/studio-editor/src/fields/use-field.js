@@ -24,6 +24,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, provide, watch } from 'vue';
 import { useEditor } from '../editor-context.js';
 import { absolutePointer, useItemScope } from '../item-scope.js';
+import { afterPress, watchPresses } from './press.js';
 
 /**
  * The props the layout adapter emits for every field, minus the prefix.
@@ -135,6 +136,7 @@ export function useField(props) {
     registered = next;
   };
   onMounted(() => {
+    watchPresses();
     sync();
     watch([counted, pointer], sync);
   });
@@ -165,10 +167,15 @@ export function useField(props) {
     value,
     error,
     advice,
-    /** The wrapper emits this on blur; the editor decides what it means. */
-    onValidate: () => {
-      if (counted()) editor.validate(pointer.value);
-    },
+    /**
+     * The wrapper emits this on blur; the editor decides what it means. The field may be gone by
+     * the time the press that left it is over (the press removed its item), and then there is
+     * nothing to say about it.
+     */
+    onValidate: () =>
+      afterPress(() => {
+        if (registered !== null && counted()) editor.validate(pointer.value);
+      }),
     /** The wrapper emits this on input; the editor never adds an error from it. */
     onInput: (next) => editor.write(pointer.value, next),
   };

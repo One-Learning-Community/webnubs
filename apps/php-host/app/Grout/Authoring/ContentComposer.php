@@ -150,7 +150,12 @@ class ContentComposer
                 $draft = $source->authoringWidgets();
                 $metadata = $source->authoringMetadata();
                 // Settings that no longer pass are copied as they are, for the author to put right.
-                $problems = array_values(array_filter($this->check($draft, $metadata), fn (array $problem) => ! in_array($problem['rule'], ['MIGRATE-035', 'FORM-055'], true)));
+                try {
+                    $problems = array_values(array_filter($this->check($draft, $metadata), fn (array $problem) => ! in_array($problem['rule'], ['MIGRATE-035', 'FORM-055'], true)));
+                } catch (CheckUnavailable) {
+                    // Only the settings need a widget's files, and they are read once the rest is sound.
+                    $problems = $this->hostProblems($draft);
+                }
                 if ($problems !== []) {
                     return self::refused($problems);
                 }

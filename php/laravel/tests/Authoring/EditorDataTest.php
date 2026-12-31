@@ -139,8 +139,13 @@ final class EditorDataTest extends PackageTestCase
 
         $data = $this->data(self::document([$entry]));
 
-        $this->assertSame($entry['module']['url'], $data->content->widgets[0]->module->url, 'the content is handed over as stored');
-        $this->assertEquals($data->widgets->{$this->urlOf($this->question)}, $data->widgets->{$entry['module']['url']});
+        // The entry is given the address the widget has now, which is the one the preview may load from.
+        $module = $data->content->widgets[0]->module;
+        $this->assertSame($this->urlOf($this->question), $module->url);
+        $this->assertSame($entry['module']['integrity'], $module->integrity);
+        $this->assertStringStartsWith(array_values((array) $data->preview->origins)[0], $module->url);
+        $this->assertObjectHasProperty($module->url, $data->widgets);
+        $this->assertCount(2, (array) $data->widgets);
     }
 
     #[Test]
@@ -281,6 +286,21 @@ final class EditorDataTest extends PackageTestCase
 
         $this->app->setLocale('fr');
         $this->assertSame('fr', $this->data(null)->locale);
+    }
+
+    /** Laravel writes a regional locale `pt_BR`; widgets, browsers and `lang` attributes write `pt-BR`. */
+    #[Test]
+    public function a_regional_locale_finds_its_catalog_however_the_app_writes_it(): void
+    {
+        $this->write('pt.json', '{"q.name":"Pergunta"}');
+        $this->question = $this->installQuestion('export const question = 9;', 1, ['x-grout' => ['name' => 'q.name']], ['catalogs' => ['pt-BR' => 'pt.json']]);
+        $this->app->setLocale('pt_BR');
+
+        foreach ([$this->data(null), $this->data(null, locale: 'pt_BR'), $this->data(null, locale: 'pt-BR')] as $data) {
+            $this->assertSame('pt-BR', $data->locale);
+            $this->assertContains('Pergunta', array_column($data->widgetTypes, 'name'));
+            $this->assertStringContainsString('/catalog/pt-BR/', $data->widgets->{$this->urlOf($this->question)}->files->catalog);
+        }
     }
 
     #[Test]

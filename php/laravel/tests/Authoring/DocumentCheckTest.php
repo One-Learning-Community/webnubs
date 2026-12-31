@@ -112,6 +112,8 @@ final class DocumentCheckTest extends PackageTestCase
         return array_map(fn (string $json) => [$json], [
             '', 'not json', 'null', '[]', '{}', '1', '{"widgets":{}}', '{"widgets":[1]}', '{"widgets":[[]]}',
             '{"widgets":[],"extra":1}', '{"widgets":[],"metadata":[]}', '{"content":{"widgets":[]}}',
+            // Larger than PHP can hold: it reads as infinity, which cannot be written back as JSON.
+            '{"widgets":[],"metadata":{"size":1e999}}',
             '{"widgets":['.str_repeat('[', 70).str_repeat(']', 70).']}',
         ]);
     }
@@ -232,7 +234,17 @@ final class DocumentCheckTest extends PackageTestCase
         foreach ([$missing, 'widgets/nope.js', null, 4] as $module) {
             $verdict = $this->widgets([['module' => $module] + $this->ask()]);
             $this->assertSame([['document:module-not-installed', '/widgets/0/module']], self::found($verdict->problems));
+            $this->assertStringContainsString('reload the page', $verdict->problems[0]->message);
         }
+    }
+
+    #[Test]
+    public function a_widget_that_holds_others_needs_its_list_of_them_even_an_empty_one(): void
+    {
+        $bare = $this->entry($this->steps, 's', ['steps' => []]);
+
+        $this->assertSame([['document:container-without-slots', '/widgets/0/slots']], self::found($this->widgets([$bare])->problems));
+        $this->assertTrue($this->widgets([$this->stepper('s', [])])->ok());
     }
 
     #[Test]

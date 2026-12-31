@@ -16,15 +16,16 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
 /**
  * Everything an app's editor page hands `<WebNubsEditor>`, as one array to print as JSON:
  *
- *  - content      `{widgets, metadata?}`, as stored; `{widgets: []}` for new content
+ *  - content      `{widgets, metadata?}`, as stored but for each widget's address; `{widgets: []}` for
+ *                 new content
  *  - widgetTypes  the widgets an author may add: current ones that have a form schema, by name
  *  - widgets      what the editor's `loadWidget(module)` answers, looked up by the module's URL:
  *                 every type above, and every installed version the content uses
  *  - preview      origins, manifest and themes, built by the learner page's own code
- *  - locale       the language the forms are labelled in
+ *  - locale       the language the forms are labelled in, as a language tag (`pt-BR`, never `pt_BR`)
  *
- * An entry's widget is found by its hash and listed under the URL the entry stores, so content saved
- * at one address still opens at another. A widget that is not installed is left out: the editor says
+ * An entry's widget is found by its hash, and the entry is handed over with the address that widget has
+ * now, so content saved at one address opens and previews at another. A widget that is not installed is left out: the editor says
  * so on that widget, and the rest opens and previews.
  *
  * The widgets' files are fetched from the package's authoring route, so `webnubs.authoring.routes`
@@ -54,12 +55,12 @@ final class EditorData
     public function for(string|object|null $document, ?string $id = null, ?string $locale = null, array $except = []): array
     {
         $id ??= 'preview';
-        $locale ??= app()->getLocale();
+        $locale = WidgetName::languageTag($locale ?? app()->getLocale());
         $envelope = $document === null || $document === '' ? (object) ['widgets' => []] : PublishedContent::fromDocument($id, $document)->envelope;
 
         /** @var array<string, InstalledModule> $used by integrity */
         $used = [];
-        /** @var array<string, InstalledModule> $stored by each URL the content names it with */
+        /** @var array<string, InstalledModule> $stored by its current URL: the versions the content uses */
         $stored = [];
         $entries = [];
         $previewed = [];
@@ -71,18 +72,14 @@ final class EditorData
 
                 continue;
             }
-            if (is_string($entry->module)) { // the older form, a path: pinned to the version it is about to be edited in
-                $entry = clone $entry;
-                $entry->module = $reference;
-            }
+            // The hash stays and only the address changes. A module in the older form, a bare path, is
+            // pinned here to the version it is about to be edited in.
+            $entry = clone $entry;
+            $entry->module = $reference;
             $entries[] = $entry;
             $previewed[] = get_object_vars($entry);
             $used[(string) $module->integrity] = $module;
-            foreach ([$reference['url'], ((array) $entry->module)['url'] ?? null] as $url) {
-                if (is_string($url)) {
-                    $stored[$url] = $module;
-                }
-            }
+            $stored[$reference['url']] = $module;
         }
 
         $types = [];

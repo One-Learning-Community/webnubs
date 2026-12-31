@@ -95,7 +95,7 @@ function ownKey(pointer) {
  * @returns {object} What the component returns from `setup`.
  */
 export function useCustomFieldSlot(props) {
-  const { editor, controlId, pointer, value, error } = useField(props);
+  const { editor, controlId, pointer, value, error, onValidate: validate } = useField(props);
 
   /*
    * RESOLVED ONCE, AT SETUP, RATHER THAN IN A COMPUTED PROPERTY. Both inputs are fixed
@@ -198,7 +198,7 @@ export function useCustomFieldSlot(props) {
    * A named binding rather than an inline arrow in the returned object, because the host
    * vnode below has to carry it too and two arrows would be two handlers.
    */
-  const onValidate = () => editor.validate(pointer.value);
+  const onValidate = () => validate();
 
   /*
    * THE ELEMENT IS RESOLVED AS AN ELEMENT, AND NEVER THROUGH THE COMPONENT REGISTRY.

@@ -53,6 +53,40 @@ final class PlayerPolicyTest extends PackageTestCase
     }
 
     #[Test]
+    public function configured_asset_sources_reach_images_and_media_inline(): void
+    {
+        config(['webnubs.delivery.assets_url' => $this->host.'/grout', 'webnubs.delivery.asset_sources' => ['https://media.example']]);
+
+        $inline = $this->policy()->directives();
+
+        $this->assertSame(["'self'", 'data:', 'https://media.example'], $inline['img-src']);
+        $this->assertSame(["'self'", 'https://media.example'], $inline['media-src']);
+    }
+
+    #[Test]
+    public function configured_asset_sources_reach_the_frame_document(): void
+    {
+        config(['webnubs.delivery.assets_url' => $this->host.'/grout', 'webnubs.delivery.asset_sources' => ['https://media.example']]);
+
+        $frame = $this->policy()->frameDirectives();
+
+        $this->assertSame([$this->host, 'data:', 'https://media.example'], $frame['img-src']);
+        $this->assertSame([$this->host, 'https://media.example'], $frame['media-src']);
+    }
+
+    /** The framed outer page shows no content images, so its policy has no reason to widen. */
+    #[Test]
+    public function the_framed_outer_page_ignores_asset_sources(): void
+    {
+        config(['webnubs.delivery.assets_url' => $this->host.'/grout', 'webnubs.delivery.isolation' => 'frame']);
+        $without = $this->policy()->directives();
+
+        config(['webnubs.delivery.asset_sources' => ['https://media.example']]);
+
+        $this->assertSame($without, $this->policy()->directives());
+    }
+
+    #[Test]
     public function an_explicit_inline_mode_under_a_frame_config_keeps_blob(): void
     {
         config(['webnubs.delivery.isolation' => 'frame', 'webnubs.delivery.assets_url' => $this->host.'/grout']);

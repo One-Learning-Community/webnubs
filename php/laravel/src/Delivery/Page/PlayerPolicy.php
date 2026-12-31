@@ -49,13 +49,16 @@ final class PlayerPolicy
 
         // A widget that frames a provider's player (the video widget frames YouTube's) needs
         // that origin here. None by default: a host lists what its installed widgets frame.
-        $frames = array_values(array_filter((array) config('webnubs.delivery.frame_sources', []), 'is_string'));
+        $frames = self::origins('frame_sources');
+        $assets = self::origins('asset_sources');
 
         return [
             'default-src' => ["'self'"],
             'script-src' => ["'self'", 'blob:', $nonce, ...$cdn],
             'style-src' => ["'self'", $nonce],
-            'img-src' => ["'self'", 'data:'],
+            'img-src' => ["'self'", 'data:', ...$assets],
+            // Without the key, media falls back to default-src, which is this host.
+            ...($assets === [] ? [] : ['media-src' => ["'self'", ...$assets]]),
             'connect-src' => ["'self'", ...$cdn],
             ...($frames === [] ? [] : ['frame-src' => $frames]),
         ];
@@ -74,16 +77,17 @@ final class PlayerPolicy
         $origin = self::hostOrigin();
         $nonce = "'nonce-{$this->nonce->value()}'";
         $cdn = $this->crossOrigin();
+        $assets = self::origins('asset_sources');
 
         return [
             'sandbox' => ['allow-scripts'],
             'default-src' => ["'none'"],
             'script-src' => [$origin, 'blob:', $nonce, ...$cdn],
             'style-src' => [$origin, $nonce, ...$cdn],
-            'img-src' => [$origin, 'data:', ...$cdn],
+            'img-src' => [$origin, 'data:', ...$cdn, ...$assets],
             // A recording plays from wherever an image loads from (the audio widget). The inline
-            // page needs no such line: its default-src is 'self'.
-            'media-src' => [$origin, ...$cdn],
+            // page needs such a line only for asset_sources: its default-src is 'self'.
+            'media-src' => [$origin, ...$cdn, ...$assets],
             'connect-src' => [$origin, ...$cdn],
             'base-uri' => ["'none'"],
             'form-action' => ["'none'"],
@@ -106,6 +110,12 @@ final class PlayerPolicy
     public static function hostOrigin(): string
     {
         return AssetsUrl::originOf(url('/'));
+    }
+
+    /** @return list<string> the origins a host listed under `webnubs.delivery.<key>` */
+    private static function origins(string $key): array
+    {
+        return array_values(array_filter((array) config("webnubs.delivery.{$key}", []), 'is_string'));
     }
 
     /** @return list<string> the assets' origin, when it is not this host's */

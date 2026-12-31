@@ -1,0 +1,24 @@
+{
+  "name": "@webnubs/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The WebNubs documentation site, published with the widget gallery beneath it.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "site:dev": "vitepress dev .",
+    "site:build": "vitepress build .",
+    "site:assemble": "node scripts/assemble-site.mjs",
+    "site:test": "playwright test",
+    "walkthrough": "node walkthrough/run.mjs"
+  },
+  "dependencies": {
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.62.1",
+    "@webnubs/gallery": "workspace:*",
+    "vitepress": "2.0.0-alpha.20"
+  }
+}

@@ -126,6 +126,7 @@ const NODE_INCLUDE = [
   'packages/*/test/**/*.test.{js,ts}',
   'apps/*/test/**/*.test.{js,ts}',
   'widgets/*/test/**/*.test.{js,ts}',
+  'docs/test/**/*.test.js',
 ];
 // `packages/widget-base/test/default-host-preferences.test.js` IS A SINGLE FILE RATHER
 // THAN A DIRECTORY GLOB, AND THE ASYMMETRY WITH THE THREE ENTRIES BELOW IT IS DELIBERATE.

@@ -9,14 +9,18 @@
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-export const KEY = fileURLToPath(new URL('../test-results/tls/key.pem', import.meta.url));
-export const CERT = fileURLToPath(new URL('../test-results/tls/cert.pem', import.meta.url));
+/** `GALLERY_TLS_DIR` puts them elsewhere, for the docs' suite, which uses this server too. */
+const DIR =
+  process.env.GALLERY_TLS_DIR ?? fileURLToPath(new URL('../test-results/tls/', import.meta.url));
+export const KEY = join(DIR, 'key.pem');
+export const CERT = join(DIR, 'cert.pem');
 
 export default function makeCertificate() {
-  mkdirSync(fileURLToPath(new URL('../test-results/tls/', import.meta.url)), { recursive: true });
+  mkdirSync(DIR, { recursive: true });
   try {
     execFileSync(
       'openssl',

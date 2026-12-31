@@ -2,6 +2,7 @@ packages:
   - 'packages/*'
   - 'apps/*'
   - 'widgets/*'
+  - 'docs'
   # A Laravel (PHP) application, not a JS package. `apps/*` would otherwise enrol any
   # `package.json` its skeleton or tooling puts there, adding it to the lockfile, the
   # Turborepo graph and `gate:determinism`'s `pnpm -r run build`. Named, not globbed,

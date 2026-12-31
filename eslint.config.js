@@ -69,6 +69,8 @@ export default [
       '**/dist-a/**',
       '**/dist-b/**',
       '**/.turbo/**',
+      // VitePress's development cache: bundled copies of its dependencies.
+      'docs/.vitepress/cache/**',
       // Generated artifacts an application PUBLISHES rather than authors. `dist` above
       // covers build output; this covers `apps/viewer-harness/public/`, where a build step
       // puts a copy of the built widget module and the substrate the page supplies through
@@ -120,6 +122,13 @@ export default [
     languageOptions: {
       globals: { ...globals.nodeBuiltin },
     },
+  },
+  {
+    // The rule can't see a template, so it reports a constant only the template reads. The
+    // docs' components have several.
+    name: 'webnubs/docs-components',
+    files: ['docs/**/*.vue'],
+    rules: { 'no-useless-assignment': 'off' },
   },
   {
     name: 'webnubs/repo-commonjs-sources',

@@ -135,10 +135,9 @@ class CompositionContainerTest extends TestCase
         [$publicId, $steps, $gas] = $this->world();
         $before = self::columns($publicId);
 
-        foreach (['order' => 'ENVELOPE-027', 'colour' => 'ENVELOPE-028', 'at' => 'ENVELOPE-028'] as $key => $named) {
+        foreach (['order', 'colour', 'at'] as $key) {
             $answer = self::answer($this->edit($publicId, $steps, [['slotId' => 'a', 'childWidgetId' => $gas, 'label' => 'A', $key => 1]])->assertOk());
             $this->assertSame('ENVELOPE-028', $answer->rule);
-            $this->assertStringContainsString($named, $answer->message);
             $this->assertStringContainsString("\"{$key}\"", $answer->message);
         }
 

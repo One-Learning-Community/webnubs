@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Authoring\WidgetName;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\AuthorsContent;
 use Tests\TestCase;
+use WebNubs\Laravel\Authoring\WidgetName;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 

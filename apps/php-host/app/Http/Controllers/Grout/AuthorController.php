@@ -2,11 +2,7 @@
 
 namespace App\Http\Controllers\Grout;
 
-use App\Grout\Authoring\ContentCheckFailed;
 use App\Grout\Authoring\ContentComposer;
-use App\Grout\Authoring\EditorModuleReference;
-use App\Grout\Authoring\PublishUnavailable;
-use App\Grout\Authoring\WidgetName;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Http\Controllers\Controller;
@@ -19,26 +15,22 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use InvalidArgumentException;
 use JsonException;
 use stdClass;
-use WebNubs\Laravel\Delivery\Content\ModuleReferences;
-use WebNubs\Laravel\Delivery\Page\CspNonce;
-use WebNubs\Laravel\Delivery\Page\ModuleNotInstalled;
-use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
+use WebNubs\Laravel\Authoring\CheckUnavailable;
+use WebNubs\Laravel\Authoring\EditorData;
 use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
-use WebNubs\Laravel\Delivery\Page\ViewerInputs;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 
 /**
  * The author page: one @webnubs/editor on a whole content instance, children and grandchildren
  * included (nested containers, part 2). Every route here sits behind AuthoringEnabled (D-10).
  *
- * `show` serves the page: the render path's own import map (nonced), the studio build's one
- * module script under its digest directory, and an inert JSON data block carrying the authoring
- * copy (`{widgets, metadata?}`), the widget types an author may add, the preview's viewer inputs
- * (covering every current module, so a type added in the editor previews), and the URLs the page
- * saves, publishes and loads widget types through.
+ * `show` serves the page: the import map the preview runs on, the studio build's one module script
+ * under its digest directory, and an inert JSON data block. Most of that block is the package's
+ * EditorData: the authoring copy, the widget types an author may add, the widgets the editor loads,
+ * and the preview's viewer inputs. The rest is this host's: where the page saves, publishes and
+ * discards, and what "Choose an asset" offers.
  *
  * `save` takes the editor's whole document, `{content: {widgets, metadata?}}`, and hands it to
  * ContentComposer::save, which checks it whole and writes the draft. Every verdict about the
@@ -55,16 +47,8 @@ class AuthorController extends Controller
     /** The deepest JSON a save body may nest. */
     public const MAX_DEPTH = 64;
 
-    public function show(
-        ContentInstance $content,
-        RuntimeImportMap $importMap,
-        CspNonce $nonce,
-        ViewerInputs $inputs,
-        SubresourceIntegrity $integrity,
-        ModuleReferences $references,
-        EditorModuleReference $editorReferences,
-        ContentComposer $composer,
-    ): View|Response {
+    public function show(ContentInstance $content, EditorData $editor, SubresourceIntegrity $integrity): View|Response
+    {
         self::editable($content);
 
         /** @var RuntimeBuilds $studio */
@@ -80,15 +64,17 @@ class AuthorController extends Controller
         }
         $studioBase = config('grout.public_path').'/'.$studio->runtimeDir()."/{$build}";
 
-        $locale = app()->getLocale();
-        $widgets = self::pinned($content->authoringWidgets(), $editorReferences);
+        // The conformance probe is test equipment, never a widget an author adds or previews.
+        $probe = InstalledModule::where('path', ConformanceContentSeeder::MODULE)->pluck('name')->all();
         $metadata = $content->authoringMetadata();
+        $document = (object) [
+            'widgets' => array_map(fn (array $entry) => (object) $entry, $content->authoringWidgets()),
+            ...($metadata === null ? [] : ['metadata' => $metadata]),
+        ];
 
         return view('author.show', [
             'content' => $content,
             'hasDraft' => $content->hasDraft(),
-            'importMap' => $importMap->forPage(),
-            'nonce' => $nonce->value(),
             'studioScript' => asset("{$studioBase}/studio.js"),
             'studioStyle' => asset("{$studioBase}/studio.css"),
             // INTEGRITY-004, as the import map does: null (no attribute) if the build lacks the file.
@@ -96,18 +82,14 @@ class AuthorController extends Controller
             'studioStyleIntegrity' => $integrity->forFile($studio->fileOf($build, 'studio.css')),
             'data' => [
                 'title' => $content->title,
-                // Entries are string-keyed arrays and encode as objects; `{}` configs stay objects.
-                'content' => ['widgets' => $widgets, ...($metadata === null ? [] : ['metadata' => $metadata])],
-                'widgetTypes' => self::widgetTypes($references, $composer, $locale),
-                'locale' => $locale,
-                'preview' => self::preview($content, $widgets, $inputs),
+                // content, widgetTypes, widgets, preview, locale: what the editor is given.
+                ...$editor->for($document, id: $content->public_id, except: $probe),
                 'save' => ['url' => route('author.content.save', $content), 'csrfToken' => csrf_token()],
                 'publish' => ['url' => route('author.compose.publish', $content)],
                 // Discard goes back to the published copy; content never published has none, and
-                // discarding its draft would leave it empty with nothing on the page to add a widget.
+                // discarding its draft would throw away all there is of it.
                 'discard' => $content->widgets === [] ? null : ['url' => route('author.compose.discard', $content)],
                 'hasDraft' => $content->hasDraft(),
-                'widgetTypeUrl' => route('author.widget-type'),
                 'contentUrl' => route('content.show', $content),
                 // What "Choose an asset" offers: this host's own placeholder image, on an audio
                 // field its one demo recording, and on a video field its one demo video with the
@@ -165,7 +147,7 @@ class AuthorController extends Controller
 
         try {
             $result = $composer->save($content, $widgets, $document->metadata ?? null);
-        } catch (ContentCheckFailed|PublishUnavailable $e) {
+        } catch (CheckUnavailable $e) {
             report($e->getPrevious() ?? $e);
 
             return response()->json(['ok' => false, 'reason' => 'unavailable'], 503);
@@ -180,76 +162,6 @@ class AuthorController extends Controller
                 'message' => $result['message'],
                 'problems' => $result['problems'],
             ]);
-    }
-
-    /**
-     * The widgets an author may add, as the editor's `widgetTypes` (`{module, name, package,
-     * container}`): every installed module with a form schema except the conformance probe, by
-     * name. `module` is the module's URL, the key `loadWidget` and an entry's `module.url` share.
-     *
-     * @return list<array{module: string, name: string, package: string, container: bool}>
-     */
-    private static function widgetTypes(ModuleReferences $references, ContentComposer $composer, string $locale): array
-    {
-        $names = app(WidgetName::class);
-        $types = [];
-        foreach (InstalledModule::current()->where('path', '!=', ConformanceContentSeeder::MODULE)->whereNotNull('config_version')->get() as $row) {
-            try {
-                $url = $references->for($row)['url'];
-            } catch (InvalidArgumentException) {
-                continue;
-            }
-            $types[] = ['module' => $url, 'name' => $names->of($row, $locale), 'package' => $row->name, 'container' => $composer->slotBearing($row)];
-        }
-        usort($types, fn (array $a, array $b) => strcasecmp($a['name'], $b['name']) ?: strcmp($a['module'], $b['module']));
-
-        return $types;
-    }
-
-    /**
-     * What the preview hands the viewer: the render path's origins, manifest and host themes,
-     * covering every current module (a type added in the editor previews) and any older version
-     * an entry is pinned to. No MIGRATE-035 comparison: the editor is where an entry is migrated.
-     *
-     * @param  list<array<string, mixed>>  $widgets
-     * @return array{origins: array<string, string>, manifest: array<string, mixed>, tokens: object, contentInstanceId: string}
-     */
-    private static function preview(ContentInstance $content, array $widgets, ViewerInputs $inputs): array
-    {
-        try {
-            $resolved = $inputs->forEntries($content->public_id, $content->schema_version, $widgets, false);
-        } catch (ModuleNotInstalled) { // the editor names that entry; the rest still previews
-            $resolved = $inputs->forEntries($content->public_id, $content->schema_version, [], false);
-        }
-
-        // The conformance probe is test equipment, never a widget an author adds or previews.
-        $probe = InstalledModule::where('path', ConformanceContentSeeder::MODULE)->get()->map(fn (InstalledModule $m) => (string) $m->integrity)->all();
-
-        return [
-            'origins' => $resolved['origins'],
-            'manifest' => array_diff_key($resolved['manifest'], array_flip($probe)),
-            'tokens' => $resolved['tokens'],
-            'contentInstanceId' => $content->public_id,
-        ];
-    }
-
-    /**
-     * Entries as the editor gets them, each `module` normalised (EditorModuleReference): one
-     * still stored as a bare logical path is pinned to the version installed now, the version
-     * it is about to be edited against, and the first save stores the pin.
-     *
-     * @param  list<array<string, mixed>>  $widgets
-     * @return list<array<string, mixed>>
-     */
-    private static function pinned(array $widgets, EditorModuleReference $references): array
-    {
-        return array_map(function (array $entry) use ($references) {
-            if (array_key_exists('module', $entry)) {
-                $entry['module'] = $references->normalise($entry['module']);
-            }
-
-            return $entry;
-        }, $widgets);
     }
 
     /** Conformance content is never edited, whatever the gate says (R13). */

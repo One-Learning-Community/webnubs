@@ -114,10 +114,6 @@ php artisan serve
 Open `http://localhost:8000/lesson`. You should see the statement, with True and False beneath it.
 Choose one, press **Check answer**, and reload the page. Your answer is still there.
 
-The small line that says `mounted 1 of 1 widget(s)` is the player's own report. Leave it while you're
-setting up, because it's also where problems show. Later you can hide it with a rule in your app's
-stylesheet: `[data-grout-status][data-ok='true'] { display: none; }`.
-
 That's the whole path: a widget you approved, content your app owns, and an answer in your database,
 in the table `webnubs_learner_states`.
 

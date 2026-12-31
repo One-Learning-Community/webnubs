@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Authoring\AuthoringViewerInputs;
 use App\Models\ContentInstance;
 use App\Models\WidgetTheme;
 use Database\Seeders\DemoContentSeeder;
@@ -126,15 +125,5 @@ class WidgetThemeViewerTest extends TestCase
             (object) [self::INTEGRITY => ['values' => (object) ['--wn-accent' => '#aa0000'], 'authorTheming' => false]],
             $preview['tokens'],
         );
-    }
-
-    #[Test]
-    public function host_theme_answers_the_defaults_without_a_row_and_the_stored_values_with_one(): void
-    {
-        $viewer = app(AuthoringViewerInputs::class);
-        $this->assertSame(['values' => [], 'authorTheming' => true], $viewer->hostTheme(self::PATH));
-
-        $this->theme(['--wn-accent' => '#aa0000'], false);
-        $this->assertSame(['values' => ['--wn-accent' => '#aa0000'], 'authorTheming' => false], $viewer->hostTheme(self::PATH));
     }
 }

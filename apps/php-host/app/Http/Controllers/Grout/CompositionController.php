@@ -2,9 +2,7 @@
 
 namespace App\Http\Controllers\Grout;
 
-use App\Grout\Authoring\ContentCheckFailed;
 use App\Grout\Authoring\ContentComposer;
-use App\Grout\Authoring\PublishUnavailable;
 use App\Grout\Viewer\HostAsset;
 use App\Http\Controllers\Controller;
 use App\Models\ContentInstance;
@@ -14,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Authoring\CheckUnavailable;
 
 /**
  * The author's content list and the content-level operations around the author page's editor:
@@ -76,7 +75,7 @@ class CompositionController extends Controller
 
         try {
             $result = $composer->create($body->title, $copyOf, $module);
-        } catch (ContentCheckFailed $e) {
+        } catch (CheckUnavailable $e) {
             report($e);
 
             return response()->json(['ok' => false, 'reason' => 'unavailable'], 503);
@@ -160,7 +159,7 @@ class CompositionController extends Controller
     {
         try {
             $result = $operation();
-        } catch (ContentCheckFailed|PublishUnavailable $e) {
+        } catch (CheckUnavailable $e) {
             report($e);
 
             return response()->json(['ok' => false, 'reason' => 'unavailable'], 503);

@@ -3,7 +3,6 @@
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\Grout\AuthorController;
 use App\Http\Controllers\Grout\CompositionController;
-use App\Http\Controllers\Grout\WidgetTypeController;
 use App\Http\Controllers\Grout\OperatorController;
 use App\Http\Controllers\Grout\WidgetThemeController;
 use App\Http\Controllers\PlaceholderImageController;
@@ -51,7 +50,6 @@ Route::middleware([PlayerPolicyHeader::class.':inline', AuthoringEnabled::class]
 Route::middleware(AuthoringEnabled::class)->group(function () {
     Route::middleware('throttle:grout')->group(function () {
         Route::put('/author/content/{content}', [AuthorController::class, 'save'])->name('author.content.save');
-        Route::get('/author/widget-type', WidgetTypeController::class)->name('author.widget-type');
         Route::post('/author/content', [CompositionController::class, 'store'])->name('author.content.store');
         Route::post('/author/content/{content}/publish', [CompositionController::class, 'publish'])->name('author.compose.publish');
         Route::post('/author/content/{content}/discard', [CompositionController::class, 'discard'])->name('author.compose.discard');

@@ -2,12 +2,12 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Authoring\StructureCheck;
 use App\Models\ContentInstance;
 use Database\Seeders\NestedDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
+use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
 
 /**
  * The nested demo is well formed three containers deep, and its page renders (CONTAINER-032).
@@ -22,14 +22,9 @@ class NestedDemoTest extends TestCase
     {
         $this->seed(NestedDemoSeeder::class);
         $content = ContentInstance::where('public_id', 'nested-demo')->firstOrFail();
-        $widgets = json_decode($content->getRawOriginal('widgets'), true, 512, JSON_THROW_ON_ERROR);
-        $objects = json_decode($content->getRawOriginal('widgets'), false, 512, JSON_THROW_ON_ERROR);
+        $widgets = json_decode($content->getRawOriginal('widgets'), false, 512, JSON_THROW_ON_ERROR);
 
-        $this->assertSame([], app(StructureCheck::class)->check(array_map(
-            fn (array $entry, object $raw) => [...$entry, 'config' => $raw->config],
-            $widgets,
-            $objects,
-        )));
+        $this->assertSame([], app(EnvelopeCheck::class)->check((object) ['widgets' => $widgets])->faults);
 
         $this->get('/content/nested-demo')->assertOk();
     }

@@ -45,12 +45,11 @@ export default defineComponent({
     const confirmControl = ref(null);
     let busy = false;
 
+    // Every widget the editor can ask for came with the page (webnubs/laravel's EditorData).
     const loadWidget = async (module) => {
-      const url = new URL(data.widgetTypeUrl, location.href);
-      url.searchParams.set('module', module);
-      const response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
-      if (!response.ok) throw new Error(`the widget could not be loaded (HTTP ${response.status})`);
-      return response.json();
+      const widget = data.widgets[module];
+      if (widget === undefined) throw new Error('this widget is not installed here');
+      return widget;
     };
 
     // "Choose an asset" on this host offers one thing: its own placeholder image, at a size the

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Grout;
 
-use App\Grout\Authoring\StructureCheck;
 use App\Grout\Authoring\WidgetIds;
 use App\Models\ContentInstance;
 use Database\Seeders\ConformanceContentSeeder;
@@ -334,14 +333,13 @@ class CompositionTest extends TestCase
     {
         $publicId = $this->createContent();
 
-        foreach (['order' => 'ENVELOPE-027', 'colour' => 'ENVELOPE-028'] as $key => $named) {
+        foreach (['order', 'colour'] as $key) {
             $before = self::columns($publicId);
 
             $answer = self::answer($this->saveDocument($publicId, [[...self::mcqEntry('pick-abcd', self::validMcq()), $key => 1]])->assertOk());
 
             $this->assertSame('ENVELOPE-028', $answer->rule);
-            $this->assertStringContainsString($named, $answer->message);
-            $this->assertStringContainsString($key, $answer->message);
+            $this->assertStringContainsString("\"{$key}\"", $answer->message);
             $this->assertSame($before, self::columns($publicId));
         }
     }
@@ -365,10 +363,10 @@ class CompositionTest extends TestCase
     }
 
     #[Test]
-    public function a_structure_check_that_cannot_run_fails_closed(): void
+    public function a_check_that_cannot_run_fails_closed(): void
     {
-        $publicId = $this->createContent('Earth facts', self::ESTIMATE);
-        $this->app->instance(StructureCheck::class, $this->failingStructureCheck());
+        $publicId = $this->createContent('Pick the gas', self::MCQ);
+        $this->damageFormSchema($this->modules[self::MCQ]);
         $before = self::columns($publicId);
 
         $this->saveDocument($publicId, self::draft($publicId))
@@ -385,10 +383,44 @@ class CompositionTest extends TestCase
         $this->installProbe();
         $publicId = $this->createContent();
 
-        foreach (['widgets/grout-host-probe.js' => 'host:probe-module', 'widgets/nope.js' => 'host:module-not-installed'] as $module => $rule) {
+        foreach (['widgets/grout-host-probe.js' => 'host:probe-module', 'widgets/nope.js' => 'document:module-not-installed'] as $module => $rule) {
             $answer = self::answer($this->saveDocument($publicId, [['widgetId' => 'x-abcd', 'module' => $module, 'config' => new \stdClass, 'configVersion' => 1]])->assertOk());
             $this->assertSame($rule, $answer->rule);
         }
+    }
+
+    #[Test]
+    public function an_emptied_document_saves_and_publishes(): void
+    {
+        $this->saveDocument('photosynthesis-demo', [])->assertOk()->assertExactJson(['ok' => true]);
+        $this->op('/author/content/photosynthesis-demo/publish')->assertOk()->assertExactJson(['ok' => true]);
+        $this->assertSame('[]', self::columns('photosynthesis-demo')['widgets']);
+    }
+
+    #[Test]
+    public function a_copy_is_made_of_content_whose_settings_no_longer_pass(): void
+    {
+        self::setDraft('photosynthesis-demo', [self::mcqEntry('pick-abcd', (object) ['stem' => 42, 'options' => 'none'], 7)]);
+
+        $this->op('/author/content', ['title' => 'Copy', 'copyOf' => 'photosynthesis-demo'])->assertOk()->assertJsonPath('ok', true);
+
+        self::setDraft('photosynthesis-demo', [['colour' => 1] + self::mcqEntry('pick-abcd', self::validMcq())]);
+        $this->op('/author/content', ['title' => 'Copy', 'copyOf' => 'photosynthesis-demo'])->assertOk()->assertJsonPath('rule', 'ENVELOPE-028');
+    }
+
+    #[Test]
+    public function a_label_over_200_characters_is_refused_on_this_host(): void
+    {
+        $publicId = $this->createContent('Steps', self::CONTAINER);
+        $answer = self::answer($this->saveDocument($publicId, [[
+            'widgetId' => 'steps-abcd', 'module' => self::CONTAINER, 'configVersion' => 2,
+            'config' => (object) ['steps' => [(object) ['slot' => 'one']]],
+            'slots' => [(object) ['slotId' => 'one', 'childWidgetId' => 'q-abcd', 'label' => str_repeat('x', 201)]],
+            'aggregationPolicy' => 'mean', 'unattemptedChildPolicy' => 'count-as-zero',
+        ], self::mcqEntry('q-abcd', self::validMcq())])->assertOk());
+
+        $this->assertSame('host:label', $answer->rule);
+        $this->assertSame('/widgets/0/slots/0/label', $answer->problems[0]->pointer);
     }
 
     // Atomicity -----------------------------------------------------------------------------

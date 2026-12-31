@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Grout\Concerns\InstallsDistributions;
 use Tests\TestCase;
+use WebNubs\Laravel\Delivery\Content\ModuleReferences;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 
@@ -411,12 +412,11 @@ class DistributionInstallTest extends TestCase
         }
         $this->assertStringContainsString('/author/content/m-demo"', $body, 'the content page links its author page');
 
+        // The author page names them, for the editor to fetch.
         $page = $this->get('/author/content/m-demo')->assertOk()->getContent();
-        foreach ([$sha, $hex, $stored, 'migrations.js', '/author/files/'] as $trace) {
-            $this->assertStringNotContainsString($trace, $page, 'the page names no authoring file: the editor asks for its widget types');
-        }
-        $url = json_decode($this->getJson('/author/widget-type?module='.rawurlencode('widgets/w.js'))->assertOk()->getContent())->files->migrations;
+        $this->assertSame(1, preg_match('/<script type="application\/json" id="grout-author-data">(.*?)<\/script>/s', $page, $m));
         $module = InstalledModule::where('path', 'widgets/w.js')->sole();
+        $url = json_decode($m[1], false, 512, JSON_THROW_ON_ERROR)->widgets->{app(ModuleReferences::class)->for($module)['url']}->files->migrations;
         $this->assertSame(url("/author/files/{$module->id}/migrations/-/{$hex}"), $url);
 
         $response = $this->get($url)->assertOk();

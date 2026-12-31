@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Grout;
 
-use App\Grout\Authoring\TokenShape;
-use App\Grout\Authoring\WidgetName;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Runtime\RuntimeNotBuilt;
 use App\Http\Controllers\Controller;
@@ -14,6 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use JsonException;
 use stdClass;
+use WebNubs\Laravel\Authoring\ThemeValues;
+use WebNubs\Laravel\Authoring\WidgetName;
 use WebNubs\Laravel\Delivery\Page\CspNonce;
 use WebNubs\Laravel\Delivery\Page\RuntimeImportMap;
 use WebNubs\Laravel\Delivery\Page\SubresourceIntegrity;
@@ -29,7 +29,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
  * data block: every installed widget, by title, with its declared tokens and its theme.
  *
  * `update` is one widget's save: exactly `{path, values, authorTheming}`. The server checks shape
- * only (TokenShape), as compose publish does; whether a value suits its token's syntax is the
+ * only (the package's ThemeValues), as a content save does; whether a value suits its token's syntax is the
  * page's check and, finally, the viewer's, which ignores one that does not. A name the installed
  * version does not declare is kept: a later version may declare it.
  *
@@ -103,7 +103,7 @@ class WidgetThemeController extends Controller
             || ! self::hasExactly($body)
             || ! is_string($body->path)
             || ! $body->values instanceof stdClass
-            || ! TokenShape::valid($body->values)
+            || ! ThemeValues::valid($body->values)
             || ! is_bool($body->authorTheming)) {
             return response()->json(['ok' => false, 'reason' => 'malformed'], 422);
         }

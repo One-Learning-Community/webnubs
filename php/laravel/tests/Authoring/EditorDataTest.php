@@ -74,6 +74,17 @@ final class EditorDataTest extends PackageTestCase
     }
 
     #[Test]
+    public function a_widget_whose_form_schema_is_not_on_record_is_not_offered(): void
+    {
+        $this->question->files()->delete();
+
+        $data = $this->data(null);
+
+        $this->assertSame(['@acme/steps'], array_column($data->widgetTypes, 'package'));
+        $this->assertCount(1, get_object_vars($data->widgets));
+    }
+
+    #[Test]
     public function types_are_listed_by_name_whatever_its_case(): void
     {
         $this->steps->forceFill(['title' => 'a stepper'])->save();

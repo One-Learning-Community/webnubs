@@ -75,7 +75,15 @@ export default defineComponent({
       return widget.authorTheming ? `Theme: ${values}` : `Theme: ${values}; authors may not theme it`;
     }
 
-    return { widgets, save, summaryOf };
+    // Two installed widgets can carry one name (a widget and a fork of it), and then the name alone
+    // does not tell their sections apart. The path does.
+    const titles = widgets.map((widget) => widget.title);
+    function labelOf(widget) {
+      const heading = `grout-widget-${widget.index}`;
+      return titles.indexOf(widget.title) === titles.lastIndexOf(widget.title) ? heading : `${heading} grout-widget-path-${widget.index}`;
+    }
+
+    return { widgets, save, summaryOf, labelOf };
   },
 });
 </script>
@@ -87,10 +95,10 @@ export default defineComponent({
       :key="widget.path"
       class="grout-widgets__widget"
       :data-widget-path="widget.path"
-      :aria-labelledby="`grout-widget-${widget.index}`"
+      :aria-labelledby="labelOf(widget)"
     >
       <h2 :id="`grout-widget-${widget.index}`">{{ widget.title }}</h2>
-      <p class="grout-widgets__path"><code>{{ widget.path }}</code></p>
+      <p :id="`grout-widget-path-${widget.index}`" class="grout-widgets__path"><code>{{ widget.path }}</code></p>
       <p v-if="widget.declarations.length === 0">Nothing to theme: this widget declares no tokens.</p>
       <details v-else class="grout-widgets__fold">
         <summary>{{ summaryOf(widget) }}</summary>

@@ -16,7 +16,7 @@ use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
 /**
  * The author page's one save (nested containers, part 2): `PUT /author/content/{content}` with
  * the editor's whole document, `{content: {widgets, metadata?}}`, checked whole and written to
- * the draft; and `GET /author/widget-type?module=`, the editor's `loadWidget` on this host.
+ * the draft; and the page's `widgets`, which the editor's `loadWidget` reads on this host.
  */
 class AuthorSaveTest extends TestCase
 {
@@ -184,6 +184,21 @@ class AuthorSaveTest extends TestCase
         $this->get('/content/photosynthesis-demo')->assertOk();
     }
 
+    #[Test]
+    public function what_an_author_reads_carries_no_requirement_number(): void
+    {
+        $broken = self::nested();
+        unset($broken[0]['aggregationPolicy']);
+        $settings = [self::mcq('mcq-a')];
+        $settings[0]['config'] = clone $settings[0]['config'];
+        $settings[0]['config']->stem = 42;
+
+        foreach ([$broken, $settings] as $widgets) {
+            $answer = self::answer($this->save($widgets)->assertOk());
+            $this->assertDoesNotMatchRegularExpression('/[A-Z]+-\d{3}/', $answer->message);
+        }
+    }
+
     // Not a save --------------------------------------------------------------------------------
 
     #[Test]
@@ -237,6 +252,7 @@ class AuthorSaveTest extends TestCase
             ['POST', '/author/content/photosynthesis-demo/remove'],
             ['PUT', '/author/content/photosynthesis-demo/container'],
             ['GET', '/author/content/unit-review/containers/unit-review-steps'],
+            ['GET', '/author/widget-type?module=widgets/webnubs-widget-mcq.js'],
         ] as [$method, $uri]) {
             $this->call($method, $uri, [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], '{}')
                 ->assertNotFound();
@@ -254,7 +270,7 @@ class AuthorSaveTest extends TestCase
             ->where('role', $role->value)->where('locale', $locale)->sole();
 
         foreach ([self::MCQ, $reference['url']] as $key) {
-            $type = self::answer($this->getJson('/author/widget-type?module='.rawurlencode($key))->assertOk());
+            $type = $this->widgetOnPage($key);
 
             $this->assertEquals((object) [
                 'path' => self::MCQ,
@@ -282,7 +298,7 @@ class AuthorSaveTest extends TestCase
         $bytes = 'export const customFields = {};';
         $file = $this->storeFile($mcq, FileRole::AuthoringModule, '', $bytes);
 
-        $type = self::answer($this->getJson('/author/widget-type?module='.rawurlencode(self::MCQ))->assertOk());
+        $type = $this->widgetOnPage(self::MCQ);
 
         $this->assertSame(['acme-swatch-field'], $type->module->customFieldTags);
         $this->assertSame(url("/author/files/{$mcq->id}/authoring-module/-/".substr($file->stored_path, 0, 16)), $type->files->authoring);
@@ -292,20 +308,18 @@ class AuthorSaveTest extends TestCase
     }
 
     #[Test]
-    public function a_widget_type_that_is_not_installed_or_offers_no_editor_is_not_found(): void
+    public function a_widget_that_is_not_installed_or_offers_no_editor_is_not_on_the_page(): void
     {
-        $this->getJson('/author/widget-type?module='.rawurlencode('widgets/nothing.js'))->assertNotFound();
-        $this->getJson('/author/widget-type?module='.rawurlencode('widgets/webnubs-estimate.js'))->assertNotFound();
-        $this->getJson('/author/widget-type')->assertNotFound();
+        $this->assertNull($this->widgetOnPage('widgets/nothing.js'));
+        $this->assertNull($this->widgetOnPage('widgets/webnubs-estimate.js'));
     }
 
     #[Test]
-    public function with_authoring_off_the_save_and_the_widget_types_are_not_found(): void
+    public function with_authoring_off_the_save_is_not_found(): void
     {
         config(['grout.authoring.enabled' => false]);
 
         $this->save(self::nested())->assertNotFound();
-        $this->getJson('/author/widget-type?module='.rawurlencode(self::MCQ))->assertNotFound();
     }
 
     #[Test]

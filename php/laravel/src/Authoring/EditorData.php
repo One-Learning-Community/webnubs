@@ -89,7 +89,7 @@ final class EditorData
         $offered = [];
         foreach (InstalledModule::current()->whereNotNull('config_version')->whereNotIn('name', $except)->get() as $module) {
             $reference = $this->reference($module);
-            if ($reference === null) {
+            if ($reference === null || $this->files->file($module, FileRole::FormSchema) === null) {
                 continue;
             }
             $offered[$reference['url']] = $module;

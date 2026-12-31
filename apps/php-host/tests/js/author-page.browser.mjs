@@ -414,7 +414,9 @@ describe('the author page', () => {
     const t = await open();
     try {
       const author = await t.page.goto(`${base}${AUTHOR_PATH}`);
-      const content = await (await fetch(`${base}${CONTENT_PATH}`)).headers.get('content-security-policy');
+      const learner = await fetch(`${base}${CONTENT_PATH}`);
+      await learner.text(); // an unread body trips an assertion inside Node's own fetch when the socket closes
+      const content = learner.headers.get('content-security-policy');
       const csp = author.headers()['content-security-policy'];
       const blank = (value) => value.replace(/'nonce-[^']+'/g, "'nonce-X'");
 

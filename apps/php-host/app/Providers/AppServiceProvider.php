@@ -2,9 +2,7 @@
 
 namespace App\Providers;
 
-use App\Grout\Authoring\AuthoringFiles;
 use App\Grout\Authoring\MigrationRunner;
-use App\Grout\Authoring\WidgetName;
 use App\Grout\ContentInstanceResolver;
 use App\Grout\Runtime\RuntimeBuilds;
 use App\Grout\Support\NodeBinary;
@@ -20,7 +18,6 @@ use WebNubs\Laravel\Delivery\Learner\LearnerResolver;
 use WebNubs\Laravel\Delivery\Learner\SessionLearnerResolver;
 use WebNubs\Laravel\Delivery\Page\CspNonce;
 use WebNubs\Laravel\Delivery\Page\HostThemes;
-use WebNubs\Laravel\Registry\AuthoringFiles as RegistryAuthoringFiles;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -38,15 +35,9 @@ class AppServiceProvider extends ServiceProvider
             config('grout.studio_staging'),
         ));
 
-        // The author page's reading of authoring files: the registry's, plus the route's URL.
-        $this->app->bind(AuthoringFiles::class, fn ($app) => new AuthoringFiles($app->make(RegistryAuthoringFiles::class)));
-
-        // FORM-043: the name a widget is shown by, memoised for one request.
-        $this->app->scoped(WidgetName::class, fn ($app) => new WidgetName($app->make(AuthoringFiles::class)));
-
         // The server-side migration runner is the one place this host still runs node. Which node
         // that is: GROUT_NODE, else the one a build command recorded, else PATH. The install gate,
-        // the save check and the structure check are webnubs/laravel's, resolved by the container.
+        // and the save check are webnubs/laravel's, resolved by the container.
         $this->app->bind(NodeBinary::class, fn () => new NodeBinary(
             (string) config('grout.node_record'),
             config('grout.node'),

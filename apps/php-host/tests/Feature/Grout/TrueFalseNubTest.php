@@ -85,7 +85,7 @@ class TrueFalseNubTest extends TestCase
 
         // 3. The author page opens, and its widget type serves the nub's own schema and catalog bytes.
         $this->get("/author/content/{$publicId}")->assertOk();
-        $data = $this->widgetType(self::NUB);
+        $data = $this->widgetOnPage(self::NUB);
         $this->assertSame([self::NUB, 2, []], [$data->module->path, $data->module->configVersion, $data->module->customFieldTags]);
         $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/form-schema.json"), $this->get($data->files->formSchema)->assertOk()->getContent());
         $this->assertSame(file_get_contents("{$workspace}/widgets/true-false/authoring/en.json"), $this->get($data->files->catalog)->assertOk()->getContent());

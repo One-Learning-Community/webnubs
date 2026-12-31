@@ -5,9 +5,10 @@ is a custom element, and a piece of content is plain JSON that says which widget
 with what settings. This package gives a PHP host the checks it runs on that material, with the
 same verdicts the browser reaches, and with no Node anywhere on the server.
 
-The package has three parts: **validation**, which checks settings, content and form schemas;
-**the widget registry**, which verifies, installs and records widgets; and **learner delivery**,
-which shows installed widgets to learners and keeps their state, events and incidents.
+The package has four parts: **validation**, which checks settings, content and form schemas;
+**the widget registry**, which verifies, installs and records widgets; **learner delivery**,
+which shows installed widgets to learners and keeps their state, events and incidents; and
+**authoring**, which gives your own editor page what it needs and checks what it saves.
 
 ## Install
 
@@ -535,6 +536,8 @@ The keys sit under `webnubs.delivery`. The package merges your values over these
 | `runtime_dir` | `runtime` | The folder for runtime builds, at `<module_prefix>/runtime/<build>/`. |
 | `player_dir` | `player` | The folder for player builds, at `<module_prefix>/player/<build>/`. |
 | `isolation` | `inline` | `inline` runs the viewer in the page. `frame` runs each piece of content in a sandboxed iframe. |
+| `frame_sources` | `[]` | Origins a widget may frame on an inline page, such as the video widget's `https://www.youtube-nocookie.com`. |
+| `asset_sources` | `[]` | Origins, besides your own, that content's images, recordings, videos and caption files may load from. See "Images, recordings and videos". |
 | `token_ttl` | `7200` | Seconds a bearer token is valid. |
 | `token_refresh_grace` | `86400` | Seconds after expiry that an old token can still prove its learner to a refresh. |
 | `capacity_bytes` | `65536` | The most one attempt's state may take. It must be at least 4096, or construction throws. |
@@ -699,7 +702,8 @@ if you list one twice, or list an id your `ContentResolver` doesn't know.
 
 A placement can fail without taking the page down. If content names a module that isn't installed,
 or names a `configVersion` the module's form schema isn't at, that placement shows the reason in its
-own status line and the rest still mount. If the runtime or the player isn't installed, the page
+own status line and the rest still mount. The line is hidden once everything in the placement has
+mounted. If the runtime or the player isn't installed, the page
 throws `RuntimeNotInstalled` or `PlayerNotInstalled`. A page that only views or edits content needs the
 runtime alone: `RuntimeImportMap::forPage()` maps the runtime, and adds the player's entries only when a
 player is installed.
@@ -752,7 +756,8 @@ Give those the `inline` parameter, `PlayerPolicyHeader::class.':inline'`, and th
 policy even when `isolation` is `frame`.
 
 When the assets come from another origin, that origin is added to `script-src` and `connect-src`
-(and to the style and image sources in frame mode).
+(and to the style and image sources in frame mode). The origins in `asset_sources` are added to `img-src`
+and `media-src`, on an inline page and in the frame document.
 
 ### Frame mode
 
@@ -804,6 +809,232 @@ Schedule::call(fn () => app(AccessTokens::class)->prune())->daily();
 
 A state write that did not commit is never answered `ok`. If the store fails, the package records
 a `transport` incident and rethrows.
+
+## Adding the editor
+
+`@webnubs/editor` is a Vue component that edits a whole piece of content. This package gives your page
+what the component needs and checks what it sends back. The table, the page, the save route and who
+may use them are yours. It needs `@webnubs/editor` 0.6 or later, and the runtime installed (see
+"Installing the runtime and the player").
+
+The example keeps lessons in a table and lets a signed-in author edit them.
+
+### 1. Turn on the authoring route
+
+The editor fetches each widget's settings form from your app. In `config/webnubs.php`:
+
+```php
+'authoring' => [
+    'routes' => true,
+    'middleware' => ['web', 'auth'], // who may read them; the package adds nothing of its own
+],
+```
+
+### 2. Store the content as text
+
+```php
+Schema::create('lessons', function (Blueprint $table) {
+    $table->id();
+    $table->string('title');
+    $table->longText('content')->nullable();
+    $table->timestamps();
+});
+```
+
+Don't give `content` an `array` or `json` cast. The content is already JSON text, and a cast would
+encode it a second time.
+
+### 3. The page and the save
+
+```php
+use App\Models\Lesson;
+use Illuminate\Http\Request;
+use WebNubs\Laravel\Authoring\DocumentCheck;
+use WebNubs\Laravel\Authoring\EditorData;
+use WebNubs\Laravel\Delivery\Http\Middleware\PlayerPolicyHeader;
+
+Route::middleware('auth')->group(function () {
+    Route::get('/lessons/{lesson}/edit', fn (Lesson $lesson, EditorData $editor) => view('lessons.edit', [
+        'data' => [
+            ...$editor->for($lesson->content, id: "lesson-{$lesson->id}"),
+            'saveUrl' => route('lessons.update', $lesson),
+            'csrfToken' => csrf_token(),
+        ],
+    ]))->middleware(PlayerPolicyHeader::class.':inline');
+
+    Route::put('/lessons/{lesson}', function (Lesson $lesson, Request $request, DocumentCheck $check) {
+        $verdict = $check->check($request->getContent());
+
+        if ($verdict->ok()) {
+            $lesson->forceFill(['content' => $verdict->json()])->save();
+        }
+
+        return response()->json($verdict);
+    })->name('lessons.update');
+});
+```
+
+Pass the check `$request->getContent()`, never `$request->input()`. Laravel's own decoding turns an
+empty object into an empty list, which damages settings.
+
+`resources/views/lessons/edit.blade.php`. The head component writes the import map the preview runs
+on, so it goes before `@vite`:
+
+```blade
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <title>Edit</title>
+    <x-webnubs::editor-head />
+    @vite('resources/js/lesson-editor.js')
+</head>
+<body>
+    <div id="editor"></div>
+    <script type="application/json" id="lesson-data">@json($data)</script>
+</body>
+</html>
+```
+
+### 4. The component
+
+```bash
+npm install vue @webnubs/editor
+npm install --save-dev @vitejs/plugin-vue
+```
+
+In `vite.config.js`, add `vue()` from `@vitejs/plugin-vue` to `plugins`, and
+`resources/js/lesson-editor.js` to the Laravel plugin's `input` list.
+
+`resources/js/lesson-editor.js`:
+
+```js
+import { createApp } from 'vue';
+import LessonEditor from './LessonEditor.vue';
+
+const data = JSON.parse(document.getElementById('lesson-data').textContent);
+createApp(LessonEditor, { data }).mount('#editor');
+```
+
+`resources/js/LessonEditor.vue`:
+
+```vue
+<script setup>
+import { ref } from 'vue';
+import WebNubsEditor from '@webnubs/editor';
+import '@webnubs/editor/style.css';
+
+const { data } = defineProps({ data: { type: Object, required: true } });
+const editor = ref(null);
+const problems = ref(null);
+const saved = ref(false);
+
+async function loadWidget(module) {
+  if (!data.widgets[module]) throw new Error('this widget is not installed');
+  return data.widgets[module];
+}
+
+async function save() {
+  saved.value = false;
+  const checked = await editor.value.check();
+  if (!checked.ok) return; // the editor is already showing why
+
+  let answer;
+  try {
+    const response = await fetch(data.saveUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': data.csrfToken },
+      body: JSON.stringify(checked.content),
+    });
+    answer = response.ok ? await response.json() : { ok: false, message: `Not saved: the server answered ${response.status}.` };
+  } catch {
+    answer = { ok: false, message: 'Not saved: the server could not be reached.' };
+  }
+
+  problems.value = answer.ok ? null : answer;
+  saved.value = answer.ok;
+  if (answer.ok) editor.value.announce('Saved.');
+}
+</script>
+
+<template>
+  <WebNubsEditor
+    ref="editor"
+    :content="data.content"
+    :widget-types="data.widgetTypes"
+    :load-widget="loadWidget"
+    :locale="data.locale"
+    :preview="data.preview"
+    :problems="problems"
+  >
+    <template #actions>
+      <button type="button" class="wn-button" @click="save">Save</button>
+      <span v-if="saved">Saved.</span>
+    </template>
+  </WebNubsEditor>
+</template>
+```
+
+Then run `npm run build`. Use the build for this page, not `npm run dev`: the page's security policy
+allows scripts from your own app, and Vite's dev server is another address.
+
+A lesson whose `content` is null opens on a list of your installed widgets to start with.
+
+### 5. Show it to learners
+
+`PublishedContent::fromDocument()` turns the saved text into what the learner page takes, so your
+`ContentResolver` is a lookup:
+
+```php
+public function find(string $contentId): ?PublishedContent
+{
+    $lesson = Lesson::whereNotNull('content')->find(Str::after($contentId, 'lesson-'));
+
+    return $lesson === null ? null : PublishedContent::fromDocument($contentId, $lesson->content, $lesson->title);
+}
+```
+
+### What `EditorData` gives you
+
+`for($document, id:, locale:, except:)` takes the stored text, or the same decoded with objects kept as
+objects, or null for new content.
+
+| Key | What it is |
+| --- | --- |
+| `content` | The document, as stored. |
+| `widgetTypes` | The widgets an author may add: every current one with a form schema, by name. |
+| `widgets` | What `loadWidget` answers, by module address, for each of those and for every version the content uses. |
+| `preview` | What the preview needs, built by the learner page's own code. |
+| `locale` | The language of the forms: your app's, or the one you pass. |
+
+`except` is a list of package names to keep authors from adding. Content that already uses one still
+opens. A widget is found by the hash of its code, so content saved at one address opens at another.
+
+### What `DocumentCheck` decides
+
+It checks the whole document: its shape, that each widget is installed, that widgets inside other
+widgets fit together, and each widget's settings against its form schema. `json_encode($verdict)` is the
+answer the editor's `problems` takes.
+
+| Call | True when |
+| --- | --- |
+| `ok()` | Nothing is wrong and nothing is missing. |
+| `savable()` | Nothing is wrong, but required fields may still be empty. |
+
+The editor's own `check()` already refuses an empty required field, so most apps need only `ok()`. If you
+keep drafts and save without calling `check()`, save when `savable()` and publish when `ok()`.
+
+`problems` and `unfinished` list what it found. Each entry has a `rule`, a `pointer` into the document, a
+`message` for the author and a `widgetId`. If a widget's installed form schema is missing or changed, the
+check throws `CheckUnavailable` and decides nothing. How large a document may be is yours to limit.
+
+### Images, recordings and videos
+
+- Every address has to start with `https://`, even while you test on your own machine.
+- Sites other than your own have to be listed in `webnubs.delivery.asset_sources`. A file on a site that
+  isn't listed can be saved, but the page won't show it.
+- Each file needs an attribution record, which the editor writes when an author picks it through your
+  `pickAsset`. An address typed by hand has none, and is refused. See the editor's README.
 
 ## How you know it agrees with the browser
 

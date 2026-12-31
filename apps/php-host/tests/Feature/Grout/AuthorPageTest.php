@@ -46,7 +46,7 @@ class AuthorPageTest extends TestCase
     #[Test]
     public function with_authoring_off_every_author_route_is_not_found_and_no_page_links_one(): void
     {
-        $fileUrl = $this->widgetTypeOf(self::MCQ)->files->formSchema;
+        $fileUrl = $this->widgetOnPage(self::MCQ)->files->formSchema;
         $before = self::rawWidgets('photosynthesis-demo');
 
         config(['grout.authoring.enabled' => false]);
@@ -173,7 +173,7 @@ class AuthorPageTest extends TestCase
     {
         $data = $this->authorData($this->get('/author/content/unit-review')->assertOk()->getContent());
 
-        $this->assertSame(['title', 'content', 'widgetTypes', 'locale', 'preview', 'save', 'publish', 'discard', 'hasDraft', 'widgetTypeUrl', 'contentUrl', 'placeholder'], array_keys(get_object_vars($data)));
+        $this->assertSame(['title', 'content', 'widgetTypes', 'widgets', 'preview', 'locale', 'save', 'publish', 'discard', 'hasDraft', 'contentUrl', 'placeholder'], array_keys(get_object_vars($data)));
         $this->assertSame('Unit review', $data->title);
         $this->assertSame(['widgets'], array_keys(get_object_vars($data->content)));
         // The stored entries, each module stored as a bare path pinned to the installed version's {url, integrity}.
@@ -192,7 +192,9 @@ class AuthorPageTest extends TestCase
         $this->assertEquals((object) ['url' => url('/author/content/unit-review/publish')], $data->publish);
         $this->assertEquals((object) ['url' => url('/author/content/unit-review/discard')], $data->discard);
         $this->assertFalse($data->hasDraft);
-        $this->assertSame(url('/author/widget-type'), $data->widgetTypeUrl);
+        foreach ($data->widgetTypes as $type) {
+            $this->assertObjectHasProperty($type->module, $data->widgets);
+        }
         $this->assertSame(url('/content/unit-review'), $data->contentUrl);
     }
 
@@ -207,7 +209,8 @@ class AuthorPageTest extends TestCase
             $this->assertSame(['module', 'name', 'package', 'container'], array_keys(get_object_vars($type)));
             $byPackage[$type->package] = $type;
         }
-        // The two attached distributions; the rest are fixtures recorded at configVersion 1 without files, still offered.
+        // The two attached distributions; the rest are fixtures recorded without files, which have nothing to edit.
+        $this->assertCount(2, $byPackage);
         $this->assertArrayNotHasKey('test-webnubs-estimate', $byPackage, 'no form schema, no editor (FORM-001)');
         $this->assertSame($references->for($this->modules[self::MCQ])['url'], $byPackage['test-webnubs-widget-mcq']->module);
         $this->assertSame('Multiple choice', $byPackage['test-webnubs-widget-mcq']->name);
@@ -346,7 +349,13 @@ class AuthorPageTest extends TestCase
             'title' => $mcq->title, 'config_version' => 1,
         ]);
 
-        $type = $this->widgetTypeOf($reference['url']);
+        $content = ContentInstance::where('public_id', 'photosynthesis-demo')->sole();
+        $widgets = $content->widgets;
+        $widgets[0]['module'] = (object) $reference;
+        $content->widgets = $widgets;
+        $content->save();
+
+        $type = $this->widgetOnPage($reference['url']);
 
         $this->assertSame($reference['integrity'], $type->module->reference->integrity);
         $this->assertStringContainsString("/author/files/{$mcq->id}/", $type->files->formSchema, 'the old version\'s own form schema, not the newer one\'s');
@@ -355,13 +364,13 @@ class AuthorPageTest extends TestCase
     #[Test]
     public function a_widget_type_carries_its_tokens_and_the_hosts_theme(): void
     {
-        $this->assertNull($this->widgetTypeOf(self::MCQ)->tokens, 'no declared tokens, no Theme section');
+        $this->assertNull($this->widgetOnPage(self::MCQ)->tokens, 'no declared tokens, no Theme section');
 
         $declared = [['name' => '--wn-accent', 'syntax' => '<color>', 'default' => '#154a9e', 'description' => 'Accent.']];
         InstalledModule::where('path', self::MCQ)->update(['tokens' => json_encode($declared)]);
         WidgetTheme::create(['path' => self::MCQ, 'values' => ['--wn-accent' => '#aa0000'], 'author_theming' => false]);
 
-        $tokens = $this->widgetTypeOf(self::MCQ)->tokens;
+        $tokens = $this->widgetOnPage(self::MCQ)->tokens;
         $this->assertSame(['declarations', 'values', 'host', 'authorTheming', 'group'], array_keys(get_object_vars($tokens)));
         $this->assertSame('--wn-accent', $tokens->declarations[0]->name);
         $this->assertEquals(new \stdClass, $tokens->values);
@@ -375,7 +384,7 @@ class AuthorPageTest extends TestCase
     #[Test]
     public function the_form_schema_and_catalog_are_served_as_installed_with_the_roles_headers(): void
     {
-        $data = $this->widgetTypeOf(self::MCQ);
+        $data = $this->widgetOnPage(self::MCQ);
         $workspace = config('grout.workspace');
 
         foreach ([
@@ -417,7 +426,7 @@ class AuthorPageTest extends TestCase
     #[Test]
     public function tampered_bytes_are_never_served(): void
     {
-        $url = $this->widgetTypeOf(self::MCQ)->files->formSchema;
+        $url = $this->widgetOnPage(self::MCQ)->files->formSchema;
         $row = InstalledModuleFile::where('installed_module_id', $this->modules['widgets/webnubs-widget-mcq.js']->id)->where('role', 'form-schema')->sole();
         file_put_contents(config('filesystems.disks.grout_authoring.root').'/'.$row->stored_path, '{"tampered":true}');
 
@@ -427,10 +436,5 @@ class AuthorPageTest extends TestCase
         $this->assertStringContainsString('does not match its install record', $response->getContent());
         $this->assertStringNotContainsString('tampered', $response->getContent());
         $this->assertStringNotContainsString(config('filesystems.disks.grout_authoring.root'), $response->getContent());
-    }
-
-    private function widgetTypeOf(string $module): object
-    {
-        return json_decode((string) $this->getJson('/author/widget-type?module='.rawurlencode($module))->assertOk()->getContent(), false, 512, JSON_THROW_ON_ERROR);
     }
 }

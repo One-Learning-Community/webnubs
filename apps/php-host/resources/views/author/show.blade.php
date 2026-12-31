@@ -10,7 +10,7 @@
   authored `</script>` inside a config cannot close the element early.
 --}}
 @push('head')
-<script type="importmap" nonce="{{ $nonce }}">@json($importMap)</script>
+<x-webnubs::editor-head />
 <link rel="stylesheet" href="{{ $studioStyle }}"@if ($studioStyleIntegrity !== null) integrity="{{ $studioStyleIntegrity }}"@endif>
 @endpush
 

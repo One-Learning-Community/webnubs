@@ -7,6 +7,7 @@ use App\Models\ContentInstance;
 use Database\Seeders\DemoContentSeeder;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
+use WebNubs\Laravel\Delivery\Content\ModuleReferences;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Registry\Models\InstalledModuleFile;
@@ -124,6 +125,22 @@ trait AuthorsContent
         preg_match('/<script type="application\/json" id="grout-author-data">(.*?)<\/script>/s', $html, $m);
 
         return json_decode($m[1] ?? 'null', false, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /** One widget from the author page's `widgets`, by module path or URL: what the page's loadWidget answers. Null when it is not there. */
+    protected function widgetOnPage(string $module, string $publicId = 'photosynthesis-demo'): ?object
+    {
+        $row = InstalledModule::current()->where('path', $module)->first();
+        $key = $row === null ? $module : app(ModuleReferences::class)->for($row)['url'];
+
+        return $this->authorData($this->get("/author/content/{$publicId}")->assertOk()->getContent())->widgets->{$key} ?? null;
+    }
+
+    /** Write other bytes over an installed form schema, so it no longer matches its install record. */
+    protected function damageFormSchema(InstalledModule $module): void
+    {
+        $row = $module->files()->where('role', FileRole::FormSchema)->sole();
+        file_put_contents(config('filesystems.disks.grout_authoring.root')."/{$row->stored_path}", '{"tampered":true}');
     }
 
     protected function putRaw(string $uri, string $raw, array $server = []): TestResponse

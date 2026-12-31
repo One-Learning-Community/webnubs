@@ -2,8 +2,6 @@
 
 namespace Tests\Feature\Grout\Concerns;
 
-use App\Grout\Authoring\ContentCheckFailed;
-use App\Grout\Authoring\StructureCheck;
 use App\Models\ContentInstance;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\DB;
@@ -11,13 +9,11 @@ use Illuminate\Testing\TestResponse;
 use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Installer;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
-use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
 
 /**
  * The author page's world, on top of AuthorsContent's: raw
  * requests in object mode, both envelope columns read as raw bytes, the conformance probe as an
- * installed module, element manifests stored as the installer stores them, and a stand-in for
- * the node structure check.
+ * installed module, and element manifests stored as the installer stores them.
  */
 trait ComposesContent
 {
@@ -92,12 +88,6 @@ trait ComposesContent
         return $this->saveDocument($publicId, $widgets);
     }
 
-    /** The editor's loadWidget answer for a module path or URL, decoded in object mode. */
-    protected function widgetType(string $module): object
-    {
-        return self::answer($this->getJson('/author/widget-type?module='.rawurlencode($module))->assertOk());
-    }
-
     /** Write a draft directly, as a fixture (never a request array). */
     protected static function setDraft(string $publicId, array $widgets): void
     {
@@ -134,18 +124,6 @@ trait ComposesContent
     {
         $bytes = (string) file_get_contents(config('grout.workspace')."/widgets/{$widgetDir}/dist/custom-elements.json");
         $this->storeFile($module, FileRole::ElementManifest, '', $bytes);
-    }
-
-    /** A StructureCheck that cannot run, for the fail-closed cases. */
-    protected function failingStructureCheck(): StructureCheck
-    {
-        return new readonly class(new EnvelopeCheck) extends StructureCheck
-        {
-            public function check(array $widgets, ?callable $slotFieldsFor = null): array
-            {
-                throw new ContentCheckFailed("The server's structure check could not run, so nothing was saved: a stand-in.");
-            }
-        };
     }
 
     protected function enforceCsrf(): void

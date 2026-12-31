@@ -93,5 +93,7 @@ async function start(port) {
 
   const stats = await viewer.boot();
   status.textContent = `mounted ${stats.mounted} of ${stats.widgets} widget(s)`;
-  status.dataset.ok = String(stats.mounted === stats.widgets);
+  const ok = stats.mounted === stats.widgets;
+  status.dataset.ok = String(ok);
+  status.hidden = ok;
 }

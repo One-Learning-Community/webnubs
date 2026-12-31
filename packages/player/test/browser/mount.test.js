@@ -75,6 +75,7 @@ describe('mountPlacements', () => {
       const status = placement.querySelector('[data-grout-status]');
       expect(status.textContent).toBe('mounted 1 of 1 widget(s)');
       expect(status.dataset.ok).toBe('true');
+      expect(status.hidden).toBe(true);
     }
     expect(deps.createAdapter).toHaveBeenCalledTimes(2);
     expect(deps.adapters.map((adapter) => adapter.options.token)).toEqual(['token-one', 'token-two']);
@@ -91,6 +92,18 @@ describe('mountPlacements', () => {
     expect(a.querySelector('[data-grout-status]').textContent).toBe('boot failed: nope');
     expect(a.querySelector('[data-grout-status]').dataset.ok).toBe('false');
     expect(b.querySelector('[data-grout-status]').textContent).toBe('mounted 1 of 1 widget(s)');
+  });
+
+  it('shows the line when a widget did not mount, and hides it when all did', async () => {
+    const [a, b] = page([inlineBlock('one', 't1'), inlineBlock('two', 't2')]);
+    const deps = fakes({ boots: [async () => ({ mounted: 1, widgets: 2 })] });
+    b.querySelector('[data-grout-status]').hidden = true;
+    a.querySelector('[data-grout-status]').hidden = true;
+    await mountPlacements({ document, region: createSharedLiveRegion(document), ...deps });
+
+    expect(a.querySelector('[data-grout-status]').textContent).toBe('mounted 1 of 2 widget(s)');
+    expect(a.querySelector('[data-grout-status]').hidden).toBe(false);
+    expect(b.querySelector('[data-grout-status]').hidden).toBe(true);
   });
 
   it('leaves a placement the server refused alone, and mounts its neighbour', async () => {
@@ -192,6 +205,7 @@ describe('mountPlacements', () => {
 
     expect(results[0].ok).toBe(true);
     expect(a.querySelector('[data-grout-status]').textContent).toBe('framed');
+    expect(a.querySelector('[data-grout-status]').hidden).toBe(true);
     const call = mountFrame.mock.calls[0][0];
     expect(call).toMatchObject({ frameUrl: 'https://h.test/frame/x', token: 'tok', contentInstanceId: 'x', endpoints: { stateUrl: '/s', eventsUrl: '/e', incidentsUrl: '/i', hostRecordUrl: '/r', resultUrl: '/o' } });
     expect(call.container).toBe(a.querySelector('[data-grout-viewer]'));

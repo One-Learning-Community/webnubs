@@ -180,7 +180,7 @@ describe('the Widgets page', () => {
 
       // And the learner's widget is themed with it.
       await t.page.goto(`${base}${CONTENT_PATH}`);
-      await t.page.locator('[data-grout-status]').filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
+      await t.page.locator('[data-grout-status]').filter({ hasText: /^mounted / }).waitFor({ state: 'attached', timeout: 15000 });
       // The viewer mounts in its own shadow root, and registers the module under a tag of its
       // own; the widget is the custom element under it whose name names the module.
       const value = await t.page.evaluate(() => {

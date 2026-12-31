@@ -83,7 +83,8 @@ A page holds one import map and one boot script, then a placement for each piece
 ```
 
 `boot.js` mounts every `[data-grout-placement]`. A placement that fails says so in its own status
-line, and the others still mount. A host can write a refusal the same way: a placement marked
+line, and the others still mount. The line is hidden (the `hidden` attribute) once everything in the
+placement has mounted, and shown while loading and whenever something failed. A host can write a refusal the same way: a placement marked
 `data-grout-refused` with only a `[data-grout-status]` line and no data block. The player skips a
 placement that has that attribute or no `[data-grout-data]`, and leaves its status text and
 `data-ok` exactly as written. It logs nothing for it. An unknown `dataFormat` is refused, never guessed

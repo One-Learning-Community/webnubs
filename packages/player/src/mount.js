@@ -63,6 +63,8 @@ function report(placement, text, ok) {
   if (status === null) return;
   status.textContent = text;
   status.dataset.ok = String(ok);
+  // Nothing to tell a learner once everything has mounted. The text stays for tests and support.
+  status.hidden = ok;
 }
 
 /**

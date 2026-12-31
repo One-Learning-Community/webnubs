@@ -211,7 +211,7 @@ async function publish(page) {
 async function renderedContent(t) {
   await t.page.goto(`${base}${CONTENT_PATH}`);
   const status = t.page.locator('[data-grout-status]');
-  await status.filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
+  await status.filter({ hasText: /^mounted / }).waitFor({ state: 'attached', timeout: 15000 });
   return { status: await status.textContent() };
 }
 
@@ -492,7 +492,7 @@ describe('the author page', () => {
       assert.deepEqual(refused.outside, [], 'violations the author page adds (refusal)');
 
       await t.page.goto(`${base}${CONTENT_PATH}`);
-      await t.page.locator('[data-grout-status]').filter({ hasText: /^mounted / }).waitFor({ timeout: 15000 });
+      await t.page.locator('[data-grout-status]').filter({ hasText: /^mounted / }).waitFor({ state: 'attached', timeout: 15000 });
       // Whatever axe finds inside the preview is exactly what it finds for the same widget on
       // the content page: the preview is the render path's viewer, so they are one judgement.
       const rendered = await violationsInside(t.page, '[data-grout-viewer]');

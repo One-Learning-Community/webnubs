@@ -1,7 +1,7 @@
 # Ordering
 
 Use it for steps in a process, events in time, or anything else with one right order. Learners move
-the items by dragging, with buttons, or from the keyboard.
+the items with buttons or from the keyboard.
 
 <WidgetExample module="ordering" />
 

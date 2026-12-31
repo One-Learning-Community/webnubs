@@ -101,8 +101,9 @@ map changes (even whitespace), `test/page.test.js` fails and prints the policy t
 
 ## Deploying
 
-`.github/workflows/gallery.yml` builds the gallery, runs the end-to-end suite, and publishes
-`dist/` to GitHub Pages. It runs only when started by hand (Actions → Gallery → Run workflow).
+`.github/workflows/site.yml` builds the gallery and the docs, runs both end-to-end suites, and
+publishes them together to GitHub Pages: the docs at `/webnubs/`, the gallery at
+`/webnubs/gallery/`. It runs only when started by hand (Actions → Site → Run workflow).
 Before the first run, enable Pages in the repository settings with the source "GitHub Actions".
 
 ## Theming: what doesn't reach yet

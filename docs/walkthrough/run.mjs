@@ -229,7 +229,11 @@ async function checkLesson(app) {
       await page.goto(LESSON);
       await page.getByRole('radio', { name: 'True' }).check({ timeout: 10_000 });
       const saved = page.waitForResponse(
-        (response) => response.request().method() === 'PUT' && response.url().includes('/state/'),
+        // Choosing an option saves too. This is the save of the checked answer.
+        (response) =>
+          response.request().method() === 'PUT' &&
+          response.url().includes('/state/') &&
+          (response.request().postData() ?? '').includes('"checked":true'),
         { timeout: 10_000 },
       );
       await page.getByRole('button', { name: 'Check answer' }).click();

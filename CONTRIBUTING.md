@@ -240,16 +240,52 @@ the `webnubs-conformance` name is the bin a third party gets from the published 
 pnpm does not link a package's own bin for the package itself, so there is no `pnpm exec` route
 to it from here.
 
+## The docs site
+
+`docs/` is the documentation site, in VitePress, with the gallery beneath it.
+
+```sh
+pnpm turbo run build --filter=@webnubs/gallery...   # the live examples are the gallery's
+pnpm --filter @webnubs/docs site:dev
+```
+
+To check the site as it is published:
+
+```sh
+pnpm --filter @webnubs/docs site:build
+pnpm --filter @webnubs/docs site:assemble   # puts the gallery beneath the docs
+pnpm --filter @webnubs/docs site:test       # in a real browser
+```
+
+Each widget's settings table is read from its `form-schema.json` and `authoring/en.json`, so a new
+setting needs no change here. A new widget needs a page in `docs/widgets/`, and a test says so.
+
+**Get started is also a test.** This makes a new Laravel app, follows the page's own commands and
+files, and checks in a browser that an answer survives a reload. It needs PHP 8.5, Composer and port
+8000 free, and takes under a minute once its downloads are cached:
+
+```sh
+pnpm --filter @webnubs/docs walkthrough --from local       # this checkout
+pnpm --filter @webnubs/docs walkthrough --from published   # what npm and Packagist serve today
+```
+
+Run the first before a release that touches the Laravel package, the runtime, the player or true or
+false, and the second after it. No workflow runs either. Add `--keep` to look at the app afterwards.
+
+`.github/workflows/site.yml` publishes the site. It runs only when someone starts it.
+
 ## Repository layout
 
-`pnpm-workspace.yaml` globs `packages/*`, `apps/*` and `widgets/*` — 18 workspace members.
+`pnpm-workspace.yaml` globs `packages/*`, `apps/*` and `widgets/*`, and names `docs`.
 
 | Tree | What it holds |
 | --- | --- |
 | `spec/` | the Grout specification: fourteen numbered documents under `spec/protocol/`, the machine-readable extract `spec/requirements.json`, and the coverage register `spec/coverage.json`. Not a workspace member, and separately licensed |
-| `packages/` | 14 packages — the viewer, the widget substrate, the Markdown parser and its Lit renderer, form-schema and content-validate, migrate, telemetry, the studio editor, spec-tools, the conformance suite, and three config packages |
-| `widgets/` | the reference widget line, `widgets/mcq` and `widgets/flashcard`. `widgets/README.md` explains why the directory was committed before it had a package in it, which is a load-bearing reason rather than an anecdote |
-| `apps/` | the two harnesses above, plus `apps/php-host`, a Laravel Grout host that is deliberately not a workspace member — see `apps/php-host/README.md` |
+| `packages/` | the viewer, the runtime and the player a host serves, the widget substrate, the Markdown parser and its renderers, the form schema and content checks, the installer, migrations, telemetry, the editor, the kit that generates widgets, the conformance suite, and shared configuration |
+| `widgets/` | the reference widgets, one folder each. `widgets/README.md` explains why the directory was committed before it had a package in it, which is a load-bearing reason rather than an anecdote |
+| `php/laravel` | the Laravel package, published to Packagist as `webnubs/laravel` |
+| `apps/` | the two harnesses above, the widget gallery and the workbench, plus `apps/php-host`, a Laravel Grout host that is deliberately not a workspace member — see `apps/php-host/README.md` |
+| `docs/` | the documentation site (see above), and the design contracts in `docs/design/`, which are not published with it |
 | `scripts/`, `tools/` | the gate implementations, and the local registry `publish:local` publishes into |
 
 Most members carry a `README.md`; four do not — `packages/build-config`,

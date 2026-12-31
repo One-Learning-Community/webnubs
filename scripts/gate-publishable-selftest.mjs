@@ -14,7 +14,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const GATE = join(dirname(fileURLToPath(import.meta.url)), 'gate-publishable.mjs');
-const EXPECTED_PROBE_COUNT = 6;
+const EXPECTED_PROBE_COUNT = 7;
 const NAME = '@probe/p';
 
 /** A manifest that passes every check. */
@@ -71,6 +71,12 @@ const PROBES = [
     },
     expect: null,
   },
+  {
+    label: 'a package the workspace names by its folder',
+    edit: () => {},
+    named: true,
+    expect: '@probe/named: license',
+  },
   { label: 'a clean package beside a private one', edit: () => {}, expect: null },
 ];
 
@@ -85,7 +91,18 @@ if (PROBES.length !== EXPECTED_PROBE_COUNT) {
 function workspace(probe) {
   const root = mkdtempSync(join(tmpdir(), 'gate-publishable-'));
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'root', private: true }));
-  writeFileSync(join(root, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*'\n");
+  writeFileSync(
+    join(root, 'pnpm-workspace.yaml'),
+    `packages:\n  - 'packages/*'\n${probe.named ? "  - 'named'\n" : ''}`,
+  );
+  if (probe.named) {
+    const manifest = { ...cleanManifest(), name: '@probe/named' };
+    manifest.repository = { ...manifest.repository, directory: 'named' };
+    delete manifest.license;
+    mkdirSync(join(root, 'named', 'src'), { recursive: true });
+    writeFileSync(join(root, 'named', 'src', 'index.js'), 'export const x = 1;\n');
+    writeFileSync(join(root, 'named', 'package.json'), JSON.stringify(manifest));
+  }
 
   const dir = join(root, 'packages', 'p');
   mkdirSync(join(dir, 'src'), { recursive: true });

@@ -30,7 +30,7 @@ plain `http` anywhere else. And the page needs exactly one import map.
 - [The player's README](https://github.com/One-Learning-Community/webnubs/blob/main/packages/player/README.md)
   has the exact markup and JSON for a page, and the requests your app has to answer.
 - [The Grout specification](https://github.com/One-Learning-Community/webnubs/tree/main/spec) says what
-  a host must do. `@webnubs/conformance` includes a command, `webnubs-host-conformance`, that tests
-  one.
+  a host must do. [The conformance suite](https://github.com/One-Learning-Community/webnubs/blob/main/packages/conformance/README.md)
+  can test one. It isn't on npm yet, so run it from a checkout of the repository.
 - [The Laravel package](https://github.com/One-Learning-Community/webnubs/tree/main/php/laravel) is a
   complete host you can read alongside.

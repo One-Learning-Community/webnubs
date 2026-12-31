@@ -1,8 +1,7 @@
 # Get started
 
 This page takes a Laravel app you already have and puts one working question on a page. The
-learner's answer is saved in your database, so it's still there after a reload. It takes about
-fifteen minutes.
+learner's answer is saved in your database, so it's still there after a reload.
 
 ## What you need
 
@@ -172,7 +171,9 @@ page and the console showed, and which versions you have: `php artisan --version
 
 ## Next
 
-- [Pick another widget](/widgets/) and add it to the `widgets` list in `LessonContent`. Install it
-  first, and give each entry its own `widgetId`.
+- [Pick another widget](/widgets/) and install it. Then add an entry for it to the `widgets` list in
+  `LessonContent`, with its own `widgetId`. Look the new widget up by its own package name, as the
+  class does for true or false, and use that for the entry's `module`. The widget's page has the
+  `config` and `configVersion` to start from.
 - [The package's reference](https://github.com/One-Learning-Community/webnubs/blob/main/php/laravel/README.md)
   has every setting and command.

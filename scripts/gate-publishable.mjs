@@ -38,7 +38,7 @@ const REPOSITORY_URL = 'git+https://github.com/One-Learning-Community/webnubs.gi
 const LICENSE = 'Apache-2.0';
 const REFUSED = /(^|\/)(test|tests|test-results|fixtures|__screenshots__)\/|(^|\/)\.env/;
 
-/** The workspace globs: `dir/*` adds every child of `dir`, `!path` removes one path. */
+/** The workspace globs: `dir/*` adds every child of `dir`, `dir` itself, `!path` removes one. */
 function workspaceDirs() {
   const yaml = readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8');
   const block = /^packages:\n((?:[ \t]+(?:-.*|#.*)\n?)+)/m.exec(yaml);
@@ -48,6 +48,10 @@ function workspaceDirs() {
   );
   const dirs = new Set();
   for (const entry of entries.filter((item) => !item.startsWith('!'))) {
+    if (!entry.includes('*')) {
+      dirs.add(entry);
+      continue;
+    }
     if (!entry.endsWith('/*')) throw new Error(`unsupported workspace glob ${entry}`);
     const parent = join(ROOT, entry.slice(0, -2));
     if (!existsSync(parent)) continue;

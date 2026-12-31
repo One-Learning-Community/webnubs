@@ -90,6 +90,13 @@ describe('settingsRows', () => {
     expect(() => settingsRows(field({ 'x-grout': undefined }), messages)).toThrow(/title/);
   });
 
+  it('refuses a choice, a file or a schema with nothing in it', () => {
+    const messages = { 'title.label': 'Title' };
+    expect(() => settingsRows(field({}, { field: 'enum' }), messages)).toThrow(/title/);
+    expect(() => settingsRows(field({}, { field: 'asset-ref' }), messages)).toThrow(/title/);
+    expect(() => settingsRows({ type: 'object' }, messages)).toThrow(/no settings/);
+  });
+
   it('reads every widget in the repository', () => {
     const widgets = readdirSync(WIDGETS, { withFileTypes: true })
       .filter((entry) => entry.isDirectory())

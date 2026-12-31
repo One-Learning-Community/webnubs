@@ -1,13 +1,14 @@
-# Publish the widget gallery (apps/gallery) to GitHub Pages.
+# Publish the docs (docs/) to GitHub Pages, with the widget gallery (apps/gallery) beneath them:
+# the docs at /webnubs/, the gallery and its editor at /webnubs/gallery/.
 #
-# BY HAND ONLY. It never runs on push: CI minutes are spent when someone decides the gallery
+# BY HAND ONLY. It never runs on push: CI minutes are spent when someone decides the site
 # should change, not on every commit. Before the first run, enable Pages in the repository
 # settings with the source "GitHub Actions".
 #
-# The end-to-end suite runs before anything is published, so a widget change that broke an
-# example's saved state, or the page's content policy, stops the deploy rather than shipping.
+# Both browser suites run before anything is published, so a widget change that broke an example's
+# saved state, the gallery's content policy, or a page of the docs stops the deploy.
 
-name: Gallery
+name: Site
 
 on:
   workflow_dispatch:
@@ -27,6 +28,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The whole history: each page of the docs shows when it was last changed.
+          fetch-depth: 0
 
       - name: Enable the pinned package manager
         run: corepack enable
@@ -43,10 +46,10 @@ jobs:
       - name: Build the gallery and everything it installs
         run: pnpm turbo run build --filter=@webnubs/gallery...
 
-      # The unit tests decode every seed and validate every config, and print the policy to
-      # paste in when the import map's hash changes.
-      - name: Run the gallery's unit tests
-        run: pnpm vitest run --project=node apps/gallery
+      # The gallery's decode every seed and validate every config, and print the policy to
+      # paste in when the import map's hash changes. The docs' check every widget has its page.
+      - name: Run the unit tests of both
+        run: pnpm vitest run --project=node apps/gallery docs/test
 
       - name: Install the pinned Chromium
         run: pnpm --filter @webnubs/gallery exec playwright install --with-deps chromium
@@ -54,10 +57,16 @@ jobs:
       - name: Check every example in a real browser
         run: pnpm --filter @webnubs/gallery test:e2e
 
+      - name: Build the docs, and put the gallery beneath them
+        run: pnpm --filter @webnubs/docs site:build && pnpm --filter @webnubs/docs site:assemble
+
+      - name: Check the whole site in a real browser
+        run: pnpm --filter @webnubs/docs site:test
+
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: apps/gallery/dist
+          path: docs/.vitepress/dist
 
   deploy:
     needs: build

@@ -31,7 +31,7 @@ Browsers block a YouTube video unless your page's security policy allows it. Add
 ],
 ```
 
-You don't need this for a video file of your own.
+You don't need this for a video file on your own site.
 
 ## Settings
 

@@ -5,7 +5,7 @@ import { fromFile } from '../example-files.js';
 export default {
   module: 'ordering',
   title: 'Ordering',
-  purpose: 'Items the learner puts in order, by keyboard, buttons or dragging.',
+  purpose: 'Items the learner puts in order, with buttons or from the keyboard.',
   readme: 'widgets/ordering/README.md',
   examples: ['ordering/fresh', 'ordering/rearranged'].map(fromFile),
 };

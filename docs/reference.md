@@ -11,7 +11,7 @@ code on GitHub.
 | [`@webnubs/host-runtime`](https://github.com/One-Learning-Community/webnubs/blob/main/packages/host-runtime/README.md) | The shared code every widget on a page uses, and the viewer.                                                                                        |
 | [`@webnubs/player`](https://github.com/One-Learning-Community/webnubs/blob/main/packages/player/README.md)             | The script that starts the widgets on a learner's page.                                                                                             |
 | [`@webnubs/editor`](https://github.com/One-Learning-Community/webnubs/blob/main/packages/editor/README.md)             | The editor, as a Vue component.                                                                                                                     |
-| [`@webnubs/conformance`](https://github.com/One-Learning-Community/webnubs/blob/main/packages/conformance/README.md)   | The tests that check a widget, or a host, against the protocol.                                                                                     |
+| [`@webnubs/conformance`](https://github.com/One-Learning-Community/webnubs/blob/main/packages/conformance/README.md)   | The tests that check a widget, or a host, against the protocol. It isn't on npm yet, so run it from a checkout of the repository.                   |
 
 ## The protocol
 

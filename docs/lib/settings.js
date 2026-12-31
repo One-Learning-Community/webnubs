@@ -35,6 +35,8 @@ export function settingsRows(schema, messages) {
     return message;
   };
 
+  if (schema.properties === undefined) throw new Error('the form schema has no settings');
+
   const rowsIn = (group, prefix) =>
     Object.entries(group.properties ?? {})
       .map(([name, property]) => ({ path: `${prefix}${name}`, name, property }))
@@ -46,6 +48,12 @@ export function settingsRows(schema, messages) {
           throw new Error(
             `the docs do not know the field "${grout?.field}" of the setting ${path}`,
           );
+        }
+        if (grout.field === 'enum' && !Array.isArray(property.enum)) {
+          throw new Error(`the choice ${path} lists nothing to choose from`);
+        }
+        if (grout.field === 'asset-ref' && property.properties === undefined) {
+          throw new Error(`the docs do not know the parts of the file ${path}`);
         }
         const row = {
           path,

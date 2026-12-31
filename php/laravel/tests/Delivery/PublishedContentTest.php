@@ -51,4 +51,40 @@ class PublishedContentTest extends TestCase
         $this->assertSame([], $content->widgets());
         $this->assertFalse($content->hasWidget('w1'));
     }
+
+    #[Test]
+    public function what_the_editor_saved_becomes_a_whole_envelope(): void
+    {
+        $json = '{"widgets":[{"widgetId":"w1","module":"m.js","config":{},"configVersion":1}],"metadata":{"assets":[]}}';
+
+        foreach ([$json, json_decode($json)] as $document) {
+            $content = PublishedContent::fromDocument('demo', $document, 'Photosynthesis');
+
+            $this->assertSame('demo', $content->id);
+            $this->assertSame('Photosynthesis', $content->displayTitle());
+            $this->assertSame('{"schemaVersion":1,'.substr($json, 1), json_encode($content->envelope));
+            $this->assertEquals(new \stdClass, $content->widgets()[0]['config']);
+        }
+    }
+
+    #[Test]
+    public function a_stored_envelope_keeps_only_its_document(): void
+    {
+        $content = PublishedContent::fromDocument('demo', '{"schemaVersion":7,"contentInstanceId":"other","widgets":[]}');
+
+        $this->assertSame('{"schemaVersion":1,"widgets":[]}', json_encode($content->envelope));
+    }
+
+    #[Test]
+    public function text_that_is_not_a_document_is_refused(): void
+    {
+        foreach (['', '{nope', '[]', '{}', '{"widgets":{}}'] as $text) {
+            try {
+                PublishedContent::fromDocument('demo', $text);
+                $this->fail($text);
+            } catch (\InvalidArgumentException $e) {
+                $this->assertStringContainsString('"demo"', $e->getMessage());
+            }
+        }
+    }
 }

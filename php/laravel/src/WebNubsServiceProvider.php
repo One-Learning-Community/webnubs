@@ -4,6 +4,7 @@ namespace WebNubs\Laravel;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use WebNubs\Laravel\Authoring\WidgetName;
 use WebNubs\Laravel\Delivery\Access\AccessTokens;
 use WebNubs\Laravel\Delivery\Access\EloquentAccessTokens;
 use WebNubs\Laravel\Delivery\Content\ContentResolver;
@@ -81,6 +82,7 @@ final class WebNubsServiceProvider extends ServiceProvider
         $this->app->singleton(EnvelopeCheck::class);
         $this->app->singleton(FormSchemaCheck::class);
         $this->app->singleton(NeedsAttention::class);
+        $this->app->scoped(WidgetName::class);
 
         $this->app->singleton(Sources::class, fn ($app) => new Sources($app['config']->get('webnubs.sources')));
         $this->app->bind(PackageRegistry::class, fn ($app) => new PackageRegistry(

@@ -2,6 +2,8 @@
 
 namespace WebNubs\Laravel\Delivery\Content;
 
+use InvalidArgumentException;
+
 /**
  * One published content envelope: its id, and the envelope decoded in OBJECT mode so `{}` stays
  * an object and `{"0":"z"}` stays keyed (an assoc decode would change an author's config).
@@ -10,6 +12,28 @@ final readonly class PublishedContent
 {
     /** @param string|null $title the host's display title; the envelope carries none */
     public function __construct(public string $id, public object $envelope, public ?string $title = null) {}
+
+    /**
+     * What the editor saved, `{widgets, metadata?}`, as a whole envelope. A stored envelope is taken
+     * too; only its widgets and metadata are used.
+     *
+     * @param  string|object  $document  JSON text, or decoded with objects kept as objects
+     *
+     * @throws InvalidArgumentException it is not a document
+     */
+    public static function fromDocument(string $id, string|object $document, ?string $title = null): self
+    {
+        $decoded = is_string($document) ? json_decode($document, false) : $document;
+        if (! is_object($decoded) || ! is_array($decoded->widgets ?? null)) {
+            throw new InvalidArgumentException("Content \"{$id}\" is not a document with a list of widgets.");
+        }
+
+        return new self($id, (object) [
+            'schemaVersion' => 1,
+            'widgets' => $decoded->widgets,
+            ...(property_exists($decoded, 'metadata') ? ['metadata' => $decoded->metadata] : []),
+        ], $title);
+    }
 
     /** The host-supplied title when it is a non-empty string, the content id otherwise. */
     public function displayTitle(): string

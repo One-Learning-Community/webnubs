@@ -273,4 +273,15 @@ final class ViewerInputsTest extends PackageTestCase
 
         $this->inputs()->forContent(new PublishedContent('c', (object) ['widgets' => []]));
     }
+
+    #[Test]
+    public function what_the_editor_saved_renders_with_its_empty_settings_still_an_object(): void
+    {
+        $module = $this->installModule('widgets/mcq.js');
+        $content = PublishedContent::fromDocument('demo', '{"widgets":['.self::pinnedEntry($module).']}');
+
+        $inputs = $this->app->make(ViewerInputs::class)->forContent($content);
+
+        $this->assertSame('{}', json_encode($inputs['content']['widgets'][0]['config']));
+    }
 }

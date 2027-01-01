@@ -32,7 +32,8 @@
         "label": "video.videoId.label",
         "description": "video.videoId.description",
         "field": "string",
-        "order": 20
+        "order": 20,
+        "messages": { "minLength": "video.videoId.length", "maxLength": "video.videoId.length" }
       },
       "$comment": " Not required by the schema since `file` was added: only a YouTube video has one."
     },

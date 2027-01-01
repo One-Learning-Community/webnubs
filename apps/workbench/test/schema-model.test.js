@@ -189,6 +189,17 @@ describe('rules', () => {
     expect(JSON.parse(unset).properties.statement.maxLength).toBeUndefined();
   });
 
+  it('setRule takes a rule’s own sentence away with the rule, and leaves the others', () => {
+    const at = '/properties/statement';
+    const annotation = (text) => JSON.parse(text).properties.statement['x-grout'];
+    const doc = JSON.parse(BASE);
+    Object.assign(doc.properties.statement, { minLength: 2, maxLength: 80 });
+    doc.properties.statement['x-grout'].messages = { minLength: 'w.short', maxLength: 'w.long' };
+    const one = setRule(JSON.stringify(doc), at, 'maxLength', undefined);
+    expect(annotation(one).messages).toEqual({ minLength: 'w.short' });
+    expect(annotation(setRule(one, at, 'minLength', undefined))).not.toHaveProperty('messages');
+  });
+
   it('has controls for every one of the twelve field types', () => {
     expect(Object.keys(RULES_BY_FIELD).sort()).toEqual(
       [

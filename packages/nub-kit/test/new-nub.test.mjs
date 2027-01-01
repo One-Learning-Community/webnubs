@@ -649,6 +649,19 @@ describe('distribution checks: each one passes the skeleton and fails its violat
     ]);
   });
 
+  test("catalog keys: a rule's own sentence resolves too, inside a condition as well", () => {
+    const schema = templateJson('form-schema.json');
+    const catalog = templateJson('authoring/en.json');
+    schema.allOf = [
+      { properties: { statement: { maxLength: 9, 'x-grout': { messages: { maxLength: 'acme-fixture.short' } } } } },
+    ];
+    assert.deepEqual(checkCatalogKeys(schema, catalog), [
+      'form-schema.json/allOf/0/properties/statement/x-grout/messages/maxLength: "acme-fixture.short" is not a key in authoring/en.json.',
+    ]);
+    catalog['acme-fixture.short'] = 'Nine at most.';
+    assert.deepEqual(checkCatalogKeys(schema, catalog), []);
+  });
+
   test('the element manifest: the skeleton passes', () => {
     assert.deepEqual(checkElementManifest(templateJson('custom-elements.json')), []);
   });

@@ -29,6 +29,20 @@ describe('changeFieldType', () => {
     });
   });
 
+  it('drops a rule’s own sentence with the rule', () => {
+    const doc = JSON.parse(BASE);
+    doc.properties.note['x-grout'].messages = { maxLength: 'w.note.long' };
+    const text = JSON.stringify(doc);
+    expect(note(changeFieldType(text, '/properties/note', 'number'))['x-grout']).not.toHaveProperty(
+      'messages',
+    );
+    expect(note(changeFieldType(text, '/properties/note', 'markdown'))['x-grout'].messages).toEqual(
+      {
+        maxLength: 'w.note.long',
+      },
+    );
+  });
+
   it('between text kinds: the rules carry over', () => {
     const after = note(changeFieldType(BASE, '/properties/note', 'markdown'));
     expect(after.minLength).toBe(1);

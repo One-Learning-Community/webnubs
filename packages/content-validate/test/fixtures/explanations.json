@@ -1891,5 +1891,218 @@
         "message": "This is required."
       }
     ]
+  },
+  {
+    "description": "multiple choice: no option marked",
+    "widget": "mcq",
+    "value": {
+      "stem": "q",
+      "options": [
+        {
+          "id": "0",
+          "label": "L"
+        },
+        {
+          "id": "1",
+          "label": "L"
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/options",
+        "message": "Mark exactly one option as correct."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: every option unmarked",
+    "widget": "mcq",
+    "value": {
+      "stem": "q",
+      "options": [
+        {
+          "id": "0",
+          "label": "L",
+          "correct": false
+        },
+        {
+          "id": "1",
+          "label": "L",
+          "correct": false
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/options",
+        "message": "Mark exactly one option as correct."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: two marked where one is wanted",
+    "widget": "mcq",
+    "value": {
+      "stem": "q",
+      "options": [
+        {
+          "id": "0",
+          "label": "L",
+          "correct": true
+        },
+        {
+          "id": "1",
+          "label": "L",
+          "correct": true
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/options",
+        "message": "Mark exactly one option as correct."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: one marked where several are wanted",
+    "widget": "mcq",
+    "value": {
+      "stem": "q",
+      "multipleAnswer": true,
+      "options": [
+        {
+          "id": "0",
+          "label": "L",
+          "correct": true
+        },
+        {
+          "id": "1",
+          "label": "L"
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/options",
+        "message": "Mark at least two options as correct."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: an empty question and no option marked, both said",
+    "widget": "mcq",
+    "value": {
+      "stem": "",
+      "options": [
+        {
+          "id": "0",
+          "label": "L"
+        },
+        {
+          "id": "1",
+          "label": "L"
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/stem",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/options",
+        "message": "Mark exactly one option as correct."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: no band from 0",
+    "widget": "mcq",
+    "value": {
+      "stem": "q",
+      "options": [
+        {
+          "id": "0",
+          "label": "L",
+          "correct": true
+        }
+      ],
+      "feedbackBands": [
+        {
+          "from": 0.5,
+          "feedback": "x"
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/feedbackBands",
+        "message": "One band, and only one, must start at 0."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: two bands from 0",
+    "widget": "mcq",
+    "value": {
+      "stem": "q",
+      "options": [
+        {
+          "id": "0",
+          "label": "L",
+          "correct": true
+        }
+      ],
+      "feedbackBands": [
+        {
+          "from": 0,
+          "feedback": "x"
+        },
+        {
+          "from": 0,
+          "feedback": "x"
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/feedbackBands",
+        "message": "One band, and only one, must start at 0."
+      }
+    ]
+  },
+  {
+    "description": "video: an ID too short",
+    "widget": "video",
+    "value": {
+      "provider": "youtube",
+      "title": "t",
+      "intermissions": [],
+      "videoId": "abc"
+    },
+    "problems": [
+      {
+        "pointer": "/videoId",
+        "message": "A YouTube video ID is 11 characters."
+      }
+    ]
+  },
+  {
+    "description": "video: an ID too long",
+    "widget": "video",
+    "value": {
+      "provider": "youtube",
+      "title": "t",
+      "intermissions": [],
+      "videoId": "abcdefghijkl"
+    },
+    "problems": [
+      {
+        "pointer": "/videoId",
+        "message": "A YouTube video ID is 11 characters."
+      }
+    ]
   }
 ]

@@ -6,6 +6,7 @@
   "video.provider.file": "A video file",
   "video.videoId.label": "YouTube video ID",
   "video.videoId.description": "Only for YouTube. The eleven characters after “v=” in the video's address, such as dQw4w9WgXcQ. Check the video has captions: they are turned on for learners, but this widget can't create them.",
+  "video.videoId.length": "A YouTube video ID is 11 characters.",
   "video.video.label": "Video file",
   "video.video.description": "Only for a video file. Choosing a file fills in the captions, poster and transcript your library holds for it.",
   "video.video.src.label": "Address",

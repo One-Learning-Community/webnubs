@@ -233,8 +233,8 @@ export function checkCatalog(catalog, label) {
 }
 
 /**
- * Every `x-grout` `label` and `description` key in the schema, and the root's `name` (FORM-042),
- * resolves in the catalog.
+ * Every `x-grout` `label` and `description` key in the schema, every sentence its `messages` names
+ * (FORM-065), and the root's `name` (FORM-042), resolves in the catalog.
  *
  * @param {unknown} schema
  * @param {Record<string, unknown>} catalog The field catalog, `authoring/en.json`.
@@ -250,8 +250,14 @@ export function checkCatalogKeys(schema, catalog) {
     if (!isPlainObject(node)) return;
     for (const [key, child] of Object.entries(node)) {
       if (key === 'x-grout' && isPlainObject(child)) {
-        for (const member of pointer === '' ? ['name'] : ['label', 'description']) {
-          const catalogKey = child[member];
+        const named = (pointer === '' ? ['name'] : ['label', 'description']).map((member) => [
+          member,
+          child[member],
+        ]);
+        for (const [rule, catalogKey] of Object.entries(child.messages ?? {})) {
+          named.push([`messages/${rule}`, catalogKey]);
+        }
+        for (const [member, catalogKey] of named) {
           if (catalogKey === undefined) continue;
           if (typeof catalogKey !== 'string' || !Object.hasOwn(catalog ?? {}, catalogKey)) {
             problems.push(

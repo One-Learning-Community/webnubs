@@ -129,7 +129,8 @@
         "label": "mcq.feedbackBands.label",
         "description": "mcq.feedbackBands.description",
         "field": "repeat",
-        "order": 70
+        "order": 70,
+        "messages": { "contains": "mcq.feedbackBands.fromZero" }
       },
       "items": {
         "type": "object",
@@ -176,7 +177,8 @@
               "properties": { "correct": { "const": true } },
               "required": ["correct"]
             },
-            "minContains": 2
+            "minContains": 2,
+            "x-grout": { "messages": { "contains": "mcq.options.twoCorrect" } }
           }
         }
       }
@@ -198,7 +200,8 @@
               "required": ["correct"]
             },
             "minContains": 1,
-            "maxContains": 1
+            "maxContains": 1,
+            "x-grout": { "messages": { "contains": "mcq.options.oneCorrect" } }
           }
         }
       }

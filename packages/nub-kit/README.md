@@ -200,8 +200,8 @@ make it exercise what the nub renders.
 - **F-49.** Every required string carries `minLength: 1`, so an empty required field cannot
   publish. The check walks `properties` and `items` and names the pointer.
 - **The catalogs.** No `//` comment keys shipped as entries (F-39), string values only, and
-  every `x-grout` label and description key, and the root's `x-grout.name` (the widget's name,
-  FORM-042), resolves in `authoring/en.json`.
+  every `x-grout` label and description key, every rule's own sentence (`messages`, FORM-065), and
+  the root's `x-grout.name` (the widget's name, FORM-042), resolves in `authoring/en.json`.
 - **The element manifest** declares a custom element class and the exports `WidgetClass`,
   `suggestedTagName` and `capabilities`. `dist/custom-elements.json` says the same as the
   source, compared parsed, because the build re-emits it with sorted keys.
@@ -284,8 +284,37 @@ match, so the gate never tries to build the template itself.
 
 ## Validation messages
 
-An author who enters an invalid value reads the validator's own text: an empty required string
-reads "String is too short (0 < 1).". A nub cannot change that. Its field catalog supplies only
-the `{label}` in the studio's one catalogued sentence, `{label} is required.`, which is used for
-an absent required value. Every present value's message is the raw `@webnubs/content-validate`
-message (F-51).
+An author whose value breaks a rule reads one plain sentence, in the editor and from the server:
+"This is required.", "Use 80 characters or fewer.", "Add at least 2 items." You write nothing for those.
+
+Write your own sentence when only your widget knows what the rule means. A host can see that exactly one
+option has to match a shape. It can't know that matching means "correct". Put a catalog key beside the
+rule, under the rule's name:
+
+```json
+"options": {
+  "type": "array",
+  "contains": { "properties": { "correct": { "const": true } }, "required": ["correct"] },
+  "minContains": 1,
+  "maxContains": 1,
+  "x-grout": {
+    "label": "quiz.options.label",
+    "field": "repeat",
+    "messages": { "contains": "quiz.options.oneCorrect" }
+  }
+}
+```
+
+and the sentence in `authoring/en.json`:
+
+```json
+"quiz.options.oneCorrect": "Mark exactly one option as correct."
+```
+
+- Say what to do. The field's name is already shown beside it.
+- `contains` covers `minContains` and `maxContains`. FORM-065 lists the rules you can name.
+- A rule inside `allOf` or `if`/`then` can have a sentence too. There, `x-grout` holds only `messages`.
+- An install refuses a sentence for a rule that isn't there (FORM-066), and the kit's checks tell you when
+  the key is missing from the catalog.
+
+A rule the schema can't express belongs in `extraChecks`, which has sentences of its own.

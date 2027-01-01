@@ -85,7 +85,11 @@ function annotations(node, pointer = '', found = []) {
   return found;
 }
 
-const declared = annotations(schema);
+const annotated = annotations(schema);
+/** The fields a form draws. */
+const declared = annotated.filter(({ annotation }) => 'field' in annotation);
+/** The widget's own sentences for its rules (FORM-065), on a field or on a rule inside a condition. */
+const sentences = annotated.flatMap(({ annotation }) => Object.values(annotation.messages ?? {}));
 
 describe('the document was parsed and the walk found something', () => {
   // Anti-vacuity, first and unconditionally. Almost every assertion below is an absence —
@@ -112,6 +116,9 @@ describe('the document was parsed and the walk found something', () => {
   it('found every presentation annotation in the document', () => {
     // Twelve: seven top-level fields, three inside an option, two inside a band.
     expect(declared).toHaveLength(12);
+    // And two on rules that are not fields: how many options are correct, in each mode.
+    expect(annotated).toHaveLength(14);
+    expect(sentences).toHaveLength(3);
   });
 
   it('read a non-empty catalog', () => {
@@ -175,12 +182,17 @@ describe('the presentation vocabulary is the closed one', () => {
     expect(missing).toEqual([]);
   });
 
+  it('resolves every rule’s own sentence too', () => {
+    expect(sentences.filter((key) => !Object.hasOwn(catalog, key))).toEqual([]);
+  });
+
   it('carries no catalog entry no annotation asks for', () => {
     // The other direction. A stale key is a string a translator is asked to translate for
     // a field that no longer exists, and it is the half nobody checks.
     const asked = new Set([
       schema['x-grout'].name,
       ...declared.flatMap(({ annotation }) => [annotation.label, annotation.description]),
+      ...sentences,
     ]);
     const orphans = Object.keys(catalog).filter((key) => key !== '//' && !asked.has(key));
     expect(orphans).toEqual([]);

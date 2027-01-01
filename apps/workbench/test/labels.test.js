@@ -25,6 +25,23 @@ describe('labelKeys', () => {
   });
 });
 
+describe('a rule with a sentence of its own', () => {
+  it('uses its key, so no locale is told the key is for nothing', () => {
+    const schema = {
+      ...SCHEMA,
+      allOf: [
+        {
+          properties: {
+            rows: { contains: {}, 'x-grout': { messages: { contains: 'w.rows.one' } } },
+          },
+        },
+      ],
+    };
+    expect(labelKeys(schema)).toContain('w.rows.one');
+    expect(localeReport(schema, { en: { 'w.rows.one': 'Mark one.' } }).en.unused).toEqual([]);
+  });
+});
+
 describe('localeReport', () => {
   it('lists, per locale, the keys it lacks and the keys no field uses', () => {
     const report = localeReport(SCHEMA, {

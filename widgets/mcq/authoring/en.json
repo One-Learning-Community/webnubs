@@ -6,6 +6,8 @@
 
   "mcq.options.label": "Answer options",
   "mcq.options.description": "At least one. A question published with none cannot be answered.",
+  "mcq.options.oneCorrect": "Mark exactly one option as correct.",
+  "mcq.options.twoCorrect": "Mark at least two options as correct.",
   "mcq.option.id.label": "Option ID",
   "mcq.option.label.label": "Option text",
   "mcq.option.correct.label": "This option is correct",
@@ -24,6 +26,7 @@
 
   "mcq.feedbackBands.label": "Feedback by score",
   "mcq.feedbackBands.description": "Each band starts at the score you give it and runs until the next one begins. One band must start at 0, so every score has feedback and there are no gaps.",
+  "mcq.feedbackBands.fromZero": "One band, and only one, must start at 0.",
   "mcq.band.from.label": "Band starts at",
   "mcq.band.feedback.label": "Feedback shown"
 }

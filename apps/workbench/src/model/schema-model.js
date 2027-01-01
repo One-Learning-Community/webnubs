@@ -420,8 +420,24 @@ export function setRequired(text, pointer, required) {
 export function setRule(text, pointer, keyword, value) {
   const row = rowAt(JSON.parse(text), pointer);
   return value === undefined
-    ? removeAt(text, [...row.path, keyword])
+    ? dropSentence(removeAt(text, [...row.path, keyword]), row.path, keyword)
     : setAt(text, [...row.path, keyword], value);
+}
+
+/**
+ * Take away the widget's own sentence for a rule that has gone (`x-grout.messages`): an install
+ * refuses a sentence for a rule the field does not have (FORM-066).
+ *
+ * @param {string} text
+ * @param {Array<string | number>} path The field's path.
+ * @param {string} keyword
+ * @returns {string}
+ */
+function dropSentence(text, path, keyword) {
+  const at = [...path, 'x-grout', 'messages'];
+  const messages = get(JSON.parse(text), at);
+  if (!isObject(messages) || !Object.hasOwn(messages, keyword)) return text;
+  return removeAt(text, Object.keys(messages).length === 1 ? at : [...at, keyword]);
 }
 
 /**
@@ -453,7 +469,7 @@ export function changeFieldType(text, pointer, field) {
   let next = text;
   for (const key of Object.keys(node)) {
     if (key === 'x-grout' || unknown.has(key) || keep.has(key)) continue;
-    next = removeAt(next, [...row.path, key]);
+    next = dropSentence(removeAt(next, [...row.path, key]), row.path, key);
   }
   for (const [key, value] of Object.entries(shape)) {
     if (key === 'type' || !Object.hasOwn(node, key)) next = setAt(next, [...row.path, key], value);
@@ -478,7 +494,7 @@ export function keptAsWritten(subschema, field) {
   return Object.keys(subschema ?? {}).filter((key) => !known.has(key));
 }
 
-/** Every `x-grout` label and description key in a document. */
+/** Every `x-grout` label and description key in a document, and every rule's own sentence. */
 function annotationKeys(doc) {
   const found = [];
   const visit = (node) => {
@@ -489,6 +505,8 @@ function annotationKeys(doc) {
         for (const member of ['label', 'description']) {
           if (typeof child[member] === 'string') found.push(child[member]);
         }
+        const sentences = isObject(child.messages) ? Object.values(child.messages) : [];
+        found.push(...sentences.filter((key) => typeof key === 'string'));
       } else {
         visit(child);
       }

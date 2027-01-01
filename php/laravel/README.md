@@ -467,6 +467,14 @@ the new runtime (`@webnubs/host-runtime` 0.7.0) first: those widgets read assets
 The video widget built after this release plays a video file too, and needs the same runtime;
 serve its video and caption files from an origin the page's policy lists for media.
 
+**Upgrading to 0.9.0.** Nothing to migrate. A widget's form schema may give a rule its own sentence
+(`x-grout.messages`, FORM-065), and the install check accepts it. Earlier releases refuse such a
+schema, so upgrade before you install the multiple-choice or video widget from a build made after this
+release. `DocumentCheck` now words every settings problem for an author, the way the editor does, and
+`check($json, $locale)` takes the language for the widgets' own sentences. Without one it uses the
+app's. `DocumentCheck` and `WidgetName` have new constructor arguments, which matters only if you build
+them yourself and not through the container.
+
 ## Learner delivery
 
 Learner delivery puts published content on a page and keeps what the learner does there. It has
@@ -1029,7 +1037,8 @@ The editor's own `check()` already refuses an empty required field, so most apps
 keep drafts and save without calling `check()`, save when `savable()` and publish when `ok()`.
 
 `problems` and `unfinished` list what it found. Each entry has a `rule`, a `pointer` into the document, a
-`message` for the author and a `widgetId`. If a widget's installed form schema is missing or changed, the
+`message` for the author and a `widgetId`. The message is the widget's own sentence when the broken rule
+has one, in the app's language or the one you pass as `check($json, $locale)`. If a widget's installed form schema is missing or changed, the
 check throws `CheckUnavailable` and decides nothing. How large a document may be is yours to limit.
 
 ### Images, recordings and videos

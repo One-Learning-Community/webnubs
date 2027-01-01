@@ -14,6 +14,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.js",
+    "./explain": "./src/explain.js",
     "./envelope-structure": "./src/envelope-structure.js",
     "./slot-agreement": "./src/slot-agreement.js",
     "./tokens": "./src/tokens.js",

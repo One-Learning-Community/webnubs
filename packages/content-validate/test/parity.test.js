@@ -192,10 +192,20 @@ describe('4. same bytes, both sides', () => {
     // too has no dialect, no error mode and no subschema. The editor imports it to check a whole
     // asset before handing it back.
     //
+    // `./explain` is the fifth: what to tell an author about a value "." has refused. It calls
+    // `validate` and returns sentences, never a verdict, so it cannot disagree with one. It is
+    // apart from "." so that no learner's page carries the sentences.
+    //
     // The claim the count used to carry is not left to this list: the case below
     // asserts it directly, over the modules rather than over the map.
     const entries = Object.keys(PACKAGE.exports).filter((key) => key !== './package.json');
-    expect(entries.sort()).toEqual(['.', './envelope-structure', './slot-agreement', './tokens']);
+    expect(entries.sort()).toEqual([
+      '.',
+      './envelope-structure',
+      './explain',
+      './slot-agreement',
+      './tokens',
+    ]);
   });
 
   it('no entry besides "." is a second door to the config validator', async () => {

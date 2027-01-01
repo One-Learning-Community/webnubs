@@ -260,6 +260,50 @@ final class DocumentCheckTest extends PackageTestCase
         $this->assertSame([['FORM-055', '/widgets/0/config/image/src']], self::found($this->widgets([$entry])->problems));
     }
 
+    /** The question widget with a rule across a list, and a sentence for it in the catalogs given. */
+    private function installOneCorrect(array $catalogs): void
+    {
+        foreach ($catalogs as $locale => $sentence) {
+            $this->write("{$locale}.json", json_encode($sentence === null ? new stdClass : ['q.one' => $sentence], JSON_THROW_ON_ERROR));
+        }
+        $this->question = $this->installQuestion('export const question = 4;', 1, ['properties' => [
+            'stem' => ['type' => 'string', 'x-grout' => ['field' => 'string', 'label' => 'q.stem']],
+            'options' => [
+                'type' => 'array',
+                'items' => ['type' => 'object', 'properties' => ['correct' => ['type' => 'boolean', 'x-grout' => ['field' => 'boolean', 'label' => 'q.correct']]]],
+                'contains' => ['properties' => ['correct' => ['const' => true]], 'required' => ['correct']],
+                'x-grout' => ['field' => 'repeat', 'label' => 'q.options', 'messages' => ['contains' => 'q.one']],
+            ],
+        ]], ['catalogs' => array_combine(array_keys($catalogs), array_map(fn (string $l) => "{$l}.json", array_keys($catalogs)))]);
+    }
+
+    #[Test]
+    public function a_rule_across_a_list_is_said_once_on_the_list_in_the_widgets_own_words(): void
+    {
+        $this->installOneCorrect(['en' => 'Mark one.', 'pt-BR' => 'Marque uma.', 'de' => null]);
+        $json = self::document([$this->ask('q', ['stem' => 'x', 'options' => [new stdClass, ['correct' => false]]])]);
+        $said = fn (?string $locale = null) => array_map(fn (DocumentProblem $p) => [$p->rule, $p->pointer, $p->message],
+            $this->app->make(DocumentCheck::class)->check($json, $locale)->problems);
+
+        $at = ['FORM-055', '/widgets/0/config/options'];
+        $this->assertSame([[...$at, 'Mark one.']], $said());
+        $this->assertSame([[...$at, 'Marque uma.']], $said('pt_BR'));
+        $this->assertSame([[...$at, 'q.one']], $said('de'));
+        $this->assertSame([[...$at, 'q.one']], $said('fr'));
+
+        $this->app->setLocale('pt_BR');
+        $this->assertSame([[...$at, 'Marque uma.']], $said());
+    }
+
+    #[Test]
+    public function an_ordinary_rule_gets_a_plain_sentence(): void
+    {
+        $verdict = $this->widgets([$this->ask('q', ['stem' => '', 'weight' => 'heavy'])]);
+
+        $this->assertSame(['This is required.', 'This is not the kind of value this field takes.'],
+            array_map(fn (DocumentProblem $p) => $p->message, $verdict->problems));
+    }
+
     /** @return array<string, array{\Closure(self): list<array<string, mixed>>, string, string}> */
     public static function structures(): array
     {

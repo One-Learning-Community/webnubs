@@ -34,7 +34,7 @@ final class AssetRefCheck
             }
         }
 
-        return ['/src', 'No entry in the content envelope\'s metadata.assets has a "source" equal to this URL, '
-            .'so this asset has no attribution record.'];
+        return ['/src', 'There is no attribution recorded for this file. Choose it again from your library, or '
+            .'ask whoever runs this site to add one.'];
     }
 }

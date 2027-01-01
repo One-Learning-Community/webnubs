@@ -10,7 +10,8 @@ use WebNubs\Laravel\Registry\FileRole;
 use WebNubs\Laravel\Registry\Models\InstalledModule;
 use WebNubs\Laravel\Validation\Envelope\EnvelopeCheck;
 use WebNubs\Laravel\Validation\NeedsAttention;
-use WebNubs\Laravel\Validation\Settings\SettingsCheck;
+use WebNubs\Laravel\Validation\Settings\Explain;
+use WebNubs\Laravel\Validation\Settings\SettingsProblem;
 
 /**
  * The check an app's save route makes on what the editor sends: `{widgets, metadata?}`, whole.
@@ -19,7 +20,8 @@ use WebNubs\Laravel\Validation\Settings\SettingsCheck;
  * turns `{}` into `[]`, which damages settings. In order: the document's shape and each entry's, that
  * every widget is installed, that containers hold together, then each widget's settings against the
  * form schema of the version it is pinned to. Settings are checked only once the rest is sound, and
- * then every problem in every widget is reported.
+ * then every problem in every widget is reported, in the sentences the editor uses for the same rule:
+ * the widget's own where it has one (FORM-067), and a plain one otherwise.
  *
  * This is for authoring only. The render path never constructs it (MIGRATE-011).
  */
@@ -33,12 +35,17 @@ final class DocumentCheck
         private readonly AuthoringFiles $files,
         private readonly EnvelopeCheck $envelope,
         private readonly NeedsAttention $needsAttention,
-        private readonly SettingsCheck $settings,
+        private readonly WidgetCatalog $catalogs,
     ) {}
 
-    /** @throws CheckUnavailable a widget's installed form schema cannot be read or trusted, so nothing was decided */
-    public function check(string $json): DocumentVerdict
+    /**
+     * @param  string|null  $locale  the language of the widgets' own sentences; null for the app's own
+     *
+     * @throws CheckUnavailable a widget's installed form schema cannot be read or trusted, so nothing was decided
+     */
+    public function check(string $json, ?string $locale = null): DocumentVerdict
     {
+        $locale ??= app()->getLocale();
         $document = self::decode($json);
         if ($document === null) {
             return new DocumentVerdict([new DocumentProblem('document:malformed', '', 'This is not content the editor made. It has to be a list of widgets, with nothing else but its metadata.')], [], $json, null);
@@ -65,7 +72,7 @@ final class DocumentCheck
 
         $unfinished = [];
         foreach ($document->widgets as $index => $entry) {
-            [$broken, $missing] = $this->settings($entry, $index, $modules[$index], $document->metadata ?? null);
+            [$broken, $missing] = $this->settings($entry, $index, $modules[$index], $document->metadata ?? null, $locale);
             array_push($problems, ...$broken);
             array_push($unfinished, ...$missing);
         }
@@ -126,7 +133,7 @@ final class DocumentCheck
      *
      * @return array{list<DocumentProblem>, list<DocumentProblem>}
      */
-    private function settings(object $entry, int $index, InstalledModule $module, ?object $metadata): array
+    private function settings(object $entry, int $index, InstalledModule $module, ?object $metadata, string $locale): array
     {
         if ($module->config_version === null) { // installed without a form schema, which FORM-001 permits
             return [[], []];
@@ -144,9 +151,8 @@ final class DocumentCheck
         }
 
         return [array_map(
-            fn ($error) => new DocumentProblem('FORM-055', "{$at}/config{$error->pointer}",
-                $error->check === null && $error->keyword === 'type' ? 'This is not the kind of value this field takes.' : self::plain($error->message), $entry->widgetId),
-            $this->settings->check($entry->config, $schema, $metadata)->errors,
+            fn (SettingsProblem $problem) => new DocumentProblem('FORM-055', "{$at}/config{$problem->pointer}", self::plain($problem->message), $entry->widgetId),
+            Explain::explain($entry->config, $schema, $metadata, fn (string $key) => $this->catalogs->resolve($module, $locale, $key)),
         ), []];
     }
 

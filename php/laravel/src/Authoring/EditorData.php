@@ -55,7 +55,7 @@ final class EditorData
     public function for(string|object|null $document, ?string $id = null, ?string $locale = null, array $except = []): array
     {
         $id ??= 'preview';
-        $locale = WidgetName::languageTag($locale ?? app()->getLocale());
+        $locale = WidgetCatalog::languageTag($locale ?? app()->getLocale());
         $envelope = $document === null || $document === '' ? (object) ['widgets' => []] : PublishedContent::fromDocument($id, $document)->envelope;
 
         /** @var array<string, InstalledModule> $used by integrity */

@@ -36,7 +36,7 @@ describe('the attribution join', () => {
     const result = checkAssetRef(at(ATTRIBUTED), '/hero', { metadata: { assets: [] } });
     expect(result.valid).toBe(false);
     expect(result.errors[0].keyword).toBe('asset-ref');
-    expect(result.errors[0].message).toContain('metadata.assets');
+    expect(result.errors[0].message).toContain('no attribution recorded');
   });
 
   it('rejects when the envelope carries no metadata at all', () => {
@@ -108,7 +108,7 @@ describe('a value that is not an object', () => {
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0].instancePath).toBe('/hero');
     expect(result.errors[0].keyword).toBe('asset-ref');
-    expect(result.errors[0].message).not.toContain('metadata.assets');
+    expect(result.errors[0].message).not.toContain('no attribution recorded');
   });
 });
 

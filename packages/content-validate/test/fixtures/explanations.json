@@ -1,0 +1,1895 @@
+[
+  {
+    "description": "accepted",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "x"
+    },
+    "problems": []
+  },
+  {
+    "description": "wrong kind",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 4
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not the kind of value this field takes."
+      }
+    ]
+  },
+  {
+    "description": "wrong kind says nothing of the rules it also breaks",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "enum": ["x"],
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 4
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not the kind of value this field takes."
+      }
+    ]
+  },
+  {
+    "description": "not a whole number",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "integer",
+          "minimum": 5,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 1.5
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a whole number."
+      }
+    ]
+  },
+  {
+    "description": "text where a whole number goes",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "integer",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "1"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not the kind of value this field takes."
+      }
+    ]
+  },
+  {
+    "description": "empty text",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "minLength": 3,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": ""
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "too short",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "minLength": 11,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "abc"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Use at least 11 characters."
+      }
+    ]
+  },
+  {
+    "description": "too long",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "maxLength": 3,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "abcd"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Use 3 characters or fewer."
+      }
+    ]
+  },
+  {
+    "description": "one character at most",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "maxLength": 1,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "ab"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Use 1 character."
+      }
+    ]
+  },
+  {
+    "description": "below the least",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "integer",
+          "minimum": 1,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 0
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter 1 or more."
+      }
+    ]
+  },
+  {
+    "description": "above the most",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "number",
+          "maximum": 0.5,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 2
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter 0.5 or less."
+      }
+    ]
+  },
+  {
+    "description": "at an open lower end",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 0
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a number above 0."
+      }
+    ]
+  },
+  {
+    "description": "at an open upper end",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "number",
+          "exclusiveMaximum": 1,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 1
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a number below 1."
+      }
+    ]
+  },
+  {
+    "description": "not a multiple",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "number",
+          "multipleOf": 5,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 7
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a multiple of 5."
+      }
+    ]
+  },
+  {
+    "description": "not one of the options",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "enum": ["x", "y"],
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "z"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Choose one of the options listed."
+      }
+    ]
+  },
+  {
+    "description": "a const",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "const": "x",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "z"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "too few items",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "array",
+          "minItems": 2,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": [1]
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Add at least 2 items."
+      }
+    ]
+  },
+  {
+    "description": "no items",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "array",
+          "minItems": 1,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": []
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Add at least 1 item."
+      }
+    ]
+  },
+  {
+    "description": "too many items",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "array",
+          "maxItems": 2,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": [1, 2, 3]
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Keep this to 2 items or fewer."
+      }
+    ]
+  },
+  {
+    "description": "one item at most",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "array",
+          "maxItems": 1,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": [1, 2]
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Keep this to 1 item."
+      }
+    ]
+  },
+  {
+    "description": "items the same",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "array",
+          "uniqueItems": true,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": [1, 1]
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Two of these are the same. Each one has to be different."
+      }
+    ]
+  },
+  {
+    "description": "format date",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "format": "date",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "31/1"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a date, such as 2027-01-31."
+      }
+    ]
+  },
+  {
+    "description": "format time",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "format": "time",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "14:30"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a time with its time zone, such as 14:30:00Z."
+      }
+    ]
+  },
+  {
+    "description": "format date-time",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "format": "date-time",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "now"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a date and time, such as 2027-01-31T14:30:00Z."
+      }
+    ]
+  },
+  {
+    "description": "format email",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "format": "email",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "me"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter an email address."
+      }
+    ]
+  },
+  {
+    "description": "format uri",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "format": "uri",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "here"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a full web address, starting with https://."
+      }
+    ]
+  },
+  {
+    "description": "format uuid",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "format": "uuid",
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "1"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter a UUID."
+      }
+    ]
+  },
+  {
+    "description": "none of several shapes",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 3
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "x"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "a shape that is ruled out",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "not": {
+            "const": "x"
+          },
+          "x-grout": {
+            "label": "w.a",
+            "field": "string"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "x"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "missing",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "required": ["a"]
+    },
+    "value": {},
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "a setting the widget does not have",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {}
+      },
+      "additionalProperties": false
+    },
+    "value": {
+      "b": 1
+    },
+    "problems": [
+      {
+        "pointer": "/b",
+        "message": "This widget has no setting called \"b\"."
+      }
+    ]
+  },
+  {
+    "description": "a failing declared setting is not called unknown",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "value": {
+      "a": ""
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "undeclared settings held to a schema",
+    "schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "value": {
+      "b": 1
+    },
+    "problems": [
+      {
+        "pointer": "/b",
+        "message": "This is not the kind of value this field takes."
+      }
+    ]
+  },
+  {
+    "description": "a rule across a list, said once, on the list",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "o": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "contains": {
+            "properties": {
+              "correct": {
+                "const": true
+              }
+            },
+            "required": ["correct"]
+          },
+          "x-grout": {
+            "label": "w.a",
+            "field": "repeat"
+          }
+        }
+      }
+    },
+    "value": {
+      "o": [
+        {},
+        {
+          "correct": false
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/o",
+        "message": "This list breaks one of the widget's rules."
+      }
+    ]
+  },
+  {
+    "description": "the widget's sentence for a rule across a list",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "o": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "contains": {
+            "properties": {
+              "correct": {
+                "const": true
+              }
+            },
+            "required": ["correct"]
+          },
+          "x-grout": {
+            "label": "w.a",
+            "field": "repeat",
+            "messages": {
+              "contains": "w.one"
+            }
+          }
+        }
+      }
+    },
+    "catalog": {
+      "w.one": "Mark one."
+    },
+    "value": {
+      "o": [{}, {}]
+    },
+    "problems": [
+      {
+        "pointer": "/o",
+        "message": "Mark one."
+      }
+    ]
+  },
+  {
+    "description": "too many matches, by maxContains",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "o": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "contains": {
+            "properties": {
+              "correct": {
+                "const": true
+              }
+            },
+            "required": ["correct"]
+          },
+          "minContains": 1,
+          "maxContains": 1,
+          "x-grout": {
+            "label": "w.a",
+            "field": "repeat",
+            "messages": {
+              "contains": "w.one"
+            }
+          }
+        }
+      }
+    },
+    "catalog": {
+      "w.one": "Mark one."
+    },
+    "value": {
+      "o": [
+        {
+          "correct": true
+        },
+        {
+          "correct": true
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/o",
+        "message": "Mark one."
+      }
+    ]
+  },
+  {
+    "description": "a key the catalog lacks is shown as the key",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "contains": {
+            "properties": {
+              "correct": {
+                "const": true
+              }
+            },
+            "required": ["correct"]
+          },
+          "x-grout": {
+            "label": "w.a",
+            "field": "repeat",
+            "messages": {
+              "contains": "w.one"
+            }
+          }
+        }
+      }
+    },
+    "catalog": {},
+    "value": {
+      "options": [{}, {}]
+    },
+    "problems": [
+      {
+        "pointer": "/options",
+        "message": "w.one"
+      }
+    ]
+  },
+  {
+    "description": "an empty list: how many comes before which",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "o": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "contains": {
+            "properties": {
+              "correct": {
+                "const": true
+              }
+            },
+            "required": ["correct"]
+          },
+          "minItems": 1,
+          "x-grout": {
+            "label": "w.a",
+            "field": "repeat",
+            "messages": {
+              "contains": "w.one"
+            }
+          }
+        }
+      }
+    },
+    "catalog": {
+      "w.one": "Mark one."
+    },
+    "value": {
+      "o": []
+    },
+    "problems": [
+      {
+        "pointer": "/o",
+        "message": "Add at least 1 item."
+      }
+    ]
+  },
+  {
+    "description": "the widget's sentence for an ordinary rule, but not for empty text",
+    "schema": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 11,
+        "x-grout": {
+          "messages": {
+            "minLength": "w.eleven"
+          }
+        }
+      }
+    },
+    "catalog": {
+      "w.eleven": "Eleven, please."
+    },
+    "value": ["", "ab"],
+    "problems": [
+      {
+        "pointer": "/0",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/1",
+        "message": "Eleven, please."
+      }
+    ]
+  },
+  {
+    "description": "two conditions broken at once are both said",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "o": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "s": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "m": {
+                "const": true
+              }
+            },
+            "required": ["m"]
+          },
+          "then": {
+            "properties": {
+              "o": {
+                "contains": {
+                  "properties": {
+                    "correct": {
+                      "const": true
+                    }
+                  },
+                  "required": ["correct"]
+                },
+                "minContains": 2,
+                "x-grout": {
+                  "messages": {
+                    "contains": "w.two"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "m": {
+                "const": true
+              }
+            },
+            "required": ["m"]
+          },
+          "then": {
+            "properties": {
+              "s": {
+                "minLength": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "m": {
+                "const": false
+              }
+            },
+            "required": ["m"]
+          },
+          "then": {
+            "properties": {
+              "s": {
+                "maxLength": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    "catalog": {
+      "w.two": "Mark two."
+    },
+    "value": {
+      "m": true,
+      "o": [{}],
+      "s": "x"
+    },
+    "problems": [
+      {
+        "pointer": "/o",
+        "message": "Mark two."
+      },
+      {
+        "pointer": "/s",
+        "message": "Use at least 2 characters."
+      }
+    ]
+  },
+  {
+    "description": "the other branch of a condition",
+    "schema": {
+      "type": "object",
+      "properties": {},
+      "if": {
+        "properties": {
+          "m": {
+            "const": true
+          }
+        },
+        "required": ["m"]
+      },
+      "then": {},
+      "else": {
+        "properties": {
+          "s": {
+            "minLength": 2
+          }
+        }
+      }
+    },
+    "value": {
+      "m": false,
+      "s": "x"
+    },
+    "problems": [
+      {
+        "pointer": "/s",
+        "message": "Use at least 2 characters."
+      }
+    ]
+  },
+  {
+    "description": "a broken field and a broken condition elsewhere are both said",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "o": {
+              "contains": {
+                "properties": {
+                  "correct": {
+                    "const": true
+                  }
+                },
+                "required": ["correct"]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "value": {
+      "a": "",
+      "o": [{}]
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/o",
+        "message": "This list breaks one of the widget's rules."
+      }
+    ]
+  },
+  {
+    "description": "settings named like keywords, or with characters a pointer escapes",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "contains": {
+          "type": "string",
+          "minLength": 1
+        },
+        "items": {
+          "type": "string",
+          "maxLength": 1
+        },
+        "properties": {
+          "type": "array",
+          "minItems": 1
+        },
+        "a/b~c": {
+          "type": "integer"
+        },
+        "é d": {
+          "type": "integer"
+        }
+      }
+    },
+    "value": {
+      "contains": "",
+      "items": "ab",
+      "properties": [],
+      "a/b~c": "x",
+      "é d": "x"
+    },
+    "problems": [
+      {
+        "pointer": "/contains",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/items",
+        "message": "Use 1 character."
+      },
+      {
+        "pointer": "/properties",
+        "message": "Add at least 1 item."
+      },
+      {
+        "pointer": "/a~1b~0c",
+        "message": "This is not the kind of value this field takes."
+      },
+      {
+        "pointer": "/é d",
+        "message": "This is not the kind of value this field takes."
+      }
+    ]
+  },
+  {
+    "description": "a rule reached through $ref",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/t"
+        },
+        "l": {
+          "$ref": "#/$defs/l%20l"
+        }
+      },
+      "$defs": {
+        "t": {
+          "type": "string",
+          "minLength": 1
+        },
+        "l l": {
+          "contains": {
+            "$ref": "#/$defs/hit"
+          }
+        },
+        "hit": {
+          "required": ["correct"]
+        }
+      }
+    },
+    "value": {
+      "a": "",
+      "l": [{}]
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/l",
+        "message": "This list breaks one of the widget's rules."
+      }
+    ]
+  },
+  {
+    "description": "a contains whose $ref names a setting",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "k": {
+          "type": "string",
+          "minLength": 1
+        },
+        "l": {
+          "type": "array",
+          "contains": {
+            "$ref": "#/properties/k"
+          }
+        }
+      }
+    },
+    "value": {
+      "k": "x",
+      "l": ["", ""]
+    },
+    "problems": [
+      {
+        "pointer": "/l",
+        "message": "This list breaks one of the widget's rules."
+      }
+    ]
+  },
+  {
+    "description": "a recursive shape",
+    "schema": {
+      "$ref": "#/$defs/node",
+      "$defs": {
+        "node": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/node"
+              }
+            }
+          }
+        }
+      }
+    },
+    "value": {
+      "n": "x",
+      "kids": [
+        {
+          "n": "",
+          "kids": [
+            {
+              "n": ""
+            }
+          ]
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/kids/0/n",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/kids/0/kids/0/n",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "one rule reached two ways is said once",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/t"
+        }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "a": {
+              "$ref": "#/$defs/t"
+            }
+          }
+        }
+      ],
+      "$defs": {
+        "t": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "value": {
+      "a": ""
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "a place the walk does not account for",
+    "schema": {
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "value": {
+      "b": 1
+    },
+    "problems": [
+      {
+        "pointer": "",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "nothing is allowed here",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": false
+      }
+    },
+    "value": {
+      "a": 1
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "items with places of their own",
+    "schema": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "value": ["", 3],
+    "problems": [
+      {
+        "pointer": "/0",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/1",
+        "message": "This is not the kind of value this field takes."
+      }
+    ]
+  },
+  {
+    "description": "inside a custom control: said once, on the control",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "object",
+          "required": ["x"],
+          "properties": {
+            "x": {
+              "type": "number",
+              "maximum": 9
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "x-grout": {
+            "label": "w.a",
+            "field": "custom",
+            "element": "w-c"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": {
+        "x": 10,
+        "y": "?"
+      }
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "a missing custom value is required",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "object",
+          "required": ["x"],
+          "properties": {
+            "x": {
+              "type": "number",
+              "maximum": 9
+            },
+            "y": {
+              "type": "number"
+            }
+          },
+          "x-grout": {
+            "label": "w.a",
+            "field": "custom",
+            "element": "w-c"
+          }
+        }
+      },
+      "required": ["a"]
+    },
+    "value": {},
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "a custom control holding one plain value keeps its own sentence",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "number",
+          "maximum": 9,
+          "x-grout": {
+            "label": "w.a",
+            "field": "custom",
+            "element": "w-c"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": 12
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Enter 9 or less."
+      }
+    ]
+  },
+  {
+    "description": "a custom control's rule with a sentence of the widget's",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "array",
+          "minItems": 2,
+          "x-grout": {
+            "label": "w.a",
+            "field": "custom",
+            "element": "w-c",
+            "messages": {
+              "minItems": "w.draw"
+            }
+          }
+        }
+      }
+    },
+    "catalog": {
+      "w.draw": "Draw two."
+    },
+    "value": {
+      "a": [1]
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "Draw two."
+      }
+    ]
+  },
+  {
+    "description": "an address that is not https",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "x-grout": {
+            "label": "w.a",
+            "field": "url"
+          }
+        }
+      }
+    },
+    "value": {
+      "a": "http://x.test/a"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This address uses http. It has to use https, even while you are testing on your own machine."
+      }
+    ]
+  },
+  {
+    "description": "image hotspots: no attribution for the image",
+    "widget": "image-hotspots",
+    "value": {
+      "image": {
+        "src": "https://x.test/a.png",
+        "alt": "A leaf"
+      },
+      "regions": [
+        {
+          "title": "Stem",
+          "placement": {
+            "x": 1,
+            "y": 1,
+            "width": 10,
+            "height": 10,
+            "rounding": 0
+          }
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/image/src",
+        "message": "There is no attribution recorded for this file. Choose it again from your library, or ask whoever runs this site to add one."
+      }
+    ]
+  },
+  {
+    "description": "image hotspots: attribution recorded",
+    "widget": "image-hotspots",
+    "metadata": {
+      "assets": [
+        {
+          "source": "https://x.test/a.png"
+        }
+      ]
+    },
+    "value": {
+      "image": {
+        "src": "https://x.test/a.png",
+        "alt": "A leaf"
+      },
+      "regions": [
+        {
+          "title": "Stem",
+          "placement": {
+            "x": 1,
+            "y": 1,
+            "width": 10,
+            "height": 10,
+            "rounding": 0
+          }
+        }
+      ]
+    },
+    "problems": []
+  },
+  {
+    "description": "image hotspots: no width, a long title and nowhere placed",
+    "widget": "image-hotspots",
+    "metadata": {
+      "assets": [
+        {
+          "source": "https://x.test/a.png"
+        }
+      ]
+    },
+    "value": {
+      "image": {
+        "src": "https://x.test/a.png",
+        "alt": "A leaf"
+      },
+      "regions": [
+        {
+          "title": "Stem",
+          "placement": {
+            "x": 1,
+            "y": 1,
+            "width": 0,
+            "height": 10,
+            "rounding": 0
+          }
+        },
+        {
+          "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+        }
+      ],
+      "look": "none"
+    },
+    "problems": [
+      {
+        "pointer": "/look",
+        "message": "Choose one of the options listed."
+      },
+      {
+        "pointer": "/regions/0/placement",
+        "message": "This is not valid."
+      },
+      {
+        "pointer": "/regions/1/placement",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/regions/1/title",
+        "message": "Use 80 characters or fewer."
+      }
+    ]
+  },
+  {
+    "description": "matching: one pair and a stray setting, both said",
+    "widget": "matching",
+    "value": {
+      "pairs": [
+        {
+          "id": "x",
+          "prompt": "a",
+          "answer": "b"
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/pairs",
+        "message": "Add at least 2 items."
+      },
+      {
+        "pointer": "/pairs/0/id",
+        "message": "This widget has no setting called \"id\"."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: ordinary fields",
+    "widget": "mcq",
+    "value": {
+      "stem": "",
+      "passThreshold": 2,
+      "maxAttempts": 0,
+      "scorePolicy": "x",
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "correct": true
+        }
+      ],
+      "feedbackBands": [
+        {
+          "from": 0,
+          "feedback": "x"
+        },
+        {
+          "from": 1,
+          "feedback": "y"
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/stem",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/passThreshold",
+        "message": "Enter 1 or less."
+      },
+      {
+        "pointer": "/scorePolicy",
+        "message": "Choose one of the options listed."
+      },
+      {
+        "pointer": "/maxAttempts",
+        "message": "Enter 1 or more."
+      },
+      {
+        "pointer": "/feedbackBands/1/from",
+        "message": "Enter a number below 1."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: no options at all",
+    "widget": "mcq",
+    "value": {
+      "stem": "q",
+      "options": []
+    },
+    "problems": [
+      {
+        "pointer": "/options",
+        "message": "Add at least 1 item."
+      }
+    ]
+  },
+  {
+    "description": "multiple choice: part of an attempt",
+    "widget": "mcq",
+    "value": {
+      "stem": "q",
+      "maxAttempts": 1.5,
+      "options": [
+        {
+          "id": "a",
+          "label": "A",
+          "correct": true
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/maxAttempts",
+        "message": "Enter a whole number."
+      }
+    ]
+  },
+  {
+    "description": "flashcard: a long label and an empty card",
+    "widget": "flashcard",
+    "value": {
+      "cards": [
+        {
+          "front": "",
+          "back": "b"
+        }
+      ],
+      "frontLabel": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    "problems": [
+      {
+        "pointer": "/cards/0/front",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/frontLabel",
+        "message": "Use 40 characters or fewer."
+      }
+    ]
+  },
+  {
+    "description": "a whole widget with nothing in it",
+    "widget": "ordering",
+    "value": {},
+    "problems": [
+      {
+        "pointer": "/prompt",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/items",
+        "message": "This is required."
+      }
+    ]
+  }
+]

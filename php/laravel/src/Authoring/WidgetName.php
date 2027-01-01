@@ -23,17 +23,11 @@ final class WidgetName
     /** @var array<string, string> */
     private array $names = [];
 
-    public function __construct(private readonly AuthoringFiles $files) {}
-
-    /** A locale as catalogs and browsers name it. Laravel writes a regional one `pt_BR`; a language tag is `pt-BR`. */
-    public static function languageTag(string $locale): string
-    {
-        return str_replace('_', '-', $locale);
-    }
+    public function __construct(private readonly AuthoringFiles $files, private readonly WidgetCatalog $catalogs) {}
 
     public function of(InstalledModule $module, string $locale): string
     {
-        $locale = self::languageTag($locale);
+        $locale = WidgetCatalog::languageTag($locale);
 
         return $this->names["{$module->id}\0{$locale}"] ??= $this->resolve($module, $locale);
     }
@@ -43,25 +37,17 @@ final class WidgetName
         $title = (string) $module->title;
 
         $schemaFile = $this->files->file($module, FileRole::FormSchema);
-        $catalogFile = $this->files->file($module, FileRole::Catalog, $locale);
-        if ($schemaFile === null || $catalogFile === null) {
+        if ($schemaFile === null || $this->catalogs->of($module, $locale) === null) {
             return $title;
         }
 
         try {
             $schema = json_decode($this->files->verifiedBytes($schemaFile), true, 512, JSON_THROW_ON_ERROR);
-            $key = is_array($schema) && is_array($schema['x-grout'] ?? null) ? ($schema['x-grout']['name'] ?? null) : null;
-            if (! is_string($key) || $key === '') {
-                return $title;
-            }
-
-            $catalog = json_decode($this->files->verifiedBytes($catalogFile), true, 512, JSON_THROW_ON_ERROR);
         } catch (RuntimeException|JsonException) {
             return $title;
         }
+        $key = is_array($schema) && is_array($schema['x-grout'] ?? null) ? ($schema['x-grout']['name'] ?? null) : null;
 
-        $name = is_array($catalog) ? ($catalog[$key] ?? null) : null;
-
-        return is_string($name) && trim($name) !== '' ? $name : $key;
+        return is_string($key) && $key !== '' ? $this->catalogs->resolve($module, $locale, $key) : $title;
     }
 }

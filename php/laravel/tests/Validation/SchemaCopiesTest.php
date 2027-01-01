@@ -25,6 +25,7 @@ final class SchemaCopiesTest extends TestCase
         foreach (['form-schema.meta.schema.json', 'x-grout.schema.json', 'x-grout-root.schema.json', 'x-grout-messages.schema.json'] as $name) {
             $rows[$name] = [self::PACKAGE."/{$name}", self::REPO."/packages/form-schema/schemas/{$name}"];
         }
+        $rows['the host\'s sentences'] = [self::PACKAGE.'/../messages/en.json', self::REPO.'/packages/content-validate/src/sentences.en.json'];
         $ajv = self::REPO.'/node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/refs/json-schema-2020-12';
         foreach (['schema.json', ...array_map(fn ($f) => 'meta/'.basename($f), glob(self::PACKAGE.'/json-schema-2020-12/meta/*.json') ?: [])] as $name) {
             $rows["2020-12 {$name}"] = [self::PACKAGE."/json-schema-2020-12/{$name}", "{$ajv}/{$name}"];

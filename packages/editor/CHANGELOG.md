@@ -1,5 +1,25 @@
 # @webnubs/editor
 
+## 0.6.0
+
+### Minor Changes
+
+- 48b04d0: An author whose value breaks a widget's rule reads one plain sentence about it, such as "Add at least 2 items.", in place of the validator's own text. Where a rule carries the widget's own sentence (`x-grout.messages`), that is the one shown.
+
+  A rule across a whole list, such as "Mark exactly one option as correct.", is listed once by the list's name and shown under its heading after a Save. Before, it was reported at every item. Problems that used to hide behind others are now listed too.
+
+- bf4df29: Empty content (`{widgets: []}`) opens on "Choose a widget to start with", a button for each type in `widgetTypes`. Choosing one opens its settings, and until something is filled in, "Choose a different widget" goes back. Before, it opened on an empty list with no way to add the first widget. `check()` refuses content that is still empty, with the reason `empty`.
+
+  An `http` address is refused with a sentence that says what to do: it has to use `https`, even while testing on your own machine.
+
+### Patch Changes
+
+- 9792c62: Pressing a button straight after leaving a field no longer misses. Leaving an empty required field shows an error, which moved everything below it between the press and the release, so the first press of Save could do nothing. The error now appears once the press is over.
+- 8c69068: A list with no matching item no longer passes `check()` when a widget's rule has `maxContains` and no `minContains`. The Laravel package already refused it on save.
+- 9792c62: `check()` runs each widget's own check on stored content again. Content names a widget by its hash in base64, the viewer looked it up in hex, and the check was skipped without a word.
+
+  A list field no longer breaks the form when the locale is not a language tag, such as `pt_BR`.
+
 ## 0.5.0
 
 ### Minor Changes

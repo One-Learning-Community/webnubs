@@ -1540,5 +1540,510 @@
         ]
       }
     ]
+  },
+  {
+    "description": "x-grout.messages gives a rule on the same subschema the widget's own sentence",
+    "tests": [
+      {
+        "description": "a sentence for a rule on a field",
+        "requirement": ["FORM-065", "FORM-066"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "minLength": 3,
+              "x-grout": {
+                "label": "w.a",
+                "field": "string",
+                "messages": {
+                  "minLength": "w.a.short"
+                }
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "a sentence for a rule inside a condition, with nothing else beside it",
+        "requirement": ["FORM-065", "FORM-066"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-grout": {
+                "label": "w.a",
+                "field": "repeat"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["a"]
+              },
+              "then": {
+                "properties": {
+                  "a": {
+                    "contains": {
+                      "const": "x"
+                    },
+                    "minContains": 1,
+                    "maxContains": 1,
+                    "x-grout": {
+                      "messages": {
+                        "contains": "w.a.one"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a sentence for a rule on a repeat's item",
+        "requirement": ["FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 9,
+                "x-grout": {
+                  "messages": {
+                    "maxLength": "w.a.long"
+                  }
+                }
+              },
+              "x-grout": {
+                "label": "w.a",
+                "field": "repeat"
+              }
+            }
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "no sentences at all",
+        "requirement": ["FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "minLength": 3,
+              "x-grout": {
+                "label": "w.a",
+                "field": "string",
+                "messages": {}
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/x-grout/messages"
+          }
+        ]
+      },
+      {
+        "description": "an empty key",
+        "requirement": ["FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "minLength": 3,
+              "x-grout": {
+                "label": "w.a",
+                "field": "string",
+                "messages": {
+                  "minLength": ""
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/x-grout/messages/minLength"
+          }
+        ]
+      },
+      {
+        "description": "a key that is not a string",
+        "requirement": ["FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "minLength": 3,
+              "x-grout": {
+                "label": "w.a",
+                "field": "string",
+                "messages": {
+                  "minLength": 7
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/x-grout/messages/minLength"
+          }
+        ]
+      },
+      {
+        "description": "messages that is not an object",
+        "requirement": ["FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "minLength": 3,
+              "x-grout": {
+                "label": "w.a",
+                "field": "string",
+                "messages": "w.a.short"
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/x-grout/messages"
+          }
+        ]
+      },
+      {
+        "description": "a rule whose sentence is the host's",
+        "requirement": ["FORM-065", "FORM-046"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.a",
+                "field": "string",
+                "messages": {
+                  "type": "w.a.kind"
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/x-grout/messages"
+          }
+        ]
+      },
+      {
+        "description": "a rule the subschema does not have",
+        "requirement": ["FORM-066"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-grout": {
+                "label": "w.a",
+                "field": "repeat",
+                "messages": {
+                  "contains": "w.a.one"
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/x-grout/messages/contains"
+          }
+        ]
+      },
+      {
+        "description": "a rule inside a condition that the subschema there does not have",
+        "requirement": ["FORM-066"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-grout": {
+                "label": "w.a",
+                "field": "repeat"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["a"]
+              },
+              "then": {
+                "properties": {
+                  "a": {
+                    "contains": {
+                      "const": "x"
+                    },
+                    "x-grout": {
+                      "messages": {
+                        "minItems": "w.a.few"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/allOf/0/then/properties/a/x-grout/messages/minItems"
+          }
+        ]
+      },
+      {
+        "description": "minContains, which goes by the name contains",
+        "requirement": ["FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-grout": {
+                "label": "w.a",
+                "field": "repeat"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["a"]
+              },
+              "then": {
+                "properties": {
+                  "a": {
+                    "contains": {
+                      "const": "x"
+                    },
+                    "minContains": 1,
+                    "x-grout": {
+                      "messages": {
+                        "minContains": "w.a.one"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/allOf/0/then/properties/a/x-grout/messages"
+          }
+        ]
+      },
+      {
+        "description": "a property the form draws still needs its label and field",
+        "requirement": ["FORM-008", "FORM-010", "FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string",
+              "minLength": 3,
+              "x-grout": {
+                "messages": {
+                  "minLength": "w.a.short"
+                }
+              }
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/properties/a/x-grout"
+          }
+        ]
+      },
+      {
+        "description": "beside other members but no label",
+        "requirement": ["FORM-008", "FORM-046"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-grout": {
+                "label": "w.a",
+                "field": "repeat"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "required": ["a"]
+              },
+              "then": {
+                "properties": {
+                  "a": {
+                    "contains": {
+                      "const": "x"
+                    },
+                    "x-grout": {
+                      "order": 1,
+                      "messages": {
+                        "contains": "w.a.one"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/allOf/0/then/properties/a/x-grout"
+          }
+        ]
+      },
+      {
+        "description": "alone at the root",
+        "requirement": ["FORM-044", "FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-grout": {
+                "label": "w.a",
+                "field": "repeat"
+              }
+            }
+          },
+          "minProperties": 1,
+          "x-grout": {
+            "messages": {
+              "minProperties": "w.a.one"
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/x-grout/messages"
+          }
+        ]
+      },
+      {
+        "description": "beside the name at the root",
+        "requirement": ["FORM-044", "FORM-065"],
+        "schema": {
+          "configVersion": 1,
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-grout": {
+                "label": "w.a",
+                "field": "repeat"
+              }
+            }
+          },
+          "minProperties": 1,
+          "x-grout": {
+            "name": "w.name",
+            "messages": {
+              "minProperties": "w.a.one"
+            }
+          }
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/x-grout/messages"
+          }
+        ]
+      }
+    ]
   }
 ]

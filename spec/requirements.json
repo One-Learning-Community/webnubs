@@ -3159,6 +3159,45 @@
     }
   },
   {
+    "id": "FORM-065",
+    "section": "FORM",
+    "ordinal": 65,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "widget",
+    "text": "A subschema's x-grout.messages, wherever present, MUST be a non-empty object whose every member is named minLength, maxLength, format, minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf, enum, const, minItems, maxItems, uniqueItems, contains, minProperties, maxProperties, not, anyOf or oneOf and holds a non-empty catalog key. A form schema's root MUST NOT carry it.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1328
+    }
+  },
+  {
+    "id": "FORM-066",
+    "section": "FORM",
+    "ordinal": 66,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host MUST reject at install time a form schema in which x-grout.messages names a keyword that the subschema carrying it does not have.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1365
+    }
+  },
+  {
+    "id": "FORM-067",
+    "section": "FORM",
+    "ordinal": 67,
+    "keyword": "SHOULD",
+    "normative": true,
+    "target": "host",
+    "text": "A host that tells an author that a value breaks a rule for which x-grout.messages holds a key SHOULD show the string that key resolves to in place of a sentence of its own, once, against the value the rule's subschema applies to.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1378
+    }
+  },
+  {
     "id": "INTEGRITY-001",
     "section": "INTEGRITY",
     "ordinal": 1,

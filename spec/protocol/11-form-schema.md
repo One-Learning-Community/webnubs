@@ -1322,3 +1322,71 @@ Rationale (non-normative): this is what the member is for. How and when to say i
 is the authoring tool's choice. A tool that does say it should say it as advice
 beside the field, and not in the place or the words it uses for an error, so an
 author can tell at a glance what stops a publish and what does not.
+
+## 20. A rule's own sentence
+
+#### FORM-065
+
+> A subschema's `x-grout.messages`, wherever present, **MUST** be a non-empty
+> object whose every member is named `minLength`, `maxLength`, `format`,
+> `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `multipleOf`,
+> `enum`, `const`, `minItems`, `maxItems`, `uniqueItems`, `contains`,
+> `minProperties`, `maxProperties`, `not`, `anyOf` or `oneOf` and holds a
+> non-empty catalog key. A form schema's root **MUST NOT** carry it.
+
+**Target:** widget
+
+Rationale (non-normative): a host can say "add at least 2 items" on its own,
+because the schema holds everything that sentence needs. It cannot say "mark one
+option as correct". The schema only tells it that exactly one item must match
+some shape, and what matching means is known to the widget alone. So a widget may
+write the sentence, as a catalog key like every other string, beside the rule it
+is about.
+
+```json
+"options": {
+  "contains": { "properties": { "correct": { "const": true } }, "required": ["correct"] },
+  "minContains": 1,
+  "maxContains": 1,
+  "x-grout": { "messages": { "contains": "quiz.options.oneCorrect" } }
+}
+```
+
+`contains` speaks for `minContains` and `maxContains` as well, since the three are
+one rule. `type`, `required` and `additionalProperties` are not in the list: a
+value of the wrong kind, a missing value and a setting nobody declared mean the
+same thing in every widget, and a host words them.
+
+On a field, `messages` sits beside `label` and `field`. A rule inside a condition,
+such as the one above under a `then`, is not a field and has no label, so there
+its `x-grout` holds `messages` and nothing else. FORM-008 and FORM-010 still hold
+for a property the form draws.
+
+#### FORM-066
+
+> A host **MUST** reject at install time a form schema in which
+> `x-grout.messages` names a keyword that the subschema carrying it does not
+> have.
+
+**Target:** host
+
+Rationale (non-normative): such a sentence would never be shown, and its author
+would learn that from a confused colleague rather than from the install. The usual
+cause is a sentence left behind when its rule was moved. FORM-046 says where the
+refusal points: the member that names the missing keyword.
+
+#### FORM-067
+
+> A host that tells an author that a value breaks a rule for which
+> `x-grout.messages` holds a key **SHOULD** show the string that key resolves to
+> in place of a sentence of its own, once, against the value the rule's subschema
+> applies to.
+
+**Target:** host
+
+Rationale (non-normative): a rule across a list is about the list. A validator
+often reports it at each item that failed to match, and repeating that to an
+author marks every item as wrong when none of them is. The sentence changes what
+is said and never what is valid: FORM-005 keeps all of `x-grout` out of
+validation, and two hosts that word a refusal differently still refuse the same
+values.

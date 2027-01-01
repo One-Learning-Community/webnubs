@@ -22,7 +22,7 @@ final class SchemaCopiesTest extends TestCase
     public static function copies(): array
     {
         $rows = [];
-        foreach (['form-schema.meta.schema.json', 'x-grout.schema.json', 'x-grout-root.schema.json'] as $name) {
+        foreach (['form-schema.meta.schema.json', 'x-grout.schema.json', 'x-grout-root.schema.json', 'x-grout-messages.schema.json'] as $name) {
             $rows[$name] = [self::PACKAGE."/{$name}", self::REPO."/packages/form-schema/schemas/{$name}"];
         }
         $ajv = self::REPO.'/node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/refs/json-schema-2020-12';
@@ -79,6 +79,11 @@ final class SchemaCopiesTest extends TestCase
             preg_match("~{$kind}: Object\\.freeze\\(\\[(.*?)\\]\\)~s", $block, $m);
             $this->assertSame(self::strings($m[1]), Vocabulary::SUBSCHEMA_POSITIONS[$kind], $kind);
         }
+    }
+
+    public function test_the_message_rules_match(): void
+    {
+        $this->assertSame(self::strings(self::constant('MESSAGE_RULES')), Vocabulary::MESSAGE_RULES);
     }
 
     public function test_the_formats_match(): void

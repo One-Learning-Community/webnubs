@@ -41,8 +41,10 @@
         "type": "object",
         "properties": {
           "x-grout": {
-            "$comment": "FORM-006, FORM-007: the single reserved presentation object. The reference is what makes the vocabulary's shape part of the install gate rather than something checked later, if at all — without it a malformed annotation is first noticed by an author, as a label that failed to render, at the point where nobody is positioned to fix it. The field shape refuses `name` (FORM-044 keeps it to the root).",
-            "$ref": "urn:grout:schemas:x-grout"
+            "$comment": "FORM-006, FORM-007: the single reserved presentation object. The reference is what makes the vocabulary's shape part of the install gate rather than something checked later, if at all — without it a malformed annotation is first noticed by an author, as a label that failed to render, at the point where nobody is positioned to fix it. The field shape refuses `name` (FORM-044 keeps it to the root). FORM-065: an `x-grout` holding `messages` alone belongs to a rule rather than a field, and has a shape of its own.",
+            "if": { "type": "object", "required": ["messages"], "maxProperties": 1 },
+            "then": { "$ref": "urn:grout:schemas:x-grout-messages" },
+            "else": { "$ref": "urn:grout:schemas:x-grout" }
           }
         }
       }

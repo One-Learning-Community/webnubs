@@ -45,4 +45,11 @@ final class Vocabulary
             'unevaluatedItems', 'unevaluatedProperties', 'contentSchema',
         ],
     ];
+
+    /** The rules `x-grout.messages` may name (FORM-065). `contains` speaks for `minContains` and `maxContains`. */
+    public const MESSAGE_RULES = [
+        'minLength', 'maxLength', 'format', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum',
+        'multipleOf', 'enum', 'const', 'minItems', 'maxItems', 'uniqueItems', 'contains', 'minProperties',
+        'maxProperties', 'not', 'anyOf', 'oneOf',
+    ];
 }

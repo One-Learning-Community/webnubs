@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 304,
+  "notYetAssertedCeiling": 307,
   "entries": [
     {
       "id": "A11Y-001",
@@ -1665,6 +1665,21 @@
       "id": "FORM-064",
       "reason": "target-not-yet-asserted",
       "citation": "NOT ASSERTED by the conformance suite: it has no form-schema tier. The ceiling rose from 303 to 304 for it, on purpose (2026-12-27, with the asset value becoming an object). The evidence that exists today is spec/cases/form-schema/asset-ref.json, run by packages/form-schema/test/cases.test.js and by php/laravel/tests/Cases/FormSchemaCasesTest.php — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:849."
+    },
+    {
+      "id": "FORM-065",
+      "reason": "target-not-yet-asserted",
+      "citation": "NOT ASSERTED by the conformance suite: it has no form-schema tier. The ceiling rose from 304 to 307 for FORM-065, FORM-066 and FORM-067 together, on purpose (2027-01-01, a rule's own sentence). The evidence that exists today is spec/cases/form-schema/vocabulary.json (the x-grout.messages group), run by packages/form-schema/test/cases.test.js and by php/laravel/tests/Cases/FormSchemaCasesTest.php — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1328."
+    },
+    {
+      "id": "FORM-066",
+      "reason": "target-not-yet-asserted",
+      "citation": "NOT ASSERTED by the conformance suite: it has no form-schema tier. The ceiling rose from 304 to 307 for FORM-065, FORM-066 and FORM-067 together, on purpose (2027-01-01, a rule's own sentence). The evidence that exists today is spec/cases/form-schema/vocabulary.json (the x-grout.messages group), run by packages/form-schema/test/cases.test.js and by php/laravel/tests/Cases/FormSchemaCasesTest.php — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1365."
+    },
+    {
+      "id": "FORM-067",
+      "reason": "target-not-yet-asserted",
+      "citation": "NOT ASSERTED by the conformance suite: it has no authoring-tool tier. The ceiling rose from 304 to 307 for FORM-065, FORM-066 and FORM-067 together, on purpose (2027-01-01, a rule's own sentence). The evidence that exists today is packages/content-validate/test/explain.test.js and php/laravel/tests/Validation/ExplainTest.php, which read one file of expected sentences — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1378."
     }
   ]
 }

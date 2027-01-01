@@ -87,6 +87,7 @@ final class FormSchemaCheck
         $resolver->registerFile(self::GROUT_META, "{$dir}/form-schema.meta.schema.json");
         $resolver->registerFile('urn:grout:schemas:x-grout', "{$dir}/x-grout.schema.json");
         $resolver->registerFile('urn:grout:schemas:x-grout-root', "{$dir}/x-grout-root.schema.json");
+        $resolver->registerFile('urn:grout:schemas:x-grout-messages', "{$dir}/x-grout-messages.schema.json");
         $resolver->registerFile(self::DRAFT_2020_12, "{$dir}/json-schema-2020-12/schema.json");
         foreach (glob("{$dir}/json-schema-2020-12/meta/*.json") ?: [] as $file) {
             $resolver->registerFile('https://json-schema.org/draft/2020-12/meta/'.basename($file, '.json'), $file);

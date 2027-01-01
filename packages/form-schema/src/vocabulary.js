@@ -292,3 +292,33 @@ export const SUBSCHEMA_POSITIONS = Object.freeze({
     'contentSchema',
   ]),
 });
+
+/**
+ * The rules a widget may give its own sentence, in `x-grout.messages` (FORM-065): the keywords
+ * that judge the value they sit on. `contains` speaks for `minContains` and `maxContains`.
+ * `type`, `required` and `additionalProperties` are not here, because the host words those.
+ *
+ * The order is the order of `schemas/x-grout-messages.schema.json`, and the order the explainer
+ * in `@webnubs/content-validate` prefers one failure over another at the same place.
+ */
+export const MESSAGE_RULES = Object.freeze([
+  'minLength',
+  'maxLength',
+  'format',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'enum',
+  'const',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+  'contains',
+  'minProperties',
+  'maxProperties',
+  'not',
+  'anyOf',
+  'oneOf',
+]);

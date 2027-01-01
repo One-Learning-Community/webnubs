@@ -28,10 +28,12 @@ import addFormats from 'ajv-formats';
 import metaSchema from '../schemas/form-schema.meta.schema.json' with { type: 'json' };
 import xWebnubsSchema from '../schemas/x-grout.schema.json' with { type: 'json' };
 import xWebnubsRootSchema from '../schemas/x-grout-root.schema.json' with { type: 'json' };
+import xWebnubsMessagesSchema from '../schemas/x-grout-messages.schema.json' with { type: 'json' };
 import {
   FORBIDDEN_KEYWORDS,
   FORBIDDEN_KEYWORD_NAMES,
   KNOWN_KEYWORDS,
+  MESSAGE_RULES,
   SUBSCHEMA_POSITIONS,
 } from './vocabulary.js';
 
@@ -64,13 +66,20 @@ import {
 function createAjv() {
   const ajv = new Ajv2020({ allErrors: true, strictSchema: true });
   addFormats(ajv);
+  ajv.addSchema(xWebnubsMessagesSchema);
   ajv.addSchema(xWebnubsSchema);
   ajv.addSchema(xWebnubsRootSchema);
-  // Either shape as a keyword: where each may appear is the meta-schema's business (FORM-044
+  // Any of the three shapes as a keyword: where each may appear is the meta-schema's business (FORM-044
   // keeps `name` to the root), and compiling the document only asks whether a value is one.
   ajv.addKeyword({
     keyword: 'x-grout',
-    metaSchema: { anyOf: [{ $ref: xWebnubsSchema.$id }, { $ref: xWebnubsRootSchema.$id }] },
+    metaSchema: {
+      anyOf: [
+        { $ref: xWebnubsSchema.$id },
+        { $ref: xWebnubsRootSchema.$id },
+        { $ref: xWebnubsMessagesSchema.$id },
+      ],
+    },
   });
   return ajv;
 }
@@ -321,10 +330,19 @@ const ARRAY_INDEX = /^(0|[1-9][0-9]*)$/;
  * @param {string} pointer
  */
 function recordedAt(pointer) {
+  return onFieldPath(pointer, (name) => !ARRAY_INDEX.test(name));
+}
+
+/**
+ * Whether a subschema pointer is reached through `properties` and `items` alone.
+ *
+ * @param {string} pointer
+ * @param {(name: string) => boolean} [allowed] the property names that count
+ */
+function onFieldPath(pointer, allowed = () => true) {
   const tokens = pointer.split('/').slice(1);
   for (let i = 0; i < tokens.length;) {
-    if (tokens[i] === 'properties' && i + 1 < tokens.length && !ARRAY_INDEX.test(tokens[i + 1]))
-      i += 2;
+    if (tokens[i] === 'properties' && i + 1 < tokens.length && allowed(tokens[i + 1])) i += 2;
     else if (tokens[i] === 'items') i += 1;
     else return false;
   }
@@ -345,6 +363,7 @@ function fieldShapeProblems(schema, pointer) {
   if (annotation === null || typeof annotation !== 'object' || Array.isArray(annotation)) return [];
   /** @type {Array<{instancePath: string, message: string}>} */
   const problems = [];
+  problems.push(...messageProblems(schema, annotation, pointer));
   if (annotation.field === 'slot' && !recordedAt(pointer)) {
     problems.push({
       instancePath: `${pointer}/x-grout/field`,
@@ -383,6 +402,53 @@ function fieldShapeProblems(schema, pointer) {
     }
   }
   return problems;
+}
+
+/**
+ * FORM-065 and FORM-066: what the annotation's shape cannot say about `messages`. Each one names
+ * a rule its own subschema has; the root has none of its own to name; and a property the form
+ * draws needs its label and field beside them.
+ *
+ * @param {Record<string, unknown>} schema
+ * @param {Record<string, unknown>} annotation
+ * @param {string} pointer
+ * @returns {Array<{instancePath: string, message: string}>}
+ */
+function messageProblems(schema, annotation, pointer) {
+  if (!Object.hasOwn(annotation, 'messages')) return [];
+  const at = `${pointer}/x-grout`;
+  if (pointer === '') {
+    return [
+      {
+        instancePath: `${at}/messages`,
+        message:
+          "A form schema's root x-grout may not carry messages (FORM-065). Put the sentence on the " +
+          'subschema that holds the rule.',
+      },
+    ];
+  }
+  const out = [];
+  const drawn = /\/properties\/[^/]*$/.test(pointer) && onFieldPath(pointer);
+  if (drawn && Object.keys(annotation).length === 1) {
+    out.push({
+      instancePath: at,
+      message:
+        'This property is drawn as a field, so its x-grout needs a label and a field beside ' +
+        'messages (FORM-008, FORM-010).',
+    });
+  }
+  const messages = annotation.messages;
+  if (messages === null || typeof messages !== 'object' || Array.isArray(messages)) return out;
+  for (const rule of Object.keys(messages)) {
+    if (!MESSAGE_RULES.includes(rule) || Object.hasOwn(schema, rule)) continue;
+    out.push({
+      instancePath: `${at}/messages/${rule}`,
+      message:
+        `x-grout.messages has a sentence for "${rule}", and this subschema has no "${rule}" ` +
+        '(FORM-066). It would never be shown. Put it on the subschema that has the rule.',
+    });
+  }
+  return out;
 }
 
 /**

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:grout:schemas:x-grout-messages",
+  "title": "WebNubs presentation annotation, on a rule that is not a field",
+  "description": "The executable form of FORM-065 (spec/protocol/11-form-schema.md §20): the widget's own sentences for the rules of one subschema. A subschema inside a condition is not drawn as a field, so its `x-grout` may hold `messages` and nothing else.",
+  "$comment": "Used whole for an `x-grout` whose only member is `messages`; x-grout.schema.json refers to the member's own shape for a field's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["messages"],
+  "properties": {
+    "messages": {
+      "$comment": "FORM-065: the keyword names are MESSAGE_RULES in ../src/vocabulary.js, in the same order. `contains` speaks for `minContains` and `maxContains` too. `type`, `required` and `additionalProperties` are absent because a host words those. That the subschema has the keyword named is checked by verify.js (FORM-066).",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "minLength": {
+          "$ref": "#/$defs/key"
+        },
+        "maxLength": {
+          "$ref": "#/$defs/key"
+        },
+        "format": {
+          "$ref": "#/$defs/key"
+        },
+        "minimum": {
+          "$ref": "#/$defs/key"
+        },
+        "maximum": {
+          "$ref": "#/$defs/key"
+        },
+        "exclusiveMinimum": {
+          "$ref": "#/$defs/key"
+        },
+        "exclusiveMaximum": {
+          "$ref": "#/$defs/key"
+        },
+        "multipleOf": {
+          "$ref": "#/$defs/key"
+        },
+        "enum": {
+          "$ref": "#/$defs/key"
+        },
+        "const": {
+          "$ref": "#/$defs/key"
+        },
+        "minItems": {
+          "$ref": "#/$defs/key"
+        },
+        "maxItems": {
+          "$ref": "#/$defs/key"
+        },
+        "uniqueItems": {
+          "$ref": "#/$defs/key"
+        },
+        "contains": {
+          "$ref": "#/$defs/key"
+        },
+        "minProperties": {
+          "$ref": "#/$defs/key"
+        },
+        "maxProperties": {
+          "$ref": "#/$defs/key"
+        },
+        "not": {
+          "$ref": "#/$defs/key"
+        },
+        "anyOf": {
+          "$ref": "#/$defs/key"
+        },
+        "oneOf": {
+          "$ref": "#/$defs/key"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "$comment": "FORM-065: a catalog key, resolved as §13 resolves any. Never empty, for the reason `label` is not.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

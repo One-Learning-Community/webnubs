@@ -250,6 +250,7 @@ final class KeywordWalk
             return [];
         }
         $out = [];
+        array_push($out, ...self::messages($schema, $annotation, $pointer));
         $field = $annotation->field ?? null;
         if ($field === 'slot' && ! self::recordedAt($pointer)) {
             $out[] = new FormSchemaProblem('FORM-058', Pointer::append(Pointer::append($pointer, 'x-grout'), 'field'),
@@ -285,9 +286,19 @@ final class KeywordWalk
      */
     private static function recordedAt(string $pointer): bool
     {
+        return self::onFieldPath($pointer, fn (string $name) => preg_match('/\A(0|[1-9][0-9]*)\z/', $name) !== 1);
+    }
+
+    /**
+     * Whether a subschema pointer is reached through `properties` and `items` alone.
+     *
+     * @param  (callable(string): bool)|null  $allowed  the property names that count; null for any
+     */
+    private static function onFieldPath(string $pointer, ?callable $allowed = null): bool
+    {
         $tokens = array_slice(explode('/', $pointer), 1);
         for ($i = 0; $i < count($tokens);) {
-            if ($tokens[$i] === 'properties' && $i + 1 < count($tokens) && preg_match('/\A(0|[1-9][0-9]*)\z/', $tokens[$i + 1]) !== 1) {
+            if ($tokens[$i] === 'properties' && $i + 1 < count($tokens) && ($allowed === null || $allowed($tokens[$i + 1]))) {
                 $i += 2;
             } elseif ($tokens[$i] === 'items') {
                 $i += 1;
@@ -297,6 +308,43 @@ final class KeywordWalk
         }
 
         return true;
+    }
+
+    /**
+     * FORM-065 and FORM-066: what the annotation's shape cannot say about `messages`. The port of
+     * `messageProblems` in verify.js.
+     *
+     * @return list<FormSchemaProblem>
+     */
+    private static function messages(object $schema, object $annotation, string $pointer): array
+    {
+        if (! property_exists($annotation, 'messages')) {
+            return [];
+        }
+        $at = Pointer::append($pointer, 'x-grout');
+        if ($pointer === '') {
+            return [new FormSchemaProblem('FORM-065', Pointer::append($at, 'messages'), "A form schema's root x-grout may not carry messages "
+                .'(FORM-065). Put the sentence on the subschema that holds the rule.')];
+        }
+        $out = [];
+        $drawn = preg_match('~/properties/[^/]*\z~', $pointer) === 1 && self::onFieldPath($pointer);
+        if ($drawn && count(get_object_vars($annotation)) === 1) {
+            $out[] = new FormSchemaProblem('FORM-008', $at, 'This property is drawn as a field, so its x-grout needs a label and a field '
+                .'beside messages (FORM-008, FORM-010).');
+        }
+        if (! is_object($annotation->messages)) {
+            return $out;
+        }
+        foreach (array_keys(get_object_vars($annotation->messages)) as $rule) {
+            if (! in_array($rule, Vocabulary::MESSAGE_RULES, true) || property_exists($schema, $rule)) {
+                continue;
+            }
+            $out[] = new FormSchemaProblem('FORM-066', Pointer::append(Pointer::append($at, 'messages'), $rule),
+                "x-grout.messages has a sentence for \"{$rule}\", and this subschema has no \"{$rule}\" (FORM-066). It would never be "
+                .'shown. Put it on the subschema that has the rule.');
+        }
+
+        return $out;
     }
 
     /** @return list<FormSchemaProblem> FORM-051 */

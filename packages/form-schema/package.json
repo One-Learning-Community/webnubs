@@ -19,6 +19,7 @@
     "./schemas/form-schema.meta.schema.json": "./schemas/form-schema.meta.schema.json",
     "./schemas/x-grout.schema.json": "./schemas/x-grout.schema.json",
     "./schemas/x-grout-root.schema.json": "./schemas/x-grout-root.schema.json",
+    "./schemas/x-grout-messages.schema.json": "./schemas/x-grout-messages.schema.json",
     "./package.json": "./package.json"
   },
   "files": [

@@ -338,5 +338,189 @@
         ]
       }
     ]
+  },
+  {
+    "description": "contains with maxContains and no minContains still wants one match",
+    "schema": {
+      "type": "array",
+      "contains": {
+        "const": "x"
+      },
+      "maxContains": 1
+    },
+    "tests": [
+      {
+        "description": "one match",
+        "requirement": ["FORM-026"],
+        "value": ["a", "x"],
+        "valid": true
+      },
+      {
+        "description": "no match",
+        "requirement": ["FORM-026"],
+        "value": ["a", "b"],
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "no items",
+        "requirement": ["FORM-026"],
+        "value": [],
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      },
+      {
+        "description": "two matches",
+        "requirement": ["FORM-026"],
+        "value": ["x", "x"],
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "description": "the same rule inside a condition and behind a $ref, and minContains of 0 kept as written",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/l"
+        },
+        "none": {
+          "type": "array",
+          "contains": {
+            "const": "x"
+          },
+          "maxContains": 1,
+          "minContains": 0
+        },
+        "maxContains": {
+          "type": "integer"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["b"]
+          },
+          "then": {
+            "properties": {
+              "b": {
+                "type": "array",
+                "contains": {
+                  "const": "x"
+                },
+                "maxContains": 1
+              }
+            }
+          }
+        }
+      ],
+      "$defs": {
+        "l": {
+          "type": "array",
+          "contains": {
+            "const": "x"
+          },
+          "maxContains": 1
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "all satisfied",
+        "requirement": ["FORM-026"],
+        "value": {
+          "a": ["x"],
+          "b": ["x"],
+          "none": [],
+          "maxContains": 3
+        },
+        "valid": true
+      },
+      {
+        "description": "no match behind the $ref",
+        "requirement": ["FORM-026"],
+        "value": {
+          "a": ["a"]
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/a"
+          }
+        ]
+      },
+      {
+        "description": "no match inside the condition",
+        "requirement": ["FORM-026"],
+        "value": {
+          "b": ["a"]
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": "/b"
+          }
+        ]
+      },
+      {
+        "description": "none needed where minContains is 0",
+        "requirement": ["FORM-026"],
+        "value": {
+          "none": ["a"]
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "a listed option that only looks like the rule is data",
+    "schema": {
+      "enum": [
+        {
+          "contains": true,
+          "maxContains": 1
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "the option itself",
+        "requirement": ["FORM-026"],
+        "value": {
+          "contains": true,
+          "maxContains": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "with a member the option does not have",
+        "requirement": ["FORM-026"],
+        "value": {
+          "contains": true,
+          "maxContains": 1,
+          "minContains": 1
+        },
+        "valid": false,
+        "errors": [
+          {
+            "pointer": ""
+          }
+        ]
+      }
+    ]
   }
 ]

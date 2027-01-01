@@ -45,6 +45,7 @@
 
 import { Validator } from '@cfworker/json-schema';
 import { checkConstraints } from './constraints/index.js';
+import { stateMinContains, withoutTries } from './contains.js';
 import { installFormats } from './formats.js';
 import { ABSENT, normalise } from './normalise.js';
 
@@ -112,7 +113,7 @@ export function validate(value, schema, context) {
   // rather than the hostile one. Reusing the value normaliser gives a fresh,
   // unfrozen, plain-JSON copy in one pass, and incidentally means the caller's
   // schema is never mutated by having validator bookkeeping stapled to it.
-  const schemaForValidator = normalise(schema);
+  const schemaForValidator = stateMinContains(normalise(schema));
   if (schemaForValidator === ABSENT) {
     return verdict([
       {
@@ -148,7 +149,7 @@ export function validate(value, schema, context) {
     ]);
   }
 
-  for (const unit of result.errors) {
+  for (const unit of withoutTries(result.errors)) {
     errors.push(toError(unit, value));
   }
 

@@ -145,7 +145,9 @@ final class SettingsCheck
     /** @return list<ValidationError> the errors with no sub-errors: where each failure sits */
     private static function leaves(ValidationError $error): array
     {
-        $subs = $error->subErrors();
+        // A failed `contains` holds what was wrong with an item it tried. No one item has to match, so
+        // the failure is the list's.
+        $subs = $error->keyword() === 'contains' ? [] : $error->subErrors();
         if ($subs === []) {
             return [$error];
         }

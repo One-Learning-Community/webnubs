@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { defineComponent, h, nextTick, ref, unref } from 'vue';
 import { validateEnvelopeStructure } from '@webnubs/content-validate/envelope-structure';
 import { validateSlotAgreement } from '@webnubs/content-validate/slot-agreement';
 import WebNubsEditor from '../../src/WebNubsEditor.vue';
@@ -66,7 +66,7 @@ function mount(content, options = {}) {
         loadWidget: loadWidget(options.failing),
         locale: options.locale ?? 'en',
         preview: { origins: {}, manifest: {} },
-        problems: options.problems?.value ?? options.problems ?? null,
+        problems: unref(options.problems) ?? null,
         loadViewer: options.loadViewer ?? fakeViewer,
         onContent: (doc) => emitted.push(doc),
       }, options.actions ? { actions: options.actions } : undefined),
@@ -414,6 +414,17 @@ describe('the whole-asset editor', () => {
       problems.value = null;
       await wait(60);
       expect(underHeading()).toBeUndefined();
+    });
+
+    it('stays when the host clears its own old refusal after the editor has refused', async () => {
+      const problems = ref({ message: 'Not saved.', problems: [{ pointer: '/widgets/0/config/options', message: 'From the server.' }] });
+      const { editor } = mount(quiz(), { problems });
+      await until(list);
+      await editor.value.check();
+      problems.value = null;
+      await wait(60);
+      expect(listed()).toEqual([`Answer options: ${SENTENCE}`]);
+      expect(underHeading()).toBe(SENTENCE);
     });
   });
 

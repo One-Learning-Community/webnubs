@@ -1738,12 +1738,12 @@
         "message": "This is not valid."
       },
       {
-        "pointer": "/regions/1/placement",
-        "message": "This is required."
-      },
-      {
         "pointer": "/regions/1/title",
         "message": "Use 80 characters or fewer."
+      },
+      {
+        "pointer": "/regions/1/placement",
+        "message": "This is required."
       }
     ]
   },
@@ -2102,6 +2102,446 @@
       {
         "pointer": "/videoId",
         "message": "A YouTube video ID is 11 characters."
+      }
+    ]
+  },
+  {
+    "description": "a setting another one calls for is missing, and is named",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "image": {
+          "type": "object",
+          "properties": {
+            "caption": {
+              "type": "string"
+            },
+            "src": {
+              "type": "string"
+            }
+          },
+          "dependentRequired": {
+            "caption": ["src"],
+            "absent": ["x"]
+          }
+        }
+      }
+    },
+    "value": {
+      "image": {
+        "caption": "a"
+      }
+    },
+    "problems": [
+      {
+        "pointer": "/image/src",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "unevaluated settings are said at their own place, beside other problems",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "type": "string",
+          "maxLength": 2
+        },
+        "o": {
+          "type": "object",
+          "properties": {
+            "y": {
+              "type": "string",
+              "x-grout": {
+                "label": "w.y",
+                "field": "url"
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        }
+      }
+    },
+    "value": {
+      "t": "abc",
+      "o": {
+        "z": 1
+      }
+    },
+    "problems": [
+      {
+        "pointer": "/t",
+        "message": "Use 2 characters or fewer."
+      },
+      {
+        "pointer": "/o",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "a problem inside is not blamed on the unevaluated rule around it",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "o": {
+          "type": "object",
+          "properties": {
+            "y": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "unevaluatedProperties": false
+        }
+      }
+    },
+    "value": {
+      "o": {
+        "y": ""
+      }
+    },
+    "problems": [
+      {
+        "pointer": "/o/y",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "unevaluated items",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "l": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            }
+          ],
+          "unevaluatedItems": false
+        }
+      }
+    },
+    "value": {
+      "l": [1, 2]
+    },
+    "problems": [
+      {
+        "pointer": "/l",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "the number 1e-05 is written the same way in both languages (multipleOf)",
+    "schema": {
+      "multipleOf": 1e-5
+    },
+    "value": 1.5e-5,
+    "problems": [
+      {
+        "pointer": "",
+        "message": "Enter a multiple of 0.00001."
+      }
+    ]
+  },
+  {
+    "description": "the number 1e-06 is written the same way in both languages (minimum)",
+    "schema": {
+      "minimum": 1e-6
+    },
+    "value": 0,
+    "problems": [
+      {
+        "pointer": "",
+        "message": "Enter 0.000001 or more."
+      }
+    ]
+  },
+  {
+    "description": "the number 1e-07 is written the same way in both languages (minimum)",
+    "schema": {
+      "minimum": 1e-7
+    },
+    "value": 0,
+    "problems": [
+      {
+        "pointer": "",
+        "message": "Enter 1e-7 or more."
+      }
+    ]
+  },
+  {
+    "description": "the number 1e+20 is written the same way in both languages (maximum)",
+    "schema": {
+      "maximum": 1e20
+    },
+    "value": 1e21,
+    "problems": [
+      {
+        "pointer": "",
+        "message": "Enter 100000000000000000000 or less."
+      }
+    ]
+  },
+  {
+    "description": "the number 1.5e+21 is written the same way in both languages (maximum)",
+    "schema": {
+      "maximum": 1.5e21
+    },
+    "value": 1e23,
+    "problems": [
+      {
+        "pointer": "",
+        "message": "Enter 1.5e+21 or less."
+      }
+    ]
+  },
+  {
+    "description": "the number 1234.5 is written the same way in both languages (minimum)",
+    "schema": {
+      "minimum": 1234.5
+    },
+    "value": 0,
+    "problems": [
+      {
+        "pointer": "",
+        "message": "Enter 1234.5 or more."
+      }
+    ]
+  },
+  {
+    "description": "the number -2.5 is written the same way in both languages (minimum)",
+    "schema": {
+      "minimum": -2.5
+    },
+    "value": -3,
+    "problems": [
+      {
+        "pointer": "",
+        "message": "Enter -2.5 or more."
+      }
+    ]
+  },
+  {
+    "description": "settings with numbers for names come first, in number order",
+    "schema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "value": {
+      "z": 1,
+      "2": 1,
+      "10": 1,
+      "01": 1
+    },
+    "problems": [
+      {
+        "pointer": "/2",
+        "message": "This widget has no setting called \"2\"."
+      },
+      {
+        "pointer": "/10",
+        "message": "This widget has no setting called \"10\"."
+      },
+      {
+        "pointer": "/z",
+        "message": "This widget has no setting called \"z\"."
+      },
+      {
+        "pointer": "/01",
+        "message": "This widget has no setting called \"01\"."
+      }
+    ]
+  },
+  {
+    "description": "a sentence of spaces is no sentence",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "string",
+          "maxLength": 1,
+          "x-grout": {
+            "label": "w.a",
+            "field": "string",
+            "messages": {
+              "maxLength": "w.k"
+            }
+          }
+        }
+      }
+    },
+    "catalog": {
+      "w.k": "  "
+    },
+    "value": {
+      "a": "xx"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "w.k"
+      }
+    ]
+  },
+  {
+    "description": "a $ref to a shape nothing fits",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/no"
+        }
+      },
+      "$defs": {
+        "no": false
+      }
+    },
+    "value": {
+      "a": 1
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is not valid."
+      }
+    ]
+  },
+  {
+    "description": "a $ref written inside a listed option is data",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "enum": [
+            {
+              "$ref": "#/a"
+            }
+          ]
+        },
+        "b": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "value": {
+      "a": {
+        "$ref": "#/a"
+      },
+      "b": ""
+    },
+    "problems": [
+      {
+        "pointer": "/b",
+        "message": "This is required."
+      }
+    ]
+  },
+  {
+    "description": "a setting named enum inside a rule still refers",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "l": {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "properties": {
+              "enum": {
+                "$ref": "#/$defs/t"
+              }
+            }
+          }
+        }
+      },
+      "$defs": {
+        "t": {
+          "type": "string"
+        }
+      }
+    },
+    "value": {
+      "l": [
+        {
+          "enum": 1
+        }
+      ]
+    },
+    "problems": [
+      {
+        "pointer": "/l",
+        "message": "This list breaks one of the widget's rules."
+      }
+    ]
+  },
+  {
+    "description": "said in the order the form shows the fields, whatever is wrong with each",
+    "schema": {
+      "type": "object",
+      "required": ["c", "a"],
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "type": "array"
+        },
+        "c": {
+          "type": "string"
+        },
+        "d": {
+          "type": "string",
+          "x-grout": {
+            "label": "w.d",
+            "field": "url"
+          }
+        },
+        "e": {
+          "type": "string",
+          "maxLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "b": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    },
+    "value": {
+      "b": [],
+      "d": "no",
+      "e": "xx"
+    },
+    "problems": [
+      {
+        "pointer": "/a",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/b",
+        "message": "Add at least 1 item."
+      },
+      {
+        "pointer": "/c",
+        "message": "This is required."
+      },
+      {
+        "pointer": "/d",
+        "message": "This must be an absolute URL using the https scheme."
+      },
+      {
+        "pointer": "/e",
+        "message": "Use 1 character."
       }
     ]
   }

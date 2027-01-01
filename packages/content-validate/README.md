@@ -11,7 +11,7 @@ construction is checkable; sameness by discipline is a promise.
 
 ## The two tiers are one module
 
-The package has exactly one importable entry point besides `package.json`. That
+The package has exactly one importable entry point to the validator. That
 is not tidiness — it is the mechanism. With one entry there is no configuration
 for the two consumers to diverge on, and `test/parity.test.js` asserts the export
 surface so that adding a second door fails a test rather than passing review.
@@ -53,7 +53,7 @@ first. Each error carries four keys:
 | `instancePath` | RFC 6901 pointer to the offending location; `''` is the value itself |
 | `keyword`      | The JSON Schema keyword, or the constraint name for a protocol check |
 | `value`        | The raw authored value at that path, **unrepaired**                  |
-| `message`      | A human-readable description                                         |
+| `message`      | What the validator said, for a log. Not for an author: see below     |
 
 The absences are deliberate. There is no stack, no exception object, and no
 schema path: everything in a verdict is rendered to a person, and a diagnostic
@@ -62,6 +62,21 @@ says more than it should.
 
 `value` is read from the original input rather than the normalised copy so the
 studio's chrome can name what the author actually typed.
+
+## What to tell an author
+
+```js
+import { explain } from '@webnubs/content-validate/explain';
+
+explain(config, formSchema, { metadata, resolve }); // [{ pointer, message }]
+```
+
+`explain` says what is wrong with a value `validate` refuses: one plain sentence for each place,
+such as "Add at least 2 items.", and nothing for a value it accepts. Where a rule carries the
+widget's own sentence (`x-grout.messages`, FORM-067), `resolve` turns its key into text. The host's
+sentences are in `src/sentences.en.json`. It is an entry of its own so that a learner's page never
+loads it, and it calls `validate` rather than deciding anything itself. The Laravel package has the
+same explainer in PHP, and `test/fixtures/explanations.json` holds the two together.
 
 ## Degenerate input returns a verdict
 

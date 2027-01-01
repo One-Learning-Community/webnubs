@@ -39,7 +39,6 @@ function seam(pointer, value) {
   return fieldMessage(subschema, value, {
     required: SCHEMA.required.includes(key),
     resolveLabel: (k) => CATALOG[k] ?? k,
-    fallbackLabel: pointer,
   });
 }
 

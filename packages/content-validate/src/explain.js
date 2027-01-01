@@ -27,7 +27,16 @@ export { SENTENCES };
 const FIELD_CHECKS = new Set(['url', 'asset-ref', 'markdown', 'markdown-inline']);
 
 /** Rules about the value they sit on that no widget can word, and that need no sentence of their own. */
-const OTHER_RULES = Object.freeze(['propertyNames', 'dependentRequired']);
+const OTHER_RULES = Object.freeze(['propertyNames']);
+
+/** Rules that depend on everything else beside them, so they are judged with it and not alone. */
+const UNEVALUATED = Object.freeze(['unevaluatedProperties', 'unevaluatedItems']);
+
+/** Keywords holding named subschemas, where a name is never a keyword. */
+const MAPS = new Set(['properties', '$defs', 'dependentSchemas']);
+
+/** Keywords holding data, where a `$ref` is a value and not a reference. */
+const DATA = new Set(['enum', 'const', 'default', 'examples']);
 
 /** Which of several failures at one place is said. Lower wins. */
 const RANK = Object.freeze({
@@ -70,7 +79,10 @@ export function explain(value, schema, context) {
     walk.failures.push({ pointer: error.instancePath, rank: RANK.check, message: error.message });
   }
 
-  const said = onePerPlace(walk.failures.map((failure) => walk.insideCustom(failure)));
+  const said = onePerPlace(
+    walk.failures.map((failure) => walk.insideCustom(failure)),
+    walk.places,
+  );
   return said.length > 0 ? said : [{ pointer: '', message: SENTENCES.other }];
 }
 
@@ -83,6 +95,8 @@ class Walk {
     this.failures = [];
     /** Pointers of custom fields holding an object or a list. */
     this.custom = new Set();
+    /** Every place the walk came to, in the order the schema presents them. */
+    this.places = new Set();
     /** Where each subschema has been applied, so a shape that refers to itself ends. */
     this.applied = new Map();
     this.rehomed = undefined;
@@ -90,6 +104,7 @@ class Walk {
 
   /** Apply one subschema to one value: its own rules first, then everything it leads to. */
   visit(schema, value, pointer) {
+    this.places.add(pointer);
     if (schema === false) this.fail(pointer, RANK.other, SENTENCES.other);
     if (!isObject(schema)) return;
     const seen = this.applied.get(schema) ?? new Set();
@@ -120,6 +135,14 @@ class Walk {
         this.fail(pointer, RANK.other, SENTENCES.other);
     }
 
+    for (const rule of UNEVALUATED.filter(has)) {
+      const all = Object.keys(schema);
+      const rest = all.filter((keyword) => keyword !== rule);
+      if (!this.accepts(schema, all, value) && this.accepts(schema, rest, value)) {
+        this.fail(pointer, RANK.other, SENTENCES.other);
+      }
+    }
+
     if (isObject(value)) this.visitObject(schema, value, pointer);
     if (Array.isArray(value)) this.visitList(schema, value, pointer);
 
@@ -132,12 +155,18 @@ class Walk {
 
   visitObject(schema, value, pointer) {
     const properties = isObject(own(schema, 'properties')) ? schema.properties : {};
-    for (const name of list(own(schema, 'required'))) {
+    const wanted = [...list(own(schema, 'required'))];
+    const dependents = own(schema, 'dependentRequired');
+    for (const [name, needs] of Object.entries(isObject(dependents) ? dependents : {})) {
+      if (Object.hasOwn(value, name)) wanted.push(...list(needs));
+    }
+    for (const name of wanted) {
       if (typeof name === 'string' && !Object.hasOwn(value, name)) {
         this.fail(at(pointer, name), RANK.required, SENTENCES.required);
       }
     }
     for (const [name, subschema] of Object.entries(properties)) {
+      this.places.add(at(pointer, name));
       if (Object.hasOwn(value, name)) this.visit(subschema, value[name], at(pointer, name));
     }
     if (Object.hasOwn(schema, 'additionalProperties')) {
@@ -169,11 +198,11 @@ class Walk {
   /** Whether a value satisfies these keywords of a subschema, and nothing else of it. */
   accepts(schema, keywords, value) {
     const alone = Object.fromEntries(keywords.map((keyword) => [keyword, schema[keyword]]));
-    if (!JSON.stringify(alone).includes('"$ref"')) return validate(value, alone).valid;
+    if (!JSON.stringify(alone).includes('"$ref"')) return validate(value, bare(alone)).valid;
     // A reference inside the rule still has to land, so the whole document comes along under a
     // name of its own, with every reference pointed at it there.
-    this.rehomed ??= rehome(this.root);
-    return validate(value, { ...rehome(alone), $defs: { root: this.rehomed } }).valid;
+    this.rehomed ??= bare(this.root, rehome);
+    return validate(value, { ...bare(alone, rehome), $defs: { root: this.rehomed } }).valid;
   }
 
   failRule(rule, schema, value, pointer) {
@@ -186,7 +215,7 @@ class Walk {
     const key = own(own(own(schema, 'x-grout'), 'messages'), rule);
     if (typeof key === 'string' && key !== '') {
       const text = typeof this.resolve === 'function' ? this.resolve(key) : key;
-      const message = typeof text === 'string' && text !== '' ? text : key;
+      const message = typeof text === 'string' && text.trim() !== '' ? text : key;
       this.failures.push({ pointer, rank, message, own: true });
       return;
     }
@@ -239,29 +268,44 @@ function hostSentence(rule, asked) {
   return sentence === undefined ? SENTENCES.other : fill(sentence, { n: String(asked) });
 }
 
-/** The best failure at each pointer, in the order the pointers were first met. */
-function onePerPlace(failures) {
+/** The best failure at each pointer, in the order the places come, then any place not among them. */
+function onePerPlace(failures, places) {
   /** @type {Map<string, Failure>} */
   const best = new Map();
   for (const failure of failures) {
     const held = best.get(failure.pointer);
     if (held === undefined || failure.rank < held.rank) best.set(failure.pointer, failure);
   }
-  return [...best.values()].map(({ pointer, message }) => ({ pointer, message }));
+  return [...new Set([...places, ...best.keys()])]
+    .filter((pointer) => best.has(pointer))
+    .map((pointer) => ({ pointer, message: best.get(pointer).message }));
 }
 
-/** A copy of a schema whose same-document references point under `#/$defs/root`. */
-function rehome(node) {
-  if (Array.isArray(node)) return node.map(rehome);
-  if (!isObject(node)) return node;
-  return Object.fromEntries(
-    Object.entries(node).map(([key, value]) => [
-      key,
-      key === '$ref' && typeof value === 'string' && value.startsWith('#')
-        ? `#/$defs/root${value.slice(1)}`
-        : rehome(value),
-    ]),
-  );
+/** Where a same-document reference points once the document sits under `#/$defs/root`. */
+const rehome = (ref) => (ref.startsWith('#') ? `#/$defs/root${ref.slice(1)}` : ref);
+
+/**
+ * A copy of a schema with the annotations and its own `$id` left out, so that only the JSON Schema
+ * rules are asked about, and with every reference passed through `refer`.
+ *
+ * @param {unknown} schema
+ * @param {(ref: string) => string} [refer]
+ */
+function bare(schema, refer = (ref) => ref) {
+  if (Array.isArray(schema)) return schema.map((branch) => bare(branch, refer));
+  if (!isObject(schema)) return schema;
+  const copy = {};
+  for (const [keyword, held] of Object.entries(schema)) {
+    if (keyword === 'x-grout' || keyword === '$id') continue;
+    if (keyword === '$ref' && typeof held === 'string') copy[keyword] = refer(held);
+    else if (DATA.has(keyword)) copy[keyword] = held;
+    else if (MAPS.has(keyword) && isObject(held)) {
+      copy[keyword] = Object.fromEntries(
+        Object.entries(held).map(([name, subschema]) => [name, bare(subschema, refer)]),
+      );
+    } else copy[keyword] = bare(held, refer);
+  }
+  return copy;
 }
 
 const fill = (sentence, values) =>

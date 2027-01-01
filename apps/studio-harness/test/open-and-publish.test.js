@@ -278,11 +278,8 @@ describe('the reference embedding reads own properties only', () => {
     expect(resolveLabel('constructor')).toBe('constructor');
   });
 
-  it('names an unfilled required field by its pointer when it declares no label', () => {
-    // The fallback, exercised through the seam rather than asserted about the
-    // builder: a subschema with no `x-grout.label` is named by its pointer, and the
-    // pointer goes through the same resolver rather than round the side of it.
-    expect(probeSeam('/unlabelled', undefined)).toBe('/unlabelled is required.');
+  it('says an unfilled required field is required, whether or not it declares a label', () => {
+    expect(probeSeam('/unlabelled', undefined)).toBe('This is required.');
   });
 
   it('says nothing about an unfilled optional field', () => {

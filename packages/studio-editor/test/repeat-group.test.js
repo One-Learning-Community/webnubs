@@ -1216,6 +1216,17 @@ describe('a problem with the list as a whole', () => {
     expect(document.querySelector('.wn-field--invalid, .wn-repeat__pick-attention')).toBeNull();
   });
 
+  it('does not move the items sideways', async () => {
+    const held = mountWith({});
+    await nextTick();
+    const left = () => items()[0].getBoundingClientRect().left;
+    const before = left();
+    held.value = { '/cards': SENTENCE };
+    await nextTick();
+    expect(shown()).not.toBeNull();
+    expect(left()).toBe(before);
+  });
+
   it('shows nothing when the problem is somewhere else', async () => {
     mountWith({ '/cards/0/term': SENTENCE });
     await nextTick();

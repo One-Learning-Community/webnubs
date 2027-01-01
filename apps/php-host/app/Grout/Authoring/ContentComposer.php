@@ -38,8 +38,8 @@ use WebNubs\Laravel\Registry\Models\InstalledModule;
  *
  * Every method answers `['ok' => true, ...]` or
  * `['ok' => false, 'rule' => string, 'message' => string, 'problems' => list<problem>]`, where a
- * problem is `{rule, pointer, message, widgetId?}`, `pointer` is whole-document, and `rule` and
- * `message` are the first problem's. No method reads or writes a learner state, event or
+ * problem is `{rule, pointer, message, widgetId?}`, `pointer` is whole-document, `rule` is the
+ * first problem's, and so is `message`, except that settings problems are counted. No method reads or writes a learner state, event or
  * incident row, apart from reading which widget ids hold stored state, so a new id never adopts
  * another widget's state.
  *
@@ -366,7 +366,14 @@ class ContentComposer
     /** @param list<array<string, mixed>> $problems */
     private static function refused(array $problems): array
     {
-        return ['ok' => false, 'rule' => $problems[0]['rule'], 'message' => $problems[0]['message'], 'problems' => $problems];
+        $first = $problems[0];
+        // A problem in a widget's settings says what to do and not where ("This is required."): the
+        // list under this message names the field.
+        $message = in_array($first['rule'], ['FORM-055', 'MIGRATE-044'], true)
+            ? (count($problems) === 1 ? '1 thing needs fixing.' : count($problems).' things need fixing.')
+            : $first['message'];
+
+        return ['ok' => false, 'rule' => $first['rule'], 'message' => $message, 'problems' => $problems];
     }
 
     private static function ok(?string $focus): array

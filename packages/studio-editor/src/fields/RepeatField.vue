@@ -964,6 +964,10 @@ export default defineComponent({
 
 .wn-repeat--invalid {
   border-inline-start: var(--wn-invalid-rail-width) solid var(--wn-danger);
+  /* The rail is wider than the border it replaces; taken from the padding, so nothing moves. */
+  padding-inline-start: calc(
+    var(--wn-space-md) - var(--wn-invalid-rail-width) + var(--wn-border-width)
+  );
 }
 
 .wn-repeat__error {

@@ -2,6 +2,7 @@
 
 namespace WebNubs\Laravel\Validation\Settings;
 
+use Closure;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Errors\ValidationError;
 use Opis\JsonSchema\CompliantValidator;
@@ -39,10 +40,7 @@ final class SettingsCheck
         }
 
         try {
-            $validator = new CompliantValidator(max_errors: PHP_INT_MAX, stop_at_first_error: false);
-            $validator->parser()->setOption('defaultDraft', '2020-12');
-            $validator->parser()->setFormatResolver(new Formats);
-            $result = $validator->validate($value, self::withoutAnnotations($schema));
+            $result = self::validator(PHP_INT_MAX)->validate($value, self::withoutAnnotations($schema));
             if ($result->error() !== null) {
                 $formatter = new ErrorFormatter;
                 foreach (self::leaves($result->error()) as $leaf) {
@@ -69,6 +67,40 @@ final class SettingsCheck
         }
 
         return new SettingsVerdict($errors === [], $errors);
+    }
+
+    /**
+     * The JSON Schema half of the check, prepared once for many values: does a value satisfy this
+     * schema. For `Explain`, which asks one rule about every item of a list.
+     *
+     * @return Closure(mixed): bool
+     */
+    public function prepare(object $schema): Closure
+    {
+        if (self::refLoops($schema, $schema)) {
+            return fn (mixed $value) => false;
+        }
+        $validator = self::validator(1);
+        $plain = self::withoutAnnotations($schema);
+
+        // The validator keeps what it parsed of a schema object it has seen.
+        return function (mixed $value) use ($validator, $plain, $schema): bool {
+            try {
+                return $validator->validate($value, $plain)->isValid()
+                    && ! array_any(FieldWalk::visit($schema, $value), fn (array $place) => $place['kind'] === 'format');
+            } catch (Throwable) {
+                return false;
+            }
+        };
+    }
+
+    private static function validator(int $maxErrors): CompliantValidator
+    {
+        $validator = new CompliantValidator(max_errors: $maxErrors, stop_at_first_error: $maxErrors === 1);
+        $validator->parser()->setOption('defaultDraft', '2020-12');
+        $validator->parser()->setFormatResolver(new Formats);
+
+        return $validator;
     }
 
     /** True when some `$ref` in the schema, followed through `$ref` alone, comes back to a subschema it has already passed. */

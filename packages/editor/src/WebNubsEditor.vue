@@ -74,7 +74,8 @@ export default defineComponent({
     let notUpgraded = new Set();
     const local = shallowRef(null);
     // What the latest refusal found wrong with whole lists, by widget, for the lists themselves to
-    // show. Gone at the next edit, as the refusal is: the edit may have mended it.
+    // show. Gone at the next edit, which may have mended it; a host's own refusal stays listed above
+    // the form until the host takes it away.
     const listErrors = shallowRef({});
     const formRevision = ref(0);
     const root = ref(null);
@@ -419,8 +420,12 @@ export default defineComponent({
     watch(
       () => props.problems,
       async (next) => {
-        listErrors.value = byWidget(next?.problems);
-        if (next === null || next === undefined) return;
+        if (next === null || next === undefined) {
+          // The host took its own refusal away. One the editor made since is still showing.
+          if (local.value === null) listErrors.value = {};
+          return;
+        }
+        listErrors.value = byWidget(next.problems);
         local.value = null;
         await nextTick();
         refusalHeading.value?.focus();

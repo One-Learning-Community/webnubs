@@ -35,7 +35,6 @@ function mount(formSchema, config = { title: 'A clip' }) {
     return fieldMessage(formSchema.properties[key], value, {
       required: formSchema.required.includes(key),
       resolveLabel: (label) => label,
-      fallbackLabel: pointer,
     });
   };
   const Harness = defineComponent({

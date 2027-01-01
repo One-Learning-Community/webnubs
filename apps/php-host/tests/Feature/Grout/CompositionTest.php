@@ -231,7 +231,7 @@ class CompositionTest extends TestCase
         $this->assertSame(['ok', 'rule', 'message', 'problems'], array_keys(get_object_vars($answer)));
         $this->assertFalse($answer->ok);
         $this->assertSame('MIGRATE-044', $answer->rule);
-        $this->assertSame($answer->problems[0]->message, $answer->message);
+        $this->assertSame('2 things need fixing.', $answer->message);
         $pointers = [];
         foreach ($answer->problems as $problem) {
             $this->assertSame('MIGRATE-044', $problem->rule);

@@ -192,7 +192,6 @@ function seam(formSchema) {
     return fieldMessage(subschema, value, {
       required: isRequired(formSchema, pointer),
       resolveLabel: (key) => (Object.hasOwn(CATALOG, key) ? CATALOG[key] : key),
-      fallbackLabel: pointer,
     });
   };
 }

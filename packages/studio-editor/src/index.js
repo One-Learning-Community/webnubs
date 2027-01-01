@@ -88,7 +88,7 @@ export { CHROME_EN } from './i18n/chrome-en.js';
 // publish-gate test, each recording the duplication as a decision deferred. It is
 // made here: the FORM's answer for an absence is the host's and belongs beside the
 // studio's error templates, not restated wherever a seam is wired.
-export { fieldMessage, firstMessage, validateField } from './validate-field.js';
+export { explainConfig, fieldMessage, validateField } from './validate-field.js';
 
 // The migration chain, read into rows. On THIS barrel and not the component one,
 // because deciding what a person is told about what happened to their document is a

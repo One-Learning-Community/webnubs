@@ -592,7 +592,7 @@ describe('a second consecutive refusal is as perceivable as the first', () => {
     // Asserted as an exact sequence rather than by search. The order is the schema's
     // and it is deterministic, and a test that only asked whether the sentence appeared
     // SOMEWHERE would be satisfied by the region carrying it from the first press.
-    const required = (label) => CHROME_EN['studio.error.required'].replace('{label}', label);
+    const required = (label) => `${label}: This is required.`;
     expect(region.seen.slice(beforeSecondPress)).toStrictEqual([
       required('Audience'),
       // The real validator's own wording; matched on the part that identifies it so

@@ -28,8 +28,8 @@ import { fieldMessage } from '@webnubs/studio-editor';
  * Build the validation seam for one form schema.
  *
  * @param {object} formSchema The schema of the revision the chain converged on.
- * @param {(key: string) => string} resolveLabel The widget FIELD catalog resolver, so a
- *   message names the field the way the form does. The widget's store and the studio's
+ * @param {(key: string) => string} resolveLabel The widget FIELD catalog resolver, for a rule
+ *   that carries the widget's own sentence (FORM-067). The widget's store and the studio's
  *   are never merged (FORM-039).
  * @param {unknown} [metadata] The envelope's `metadata` block, carried because the
  *   asset-reference constraint joins against `metadata.assets[].source` and reports a
@@ -44,7 +44,6 @@ export function createSeam(formSchema, resolveLabel, metadata) {
     return fieldMessage(subschema, value, {
       required: isRequired(formSchema, pointer),
       resolveLabel,
-      fallbackLabel: pointer,
       metadata,
       assetSrc: isAssetSrc(formSchema, pointer),
     });

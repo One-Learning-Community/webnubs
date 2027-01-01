@@ -132,7 +132,7 @@ export function useField(props) {
       editor.unregister(registered);
       if (next === null) editor.clearError(registered);
     }
-    if (next !== null) editor.register(next);
+    if (next !== null) editor.register(next, props.label);
     registered = next;
   };
   onMounted(() => {

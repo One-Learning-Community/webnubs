@@ -9,7 +9,7 @@
 // the author's edits itself, and a new `config` alone would sit underneath them.
 
 import { computed, defineComponent, nextTick, onMounted, ref, shallowRef } from 'vue';
-import { CHROME_EN, createResolver, fill, focusField } from '@webnubs/studio-editor';
+import { createResolver, focusField } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
 import { createSeam } from '@webnubs/editor/seam';
 import { INSTALL_RECORD_PATH } from '../modules.js';
@@ -22,24 +22,6 @@ import { editorStatus } from './status.js';
 import { EDITABLE, findEditable, registerCustomFields, registerWidget } from './widgets.js';
 
 const LOCALE = 'en';
-
-/** The studio's own wording for a value that has not been given. */
-const REQUIRED = CHROME_EN['studio.error.required'];
-
-/**
- * @param {unknown} document
- * @param {string} pointer
- */
-function valueAt(document, pointer) {
-  let current = document;
-  for (const token of pointer.slice(1).split('/')) {
-    if (current === null || typeof current !== 'object') return undefined;
-    const key = token.replaceAll('~1', '/').replaceAll('~0', '~');
-    if (!Object.hasOwn(current, key)) return undefined;
-    current = current[key];
-  }
-  return current;
-}
 
 export default defineComponent({
   name: 'EditorPage',
@@ -171,6 +153,7 @@ export default defineComponent({
         formSchema.value,
         metadata.value,
         envelope.value ?? undefined,
+        resolveLabel.value,
       );
       const label = (pointer) => entryLabel(formSchema.value, pointer, resolveLabel.value);
       return {
@@ -178,11 +161,7 @@ export default defineComponent({
         missing: raw.missing.map((m) => ({ pointer: m.pointer, text: label(m.pointer) })),
         invalid: raw.invalid.map((i) => {
           if (i.envelope) return { pointer: i.pointer, text: i.message, envelope: true };
-          if (i.required) {
-            return { pointer: i.pointer, text: fill(REQUIRED, { label: label(i.pointer) }) };
-          }
-          const message = seam.value?.(i.pointer, valueAt(current.value, i.pointer)) ?? i.message;
-          return { pointer: i.pointer, text: `${label(i.pointer)}: ${message}` };
+          return { pointer: i.pointer, text: `${label(i.pointer)}: ${i.message}` };
         }),
       };
     });

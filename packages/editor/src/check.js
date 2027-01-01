@@ -10,7 +10,6 @@
 import { validateEnvelopeStructure } from '@webnubs/content-validate/envelope-structure';
 import { validateSlotAgreement } from '@webnubs/content-validate/slot-agreement';
 import { slotFieldsOf } from '@webnubs/form-schema/slot-fields';
-import { localProblems } from './document.js';
 import { typeKey } from './open/content.js';
 
 export { typeKey };
@@ -27,9 +26,9 @@ export { typeKey };
  *   validateConfig: (formSchema: object, config: unknown, metadata: unknown) => {valid: boolean, errors: ReadonlyArray<{instancePath: string, message: string}>},
  *   notUpgraded: Set<string>,
  *   widgetChecks?: Map<string, (config: unknown) => Array<{pointer: string, message: string}>>,
- *   messageFor?: (widgetId: string, pointer: string, value: unknown) => string | null,
+ *   explainConfig: (formSchema: object, config: unknown, metadata: unknown, widgetId: string) => Array<{pointer: string, message: string}>,
  * }} deps
- *   `messageFor` is the field's own sentence for a value (the form's chrome), when the editor has one.
+ *   `explainConfig` says what is wrong with settings `validateConfig` refused: one sentence a place.
  * @returns {Promise<ContentVerdict>}
  */
 export async function checkContent(content, deps) {
@@ -46,10 +45,10 @@ export async function checkContent(content, deps) {
 
     const verdict = deps.validateConfig(bundle.formSchema, entry.config, content.metadata);
     if (!verdict.valid) {
-      // One entry per field, deepest only, in the form's own words where it has them.
-      const problems = localProblems(verdict, entry.config, (pointer, value) => deps.messageFor?.(widgetId, pointer, value) ?? null).map(
-        (problem) => ({ pointer: `${at}/config${problem.pointer}`, message: problem.message }),
-      );
+      const problems = deps.explainConfig(bundle.formSchema, entry.config, content.metadata, widgetId).map((problem) => ({
+        pointer: `${at}/config${problem.pointer}`,
+        message: problem.message,
+      }));
       return { ok: false, reason: 'invalid-here', widgetId, pointer: problems[0]?.pointer ?? at, problems };
     }
 

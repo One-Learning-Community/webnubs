@@ -78,10 +78,11 @@ import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, ref, w
 import SortableList from '@rozie-ui/sortable-list-vue/source';
 import { parseInline } from '@webnubs/markdown';
 import { useEditor } from '../editor-context.js';
+import { errorIdFor } from '../field-id.js';
 import { absolutePointer, itemPointer, provideItemScope, useItemScope } from '../item-scope.js';
 import { fill } from '../i18n/fill.js';
 import { numberFormatter } from '../i18n/resolve.js';
-import { IconAdd, IconGrip, IconRemove } from '../icons.js';
+import { IconAdd, IconError, IconGrip, IconRemove } from '../icons.js';
 import { provideSortHold, useSlotHost } from '../slot-host.js';
 import { FIELD_PROPS } from './use-field.js';
 
@@ -151,7 +152,7 @@ function plainText(source) {
 
 export default defineComponent({
   name: 'WnRepeatGroup',
-  components: { IconAdd, IconGrip, IconRemove, ItemScope, SortableList },
+  components: { IconAdd, IconError, IconGrip, IconRemove, ItemScope, SortableList },
   props: { ...FIELD_PROPS },
   setup(props) {
     const editor = useEditor();
@@ -615,6 +616,9 @@ export default defineComponent({
        * their own item-scoped pointers, which the fields themselves emit.
        */
       pointer,
+      /* What is wrong with the list as a whole. Never an item's: no row is marked for it. */
+      error: computed(() => editor.listErrorFor(pointer.value)),
+      errorId: errorIdFor(idBase),
       nested: computed(() => scope.depth > 0),
       depth: computed(() => scope.depth),
       countLine: computed(() => chrome('studio.repeat.count', items.value.length)),
@@ -690,7 +694,8 @@ export default defineComponent({
 <template>
   <fieldset
     class="wn-repeat"
-    :class="{ 'wn-repeat--nested': nested, 'wn-repeat--list': listed }"
+    :class="{ 'wn-repeat--nested': nested, 'wn-repeat--list': listed, 'wn-repeat--invalid': error !== '' }"
+    :aria-describedby="error === '' ? undefined : errorId"
     :data-wn-field="field"
     :data-wn-pointer="pointer"
     @wn-reveal="onRevealEvent"
@@ -702,6 +707,11 @@ export default defineComponent({
     </legend>
 
     <p v-if="description !== ''" class="wn-repeat__description">{{ description }}</p>
+
+    <p v-if="error !== ''" :id="errorId" class="wn-field__error wn-repeat__error">
+      <IconError class="wn-field__error-glyph" />
+      <span class="wn-field__error-text">{{ error }}</span>
+    </p>
 
     <p v-if="items.length === 0" class="wn-repeat__empty">{{ emptyLine }}</p>
 
@@ -950,6 +960,14 @@ export default defineComponent({
 .wn-repeat__description,
 .wn-repeat__empty {
   margin-block: 0 var(--wn-space-md);
+}
+
+.wn-repeat--invalid {
+  border-inline-start: var(--wn-invalid-rail-width) solid var(--wn-danger);
+}
+
+.wn-repeat__error {
+  margin-block-end: var(--wn-space-md);
 }
 
 .wn-repeat__items {

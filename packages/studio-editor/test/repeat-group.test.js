@@ -22,7 +22,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, nextTick } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { FormRoot } from '../src/components.js';
 import { focusField } from '../src/focus-field.js';
 
@@ -1184,5 +1184,72 @@ describe('a boolean field', () => {
     const description = document.querySelector('.wn-field__description').getBoundingClientRect();
     expect(description.top).toBeGreaterThanOrEqual(label.bottom);
     expect(Math.abs(description.left - label.left)).toBeLessThan(2);
+  });
+});
+
+describe('a problem with the list as a whole', () => {
+  const SENTENCE = 'Mark exactly one.';
+
+  /** Mount with a list problem that the test can replace, as a second Save does. */
+  function mountWith(listErrors) {
+    const held = ref(listErrors);
+    const Harness = defineComponent({
+      setup: () => () =>
+        h(FormRoot, { formSchema: deckSchema(), config: deckOf(2), ready: true, listErrors: held.value }),
+    });
+    render(Harness);
+    return held;
+  }
+  const shown = () => group().querySelector('.wn-repeat__error');
+  const described = () =>
+    (group().getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .filter(Boolean)
+      .map((id) => document.getElementById(id).textContent.trim());
+
+  it('is shown under the heading, read with the group, and marks no item', async () => {
+    mountWith({ '/cards': SENTENCE });
+    await nextTick();
+    expect(visibleText(shown())).toBe(SENTENCE);
+    expect(described()).toEqual([SENTENCE]);
+    expect(group().classList.contains('wn-repeat--invalid')).toBe(true);
+    expect(document.querySelector('.wn-field--invalid, .wn-repeat__pick-attention')).toBeNull();
+  });
+
+  it('shows nothing when the problem is somewhere else', async () => {
+    mountWith({ '/cards/0/term': SENTENCE });
+    await nextTick();
+    expect(shown()).toBeNull();
+    expect(group().hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('follows the embedder: the next Save may find another, or none', async () => {
+    const held = mountWith({ '/cards': SENTENCE });
+    await nextTick();
+    held.value = { '/cards': 'Add a card.' };
+    await nextTick();
+    expect(visibleText(shown())).toBe('Add a card.');
+    held.value = {};
+    await nextTick();
+    expect(shown()).toBeNull();
+  });
+
+  it('never stops a submit: the host asks again each time', async () => {
+    const submits = [];
+    const Harness = defineComponent({
+      setup: () => () =>
+        h(FormRoot, {
+          formSchema: deckSchema(),
+          config: deckOf(1),
+          ready: true,
+          listErrors: { '/cards': SENTENCE },
+          publish: async (sent) => submits.push(sent),
+        }),
+    });
+    render(Harness);
+    document.querySelector('form').requestSubmit();
+    await nextTick();
+    await nextTick();
+    expect(submits).toHaveLength(1);
   });
 });

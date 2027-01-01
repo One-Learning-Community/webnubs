@@ -17,7 +17,7 @@ import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick } from 'vue';
 import { parseBlock } from '@webnubs/markdown';
 import { FormRoot, renderMarkdown, NODE_TYPES } from '../src/components.js';
-import { firstMessage, validateField } from '../src/validate-field.js';
+import { fieldMessage } from '../src/validate-field.js';
 
 const WIDE = Object.freeze({ width: 1024, height: 800 });
 const REFLOW = Object.freeze({ width: 320, height: 800 });
@@ -56,7 +56,7 @@ function markdownSchema() {
  * constraint, and the decoded-scheme allowlist.
  */
 function seam(schema) {
-  return (pointer, value) => firstMessage(validateField(subschemaAt(schema, pointer), value));
+  return (pointer, value) => fieldMessage(subschemaAt(schema, pointer), value);
 }
 
 const subschemaAt = (schema, pointer) => schema.properties[pointer.slice(1)];

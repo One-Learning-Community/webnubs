@@ -1354,7 +1354,8 @@ describe('the staleness contract', () => {
       }
     }
 
-    expect(spoken).toEqual([verdict]);
+    // Spoken with the field's name, which the sentence under the field does not repeat.
+    expect(spoken).toEqual([expect.stringMatching(new RegExp(`^.+: ${verdict}$`))]);
   });
 
   it('says nothing when a character is typed and deleted again', async () => {

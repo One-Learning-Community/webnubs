@@ -19,6 +19,7 @@ import {
   createResolver,
   focusField,
   pickedAsset,
+  explainConfig,
   validateField,
 } from '@webnubs/studio-editor';
 import { slotFieldsOf } from '@webnubs/form-schema/slot-fields';
@@ -31,7 +32,6 @@ import { loadInputs } from './open/index.js';
 import { registerCustomFields } from './open/authoring.js';
 import { openContent } from './open/content.js';
 import { createAssetPreview, forViewer } from './preview.js';
-import { createSeam } from './seam.js';
 import { EDITOR_REASONS, editorSentence, namedProblems } from './refusal.js';
 import { loadViewer as loadPageViewer } from './viewer.js';
 import WidgetForm from './WidgetForm.vue';
@@ -73,6 +73,9 @@ export default defineComponent({
     const startHeading = ref(null);
     let notUpgraded = new Set();
     const local = shallowRef(null);
+    // What the latest refusal found wrong with whole lists, by widget, for the lists themselves to
+    // show. Gone at the next edit, as the refusal is: the edit may have mended it.
+    const listErrors = shallowRef({});
     const formRevision = ref(0);
     const root = ref(null);
     const refusalHeading = ref(null);
@@ -107,6 +110,7 @@ export default defineComponent({
     function update(change) {
       doc.value = change(doc.value);
       local.value = null;
+      listErrors.value = {};
       emitContent();
     }
 
@@ -253,6 +257,7 @@ export default defineComponent({
       },
       bundleFor,
       slotHostFor,
+      listErrorsFor: (widgetId) => listErrors.value[widgetId] ?? {},
       update,
       ops,
       chrome: say,
@@ -350,6 +355,25 @@ export default defineComponent({
       return ops.parentOf(doc.value, widgetId)?.parentId ?? widgetId;
     }
 
+    /**
+     * A refusal's problems by the widget each is in and then its place in that widget's settings,
+     * for the forms. Read when the refusal arrives: the pointers count widgets, and an edit may
+     * move one.
+     *
+     * @param {unknown} problems
+     * @returns {Record<string, Record<string, string>>}
+     */
+    function byWidget(problems) {
+      const out = Object.create(null);
+      for (const problem of Array.isArray(problems) ? problems : []) {
+        const match = /^\/widgets\/(\d+)\/config(\/.*)$/.exec(String(problem?.pointer ?? ''));
+        const widgetId = match ? doc.value.widgets[Number(match[1])]?.widgetId : undefined;
+        if (widgetId === undefined || typeof problem.message !== 'string') continue;
+        (out[widgetId] ??= Object.create(null))[match[2]] = problem.message;
+      }
+      return out;
+    }
+
     async function check() {
       if (!opened.value) {
         local.value = { reason: EDITOR_REASONS.notOpen, problems: [] };
@@ -360,19 +384,18 @@ export default defineComponent({
         validateConfig: validateField,
         notUpgraded,
         widgetChecks: await widgetChecks(),
-        // Each field's own sentence, as its form shows it (FORM-034).
-        messageFor: (widgetId, pointer, value) => {
-          const bundle = bundleFor(typeKey(entry(widgetId)));
-          if (!bundle?.formSchema) return null;
-          const resolve = createResolver(undefined, bundle.catalog ?? {}, props.locale);
-          return createSeam(bundle.formSchema, resolve, doc.value.metadata)(pointer, value);
+        explainConfig: (formSchema, config, metadata, widgetId) => {
+          const catalog = bundleFor(typeKey(entry(widgetId)))?.catalog ?? {};
+          return explainConfig(formSchema, config, { metadata, resolve: createResolver(undefined, catalog, props.locale) });
         },
       });
       if (verdict.ok) {
         local.value = null;
+        listErrors.value = {};
         return { ok: true, content: plain(doc.value) };
       }
       local.value = verdict;
+      listErrors.value = byWidget(verdict.problems);
       if (verdict.widgetId) level.value = levelFor(verdict.widgetId);
       await nextTick();
       if (verdict.pointer && verdict.widgetId) focusProblem(verdict.pointer);
@@ -396,6 +419,7 @@ export default defineComponent({
     watch(
       () => props.problems,
       async (next) => {
+        listErrors.value = byWidget(next?.problems);
         if (next === null || next === undefined) return;
         local.value = null;
         await nextTick();

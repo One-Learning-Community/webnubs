@@ -25,7 +25,7 @@ import { COMPONENT_NAMES } from '../src/adapt/builtins.js';
 import { assertLibraryTotal, STUDIO_LIBRARY } from '../src/library.js';
 import UnbuiltField from '../src/fields/UnbuiltField.vue';
 import { FormRoot } from '../src/components.js';
-import { firstMessage, validateField } from '../src/index.js';
+import { fieldMessage } from '../src/index.js';
 import { completeSchema, typedEnumSchema } from './fixtures/schema.js';
 
 /** The seven the plan implements. `markdown`, `group`, `repeat` and `custom` are later plans. */
@@ -186,7 +186,7 @@ describe('a typed enum round-trips the schema’s own value', () => {
     const seam = (pointer, value) => {
       const subschema = formSchema.properties[pointer.slice(1)];
       if (subschema === undefined || value === undefined) return null;
-      return firstMessage(validateField(subschema, value));
+      return fieldMessage(subschema, value);
     };
 
     const Harness = defineComponent({

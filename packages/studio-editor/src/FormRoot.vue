@@ -186,6 +186,12 @@ export default defineComponent({
     /** The validation seam. See `editor-context.js`. */
     validateField: { type: Function, default: null },
     /**
+     * What is wrong with whole lists, `{pointer: sentence}`, as the embedder's last check of the
+     * document found it. Each is shown under its list's heading. The embedder takes it away when
+     * the author edits.
+     */
+    listErrors: { type: Object, default: () => ({}) },
+    /**
      * The embedder's asset picker for built-in `asset-ref` fields:
      * `(request) => Promise<{outcome: 'chosen', asset} | {outcome: 'cancelled'}>`, where
      * `asset` is `{src}` and whichever of FORM-064's other members the library holds. With `null`
@@ -365,6 +371,7 @@ export default defineComponent({
         emit('content', editor.materialise(''));
       },
       readPickAsset: () => props.pickAsset,
+      readListErrors: () => props.listErrors,
       discriminator: props.discriminator,
       // NOTHING IS ANNOUNCED WHILE THE FORM IS BUSY. The skeleton has no fields, so
       // there is nothing an author has changed and nothing to report; a message

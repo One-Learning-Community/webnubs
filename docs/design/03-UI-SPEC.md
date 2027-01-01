@@ -161,9 +161,11 @@ Additional required copy for this phase:
 |---------|------|
 | Repeatable group, zero items | **No `{itemLabel}` yet** / `Add {itemLabel}` (the CTA is the only control in the empty panel) |
 | Required field badge | `Required` — the literal word, translatable. Never an asterisk alone: an asterisk carries no accessible name and cannot be localized. |
-| Field error, missing required | `{Label} is required.` |
-| Field error, bad URL scheme | `{Label} must be a link starting with https://. Links using other schemes are not allowed. That includes files on your own machine.` |
-| Field error, asset without attribution | `{Label} points at an asset with no attribution recorded. Add an attribution entry for this asset before publishing.` |
+| Field error, missing required or emptied | `This is required.` No sentence names the field: it sits under the label, and a list puts the label in front. |
+| Field error, a broken rule | The widget's own sentence when the rule carries one (FORM-067), otherwise a plain one from `packages/content-validate/src/sentences.en.json`, such as `Enter 100 or less.` |
+| Field error, asset without attribution | `There is no attribution recorded for this file. Choose it again from your library, or ask whoever runs this site to add one.` |
+| A rule about a whole list | The sentence once, under the list's heading, after a Save. No item is marked. |
+| Spoken field error | `{Label}: {sentence}` |
 | Migration notice heading | **Content updated from version `{from}` to `{to}`** |
 | Migration notice body | `{n}` changes were applied automatically when this content opened. Review them before publishing. |
 | Migration notice disclosure | `Show what changed` / `Hide what changed` |

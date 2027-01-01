@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 
-import { applyChange, labelKeyAt, localProblems, readAt, withEntryConfig } from '../src/document.js';
+import { applyChange, labelKeyAt, withEntryConfig } from '../src/document.js';
 
 const MCQ_SCHEMA = JSON.parse(readFileSync(new URL('../../../widgets/mcq/form-schema.json', import.meta.url), 'utf8'));
 
@@ -150,87 +150,6 @@ test('withEntryConfig replaces only the named entry\'s config and configVersion'
     '{"schemaVersion":1,"contentInstanceId":"c","widgets":[{"widgetId":"a","module":{"path":"./a"},"config":{},"configVersion":1,"slots":[]},{"widgetId":"b","module":{"path":"./b"},"config":{"y":1},"configVersion":1}]}',
   );
   assert.equal(next.widgets[1], content.widgets[1], 'other entries are passed through');
-});
-
-// readAt and localProblems ----------------------------------------------------------------
-
-test('readAt reads own data at a pointer and nothing inherited', () => {
-  const config = { options: [{ id: '' }], 'a/b': { '~': 1 } };
-  assert.equal(readAt(config, '/options/0/id'), '');
-  assert.equal(readAt(config, '/a~1b/~0'), 1);
-  assert.equal(readAt(config, ''), config);
-  assert.equal(readAt(config, '/constructor'), undefined);
-  assert.equal(readAt(config, '/options/5/id'), undefined);
-  assert.equal(readAt(null, '/x'), undefined);
-});
-
-test('localProblems names each invalid pointer once, in the field chrome\'s words when there are some', () => {
-  const config = { options: [{ id: '' }], stem: 'x' };
-  const verdict = {
-    valid: false,
-    errors: [
-      { instancePath: '/options/0/id', message: 'must NOT have fewer than 1 characters' },
-      { instancePath: '/options/0/id', message: 'duplicate of the same pointer' },
-      { instancePath: '/feedbackBands', message: 'must contain at least 1 valid item(s)' },
-    ],
-  };
-  const asked = [];
-  const messageFor = (pointer, value) => {
-    asked.push([pointer, value]);
-    return pointer === '/options/0/id' ? 'Option ID needs at least 1 character.' : null;
-  };
-
-  assert.deepEqual(localProblems(verdict, config, messageFor), [
-    { pointer: '/options/0/id', message: 'Option ID needs at least 1 character.' },
-    { pointer: '/feedbackBands', message: 'must contain at least 1 valid item(s)' },
-  ]);
-  assert.deepEqual(asked[0], ['/options/0/id', '']);
-});
-
-test('localProblems never answers an empty list for a refused form', () => {
-  assert.deepEqual(localProblems({ valid: true, errors: [] }, {}, () => null), [
-    { pointer: '', message: 'Some fields are marked as not valid in the form.' },
-  ]);
-});
-
-test('localProblems drops a wrapper error on an ancestor of a listed pointer', () => {
-  const verdict = {
-    valid: false,
-    errors: [
-      { instancePath: '', message: 'Property "options" does not match schema.' },
-      { instancePath: '/options', message: 'Items did not match schema.' },
-      { instancePath: '/options/0', message: 'Property "id" does not match schema.' },
-      { instancePath: '/options/0/id', message: 'String is too short (0 < 1).' },
-      { instancePath: '/feedbackBands', message: 'Array has too few items.' },
-    ],
-  };
-
-  assert.deepEqual(
-    localProblems(verdict, {}, () => null).map((p) => p.pointer),
-    ['/options/0/id', '/feedbackBands'],
-  );
-});
-
-test('localProblems names a missing required property at its own pointer, not its object\'s', () => {
-  const verdict = {
-    valid: false,
-    errors: [
-      { instancePath: '', keyword: 'required', message: 'Instance does not have required property "stem".' },
-      { instancePath: '/options/0', keyword: 'required', message: 'Instance does not have required property "a/b".' },
-      { instancePath: '/options', message: 'Items did not match schema.' },
-    ],
-  };
-  const asked = [];
-  const messageFor = (pointer, value) => {
-    asked.push([pointer, value]);
-    return pointer === '/stem' ? 'Question needs a value.' : null;
-  };
-
-  assert.deepEqual(localProblems(verdict, { options: [{}] }, messageFor), [
-    { pointer: '/stem', message: 'Question needs a value.' },
-    { pointer: '/options/0/a~1b', message: 'Instance does not have required property "a/b".' },
-  ]);
-  assert.deepEqual(asked[0], ['/stem', undefined]);
 });
 
 test("withEntryConfig sets the entry's tokens when given, removes them for {}, and leaves them otherwise", () => {

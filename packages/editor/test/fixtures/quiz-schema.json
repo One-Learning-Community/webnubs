@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "configVersion": 2,
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "options"
+  ],
+  "properties": {
+    "options": {
+      "type": "array",
+      "minItems": 1,
+      "contains": {
+        "type": "object",
+        "properties": {
+          "correct": {
+            "const": true
+          }
+        },
+        "required": [
+          "correct"
+        ]
+      },
+      "x-grout": {
+        "field": "repeat",
+        "label": "quiz.options.label",
+        "messages": {
+          "contains": "quiz.options.one"
+        }
+      },
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "x-grout": {
+              "field": "string",
+              "label": "quiz.label.label",
+              "order": 10
+            }
+          },
+          "correct": {
+            "type": "boolean",
+            "default": false,
+            "x-grout": {
+              "field": "boolean",
+              "label": "quiz.correct.label",
+              "order": 20
+            }
+          }
+        }
+      }
+    }
+  }
+}

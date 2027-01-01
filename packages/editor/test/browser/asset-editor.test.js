@@ -17,7 +17,8 @@ const TYPES = [
   { module: STEPPER, name: 'Stepper', package: '@webnubs/widget-container', container: true },
   { module: CARD, name: 'Card', package: '@acme/widget-card', container: false },
 ];
-const SCHEMAS = { [STEPPER]: 'stepper-schema.json', [CARD]: 'form-schema.json' };
+const QUIZ = 'https://cdn.test/quiz.js';
+const SCHEMAS = { [STEPPER]: 'stepper-schema.json', [CARD]: 'form-schema.json', [QUIZ]: 'quiz-schema.json' };
 const fakeViewer = async () => ({
   createViewer: () => ({ boot: async () => {}, destroy() {} }),
   loadWidgetClasses: async () => new Map(),
@@ -37,7 +38,7 @@ const loadWidget = (failing = []) => async (key) => {
       reference: { url: key, integrity: 'sha256-x' },
       ...(key === OLD_CARD ? { name: 'Card' } : {}),
     },
-    files: { formSchema: fixture(SCHEMAS[schemaKey]), catalog: schemaKey === CARD ? fixture('catalog.json') : null, migrations: null },
+    files: { formSchema: fixture(SCHEMAS[schemaKey]), catalog: schemaKey === CARD || schemaKey === QUIZ ? fixture('catalog.json') : null, migrations: null },
     tokens: null,
   };
 };
@@ -65,7 +66,7 @@ function mount(content, options = {}) {
         loadWidget: loadWidget(options.failing),
         locale: options.locale ?? 'en',
         preview: { origins: {}, manifest: {} },
-        problems: options.problems ?? null,
+        problems: options.problems?.value ?? options.problems ?? null,
         loadViewer: options.loadViewer ?? fakeViewer,
         onContent: (doc) => emitted.push(doc),
       }, options.actions ? { actions: options.actions } : undefined),
@@ -351,8 +352,69 @@ describe('the whole-asset editor', () => {
     await wait(60);
     const listed = [...document.querySelectorAll('.wn-editor-refusal__problem')].map((b) => b.textContent.trim());
     expect(listed).toHaveLength(1);
-    expect(listed[0]).toBe('Audience: Audience is required.');
+    expect(listed[0]).toBe('Audience: This is required.');
     expect(document.activeElement).toBe(document.querySelector('[data-wn-pointer="/audience"] .wn-control'));
+  });
+
+  describe('a rule across a list', () => {
+    const SENTENCE = 'Mark one option as correct.';
+    const quiz = () => ({
+      widgets: [
+        { widgetId: 'quiz', module: { url: QUIZ, integrity: 'x' }, configVersion: 2, config: { options: [{ label: 'A' }, { label: 'B' }] } },
+      ],
+    });
+    const list = () => document.querySelector('[data-wn-pointer="/options"]');
+    const underHeading = () => list().querySelector('.wn-repeat__error')?.textContent.trim();
+    const listed = () => [...document.querySelectorAll('.wn-editor-refusal__problem')].map((b) => b.textContent.trim());
+
+    it('is listed once by the list’s name, shown under its heading, and gone once mended', async () => {
+      const { editor } = mount(quiz());
+      await until(list);
+      expect(await editor.value.check()).toMatchObject({ ok: false, reason: 'invalid-here', pointer: '/widgets/0/config/options' });
+      await wait(60);
+      expect(listed()).toEqual([`Answer options: ${SENTENCE}`]);
+      expect(underHeading()).toBe(SENTENCE);
+      expect(document.activeElement).toBe(list());
+
+      document.querySelector('.wn-editor-refusal__problem').focus();
+      document.querySelector('.wn-editor-refusal__problem').click();
+      await wait(60);
+      expect(document.activeElement).toBe(list());
+
+      list().querySelector('input[type="checkbox"]').click();
+      await wait();
+      expect(underHeading()).toBeUndefined();
+      expect(await editor.value.check()).toMatchObject({ ok: true });
+      expect(underHeading()).toBeUndefined();
+    });
+
+    it('shows again on a second Save with nothing mended', async () => {
+      const { editor } = mount(quiz());
+      await until(list);
+      await editor.value.check();
+      await wait(60);
+      await typeInto(list().querySelector('[data-wn-pointer="/options/0/label"] .wn-control'), 'C');
+      expect(underHeading()).toBeUndefined();
+      await editor.value.check();
+      await wait(60);
+      expect(underHeading()).toBe(SENTENCE);
+    });
+
+    it('is shown the same way when the host’s server found it, and the latest refusal is the one shown', async () => {
+      const problems = ref(null);
+      const { editor } = mount(quiz(), { problems });
+      await until(list);
+      await editor.value.check();
+      await wait(60);
+      problems.value = { message: 'Not saved.', problems: [{ pointer: '/widgets/0/config/options', message: 'From the server.' }] };
+      await wait(60);
+      expect(listed()).toEqual(['Answer options: From the server.']);
+      expect(underHeading()).toBe('From the server.');
+
+      problems.value = null;
+      await wait(60);
+      expect(underHeading()).toBeUndefined();
+    });
   });
 
   it('a document with two top-level widgets opens on a list of them', async () => {

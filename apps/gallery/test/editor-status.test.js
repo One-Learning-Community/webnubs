@@ -119,7 +119,7 @@ describe('editorStatus and an emptied text', () => {
     config.cards[1].image.alt = '';
     const status = editorStatus(config, flashcardSchema, editorMetadata(config, PAGE));
     expect(status.invalid).toEqual([
-      expect.objectContaining({ pointer: '/cards/1/image/alt', required: true }),
+      { pointer: '/cards/1/image/alt', message: 'This is required.' },
     ]);
   });
 });

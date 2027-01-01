@@ -174,7 +174,7 @@ test('a description cleared from an image names the card and says it is required
   await control(page, '/cards/1/image/alt').fill('');
   await control(page, '/cards/1/image/alt').press('Tab');
   await expect(status(page).locator('li')).toHaveText([
-    'Cards, item 2: Image description is required.',
+    'Cards, item 2: Image description: This is required.',
   ]);
 });
 

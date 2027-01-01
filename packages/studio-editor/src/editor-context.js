@@ -50,6 +50,7 @@ import { createAnnouncer } from './announce.js';
 import { createCustomFieldRegistry } from './custom-field/registry.js';
 import { resolvePreferences } from './custom-field/bindings.js';
 import { createFieldIds } from './field-id.js';
+import { fill } from './i18n/fill.js';
 import { createResolver } from './i18n/resolve.js';
 import { CHROME_EN } from './i18n/chrome-en.js';
 import { readOwn } from './schema/read.js';
@@ -308,6 +309,10 @@ export function createEditorContext(options = {}) {
   // a prop that arrives after mount is still seen (the `validateField` lesson).
   const readPickAsset = options.readPickAsset ?? (() => pickAsset);
 
+  // What the embedder's last whole check found wrong with lists. Shown on the list and kept out of
+  // `state.errors`: it is the answer to a Save, so it neither stops one nor marks an item.
+  const readListErrors = options.readListErrors ?? (() => null);
+
   const readConfig = typeof config === 'function' ? config : () => config;
   const nextId = createFieldIds(discriminator);
 
@@ -381,8 +386,8 @@ export function createEditorContext(options = {}) {
     settles: 0,
   });
 
-  /** Pointers of the fields currently mounted, so submit can validate them. */
-  const mounted = new Set();
+  /** The fields currently mounted, pointer to label, so submit can validate them. */
+  const mounted = new Map();
 
   /*
    * `Object.hasOwn` IS NOT TRACKED BY VUE'S REACTIVE PROXY, AND THAT IS WHY THE TWO
@@ -556,7 +561,10 @@ export function createEditorContext(options = {}) {
        * publish attempt that invalidates nine fields from writing nine messages into
        * one region in one task and having eight of them never spoken.
        */
-      announcer.announce(verdict);
+      const label = mounted.get(pointer) ?? '';
+      announcer.announce(
+        label === '' ? verdict : fill(chrome('studio.error.announce'), { label, message: verdict }),
+      );
     } else {
       delete state.errors[pointer];
     }
@@ -583,7 +591,7 @@ export function createEditorContext(options = {}) {
     // rather than left to the loop below because a form with no mounted field
     // validates nothing and would otherwise report no settle at all.
     state.settles += 1;
-    for (const pointer of mounted) validate(pointer);
+    for (const pointer of mounted.keys()) validate(pointer);
   }
 
   /*
@@ -677,13 +685,18 @@ export function createEditorContext(options = {}) {
     wholeConfig: () => whole.value,
     write,
     errorFor,
+    /** What is wrong with a list as a whole, as the embedder last found it, or `''`. */
+    listErrorFor: (pointer) => {
+      const found = readListErrors()?.[pointer];
+      return typeof found === 'string' ? found : '';
+    },
     clearError,
     validate,
     submit,
     onReveal,
     reveal,
     reindexErrors,
-    register: (pointer) => mounted.add(pointer),
+    register: (pointer, label = '') => mounted.set(pointer, label),
     unregister: (pointer) => mounted.delete(pointer),
     /** The embedder's asset picker, or `null`. Read live, so a later prop is seen. */
     get pickAsset() {

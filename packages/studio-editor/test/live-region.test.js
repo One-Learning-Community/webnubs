@@ -99,7 +99,7 @@ describe('a validation failure reaches the region at all', () => {
     await nextTask();
 
     expect(liveRegions()).toHaveLength(1);
-    expect(liveRegions()[0].textContent.trim()).toBe('/f0 is not valid.');
+    expect(liveRegions()[0].textContent.trim()).toBe('f0.label: /f0 is not valid.');
   });
 });
 
@@ -196,8 +196,8 @@ describe('two failures in one task', () => {
     // spoken; an implementation that wrote both on one turn produces two entries
     // sharing a turn number.
     expect(seen).toEqual([
-      { turn: 0, text: '/f0 is not valid.' },
-      { turn: 1, text: '/f1 is not valid.' },
+      { turn: 0, text: 'f0.label: /f0 is not valid.' },
+      { turn: 1, text: 'f1.label: /f1 is not valid.' },
     ]);
   });
 });

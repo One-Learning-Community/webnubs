@@ -6,7 +6,7 @@
 // an image. So the host says the one thing it can stand behind: this field is not valid.
 import { describe, expect, it } from 'vitest';
 
-import { CHROME_EN, fieldMessage } from '../src/index.js';
+import { fieldMessage } from '../src/index.js';
 
 const placement = {
   type: 'object',
@@ -33,7 +33,7 @@ describe('the message for a custom field', () => {
       { x: '10', width: 5 },
     ]) {
       expect(fieldMessage(placement, value, options), JSON.stringify(value)).toBe(
-        'Where it is is not valid.',
+        'This is not valid.',
       );
     }
   });
@@ -45,7 +45,7 @@ describe('the message for a custom field', () => {
 
   it('is one plain sentence for a fault inside a list value', () => {
     const list = { type: 'array', items: { type: 'number' }, 'x-grout': placement['x-grout'] };
-    expect(fieldMessage(list, [1, 'two'], options)).toBe('Where it is is not valid.');
+    expect(fieldMessage(list, [1, 'two'], options)).toBe('This is not valid.');
   });
 
   it('is nothing for an acceptable value', () => {
@@ -53,23 +53,27 @@ describe('the message for a custom field', () => {
   });
 
   it('is still the required sentence for a value nobody has given', () => {
-    expect(fieldMessage(placement, undefined, options)).toBe('Where it is is required.');
+    expect(fieldMessage(placement, undefined, options)).toBe('This is required.');
     expect(fieldMessage(placement, undefined, { ...options, required: false })).toBeNull();
   });
 
-  it('keeps the validator’s sentence for a custom field holding one plain value', () => {
+  it('is an ordinary sentence for a custom field holding one plain value', () => {
     const scalar = { type: 'number', minimum: 5, 'x-grout': placement['x-grout'] };
-    const message = fieldMessage(scalar, 2, options);
-    expect(message).not.toBeNull();
-    expect(message).not.toBe('Where it is is not valid.');
+    expect(fieldMessage(scalar, 2, options)).toBe('Enter 5 or more.');
   });
 
-  it('leaves every other field type’s message alone', () => {
-    const group = { ...placement, 'x-grout': { label: 'region.placement.label', field: 'group' } };
-    expect(fieldMessage(group, { x: 10, width: 0 }, options)).not.toBe('Where it is is not valid.');
+  it('is the widget’s own sentence for a rule that has one', () => {
+    const labelled = {
+      type: 'number',
+      minimum: 5,
+      'x-grout': { ...placement['x-grout'], messages: { minimum: 'region.five' } },
+    };
+    const resolveLabel = (key) => (key === 'region.five' ? 'Five at the least.' : key);
+    expect(fieldMessage(labelled, 2, { resolveLabel })).toBe('Five at the least.');
   });
 
-  it('has its sentence in the studio’s catalog', () => {
-    expect(CHROME_EN['studio.error.customValue']).toBe('{label} is not valid.');
+  it('says an emptied box is required, as it says of one never filled in', () => {
+    const text = { type: 'string', minLength: 1, 'x-grout': { label: 'w.t', field: 'string' } };
+    expect(fieldMessage(text, '', { required: true })).toBe('This is required.');
   });
 });

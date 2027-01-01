@@ -1,7 +1,7 @@
 // checkContent: every widget's own checks, then the whole document's structure and agreement,
 // each refusal naming the widget and the field so the editor can open it.
 import { describe, expect, it } from 'vitest';
-import { validateField } from '@webnubs/studio-editor';
+import { explainConfig, validateField } from '@webnubs/studio-editor';
 import { checkContent, typeKey } from '../src/check.js';
 
 const STEPPER = {
@@ -25,12 +25,30 @@ const MCQ = {
   required: ['question'],
   properties: { question: { type: 'string', minLength: 1, 'x-grout': { field: 'string', label: 'w.q' } } },
 };
+const QUIZ = {
+  configVersion: 1,
+  type: 'object',
+  properties: {
+    options: {
+      type: 'array',
+      contains: { properties: { correct: { const: true } }, required: ['correct'] },
+      'x-grout': { field: 'repeat', label: 'w.options', messages: { contains: 'w.one' } },
+    },
+  },
+};
 const REF = (name) => ({ url: `https://cdn.test/${name}.js`, integrity: 'sha256-x' });
 const bundles = new Map([
   [REF('stepper').url, { formSchema: STEPPER }],
   [REF('mcq').url, { formSchema: MCQ }],
+  [REF('quiz').url, { formSchema: QUIZ }],
 ]);
-const deps = { bundles, validateConfig: validateField, notUpgraded: new Set() };
+const resolve = (key) => (key === 'w.one' ? 'Mark one option as correct.' : key);
+const deps = {
+  bundles,
+  validateConfig: validateField,
+  explainConfig: (formSchema, config, metadata) => explainConfig(formSchema, config, { metadata, resolve }),
+  notUpgraded: new Set(),
+};
 
 const container = (widgetId, slots) => ({
   widgetId,
@@ -56,26 +74,29 @@ describe('checkContent', () => {
     expect(verdict).toEqual({ ok: true, content: nested() });
   });
 
-  it("lists each field once, in the form's own words when the editor supplies them", async () => {
-    const content = nested();
+  it("says a rule across a list once, on the list, in the widget's own words", async () => {
+    const quiz = {
+      widgetId: 'quiz',
+      module: REF('quiz'),
+      configVersion: 1,
+      config: { options: [{ label: 'A' }, { label: 'B', correct: false }] },
+    };
+    const verdict = await checkContent({ widgets: [quiz] }, deps);
+    expect(verdict).toMatchObject({ ok: false, reason: 'invalid-here', widgetId: 'quiz' });
+    expect(verdict.problems).toEqual([{ pointer: '/widgets/0/config/options', message: 'Mark one option as correct.' }]);
+  });
+
+  it('asks for an explanation only of settings it refuses, with the widget named', async () => {
+    const asked = [];
+    const explainConfig = (formSchema, config, metadata, widgetId) => {
+      asked.push([formSchema, config, metadata, widgetId]);
+      return [{ pointer: '/question', message: 'Ask something.' }];
+    };
+    const content = { ...nested(), metadata: { assets: [] } };
     content.widgets[2].config.question = '';
-    const twice = (schema, config) =>
-      'question' in config
-        ? { valid: false, errors: [
-            { instancePath: '/question', message: 'String is too short (0 < 1).' },
-            { instancePath: '/question', message: 'False boolean schema.' },
-          ] }
-        : { valid: true, errors: [] };
-
-    const raw = await checkContent(content, { ...deps, validateConfig: twice });
-    expect(raw.problems).toEqual([{ pointer: '/widgets/2/config/question', message: 'String is too short (0 < 1).' }]);
-
-    const worded = await checkContent(content, {
-      ...deps,
-      validateConfig: twice,
-      messageFor: (widgetId, pointer) => (widgetId === 'q' && pointer === '/question' ? 'Question needs a value.' : null),
-    });
-    expect(worded.problems).toEqual([{ pointer: '/widgets/2/config/question', message: 'Question needs a value.' }]);
+    const verdict = await checkContent(content, { ...deps, explainConfig });
+    expect(asked).toEqual([[MCQ, { question: '' }, { assets: [] }, 'q']]);
+    expect(verdict.problems).toEqual([{ pointer: '/widgets/2/config/question', message: 'Ask something.' }]);
   });
 
   it('names a bad field two levels down by widget and whole-document pointer', async () => {

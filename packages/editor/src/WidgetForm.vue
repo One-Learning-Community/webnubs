@@ -63,6 +63,7 @@ export default defineComponent({
           locale: asset.locale(),
           ready: true,
           validateField: seam,
+          listErrors: asset.listErrorsFor(props.widgetId),
           installedWidget: {
             customFieldTags: bundle.value.module?.customFieldTags ?? [],
             customFieldElements: bundle.value.customFieldElements ?? {},

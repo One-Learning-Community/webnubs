@@ -441,15 +441,7 @@ export const CHROME_EN = Object.freeze({
   'studio.assetRef.pick': 'Choose an asset',
   'studio.assetRef.unavailable': 'Asset picking is not available in this build of the studio yet.',
 
-  // The field-error templates. `{label}` is the field's own resolved label, so the
-  // message names the field the way the form does.
-  'studio.error.required': '{label} is required.',
-  'studio.error.urlScheme':
-    '{label} must be a link starting with https://. Links using other schemes are not allowed. That includes files on your own machine.',
-  'studio.error.assetAttribution':
-    '{label} points at an asset with no attribution recorded. Add an attribution entry for this asset before publishing.',
-  'studio.error.invalid': '{label} is not valid: {reason}',
-  // A custom field whose value is an object or a list and is not acceptable. The validator's
-  // sentence would name a JSON property the author never saw; the control drew them something else.
-  'studio.error.customValue': '{label} is not valid.',
+  // What a screen reader hears when an error appears under a field it has already left. The
+  // sentence does not name the field, so this does. `{label}` is the field's own resolved label.
+  'studio.error.announce': '{label}: {message}',
 });

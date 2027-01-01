@@ -3,5 +3,9 @@
   "card.audience.label": "Audience",
   "card.homepage.label": "Homepage",
   "card.cover.label": "Cover",
-  "card.attachment.label": "Attachment"
+  "card.attachment.label": "Attachment",
+  "quiz.options.label": "Answer options",
+  "quiz.options.one": "Mark one option as correct.",
+  "quiz.label.label": "Option text",
+  "quiz.correct.label": "This option is correct"
 }

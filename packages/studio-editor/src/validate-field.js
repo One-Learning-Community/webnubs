@@ -30,16 +30,12 @@
 // language and fails for an author working in another — FORM-026 broken along an
 // axis nobody would think to test.
 //
-// This module imports `@webnubs/content-validate` and, for the field-message policy
-// below, three things from inside this package that themselves import nothing:
-// the chrome catalog the required template lives in, the substitution that fills it,
-// and the own-property schema reader. Nothing else, and in particular nothing that
-// could reach a second validator.
+// This module imports `@webnubs/content-validate` and its `/explain` entry, which words what
+// that validator refused, and nothing else: in particular nothing that could reach a second
+// validator.
 
 import { validate } from '@webnubs/content-validate';
-import { CHROME_EN } from './i18n/chrome-en.js';
-import { fill } from './i18n/fill.js';
-import { readOwn } from './schema/read.js';
+import { explain, SENTENCES } from '@webnubs/content-validate/explain';
 
 /**
  * The verdict for one field's value.
@@ -59,36 +55,28 @@ import { readOwn } from './schema/read.js';
  *   keyword: string, value: unknown, message: string}>}} The verdict, verbatim. This
  *   function does not throw, does not filter, and does not reshape.
  */
-/** The least an asset subschema can be: enough to run the asset check on a lone `src`. */
-const ASSET_OF_SRC = Object.freeze({
-  'x-grout': Object.freeze({ field: 'asset-ref', label: 'src' }),
-});
-
 export function validateField(subschema, value, metadata) {
   return validate(value, subschema, { metadata });
 }
 
 /**
- * The first thing to say about a value, or `null` when there is nothing to say.
+ * Everything there is to say about a whole widget's settings: one plain sentence per place, in the
+ * form's order, empty when the settings are valid. The list a Save shows.
  *
- * SEPARATE FROM THE VERDICT, DELIBERATELY. The verdict carries every error at once,
- * which is what a publish summary needs; a single field's chrome has room for one
- * sentence. Reducing the list here rather than inside {@link validateField} keeps the
- * full verdict available to the caller that wants it, and keeps the reduction in one
- * place for the caller that does not.
- *
- * The FIRST error rather than a joined list: the validator reports keyword failures
- * in schema order followed by the protocol constraints, so the first one is the most
- * structural thing wrong with the value — and three sentences under one control is a
- * field an author skips rather than reads.
- *
- * @param {{errors: ReadonlyArray<{message: string}>}} verdict
- * @returns {string | null}
+ * @param {unknown} formSchema
+ * @param {unknown} config
+ * @param {{metadata?: unknown, resolve?: (key: string) => string}} [context] `resolve` is the
+ *   widget FIELD catalog resolver: a rule may carry the widget's own sentence (FORM-067).
+ * @returns {Array<{pointer: string, message: string}>}
  */
-export function firstMessage(verdict) {
-  const first = verdict?.errors?.[0]?.message;
-  return typeof first === 'string' && first !== '' ? first : null;
+export function explainConfig(formSchema, config, context) {
+  return explain(config, formSchema, context);
 }
+
+/** The least an asset subschema can be: enough to run the asset check on a lone `src`. */
+const ASSET_OF_SRC = Object.freeze({
+  'x-grout': Object.freeze({ field: 'asset-ref', label: 'src' }),
+});
 
 /**
  * The sentence to put under one field's control, or `null` when there is nothing to
@@ -112,8 +100,10 @@ export function firstMessage(verdict) {
  * every call site instead:
  *
  *   - an unfilled OPTIONAL field has nothing wrong with it and gets no message;
- *   - an unfilled REQUIRED field gets the studio's own `{label} is required.`;
- *   - anything present goes to the validator unchanged.
+ *   - an unfilled REQUIRED field is told so;
+ *   - anything present goes to the validator, and a refusal comes back as one plain sentence.
+ *
+ * No sentence names the field. It sits under the field's label, or after it in a list.
  *
  * WHAT IT DOES NOT DO, and the boundary is deliberate. It does not resolve pointers,
  * walk schemas, or decide required-ness. Those differ between callers — a
@@ -133,63 +123,30 @@ export function firstMessage(verdict) {
  *   it appears in the form schema.
  * @param {unknown} value The authored value, including `undefined` for a field nobody
  *   has filled in.
- * @param {{required?: boolean, resolveLabel?: (key: string) => string,
- *   fallbackLabel?: string, metadata?: unknown}} [options] The three things the
- *   policy needs that only the caller can know.
+ * @param {{required?: boolean, resolveLabel?: (key: string) => string, metadata?: unknown,
+ *   assetSrc?: boolean}} [options] The things the policy needs that only the caller can know.
  *
  *   `required` is the PARENT's statement about this property, resolved by the caller.
- *   `resolveLabel` is the widget FIELD catalog resolver, so the sentence names the
- *   field the way the form does — the widget's store and the studio's are never
- *   merged (FORM-039). `fallbackLabel` is what to name the field when the subschema
- *   declares no label key at all, which in practice is the field's pointer.
- *   `metadata` is the envelope's block, carried because the asset-reference
- *   constraint joins against `metadata.assets[].source` (ENVELOPE-030, FORM-025) and
- *   reports a false absence without it.
+ *   `resolveLabel` is the widget FIELD catalog resolver, for a rule that carries the widget's own
+ *   sentence; the widget's store and the studio's are never merged (FORM-039). `metadata` is the
+ *   envelope's block, carried because the asset-reference constraint joins against
+ *   `metadata.assets[].source` (ENVELOPE-030, FORM-025) and reports a false absence without it.
+ *   `assetSrc` says this field is the address of an asset.
  * @returns {string | null} Total: every input returns a string or `null`, and this
  *   function does not throw.
  */
 export function fieldMessage(subschema, value, options) {
-  const {
-    required = false,
-    resolveLabel,
-    fallbackLabel = '',
-    metadata,
-    assetSrc = false,
-  } = options ?? {};
+  const { required = false, resolveLabel, metadata, assetSrc = false } = options ?? {};
+  if (value === undefined) return required ? SENTENCES.required : null;
 
-  // Read through the descriptor, not `subschema['x-grout'].label`. A form schema
-  // is authored data that arrived with a widget, so a bare index resolves
-  // `constructor` and `toString` to something callable and a getter by running it.
-  // `schema/read.js` is where that argument is written down.
-  const annotation = readOwn(subschema, 'x-grout');
-  const label = () => {
-    const declared = readOwn(annotation, 'label');
-    const key = typeof declared === 'string' ? declared : fallbackLabel;
-    // A resolver that was not supplied leaves the key verbatim, which is what
-    // `createResolver`'s own third tier does with a key no catalog carries (I-2).
-    // Blank is the one thing it must never be.
-    return typeof resolveLabel === 'function' ? resolveLabel(key) : key;
-  };
+  const context = { metadata, resolve: resolveLabel };
+  const [first] = explain(value, subschema, context);
+  if (first !== undefined) return first.message;
+  if (!assetSrc) return null;
 
-  if (value === undefined) {
-    if (!required) return null;
-    return fill(CHROME_EN['studio.error.required'], { label: label() });
-  }
-
-  const message =
-    firstMessage(validateField(subschema, value, metadata)) ??
-    // An asset's address is a `url` field, and the join against `metadata.assets` (FORM-025)
-    // belongs to the asset around it. The author is looking at this box, so a file with no
-    // attribution is said here. Only once the address itself is good: `checkAssetRef` says
-    // nothing about one that is not.
-    (assetSrc ? firstMessage(validateField(ASSET_OF_SRC, { src: value }, metadata)) : null);
-
-  // A custom field holding an object or a list: the validator's sentence names a JSON
-  // property ('Property "width" does not match schema.'), and the author never saw one.
-  // Their control drew something else. The host says only what it can stand behind.
-  if (message !== null && readOwn(annotation, 'field') === 'custom' && typeof value === 'object') {
-    return fill(CHROME_EN['studio.error.customValue'], { label: label() });
-  }
-
-  return message;
+  // An asset's address is a `url` field, and the join against `metadata.assets` (FORM-025)
+  // belongs to the asset around it. The author is looking at this box, so a file with no
+  // attribution is said here. Only once the address itself is good: `checkAssetRef` says
+  // nothing about one that is not.
+  return explain({ src: value }, ASSET_OF_SRC, context)[0]?.message ?? null;
 }

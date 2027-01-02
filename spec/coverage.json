@@ -1,5 +1,5 @@
 {
-  "notYetAssertedCeiling": 307,
+  "notYetAssertedCeiling": 308,
   "entries": [
     {
       "id": "A11Y-001",
@@ -1680,6 +1680,11 @@
       "id": "FORM-067",
       "reason": "target-not-yet-asserted",
       "citation": "NOT ASSERTED by the conformance suite: it has no authoring-tool tier. The ceiling rose from 304 to 307 for FORM-065, FORM-066 and FORM-067 together, on purpose (2027-01-01, a rule's own sentence). The evidence that exists today is packages/content-validate/test/explain.test.js and php/laravel/tests/Validation/ExplainTest.php, which read one file of expected sentences — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1378."
+    },
+    {
+      "id": "FORM-068",
+      "reason": "target-not-yet-asserted",
+      "citation": "NOT ASSERTED by the conformance suite: it has no authoring-tool tier. The ceiling rose from 307 to 308 for it, on purpose (2027-01-01, a required field's default is written in). The evidence that exists today is packages/studio-editor/test/fill-defaults.test.js, packages/studio-editor/test/fill-defaults-form.test.js and packages/editor/test/browser/asset-editor.test.js — implementation tests of this repository's own code, which is where the behaviour is exercised and NOT coverage of the contract: a suite that a reference implementation's own tests could satisfy cannot fail a reference implementation that is wrong. Requirement prose at spec/protocol/11-form-schema.md:1396."
     }
   ]
 }

@@ -392,7 +392,8 @@ describe('the coverage join', () => {
     // 456 with FORM-061 and FORM-062, the recommended field hint (FORM-063 is a MAY).
     // 457 with FORM-064, the form of an asset field's value.
     // 460 with FORM-065, FORM-066 and FORM-067, a rule's own sentence.
-    expect(run.stdout).toContain('460 normative');
+    // 461 with FORM-068, a required field's default is written in.
+    expect(run.stdout).toContain('461 normative');
     expect(run.stdout.trimEnd().split('\n')).toHaveLength(2);
   });
 });

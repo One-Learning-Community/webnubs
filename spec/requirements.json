@@ -3198,6 +3198,19 @@
     }
   },
   {
+    "id": "FORM-068",
+    "section": "FORM",
+    "ordinal": 68,
+    "keyword": "MUST",
+    "normative": true,
+    "target": "host",
+    "text": "A host that creates a config for an author to edit, or opens one for editing with its migration chain complete, MUST write the default of each property that is listed in the required of the subschema that declares it, names a default, and is absent, at any depth the config already reaches and whether the default is written on the property or on a subschema it reaches through $ref.",
+    "source": {
+      "file": "spec/protocol/11-form-schema.md",
+      "line": 1396
+    }
+  },
+  {
     "id": "INTEGRITY-001",
     "section": "INTEGRITY",
     "ordinal": 1,

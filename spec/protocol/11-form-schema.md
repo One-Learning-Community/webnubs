@@ -1390,3 +1390,32 @@ author marks every item as wrong when none of them is. The sentence changes what
 is said and never what is valid: FORM-005 keeps all of `x-grout` out of
 validation, and two hosts that word a refusal differently still refuse the same
 values.
+
+## 21. A required field's default
+
+#### FORM-068
+
+> A host that creates a config for an author to edit, or opens one for editing
+> with its migration chain complete, **MUST** write the `default` of each property that is listed in the `required`
+> of the subschema that declares it, names a `default`, and is absent, at any
+> depth the config already reaches and whether the `default` is written on the
+> property or on a subschema it reaches through `$ref`.
+
+**Target:** host
+
+Rationale (non-normative): a validator reads `default` as a note and fills
+nothing in, so a required property left absent is refused whatever its `default`
+says. MIGRATE-040 leaves such a field out of what an author must supply, and
+FORM-060 asks a widget to name a default so a checkbox is never unset. Both hold
+only if something writes the value.
+
+"At any depth the config already reaches" covers a group or a list item that
+exists, including one the author has just added. It does not create a group or a
+list that is absent, unless that group or list is itself required and names a
+default. Settings whose chain did not complete are in an older shape than the
+schema describes, so nothing is written into them. An optional property with a `default` stays absent, because
+leaving it out is an author's choice and the widget already has to read its
+absence. A value that is present is never replaced, and absence means what
+MIGRATE-041 says it means. An author who clears such a field while editing has
+made a choice, so the host refuses it at save like any other missing value and
+does not put the default back under their hands.

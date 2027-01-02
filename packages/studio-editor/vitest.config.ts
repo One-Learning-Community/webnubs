@@ -50,6 +50,7 @@ export default defineConfig({
       'test/slot-field.test.js',
       'test/repeat-sort.test.js',
       'test/recommended.test.js',
+      'test/fill-defaults-form.test.js',
     ],
     browser: {
       enabled: true,

@@ -84,6 +84,7 @@ import { fill } from '../i18n/fill.js';
 import { numberFormatter } from '../i18n/resolve.js';
 import { IconAdd, IconError, IconGrip, IconRemove } from '../icons.js';
 import { provideSortHold, useSlotHost } from '../slot-host.js';
+import { sameValue } from './same-value.js';
 import { FIELD_PROPS } from './use-field.js';
 
 /**
@@ -570,8 +571,12 @@ export default defineComponent({
       (next.length === 0 ? addControl.value : pickControls.get(selected.value))?.focus();
     }
 
+    /** What an item at `index` holds before an author touches it: its required defaults. */
+    const startingItem = (index) => editor.withDefaults(itemPointer(pointer.value, index), {});
+
     async function add() {
-      commit([...current(), {}]);
+      const next = current();
+      commit([...next, startingItem(next.length)]);
       if (!listed.value) return;
       selected.value = items.value.length - 1;
       await nextTick();
@@ -584,7 +589,9 @@ export default defineComponent({
      * @param {number} index
      */
     async function askRemove(index) {
-      if (!holdsValue(editor.materialise(itemPointer(pointer.value, index)))) {
+      const item = editor.materialise(itemPointer(pointer.value, index));
+      // Nothing is lost with an item that is empty, or still as Add made it.
+      if (!holdsValue(item) || sameValue(item, startingItem(index))) {
         removeAt(index);
         return;
       }

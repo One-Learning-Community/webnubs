@@ -51,7 +51,9 @@ export default defineComponent({
         pickInto(
           editor,
           (chosen) => {
-            editor.write(asset(), chosen);
+            // With its required defaults: a library need not know what this widget requires.
+            editor.write(asset(), editor.withDefaults(asset(), chosen));
+            editor.clearMended(asset());
             wrap.onBlur();
           },
           // What the field accepts, where it sits and which members it has, for the picker

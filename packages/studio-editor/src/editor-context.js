@@ -49,6 +49,7 @@ import { computed, inject, reactive } from 'vue';
 import { createAnnouncer } from './announce.js';
 import { createCustomFieldRegistry } from './custom-field/registry.js';
 import { resolvePreferences } from './custom-field/bindings.js';
+import { fillDefaults } from './fill-defaults.js';
 import { createFieldIds } from './field-id.js';
 import { fill } from './i18n/fill.js';
 import { createResolver } from './i18n/resolve.js';
@@ -285,6 +286,8 @@ function setAtPointer(root, pointer, value) {
  * @param {((request: {accept: string[], kind: string | null, pointer: string}) => Promise<{outcome: string, source?: string}>) | null} [options.pickAsset]
  *   The embedder's asset picker for built-in `asset-ref` fields, called with what the field
  *   accepts. `null` leaves the pick button disabled, with its note.
+ * @param {() => unknown} [options.readFormSchema] Reads the widget's form schema, whose required
+ *   fields' defaults a new list item and a new group start with.
  * @param {() => (Function | null)} [options.readPickAsset] Reads the current picker,
  *   for an embedder whose picker can change after mount. Wins over `pickAsset`.
  * @returns {object} The context. Frozen: a field reads it and calls it, and never
@@ -312,6 +315,10 @@ export function createEditorContext(options = {}) {
   // What the embedder's last whole check found wrong with lists. Shown on the list and kept out of
   // `state.errors`: it is the answer to a Save, so it neither stops one nor marks an item.
   const readListErrors = options.readListErrors ?? (() => null);
+
+  // The widget's form schema, for the defaults a new list item or a new group starts with
+  // (FORM-068). With none, nothing is filled in.
+  const readFormSchema = options.readFormSchema ?? (() => null);
 
   const readConfig = typeof config === 'function' ? config : () => config;
   const nextId = createFieldIds(discriminator);
@@ -502,6 +509,41 @@ export function createEditorContext(options = {}) {
   }
 
   /**
+   * A value with the defaults of its required, absent fields written in.
+   *
+   * @param {string} pointer Where the value sits in the settings.
+   * @param {unknown} value
+   * @returns {any}
+   */
+  const withDefaults = (pointer, value) => fillDefaults(value, readFormSchema(), pointer);
+
+  /**
+   * The outermost group around a pointer that is not in the settings yet, or `null` when they are
+   * all there. A stored `null` is no group: a value written inside replaces it.
+   *
+   * @param {string} pointer
+   * @returns {string | null}
+   */
+  function missingGroup(pointer) {
+    for (let end = pointer.indexOf('/', 1); end !== -1; end = pointer.indexOf('/', end + 1)) {
+      if ((materialise(pointer.slice(0, end)) ?? null) === null) return pointer.slice(0, end);
+    }
+    return null;
+  }
+
+  /**
+   * Take away the errors under a pointer whose values are valid now. For a value written whole,
+   * which may fill a field that had been reported as empty.
+   *
+   * @param {string} pointer
+   */
+  function clearMended(pointer) {
+    for (const key of Object.keys(state.errors)) {
+      if (key.startsWith(`${pointer}/`) && !validateField(key, read(key))) delete state.errors[key];
+    }
+  }
+
+  /**
    * Record an edit.
    *
    * UI-SPEC A-5, and the half of it that is easy to get backwards: this NEVER
@@ -514,6 +556,22 @@ export function createEditorContext(options = {}) {
    * @param {unknown} value
    */
   function write(pointer, value) {
+    const created = missingGroup(pointer);
+    if (created !== null) {
+      // Nothing written into a group that is not there changes nothing. A number field says so
+      // while its text is only a minus sign, and that must not leave an empty group behind.
+      if (value === undefined) return;
+      // The group starts with its required defaults, as a new list item does, and is written whole.
+      // Only now: a default the author clears later stays cleared.
+      const group = setAtPointer(undefined, pointer.slice(created.length), cloneData(value));
+      const filled = withDefaults(created, group);
+      if (filled !== group) {
+        write(created, filled);
+        clearMended(created);
+        return;
+      }
+    }
+
     /*
      * EVERY EDIT STRICTLY UNDER THIS POINTER IS DROPPED FIRST, and for a scalar field
      * that is a loop over nothing. It matters for a container: an array written by a
@@ -684,6 +742,8 @@ export function createEditorContext(options = {}) {
      */
     wholeConfig: () => whole.value,
     write,
+    withDefaults,
+    clearMended,
     errorFor,
     /** What is wrong with a list as a whole, as the embedder last found it, or `''`. */
     listErrorFor: (pointer) => {

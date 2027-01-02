@@ -69,6 +69,10 @@ picker that rejects writes nothing; the text control is still there.
 ## What the form root tells an embedder, and how it lays itself out
 
 - `change` fires for each edit, with `{pointer, value}`.
+- `fillDefaults(value, formSchema, pointer?)`, from the package's main entry, writes in the
+  default of every required field that is absent (FORM-068). Run it on the settings before you
+  pass them as `config`: a validator refuses a missing required field whatever its default.
+  The form does the same for a new list item and for a group given its first value.
 - `content` fires after each edit with the whole config, every edit so far folded in: the
   same fold publish uses. Listen to it to show or store the document being edited rather
   than keeping a second copy of that fold.

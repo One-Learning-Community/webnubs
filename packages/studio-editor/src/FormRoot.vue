@@ -330,6 +330,8 @@ export default defineComponent({
       // A getter, so the context reads the live prop rather than the object that
       // happened to be passed at mount.
       config: () => props.config,
+      // For the defaults of required fields: a new list item's, and a new group's.
+      readFormSchema: () => props.formSchema,
       catalogs: props.catalogs,
       locale: props.locale,
       /*

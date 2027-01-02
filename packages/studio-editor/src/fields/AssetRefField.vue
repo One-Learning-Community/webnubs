@@ -18,6 +18,7 @@
 import { computed, defineComponent } from 'vue';
 import { useEditor } from '../editor-context.js';
 import { absolutePointer, useItemScope } from '../item-scope.js';
+import { sameValue } from './same-value.js';
 import { FIELD_PROPS, provideFieldGate } from './use-field.js';
 
 /**
@@ -45,7 +46,14 @@ export default defineComponent({
     // `materialise`, not `read`: what a member's own control wrote is an edit under this
     // pointer, and `read` at the block would not see it.
     const stored = () => editor.materialise(pointer.value);
-    const filled = computed(() => holdsAnything(stored()));
+    // Members that are empty, or hold only the default they started with, are nothing of the
+    // author's: with the address taken out, such an asset is an empty one.
+    const isBlank = (value) => {
+      if (!holdsAnything(value)) return true;
+      const held = Object.fromEntries(Object.entries(value).filter((member) => holdsAnything({ it: member[1] })));
+      return sameValue(held, editor.withDefaults(pointer.value, {}));
+    };
+    const filled = computed(() => !isBlank(stored()));
 
     provideFieldGate(computed(() => props.required || filled.value));
 
@@ -59,7 +67,7 @@ export default defineComponent({
         // Only an asset that is empty. Anything else stored here (a bare address from older
         // content, say) is wrong, and is the author's to see and replace, not to lose on a tab.
         const isObject = now !== null && typeof now === 'object' && !Array.isArray(now);
-        if (isObject && !holdsAnything(now)) editor.write(pointer.value, undefined);
+        if (isObject && isBlank(now)) editor.write(pointer.value, undefined);
       },
     };
   },

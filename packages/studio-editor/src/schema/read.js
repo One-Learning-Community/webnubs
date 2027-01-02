@@ -206,6 +206,29 @@ export function resolveRef(subschema, root) {
  */
 
 /**
+ * The `default` a field declares, read along its whole `$ref` chain: the field itself first, then
+ * each subschema the chain passes through. The install check (FORM-060) walks the same links, so
+ * a default it accepted is one this finds.
+ *
+ * @param {unknown} subschema
+ * @param {unknown} root
+ * @returns {{value: unknown} | null} `null` when no link names one.
+ */
+export function declaredDefault(subschema, root) {
+  const seen = new Set();
+  let link = subschema;
+  while (link !== null && typeof link === 'object' && !seen.has(link)) {
+    if (hasOwnData(link, 'default')) return { value: readOwn(link, 'default') };
+    seen.add(link);
+    const ref = readOwn(link, '$ref');
+    const tokens = typeof ref === 'string' ? pointerTokens(ref) : undefined;
+    if (tokens === undefined) return null;
+    link = tokens.reduce((at, token) => readOwn(at, token), root);
+  }
+  return null;
+}
+
+/**
  * The `properties` of one object subschema, in the order a form presents them.
  *
  * FORM-011 makes `x-grout.order` an integer ordering key, ascending. FORM-012

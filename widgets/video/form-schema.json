@@ -10,7 +10,7 @@
   "$comment": "A FRAMED video is named by a provider and a video id, never a URL, so content cannot make this widget frame an arbitrary page. `provider` is a closed set: `youtube`, which is framed, and `file`, which frames nothing (the browser plays the asset in `video` in a video element). Another framed provider is a new adapter in src/providers/. The id is exactly eleven characters here; that they are YouTube's alphabet (letters, digits, `-` and `_`) is checked in the widget's own code (`extraChecks`), because FORM-041 forbids `pattern` in a form schema. So a URL, a path or a query string is refused at authoring time either way, and never spliced into a frame address.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["provider", "title", "intermissions"],
+  "required": ["provider", "title"],
   "properties": {
     "provider": {
       "type": "string",

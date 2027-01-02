@@ -117,10 +117,16 @@ describe('a video file is an asset with its captions, poster and transcript', ()
     expect(verdict(fileConfig(video))).toBe(false);
   });
 
+  it('takes a list of intermissions that is absent or empty: a video with none is an ordinary video', () => {
+    const plain = { provider: 'youtube', videoId: 'dQw4w9WgXcQ', title: 'A video' };
+    expect(verdict(plain)).toBe(true);
+    expect(verdict({ ...plain, intermissions: [] })).toBe(true);
+  });
+
   it('requires neither setting itself: which one is needed depends on the service', () => {
     // The widget's own check refuses a service whose setting is missing; see
     // test/browser/file.test.js and notices.test.js.
-    expect(schema.required).toEqual(['provider', 'title', 'intermissions']);
+    expect(schema.required).toEqual(['provider', 'title']);
     expect(verdict({ provider: 'file', title: 'A video', intermissions: [] })).toBe(true);
   });
 });

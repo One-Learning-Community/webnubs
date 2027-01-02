@@ -19,7 +19,7 @@ The video itself is the widget's config, set in `form-schema.json`:
 | `videoId`  | For YouTube: the video's eleven-character ID, such as `dQw4w9WgXcQ`. Never a URL.  |
 | `video`    | For a file: an asset, `{src, tracks, poster, transcript}`. See "A video file".      |
 | `title`    | A few words naming the video. Screen readers announce it as the player's name.     |
-| `intermissions` | A list of `{ "at": <seconds>, "slot": "<slotId>" }`, kept in time order.       |
+| `intermissions` | A list of `{ "at": <seconds>, "slot": "<slotId>" }`, kept in time order. Optional. |
 
 Each intermission is a time and a slot field (configVersion 2). `at` is how many whole seconds into
 the video it appears; `slot` is the id of a slot on the container's entry in the content envelope,

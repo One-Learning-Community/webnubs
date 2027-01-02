@@ -1,7 +1,7 @@
 <script>
 import { computed, defineComponent, ref } from 'vue';
 
-import { createResolver } from '@webnubs/studio-editor';
+import { createResolver, fillDefaults } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
 
 import { createSeam } from '@webnubs/editor/seam';
@@ -163,6 +163,8 @@ export default defineComponent({
     const previewKey = computed(
       () => `${previewLocale.value}:${schemaText.value}:${JSON.stringify(bundle.value)}`,
     );
+    /** What an author starts with: the defaults of the required fields. */
+    const startingConfig = computed(() => fillDefaults({}, doc.value));
     const previewable = computed(() => doc.value !== null && state.problems[SCHEMA] === undefined);
     const schemaProblem = computed(() => state.problems[SCHEMA]);
 
@@ -191,6 +193,7 @@ export default defineComponent({
       validateField,
       previewKey,
       previewable,
+      startingConfig,
       schemaProblem,
     };
   },
@@ -256,7 +259,7 @@ export default defineComponent({
         :key="previewKey"
         :ready="true"
         :form-schema="doc"
-        :config="{}"
+        :config="startingConfig"
         :catalogs="{ field: { bundle } }"
         :locale="previewLocale"
         :validate-field="validateField"

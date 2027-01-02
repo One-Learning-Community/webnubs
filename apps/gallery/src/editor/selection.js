@@ -54,8 +54,8 @@ export function editorHref(href, { widget, from }) {
 }
 
 /**
- * The config a starting point opens with. Blank is empty, and the form fills the schema's
- * defaults; an example is a copy of its config with image paths resolved against the page.
+ * The config a starting point opens with. Blank is empty, and the page fills in the
+ * defaults of required fields; an example is a copy of its config with image paths resolved against the page.
  *
  * @param {string} widget
  * @param {string} from

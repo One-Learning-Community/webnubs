@@ -18,7 +18,12 @@ const TYPES = [
   { module: CARD, name: 'Card', package: '@acme/widget-card', container: false },
 ];
 const QUIZ = 'https://cdn.test/quiz.js';
-const SCHEMAS = { [STEPPER]: 'stepper-schema.json', [CARD]: 'form-schema.json', [QUIZ]: 'quiz-schema.json' };
+// Its `provider` is required and has a default, which the editor writes in.
+const CLIP = 'https://cdn.test/clip.js';
+const CLIP_TYPE = { module: CLIP, name: 'Clip', package: '@acme/widget-clip', container: false };
+// A stepper whose steps each have a required `pace` with a default.
+const PACED = 'https://cdn.test/paced.js';
+const SCHEMAS = { [PACED]: 'paced-stepper-schema.json', [CLIP]: 'clip-schema.json', [STEPPER]: 'stepper-schema.json', [CARD]: 'form-schema.json', [QUIZ]: 'quiz-schema.json' };
 const fakeViewer = async () => ({
   createViewer: () => ({ boot: async () => {}, destroy() {} }),
   loadWidgetClasses: async () => new Map(),
@@ -101,7 +106,7 @@ async function addStepHolding(typeName) {
   (await until(() => [...document.querySelectorAll('.wn-repeat__add')].at(-1))).click();
   await wait();
   const select = await until(() => [...document.querySelectorAll('.wn-slot__select')].at(-1));
-  select.value = TYPES.find((t) => t.name === typeName).module;
+  select.value = [...TYPES, CLIP_TYPE].find((t) => t.name === typeName).module;
   select.dispatchEvent(new Event('change'));
   await wait();
   button('Add', select.closest('.wn-slot__choose')).click();
@@ -521,6 +526,63 @@ describe('the whole-asset editor', () => {
     button('Card', start).click();
     await typeInto(await until(() => document.querySelector('[data-wn-pointer="/title"] .wn-control')), 'Photosynthesis');
     expect(button('Choose a different widget')).toBeUndefined();
+  });
+
+  describe('a required field that has a default (FORM-068)', () => {
+    const provider = () => document.querySelector('[data-wn-pointer="/provider"] .wn-control');
+    const pick = async (index) => {
+      provider().value = index;
+      provider().dispatchEvent(new Event('change', { bubbles: true }));
+      await wait();
+    };
+    const clip = (extra = {}) => ({ widgetId: 'c', module: { url: CLIP, integrity: 'x' }, configVersion: 2, config: {}, ...extra });
+
+    it('is filled in on a new widget, which checks at once and can still be swapped until it is changed', async () => {
+      const { emitted, editor } = mount({ widgets: [] }, { types: [CLIP_TYPE] });
+      button('Clip', await until(() => document.querySelector('.wn-asset__start'))).click();
+      await until(provider);
+      expect(provider().value).toBe('0');
+      expect(emitted.at(-1).widgets[0].config).toEqual({ provider: 'youtube' });
+      expect((await editor.value.check()).ok).toBe(true);
+
+      expect(button('Choose a different widget')).toBeDefined();
+      await pick('1');
+      expect(button('Choose a different widget')).toBeUndefined();
+    });
+
+    it('is filled in on a new child', async () => {
+      const { emitted } = mount({ widgets: [stepper('root')] }, { types: [...TYPES, CLIP_TYPE] });
+      await addStepHolding('Clip');
+      expect(emitted.at(-1).widgets[1].config).toEqual({ provider: 'youtube' });
+    });
+
+    it('is filled in on stored content that lacks it, and a stored value is kept', async () => {
+      const { emitted } = mount({ widgets: [clip({ config: { note: 'n' } }), clip({ widgetId: 'd', config: { provider: 'file' } })] }, { types: [CLIP_TYPE] });
+      await until(() => emitted.length > 0);
+      expect(emitted[0].widgets.map((w) => w.config)).toEqual([{ note: 'n', provider: 'youtube' }, { provider: 'file' }]);
+    });
+
+    it('is filled in on the step that Place makes for an unplaced child', async () => {
+      const root = stepper('root', { module: { url: PACED, integrity: 'x' }, slots: [{ slotId: 'a', childWidgetId: 'c', label: 'One' }] });
+      const { emitted } = mount({ widgets: [root, clip()] }, { types: [CLIP_TYPE] });
+      button('Place', await until(() => document.querySelector('.wn-children__unplaced li'))).click();
+      await wait(60);
+      expect(emitted.at(-1).widgets[0].config).toEqual({ steps: [{ slot: 'a', pace: 'slow' }] });
+    });
+
+    it('is left alone on an entry that could not be upgraded', async () => {
+      const { emitted } = mount({ widgets: [clip({ configVersion: 1 })] }, { types: [CLIP_TYPE] });
+      await until(() => emitted.length > 0);
+      expect(emitted[0].widgets[0]).toEqual(clip({ configVersion: 1 }));
+    });
+
+    it('stays unset once the author clears it, and the check says so', async () => {
+      const { emitted, editor } = mount({ widgets: [clip()] }, { types: [CLIP_TYPE] });
+      await until(provider);
+      await pick('');
+      expect(emitted.at(-1).widgets[0].config).toEqual({});
+      expect((await editor.value.check()).ok).toBe(false);
+    });
   });
 
   it('stored content never offers to swap its widget', async () => {

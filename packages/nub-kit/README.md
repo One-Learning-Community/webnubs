@@ -197,6 +197,10 @@ make it exercise what the nub renders.
 
 - **The form schema** passes `@webnubs/form-schema`'s `verifyFormSchema` (FORM-001 to FORM-041:
   no `pattern`, no `$dynamicRef`, no out-of-set `format`) and carries `configVersion` ≥ 1.
+- **Defaults (FORM-068).** An editor writes a required field's `default` into a new widget, and into older
+  content that lacks the field. An optional field's `default` is a note: the field stays unset,
+  and your widget has to treat a missing value as that default. So name a default on a required
+  field only if it is a fair starting choice, and never as a guess at an answer key.
 - **F-49.** Every required string carries `minLength: 1`, so an empty required field cannot
   publish. The check walks `properties` and `items` and names the pointer.
 - **The catalogs.** No `//` comment keys shipped as entries (F-39), string values only, and

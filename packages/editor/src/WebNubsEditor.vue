@@ -20,6 +20,7 @@ import {
   focusField,
   pickedAsset,
   explainConfig,
+  fillDefaults,
   validateField,
 } from '@webnubs/studio-editor';
 import { slotFieldsOf } from '@webnubs/form-schema/slot-fields';
@@ -38,6 +39,9 @@ import WidgetForm from './WidgetForm.vue';
 
 /** A plain JSON copy: the document is JSON, and Vue's reactive proxies cannot be structured-cloned. */
 const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+
+/** What a new widget's settings hold: the defaults of its required fields (FORM-068). */
+const startingConfig = (formSchema) => fillDefaults({}, formSchema);
 
 const PREVIEW_SETTLE_MS = 300;
 
@@ -173,7 +177,7 @@ export default defineComponent({
               module: b.module?.reference ?? { url: key },
               packageName: type.package,
               name: type.name,
-              defaults: { config: {}, configVersion: b.formSchema.configVersion },
+              defaults: { config: startingConfig(b.formSchema), configVersion: b.formSchema.configVersion },
               isContainer: slotFieldsOf(b.formSchema).length > 0,
             });
             made = result.slotId;
@@ -208,7 +212,7 @@ export default defineComponent({
         const made = ops.addRoot(current, {
           module: b.module?.reference ?? { url: type.module },
           packageName: type.package,
-          defaults: { config: {}, configVersion: b.formSchema.configVersion },
+          defaults: { config: startingConfig(b.formSchema), configVersion: b.formSchema.configVersion },
           isContainer: slotFieldsOf(b.formSchema).length > 0,
         });
         level.value = made.widgetId;
@@ -220,9 +224,12 @@ export default defineComponent({
       root.value?.querySelector('[data-wn-widget] :is(input, select, textarea, button):not([disabled])')?.focus();
     }
 
-    /** The first widget, chosen here and still with nothing filled in, can be swapped for another. */
-    const swappable = () =>
-      chosen.value !== null && doc.value.widgets.length === 1 && Object.keys(entry(chosen.value)?.config ?? { gone: true }).length === 0;
+    /** The first widget, chosen here and still as it started, can be swapped for another. */
+    const swappable = () => {
+      const only = chosen.value !== null && doc.value.widgets.length === 1 ? entry(chosen.value) : null;
+      const formSchema = only === null ? null : bundleFor(typeKey(only))?.formSchema;
+      return Boolean(formSchema) && JSON.stringify(only.config) === JSON.stringify(startingConfig(formSchema));
+    };
 
     async function chooseAgain() {
       chosen.value = null;
@@ -309,8 +316,16 @@ export default defineComponent({
       if (unmounted) return;
       const ready = new Map([...bundles.value].filter(([, b]) => b.formSchema));
       const result = await openContent(doc.value, ready);
-      doc.value = result.content;
       notUpgraded = result.notUpgraded;
+      // Settings stored without a required field that has a default, such as one a newer version
+      // of the widget added, get it here. An entry that could not be upgraded stays as stored.
+      doc.value = {
+        ...result.content,
+        widgets: result.content.widgets.map((w) => {
+          const formSchema = notUpgraded.has(w.widgetId) ? undefined : ready.get(typeKey(w))?.formSchema;
+          return formSchema ? { ...w, config: fillDefaults(w.config, formSchema) } : w;
+        }),
+      };
       const tops = doc.value.widgets.filter((w) => ops.parentOf(doc.value, w.widgetId) === null);
       level.value = tops.length === 1 ? tops[0].widgetId : null;
       opened.value = true;

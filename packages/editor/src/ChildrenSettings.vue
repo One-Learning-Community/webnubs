@@ -10,7 +10,7 @@
 // settled the host refuses every save (ENVELOPE-048).
 
 import { computed, defineComponent, h, nextTick, ref } from 'vue';
-import { fill } from '@webnubs/studio-editor';
+import { fill, fillDefaults } from '@webnubs/studio-editor';
 import { slotFieldsOf } from '@webnubs/form-schema/slot-fields';
 import { useAssetEditor } from './asset-context.js';
 import { gatesMode } from './gates.js';
@@ -41,7 +41,11 @@ export default defineComponent({
       asset.update((doc) => {
         const next = asset.ops.placeSlot(doc, props.widgetId, slotFields.value, slotId);
         placed = next !== null;
-        return next ?? doc;
+        if (next === null) return doc;
+        // Placing may have added a list item, which starts with its required defaults (FORM-068).
+        const { config, configVersion } = next.widgets.find((w) => w.widgetId === props.widgetId);
+        const { formSchema } = asset.bundleFor(typeKey(entry.value));
+        return asset.ops.setConfig(next, props.widgetId, fillDefaults(config, formSchema), configVersion);
       });
       if (placed) asset.refreshForm();
     }

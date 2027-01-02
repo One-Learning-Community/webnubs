@@ -9,7 +9,7 @@
 // the author's edits itself, and a new `config` alone would sit underneath them.
 
 import { computed, defineComponent, nextTick, onMounted, ref, shallowRef } from 'vue';
-import { createResolver, focusField } from '@webnubs/studio-editor';
+import { createResolver, fillDefaults, focusField } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
 import { createSeam } from '@webnubs/editor/seam';
 import { INSTALL_RECORD_PATH } from '../modules.js';
@@ -56,7 +56,9 @@ export default defineComponent({
       globalThis.history.replaceState(null, '', href);
     };
 
-    const show = (config) => {
+    // A required field that has a default starts with it, on a blank widget and an old draft alike.
+    const show = (stored) => {
+      const config = fillDefaults(stored, loaded.value.formSchema);
       startConfig.value = config;
       current.value = config;
       formKey.value += 1;

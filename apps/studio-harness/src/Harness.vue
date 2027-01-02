@@ -22,7 +22,7 @@
 // see `bundle.js` for why a component is the one place a source-text walk cannot look.
 
 import { computed, defineComponent, onMounted, ref } from 'vue';
-import { createResolver } from '@webnubs/studio-editor';
+import { createResolver, fillDefaults } from '@webnubs/studio-editor';
 import { FormRoot } from '@webnubs/studio-editor/components';
 import { BUNDLE_STATE, resolveBundle } from '@webnubs/editor/open';
 import { createSeam } from '@webnubs/editor/seam';
@@ -91,7 +91,7 @@ export default defineComponent({
       // together and `ready` flips once, with everything the editor needs already in
       // hand — which is also what stops the chrome flashing raw catalog keys.
       const opened = openContent(entry.value, resolved.bundle);
-      config.value = opened.config ?? {};
+      config.value = fillDefaults(opened.config ?? {}, resolved.bundle.formSchema);
       warnings.value = [...opened.warnings];
     });
 

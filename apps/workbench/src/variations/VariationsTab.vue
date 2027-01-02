@@ -1,7 +1,7 @@
 <script>
 import { computed, defineComponent, ref, watch } from 'vue';
 
-import { createResolver } from '@webnubs/studio-editor';
+import { createResolver, fillDefaults } from '@webnubs/studio-editor';
 import { SYNTAX_OF } from '@webnubs/content-validate/tokens';
 import { FormRoot, ThemeSection } from '@webnubs/studio-editor/components';
 
@@ -216,8 +216,11 @@ export default defineComponent({
     };
 
     const taken = computed(() => variations.value.map((variation) => variation.id));
+    /** A variation's config with the defaults of its required fields, as the editor opens one. */
+    const withDefaults = (config) => fillDefaults(config ?? {}, schema.value);
+
     const createFrom = async (name, savedState) => {
-      const config = selected.value?.example?.config ?? {};
+      const config = withDefaults(selected.value?.example?.config);
       const id = exampleId(name, taken.value);
       const tokens = liveTokens.value;
       const example = {
@@ -283,6 +286,7 @@ export default defineComponent({
       confirming,
       removeSelected,
       bundle,
+      withDefaults,
       validateField,
     };
   },
@@ -374,7 +378,7 @@ export default defineComponent({
           :key="formKey"
           :ready="true"
           :form-schema="schema"
-          :config="selected.example.config ?? {}"
+          :config="withDefaults(selected.example.config)"
           :catalogs="{ field: { bundle } }"
           locale="en"
           :validate-field="validateField"

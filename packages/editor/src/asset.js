@@ -186,8 +186,8 @@ export function unplacedSlots(content, parentId, slotFields) {
 /**
  * Place a slot the config does not place yet: in the first slot field that can take it, either
  * a single field that is empty (`/feature`) or a new last item of a repeat whose items hold the
- * slot field directly (`/steps/<each>/slot`; the item gets only that key, and the form asks for
- * the rest). The slots are then put in config order. Null when no field can take it, as for a
+ * slot field directly (`/steps/<each>/slot`; the item gets only that key here, and the caller
+ * writes in its required defaults). The slots are then put in config order. Null when no field can take it, as for a
  * slot field nested two repeats deep.
  *
  * @param {Content} content

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:webnubs:test:editor-clip",
+  "title": "Editor test clip: a required field with a default",
+  "configVersion": 2,
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["provider"],
+  "properties": {
+    "provider": {
+      "type": "string",
+      "enum": ["youtube", "file"],
+      "default": "youtube",
+      "x-grout": { "field": "enum", "label": "clip.provider.label", "order": 10 }
+    },
+    "note": {
+      "type": "string",
+      "x-grout": { "field": "string", "label": "clip.note.label", "order": 20 }
+    }
+  }
+}
